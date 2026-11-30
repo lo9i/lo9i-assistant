@@ -1784,6 +1784,7 @@
     "callsOf": "{count}/{max} llamadas al modelo",
     "callsHint": "Llamadas al modelo que hizo el subagente, de las {max} que puede hacer antes de tener que responder",
     "callsHintBackground": "Llamadas al modelo que hizo el subagente. En segundo plano no tiene límite.",
+    "showSteps": "Ver sus pasos en el trabajo del agente de código",
     "elapsedHint": "Cuánto tiempo lleva trabajando, o trabajó"
   },
   "tasks": {

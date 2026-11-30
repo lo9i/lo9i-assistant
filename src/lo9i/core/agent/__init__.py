@@ -118,6 +118,7 @@ from lo9i.core.agent.subagents import (
     SubagentNotFoundError,
 )
 from lo9i.core.agent.tasks import (
+    AgentSubagent,
     RunningTask,
     Sent,
     SessionNotFoundError,
@@ -137,6 +138,7 @@ __all__ = [
     "AboutYouStatus",
     "Agent",
     "AgentFolders",
+    "AgentSubagent",
     "Alert",
     "AlertArea",
     "AssistantService",

@@ -3,6 +3,7 @@
   import { untrack } from "svelte";
   import type { TaskSession, TaskSessionDetails, TaskStepTaken } from "$lib/api/types";
   import { shownItems, withStep, working } from "$lib/chat/codingTasks";
+  import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { Resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import Thread from "../Thread.svelte";
@@ -86,7 +87,7 @@
     <p class="note text-caption">{t("common.loading")}</p>
   {:else}
     <div class="work">
-      <Thread {items} {thinking} name={session.name} onsuggest={() => {}} />
+      <Thread {items} {thinking} name={session.name} onsuggest={() => {}} reveal={taskTabs.revealed(threadId, session.id)} />
     </div>
   {/if}
   <div class="box">
@@ -161,6 +162,11 @@
     padding: 4px;
     max-height: 140px;
     field-sizing: content;
+  }
+  /* One line: the same height as the conversation's box, whatever the panel's font. */
+  .composer:not(.multiline) textarea {
+    height: 29px;
+    overflow: hidden;
   }
   textarea::placeholder {
     white-space: nowrap;

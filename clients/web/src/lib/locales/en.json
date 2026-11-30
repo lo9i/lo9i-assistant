@@ -1784,6 +1784,7 @@
     "callsOf": "{count}/{max} model calls",
     "callsHint": "Model calls the subagent made, of the {max} it may make before it must answer",
     "callsHintBackground": "Model calls the subagent made. In the background it has no limit.",
+    "showSteps": "Show its steps in the coding agent's work",
     "elapsedHint": "How long it's been working, or worked"
   },
   "tasks": {

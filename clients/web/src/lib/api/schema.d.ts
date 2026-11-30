@@ -2646,6 +2646,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agent-tasks/subagents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every Task Subagent
+         * @description Every conversation's subagents its coding agents sent off themselves (Claude Code's Agent tool), the newest
+         *     first.
+         */
+        get: operations["every_task_subagent_agent_tasks_subagents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/task-subagents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Task Subagents
+         * @description The subagents the coding agents of the conversation's sessions sent off themselves, oldest first; each
+         *     `agent_task_step` event may change them.
+         */
+        get: operations["task_subagents_conversations__thread_id__task_subagents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{thread_id}/tasks": {
         parameters: {
             query?: never;
@@ -3966,6 +4008,36 @@ export interface components {
         AgentMessageEdit: {
             /** Text */
             text: string;
+        };
+        /** AgentSubagent */
+        AgentSubagent: {
+            /** Id */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Session Id */
+            session_id: string;
+            /** Task Id */
+            task_id: string;
+            /** Agent */
+            agent: string;
+            /** Tool */
+            tool: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed" | "stopped";
+            /** Steps */
+            steps: number;
+            /** Step */
+            step: string;
+            /** Started At */
+            started_at: string;
+            /** Ended At */
+            ended_at: string;
         };
         /** Alert */
         Alert: {
@@ -12608,6 +12680,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskSession"][];
+                };
+            };
+        };
+    };
+    every_task_subagent_agent_tasks_subagents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSubagent"][];
+                };
+            };
+        };
+    };
+    task_subagents_conversations__thread_id__task_subagents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSubagent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

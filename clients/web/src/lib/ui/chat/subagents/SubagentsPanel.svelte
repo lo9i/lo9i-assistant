@@ -4,8 +4,8 @@
   import List from "@lucide/svelte/icons/list";
   import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import PanelRightOpen from "@lucide/svelte/icons/panel-right-open";
-  import type { BackgroundSubagent } from "$lib/api/types";
-  import { counts, doing, summary, taskTitle, working } from "$lib/chat/subagents";
+  import type { AgentSubagent, BackgroundSubagent } from "$lib/api/types";
+  import { agentDoing, counts, doing, listed, summary, taskTitle, working } from "$lib/chat/subagents";
   import { clock } from "$lib/clock.svelte";
   import { duration } from "$lib/duration";
   import { t } from "$lib/i18n.svelte";
@@ -20,25 +20,35 @@
   // the folder panel: its steps as they come, what it waits for, and its answer once it ended. While any is still at it
   // only those show, until the Active filter is turned off; with none at it, those that ended show. Every
   // conversation's are on the Subagents page. Minimized, as the coding tasks' panel: a thin bar with a mark for each and
-  // how they're doing, which opens it again.
-  type Props = { subagents: BackgroundSubagent[]; open: boolean; ontoggle: () => void };
-  let { subagents, open, ontoggle }: Props = $props();
+  // how they're doing, which opens it again. With them, the subagents the conversation's coding agents sent off
+  // themselves (Claude Code's Agent tool): a card each, with its agent, its steps and for how long, which opens its
+  // steps inside the call that started it in the coding tasks' panel (`onreveal`).
+  type Props = {
+    subagents: BackgroundSubagent[];
+    fromAgents?: AgentSubagent[];
+    onreveal?: (subagent: AgentSubagent) => void;
+    open: boolean;
+    ontoggle: () => void;
+  };
+  let { subagents: own, fromAgents = [], onreveal, open, ontoggle }: Props = $props();
+  const all = $derived(listed(own, fromAgents));
+  const subagents = $derived(all.map((l) => l.subagent));
   const time = clock();
   let picked = $state<string | null>(null);
   // The filter as the user set it; until then, on while any is at it.
   let activeOnly = $state<boolean | null>(null);
   const filtered = $derived(activeOnly ?? subagents.some(working));
-  const shown = $derived(filtered ? subagents.filter(working) : subagents);
+  const shown = $derived(filtered ? all.filter((l) => working(l.subagent)) : all);
   const now = $derived(summary(subagents));
   // The bar's marks: those at it, then the latest that ended, so a long list keeps it short.
   const MARKS = 8;
-  const marked = $derived([...subagents.filter(working), ...subagents.filter((s) => !working(s))].slice(0, MARKS));
+  const marked = $derived([...all.filter((l) => working(l.subagent)), ...all.filter((l) => !working(l.subagent))].slice(0, MARKS));
   // The divider before it drags it wider or narrower: the list and a subagent open each keep their own width.
   const widthName = $derived(picked === null ? "subagents" : "subagents.view");
   const width = $derived(panelWidth(widthName));
   // One removed meanwhile goes back to the list.
   $effect(() => {
-    if (picked !== null && !subagents.some((s) => s.id === picked)) picked = null;
+    if (picked !== null && !own.some((s) => s.id === picked)) picked = null;
   });
 </script>
 
@@ -67,17 +77,33 @@
     {:else}
       <div class="filter"><ActiveOnly bind:checked={() => filtered, (v) => (activeOnly = v)} /></div>
       <ul class="cards">
-        {#each shown as subagent (subagent.id)}
+        {#each shown as entry (entry.key)}
           <li>
-            <button class="card status--{subagent.status}" onclick={() => (picked = subagent.id)}>
-              <span class="top">
-                <StatusMark status={subagent.status} />
-                <span class="status">{t(`subagents.status.${subagent.status}`)}</span>
-                <span class="time">{duration(subagent.started_at, subagent.ended_at || time.now)}</span>
-              </span>
-              <span class="task" title={subagent.task}>{taskTitle(subagent.task)}</span>
-              {#if doing(subagent)}<span class="doing" title={doing(subagent)}>{doing(subagent)}</span>{/if}
-            </button>
+            {#if entry.kind === "lo9i"}
+              {@const subagent = entry.subagent}
+              <button class="card status--{subagent.status}" onclick={() => (picked = subagent.id)}>
+                <span class="top">
+                  <StatusMark status={subagent.status} />
+                  <span class="status">{t(`subagents.status.${subagent.status}`)}</span>
+                  <span class="time">{duration(subagent.started_at, subagent.ended_at || time.now)}</span>
+                </span>
+                <span class="task" title={subagent.task}>{taskTitle(subagent.task)}</span>
+                {#if doing(subagent)}<span class="doing" title={doing(subagent)}>{doing(subagent)}</span>{/if}
+              </button>
+            {:else}
+              {@const subagent = entry.subagent}
+              <button class="card status--{subagent.status}" title={t("subagents.showSteps")} onclick={() => onreveal?.(subagent)}>
+                <span class="top">
+                  <StatusMark status={subagent.status} />
+                  <span class="status">{t(`subagents.status.${subagent.status}`)}</span>
+                  <span class="agent">{subagent.agent}</span>
+                  <span>{t("subagents.steps", { count: subagent.steps })}</span>
+                  <span class="time">{duration(subagent.started_at, subagent.ended_at || time.now)}</span>
+                </span>
+                <span class="task" title={subagent.title}>{subagent.title}</span>
+                {#if agentDoing(subagent)}<span class="doing" title={agentDoing(subagent)}>{agentDoing(subagent)}</span>{/if}
+              </button>
+            {/if}
           </li>
         {:else}
           {#if filtered && subagents.length > 0}
@@ -100,7 +126,7 @@
     <PanelRightOpen size={14} />
     <Bot size={14} />
     <span class="marks">
-      {#each marked as subagent (subagent.id)}<StatusMark status={subagent.status} />{/each}
+      {#each marked as entry (entry.key)}<StatusMark status={entry.subagent.status} />{/each}
     </span>
     <span class="rail-label">{t("subagents.title")} · {now.label}</span>
   </button>
@@ -205,6 +231,11 @@
   }
   .status {
     flex: 1;
+  }
+  /* The coding agent that sent it off, in its colour as a conversation handed to it shows. */
+  .agent {
+    color: var(--color-agent);
+    white-space: nowrap;
   }
   .task {
     display: -webkit-box;

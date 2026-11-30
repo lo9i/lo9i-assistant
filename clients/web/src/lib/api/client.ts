@@ -96,6 +96,7 @@ import type {
   RunningTask,
   TaskMessageSent,
   TaskSession,
+  AgentSubagent,
   TaskSessionDetails,
   ServerValues,
   SubagentDetails,
@@ -977,6 +978,13 @@ export class TasksGroup {
   /** Every conversation's sessions, the newest first, each with the conversation that started it. */
   everywhere(): Promise<TaskSession[]> {
     return this.transport.request("GET", "/agent-tasks/sessions");
+  }
+
+  /** The subagents the coding agents of the conversation's sessions sent off themselves (Claude Code's Agent tool),
+   * oldest first; every conversation's, newest first, without one. An `agent_task_step` event may change them. */
+  subagents(threadId?: string): Promise<AgentSubagent[]> {
+    if (threadId === undefined) return this.transport.request("GET", "/agent-tasks/subagents");
+    return this.transport.request("GET", `/conversations/${encodeURIComponent(threadId)}/task-subagents`);
   }
 
   /** The conversation's sessions, oldest first. */

@@ -88,6 +88,7 @@ export type HomeItem = Schemas["HomeItem"];
 export type SectionResult = Schemas["SectionResult"];
 export type RunningTask = Schemas["RunningTask"];
 export type TaskSession = Schemas["TaskSession"];
+export type AgentSubagent = Schemas["AgentSubagent"];
 export type TaskSessionDetails = Schemas["TaskSessionDetails"];
 export type TaskTurn = Schemas["TaskTurn"];
 export type TaskStep = Schemas["TaskStep"];

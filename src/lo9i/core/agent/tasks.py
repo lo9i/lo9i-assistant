@@ -7,6 +7,7 @@ import logging
 from dataclasses import dataclass
 
 from lo9i.core.agent.base import ServiceBase
+from lo9i.core.agent_tasks.agent_subagents import AgentSubagent
 from lo9i.core.agent_tasks.beside import (
     Sent,
     SessionNotFoundError,
@@ -24,6 +25,7 @@ from lo9i.core.conversation import queued
 from lo9i.core.conversation.queued import Queued
 
 __all__ = [
+    "AgentSubagent",
     "RunningTask",
     "Sent",
     "SessionNotFoundError",
@@ -99,6 +101,14 @@ class TasksMixin(ServiceBase):
     async def every_task_session(self, user_id: str) -> list[TaskSession]:
         """Every conversation's coding agents' sessions, the newest first."""
         return await self.tasks_beside.everywhere(user_id)
+
+    async def task_subagents(self, user_id: str, thread_id: str) -> list[AgentSubagent]:
+        """The subagents the coding agents of the conversation's sessions sent off themselves, oldest first."""
+        return await self.tasks_beside.subagents(user_id, thread_id)
+
+    async def every_task_subagent(self, user_id: str) -> list[AgentSubagent]:
+        """Every conversation's, the newest first."""
+        return await self.tasks_beside.every_subagent(user_id)
 
     async def task_session(self, user_id: str, thread_id: str, session_id: str) -> TaskSessionDetails:
         """Raises SessionNotFoundError for an unknown one."""

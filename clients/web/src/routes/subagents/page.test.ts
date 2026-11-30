@@ -1,6 +1,6 @@
 import { render } from "svelte/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BackgroundSubagent, TaskSession } from "$lib/api/types";
+import type { AgentSubagent, BackgroundSubagent, TaskSession } from "$lib/api/types";
 
 function subagent(
   id: string,
@@ -51,11 +51,15 @@ function codingSession(id: string, threadId: string, status: TaskSession["status
   };
 }
 
-const listed = vi.hoisted(() => ({ subagents: [] as BackgroundSubagent[], sessions: [] as TaskSession[] }));
+const listed = vi.hoisted(() => ({
+  subagents: [] as BackgroundSubagent[],
+  sessions: [] as TaskSession[],
+  fromAgents: [] as AgentSubagent[],
+}));
 // Each resource is what its loader returns from this client, at once.
 const client = {
   subagents: { list: () => listed.subagents },
-  tasks: { everywhere: () => listed.sessions, session: () => new Promise(() => {}) },
+  tasks: { everywhere: () => listed.sessions, subagents: () => listed.fromAgents, session: () => new Promise(() => {}) },
   mcp: { servers: () => [] },
   conversations: {
     list: () => [
@@ -87,6 +91,7 @@ const { default: Page } = await import("./+page.svelte");
 describe("Subagents page", () => {
   beforeEach(() => {
     listed.sessions = [];
+    listed.fromAgents = [];
     shownAt.url = new URL("http://localhost/app/subagents");
   });
 
@@ -153,5 +158,30 @@ describe("Subagents page", () => {
     const { body } = render(Page);
     expect(body).toMatch(/Session s1<\/button>[^→]*Task b<\/button>/);
     expect(body).toMatch(/Task b<\/button>[\s\S]*?→ [^<]* · 5 min<\/td>/);
+  });
+
+  it("lists the subagents a coding agent sent off itself, by its agent and title, and opens its session", () => {
+    listed.subagents = [];
+    listed.sessions = [codingSession("s1", "t2", "running")];
+    listed.fromAgents = [
+      {
+        id: "call1",
+        thread_id: "t2",
+        session_id: "s1",
+        task_id: "task1",
+        agent: "Claude Code",
+        tool: "Agent",
+        title: "Fix lint group 2",
+        status: "running",
+        steps: 3,
+        step: "Edit: x.py",
+        started_at: "2026-11-01T12:00:00Z",
+        ended_at: "",
+      },
+    ];
+    const { body } = render(Page);
+    expect(body).toMatch(/Claude Code<\/span>Fix lint group 2<\/button>[\s\S]*Session s1<\/button>/);
+    expect(body).toContain("3 steps · Edit: x.py");
+    expect(body).toContain("Write to Claude Code");
   });
 });

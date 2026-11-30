@@ -48,8 +48,23 @@
     follow?: boolean;
     /** Cmd+F (Ctrl+F) finds in the messages instead of the browser: on a conversation's page, not in a preview. */
     findable?: boolean;
+    /** A tool call to open and scroll to, by its `callId`, once it's there; each new `seq` does it again. */
+    reveal?: { callId: string; seq: number };
   };
-  let { items, thinking, name, onsuggest, onmove, onchoose, loadCall, loadStep, end, follow = true, findable = false }: Props = $props();
+  let {
+    items,
+    thinking,
+    name,
+    onsuggest,
+    onmove,
+    onchoose,
+    loadCall,
+    loadStep,
+    end,
+    follow = true,
+    findable = false,
+    reveal,
+  }: Props = $props();
   const wholes = new WholeCalls();
 
   const SUGGESTIONS: Key[] = ["thread.suggestMemory", "thread.suggestNews", "thread.suggestSearch"];
@@ -85,6 +100,19 @@
   function below(el: HTMLElement): number {
     return el.scrollHeight - el.scrollTop - el.clientHeight;
   }
+
+  // The last reveal done, so new content doesn't scroll back to it.
+  let revealed = 0;
+  $effect(() => {
+    void items;
+    const asked = reveal;
+    if (!asked || asked.seq === revealed || !scroller) return;
+    const call = [...scroller.querySelectorAll<HTMLDetailsElement>("details[data-call-id]")].find((d) => d.dataset.callId === asked.callId);
+    if (!call) return;
+    revealed = asked.seq;
+    call.open = true;
+    void tick().then(() => call.scrollIntoView({ block: "start", behavior: "smooth" }));
+  });
 
   // Follow new content only when the reader is already at the bottom.
   $effect.pre(() => {
@@ -251,7 +279,11 @@
         {@const call = whole?.state === "loaded" ? withWhole(item, whole.call) : item}
         {@const arg = inlineArg(call.args)}
         {@const started = callTime(call.at)}
-        <details class="tool {call.state}" ontoggle={(e) => e.currentTarget.open && loadCall && wholes.open(item, loadCall)}>
+        <details
+          class="tool {call.state}"
+          data-call-id={item.callId}
+          ontoggle={(e) => e.currentTarget.open && loadCall && wholes.open(item, loadCall)}
+        >
           <summary>
             <Wrench size={12} />
             <span>{call.name}</span>

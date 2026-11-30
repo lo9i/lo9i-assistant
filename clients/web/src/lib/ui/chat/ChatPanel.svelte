@@ -96,6 +96,13 @@
   // The subagents it sent off to work in the background: a side panel of their cards beside it once there's one,
   // minimized to a thin bar until the user opens it.
   const subagents = resource((c) => c.subagents.list(threadId), ["subagents"]);
+  // And those its coding agents sent off themselves (Claude Code's Agent tool), found in their tasks' steps; loaded with
+  // the conversation they're of, as its sessions are.
+  const agentSubagents = resource(
+    async (c) => ({ threadId, found: await c.tasks.subagents(threadId) }),
+    ["tasks_beside", "agent_task_step"],
+  );
+  const fromAgents = $derived(agentSubagents.data?.threadId === threadId ? agentSubagents.data.found : []);
   // The coding tasks it started, beside it: a tab per session, the conversation staying the assistant's. Loaded with the
   // conversation they're of, so another's never reads as new here.
   const tasks = resource(async (c) => ({ threadId, sessions: await c.tasks.sessions(threadId) }), ["tasks_beside", "agent_task_context"]);
@@ -446,8 +453,17 @@
   {#if panelOpen}
     <HandedFolder {threadId} handoff={handoff.data ?? null} onclose={() => panel.toggle(threadId)} />
   {/if}
-  {#if subagents.data?.length}
-    <SubagentsPanel subagents={subagents.data} open={subagentsPanel.isOpen(threadId)} ontoggle={() => subagentsPanel.toggle(threadId)} />
+  {#if subagents.data?.length || fromAgents.length}
+    <SubagentsPanel
+      subagents={subagents.data ?? []}
+      {fromAgents}
+      onreveal={(s) => {
+        tasksPanel.show(threadId);
+        taskTabs.reveal(threadId, s.session_id, s.id);
+      }}
+      open={subagentsPanel.isOpen(threadId)}
+      ontoggle={() => subagentsPanel.toggle(threadId)}
+    />
   {/if}
 </div>
 

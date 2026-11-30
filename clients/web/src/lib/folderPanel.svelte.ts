@@ -72,6 +72,11 @@ class SentOffPanel {
     return this.#open[threadId] ?? false;
   }
 
+  /** Opens it there, as the user would. */
+  show(threadId: string): void {
+    if (!this.isOpen(threadId)) this.toggle(threadId);
+  }
+
   toggle(threadId: string): void {
     const open = !this.isOpen(threadId);
     delete this.#open[threadId];

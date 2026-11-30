@@ -1,9 +1,11 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { untrack } from "svelte";
   import Bot from "@lucide/svelte/icons/bot";
-  import type { BackgroundSubagent, TaskSession } from "$lib/api/types";
+  import type { AgentSubagent, BackgroundSubagent, TaskSession } from "$lib/api/types";
   import { working as taskWorking } from "$lib/chat/codingTasks";
-  import { conversationTitle, doing, taskTitle, working, worked } from "$lib/chat/subagents";
+  import { agentDoing, agentKey, conversationTitle, doing, taskTitle, working, worked } from "$lib/chat/subagents";
+  import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { clock } from "$lib/clock.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { duration } from "$lib/duration";
@@ -24,15 +26,18 @@
   // core/agent_tasks/beside.py), newest first: what each is doing, the conversation it works for, when it started and
   // ended. The one picked shows on the right as the conversation's side panels show it: a subagent to answer what it
   // waits for, stop it or remove it; a coding session with its work and a box to write to its agent. At first only those
-  // still at it are listed; the Active filter off lists those that ended too.
+  // still at it are listed; the Active filter off lists those that ended too. With them, the subagents coding agents sent
+  // off themselves (Claude Code's Agent tool): picked, its session shows opened at the call that started it.
   type Row =
     | { kind: "subagent"; key: string; started: number; subagent: BackgroundSubagent }
-    | { kind: "task"; key: string; started: number; session: TaskSession };
+    | { kind: "task"; key: string; started: number; session: TaskSession }
+    | { kind: "agent"; key: string; started: number; subagent: AgentSubagent };
 
   const { client, chats, notices } = useDaemon();
   const subagents = resource((c) => c.subagents.list(), ["subagents"]);
   // A step of theirs comes as `agent_task_progress`, which the line of what each is doing follows.
   const sessions = resource((c) => c.tasks.everywhere(), ["tasks_beside", "agent_task_progress"]);
+  const fromAgents = resource((c) => c.tasks.subagents(), ["tasks_beside", "agent_task_progress"]);
   // For the title of the conversation each works for.
   const conversations = resource((c) => c.conversations.list(), ["conversations"]);
   // For the colour of a coding agent's plugin's icon (Claude Code's orange), as beside its conversation.
@@ -52,24 +57,38 @@
       ? [
           ...loaded.subagents.map((s): Row => ({ kind: "subagent", key: s.id, started: Date.parse(s.started_at), subagent: s })),
           ...loaded.sessions.map((s): Row => ({ kind: "task", key: taskKey(s), started: Date.parse(s.started_at), session: s })),
+          ...(fromAgents.data ?? []).map((s): Row => ({ kind: "agent", key: agentKey(s), started: Date.parse(s.started_at), subagent: s })),
         ].sort((a, b) => b.started - a.started)
       : [],
   );
   const active = $derived(activeOnly ? rows.filter(busy) : rows);
   const shown = $derived(active.filter((r) => searched(r).toLowerCase().includes(query.trim().toLowerCase())));
   const row = $derived(shown.find((r) => r.key === picked) ?? shown[0]);
+  // A coding agent's subagent picked opens its session at the call that started it.
+  // By its key, so its list loaded again doesn't scroll back to it.
+  const revealing = $derived(row?.kind === "agent" ? row.key : null);
+  $effect(() => {
+    if (revealing === null) return;
+    const subagent = untrack(() => (row?.kind === "agent" ? row.subagent : null));
+    if (subagent) taskTabs.reveal(subagent.thread_id, subagent.session_id, subagent.id);
+  });
+
+  function sessionOf(subagent: AgentSubagent): TaskSession | undefined {
+    return sessions.data?.find((s) => s.thread_id === subagent.thread_id && s.id === subagent.session_id);
+  }
 
   function taskKey(session: TaskSession): string {
     return `task:${session.thread_id}:${session.id}`;
   }
 
   function busy(row: Row): boolean {
-    return row.kind === "subagent" ? working(row.subagent) : taskWorking(row.session);
+    return row.kind === "task" ? taskWorking(row.session) : working(row.subagent);
   }
 
   // By task or conversation, and a coding session by its agent and folder too.
   function searched(row: Row): string {
     if (row.kind === "subagent") return `${row.subagent.task} ${title(row.subagent.thread_id)}`;
+    if (row.kind === "agent") return `${row.subagent.agent} ${row.subagent.title} ${title(row.subagent.thread_id)}`;
     const s = row.session;
     return `${s.name} ${s.title} ${s.repository} ${title(s.thread_id)}`;
   }
@@ -139,6 +158,23 @@
                   </td>
                   <td class="conversation">{@render conversation(s.thread_id)}</td>
                   <td class="when text-label hide-narrow">{worked(s.started_at, s.ended_at)}</td>
+                {:else if r.kind === "agent"}
+                  {@const s = r.subagent}
+                  {@const session = sessionOf(s)}
+                  <td>
+                    <span class="state status--{s.status}"><StatusMark status={s.status} />{t(`subagents.status.${s.status}`)}</span>
+                  </td>
+                  <td class="task">
+                    <button class="row-button" title="{s.agent} · {s.title}" onclick={() => (picked = r.key)}
+                      ><span class="agent" style:--agent={session ? accent(session) : "var(--color-agent)"}>{s.agent}</span
+                      >{s.title}</button
+                    >
+                    <span class="doing text-caption"
+                      >{t("subagents.steps", { count: s.steps })}{agentDoing(s) ? ` · ${agentDoing(s)}` : ""}</span
+                    >
+                  </td>
+                  <td class="conversation">{@render conversation(s.thread_id)}</td>
+                  <td class="when text-label hide-narrow">{worked(s.started_at, s.ended_at)}</td>
                 {:else}
                   {@const s = r.session}
                   <td>
@@ -182,6 +218,28 @@
         {#key subagent.id}
           <SubagentView id={subagent.id} />
         {/key}
+      </section>
+    {:else if row?.kind === "agent"}
+      {@const subagent = row.subagent}
+      {@const session = sessionOf(subagent)}
+      <section class="details surface--glass" style:--glow={session ? accent(session) : "var(--color-agent)"}>
+        <dl>
+          <dt class="micro-label">{t("subagentsPage.conversation")}</dt>
+          <dd>{@render conversation(subagent.thread_id)}</dd>
+          <dt class="micro-label">{t("subagentsPage.started")}</dt>
+          <dd>{localTime(subagent.started_at)}</dd>
+          {#if subagent.ended_at}
+            <dt class="micro-label">{t("subagentsPage.ended")}</dt>
+            <dd>{localTime(subagent.ended_at)}</dd>
+          {/if}
+          <dt class="micro-label">{t("subagentsPage.took")}</dt>
+          <dd>{duration(subagent.started_at, subagent.ended_at || time.now)}</dd>
+        </dl>
+        {#if session}
+          {#key `${session.thread_id}:${session.id}`}
+            <TaskSessionView threadId={session.thread_id} {session} />
+          {/key}
+        {/if}
       </section>
     {:else if row?.kind === "task"}
       {@const session = row.session}

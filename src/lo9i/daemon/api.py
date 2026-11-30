@@ -20,6 +20,7 @@ from lo9i.core.agent import (
     AboutYouStatus,
     Agent,
     AgentFolders,
+    AgentSubagent,
     Alert,
     AlertArea,
     AssistantService,
@@ -2325,6 +2326,18 @@ def _add_task_routes(app: FastAPI, service: AssistantService) -> None:
     async def every_task_session() -> list[TaskSession]:
         """Every conversation's coding agents' sessions, the newest first."""
         return await service.every_task_session(settings.owner_id)
+
+    @app.get("/agent-tasks/subagents")
+    async def every_task_subagent() -> list[AgentSubagent]:
+        """Every conversation's subagents its coding agents sent off themselves (Claude Code's Agent tool), the newest
+        first."""
+        return await service.every_task_subagent(settings.owner_id)
+
+    @app.get("/conversations/{thread_id}/task-subagents")
+    async def task_subagents(thread_id: str) -> list[AgentSubagent]:
+        """The subagents the coding agents of the conversation's sessions sent off themselves, oldest first; each
+        `agent_task_step` event may change them."""
+        return await service.task_subagents(settings.owner_id, thread_id)
 
     @app.get("/conversations/{thread_id}/tasks")
     async def task_sessions(thread_id: str) -> list[TaskSession]:

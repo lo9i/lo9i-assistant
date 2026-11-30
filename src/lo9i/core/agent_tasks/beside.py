@@ -20,7 +20,9 @@ from typing import Literal
 
 from langgraph.store.base import BaseStore
 
+from lo9i.core.agent_tasks import agent_subagents
 from lo9i.core.agent_tasks import beside_records as records
+from lo9i.core.agent_tasks.agent_subagents import AgentSubagent
 from lo9i.core.agent_tasks.beside_records import BesideSession
 from lo9i.core.agent_tasks.records import Context, Status, Task, TaskState
 from lo9i.core.agent_tasks.reports import TaskReports
@@ -170,6 +172,22 @@ class TasksBeside:
             raise SessionNotFoundError(said("{agent}'s plugin isn't installed now.", agent=session.name))
         turns = [await self._turn(session, task_id) for task_id in session.tasks]
         return TaskSessionDetails(listed, turns, list(session.waiting))
+
+    async def subagents(self, user_id: str, thread_id: str) -> list[AgentSubagent]:
+        """The subagents the coding agents of the conversation's sessions sent off themselves, oldest first."""
+        sessions = await records.of(self._store, user_id, thread_id)
+        return [subagent for session in sessions for subagent in await self._subagents(thread_id, session)]
+
+    async def every_subagent(self, user_id: str) -> list[AgentSubagent]:
+        """Every conversation's, the newest first."""
+        every = (await records.every(self._store, user_id)).items()
+        found = [
+            subagent
+            for thread_id, sessions in every
+            for s in sessions
+            for subagent in await self._subagents(thread_id, s)
+        ]
+        return sorted(found, key=lambda s: s.started_at, reverse=True)
 
     async def send(self, user_id: str, thread_id: str, session_id: str, text: str) -> Sent:
         """What the user wrote the agent: between its steps while it works and its worker takes messages, else as the
@@ -387,6 +405,12 @@ class TasksBeside:
             thread_id,
             last_state.ended_at,
         )
+
+    async def _subagents(self, thread_id: str, session: BesideSession) -> list[AgentSubagent]:
+        listed = await self._listed(thread_id, session)
+        if listed is None:
+            return []
+        return agent_subagents.found(listed, [await self._turn(session, task_id) for task_id in session.tasks])
 
     async def _turn(self, session: BesideSession, task_id: str) -> TaskTurn:
         state = await self._tasks.state(task_id)

@@ -1,6 +1,6 @@
 import { render } from "svelte/server";
 import { describe, expect, it } from "vitest";
-import type { BackgroundSubagent } from "$lib/api/types";
+import type { AgentSubagent, BackgroundSubagent } from "$lib/api/types";
 import SubagentsPanel from "./SubagentsPanel.svelte";
 
 function subagent(id: string, status: BackgroundSubagent["status"], fields: Partial<BackgroundSubagent> = {}): BackgroundSubagent {
@@ -27,7 +27,41 @@ function subagent(id: string, status: BackgroundSubagent["status"], fields: Part
   };
 }
 
+function fromAgent(id: string, status: AgentSubagent["status"], fields: Partial<AgentSubagent> = {}): AgentSubagent {
+  return {
+    id,
+    thread_id: "t1",
+    session_id: "s1",
+    task_id: "task1",
+    agent: "Claude Code",
+    tool: "Agent",
+    title: `Fix lint group ${id}`,
+    status,
+    steps: 0,
+    step: "",
+    started_at: new Date(Date.now() - 3 * 60_000).toISOString(),
+    ended_at: "",
+    ...fields,
+  };
+}
+
 describe("SubagentsPanel", () => {
+  it("shows a coding agent's own subagents as cards with its agent, steps and time, and counts them", () => {
+    const fromAgents = [fromAgent("2", "running", { steps: 4, step: "Edit: x.py" }), fromAgent("1", "done", { steps: 7 })];
+    const open = render(SubagentsPanel, { props: { subagents: [], fromAgents, open: true, ontoggle: () => {} } }).body;
+    expect(open).toContain("Fix lint group 2</span>");
+    expect(open).toContain("Claude Code");
+    expect(open).toContain("4 steps");
+    expect(open).toContain("Edit: x.py");
+    expect(open).toContain("3 min");
+    expect(open).not.toContain("Fix lint group 1</span>");
+    const rail = render(SubagentsPanel, {
+      props: { subagents: [subagent("a", "running")], fromAgents, open: false, ontoggle: () => {} },
+    }).body;
+    expect(rail).toContain("Subagents · 2 working");
+    expect(rail.match(/class="mark mark--/g)).toHaveLength(3);
+  });
+
   it("shows a card for each active one with its task, status, what it's doing and for how long", () => {
     const subagents = [
       subagent("a", "running", { step: "bash ls -la" }),

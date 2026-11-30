@@ -5944,6 +5944,73 @@
         }
       }
     },
+    "/agent-tasks/subagents": {
+      "get": {
+        "summary": "Every Task Subagent",
+        "description": "Every conversation's subagents its coding agents sent off themselves (Claude Code's Agent tool), the newest\nfirst.",
+        "operationId": "every_task_subagent_agent_tasks_subagents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentSubagent"
+                  },
+                  "type": "array",
+                  "title": "Response Every Task Subagent Agent Tasks Subagents Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{thread_id}/task-subagents": {
+      "get": {
+        "summary": "Task Subagents",
+        "description": "The subagents the coding agents of the conversation's sessions sent off themselves, oldest first; each\n`agent_task_step` event may change them.",
+        "operationId": "task_subagents_conversations__thread_id__task_subagents_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentSubagent"
+                  },
+                  "title": "Response Task Subagents Conversations  Thread Id  Task Subagents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{thread_id}/tasks": {
       "get": {
         "summary": "Task Sessions",
@@ -8854,6 +8921,80 @@
           "text"
         ],
         "title": "AgentMessageEdit"
+      },
+      "AgentSubagent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "type": "string",
+            "title": "Ended At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread_id",
+          "session_id",
+          "task_id",
+          "agent",
+          "tool",
+          "title",
+          "status",
+          "steps",
+          "step",
+          "started_at",
+          "ended_at"
+        ],
+        "title": "AgentSubagent"
       },
       "Alert": {
         "properties": {

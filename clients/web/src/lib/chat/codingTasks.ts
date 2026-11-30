@@ -112,6 +112,8 @@ class Shown {
       return;
     }
     const item: ToolItem = { kind: "tool", id: this.nextId++, name: step.tool, args, state: "running", ...at(step.at) };
+    // Its call's id, which a subagent's card brings into view (taskTabs.reveal).
+    if (step.id) item.callId = step.id;
     this.items.push(item);
     this.notes = null;
     if (step.id) this.calls.set(step.id, item);
