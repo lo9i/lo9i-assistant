@@ -39,7 +39,7 @@ function turn(id: string, steps: TaskStep[], fields: Partial<TaskTurn> = {}): Ta
   };
 }
 
-function details(turns: TaskTurn[], waiting: string[] = []): TaskSessionDetails {
+function details(turns: TaskTurn[], waiting: TaskStep[] = []): TaskSessionDetails {
   return { session: session("s1", turns.at(-1)?.status ?? "running"), turns, waiting };
 }
 
@@ -127,7 +127,7 @@ describe("coding tasks beside a conversation", () => {
     expect(lines(details([turn("1", steps)]))).toEqual(["brief Fix the tests", "user use the fixtures", "user and the docs (waiting)"]);
     const ended = turn("1", steps, { status: "done", result: "Done." });
     const next = turn("2", [], { asked: "and the docs", from_user: true });
-    expect(lines(details([ended, next], ["now the changelog"]))).toEqual([
+    expect(lines(details([ended, next], [step("user", { text: "now the changelog" })]))).toEqual([
       "brief Fix the tests",
       "user use the fixtures",
       "user and the docs (untaken)",
@@ -135,6 +135,21 @@ describe("coding tasks beside a conversation", () => {
       "user and the docs",
       "user now the changelog (later)",
     ]);
+  });
+
+  it("show the files sent with what it was asked, a message to it and what waits for its next task", () => {
+    const found = details(
+      [
+        turn("1", [step("user", { text: "see this", id: "m1", files: ["shot.png"] })], {
+          asked: "look",
+          from_user: true,
+          files: ["a.png"],
+        }),
+      ],
+      [step("user", { text: "and this", files: ["b.png"] })],
+    );
+    const files = shownItems(found, "Claude Code").map((item) => (item.kind === "user" ? item.files : null));
+    expect(files).toEqual([["a.png"], ["shot.png"], ["b.png"]]);
   });
 
   it("show a message its worker hasn't passed on as waiting, once, taken when its step says so", () => {

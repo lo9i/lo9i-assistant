@@ -11,12 +11,37 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage
 
+from lo9i.core import uploads as uploads_dir
 from lo9i.core.agent_tasks.steps import STEPS, Upload, files_of, parse
+from lo9i.core.attachments import Attachment, reference
 
 
 def message(text: str, said: str, files: list[Upload]) -> dict[str, Any]:
     """The message for the task's inbox: `text` for the agent, what the user wrote and their files for the daemon."""
     return {"kind": "message", "text": text, "said": said, "files": files}
+
+
+def saved(attachments: Sequence[Attachment]) -> list[Upload]:
+    """Saves the files sent with a message under the uploads dir and returns their references. Blocking."""
+    return [reference(a)["value"]["upload"] for a in attachments]
+
+
+def discard(files: Sequence[Upload]) -> None:
+    """The files saved for a message the agent never got: no message refers to them. Blocking."""
+    for upload in files:
+        uploads_dir.delete(upload["path"])
+
+
+def with_files(text: str, files: Sequence[Upload]) -> str:
+    """`text`, then a note per file saved under the uploads dir: the agent runs on this computer and opens them from
+    there (Claude Code reads an image from its path)."""
+    notes = [_saved_note(upload) for upload in files]
+    return "\n\n".join(part for part in [text.strip(), "\n".join(notes)] if part)
+
+
+def _saved_note(upload: Upload) -> str:
+    where = uploads_dir.absolute(upload["path"])
+    return f"[File {upload['name']} ({upload['media_type']}) saved at {where}; open it from there]"
 
 
 def message_id(step: str) -> str:

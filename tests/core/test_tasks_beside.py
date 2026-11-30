@@ -4,6 +4,7 @@ user writes to the agent there: between its steps while it works and takes messa
 session. The assistant's task's end comes back to the conversation, which the assistant follows up."""
 
 import asyncio
+import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ import pytest
 
 from lo9i.core.agent import AssistantService, Session
 from lo9i.core.agent_tasks.beside import SessionNotFoundError, TasksBesideError, TaskStep
+from lo9i.core.attachments import Attachment
 from lo9i.core.conversation import queued
 from lo9i.core.events import ToolFinished
 from lo9i.core.mcp import folders
@@ -114,6 +116,7 @@ async def test_its_steps_show_beside_the_conversation_as_they_come(service, scri
             "within": "",
             "waiting": False,
             "at": "2026-11-08T10:00:00+00:00",  # when its worker wrote it, which the panel shows the call with
+            "files": [],
         },
     }
     details = await service.task_session("owner", session.thread_id, session_id)
@@ -286,3 +289,38 @@ async def _turns(service: AssistantService, session: Session, session_id: str, c
     details = await service.task_session("owner", session.thread_id, session_id)
     last = details.turns[-1]
     return details if len(details.turns) == count and last.status == status and len(last.steps) >= steps else None
+
+
+async def test_files_written_while_it_works_reach_the_agent_by_their_paths_and_show_as_files(service, script, tmp_path):
+    session = await _started(service, script, tmp_path, "take messages")
+    session_id = await _session_id(service, session)
+    await _until(lambda: _turns(service, session, session_id, 1, "running", steps=1))
+    shot = Attachment("shot.png", "image/png", b"\x89PNG")
+    assert await service.message_task_session("owner", session.thread_id, session_id, "see this", [shot]) == "taken"
+    await service.message_task_session("owner", session.thread_id, session_id, "that's all")
+    await _until(lambda: _status(service, session, "done"))
+    [turn] = (await service.task_session("owner", session.thread_id, session_id)).turns
+    [user, _] = [s for s in turn.steps if s.kind == "user"]
+    assert (user.text, user.files) == ("see this", ["shot.png"])  # as the user sent it
+    [task_folder] = (folders.data("claude-code") / "tasks").iterdir()
+    got = [json.loads(line) for line in (task_folder / "progress.log").read_text().splitlines() if line.startswith("{")]
+    [text, _] = [s["text"] for s in got if s.get("kind") == "user"]  # what the agent got: where it is
+    assert _saved_bytes(text) == b"\x89PNG"
+
+
+async def test_files_written_for_its_next_task_reach_it_by_their_paths_and_show_as_files(service, script, tmp_path):
+    session = await _started(service, script, tmp_path, "work a while")
+    session_id = await _session_id(service, session)
+    shot = Attachment("shot.png", "image/png", b"\x89PNG")
+    assert await service.message_task_session("owner", session.thread_id, session_id, "and this", [shot]) == "later"
+    [waiting] = (await service.task_session("owner", session.thread_id, session_id)).waiting
+    assert (waiting.text, waiting.files) == ("and this", ["shot.png"])
+    (tmp_path / "release").touch()
+    details = await _until(lambda: _turns(service, session, session_id, 2, "done"))
+    assert (details.turns[1].asked, details.turns[1].files) == ("and this", ["shot.png"])
+    assert asked()[1]["prompt"].startswith("and this\n\n[File shot.png (image/png) saved at ")
+    assert _saved_bytes(asked()[1]["prompt"]) == b"\x89PNG"
+
+
+def _saved_bytes(text: str) -> bytes:
+    return Path(text.split(" saved at ")[1].removesuffix("; open it from there]")).read_bytes()

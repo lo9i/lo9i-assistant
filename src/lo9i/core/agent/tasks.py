@@ -3,10 +3,13 @@ started it and its latest steps; the apps reload them on `agent_task_progress` e
 tasks started from a conversation, shown beside it, and what the user writes their agents there
 (core/agent_tasks/beside.py). And the messages queued in a conversation (core/conversation/queued.py)."""
 
+import asyncio
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from lo9i.core.agent.base import ServiceBase
+from lo9i.core.agent_tasks import sent
 from lo9i.core.agent_tasks.agent_subagents import AgentSubagent
 from lo9i.core.agent_tasks.beside import (
     Sent,
@@ -19,6 +22,7 @@ from lo9i.core.agent_tasks.beside import (
 )
 from lo9i.core.agent_tasks.service import AgentTaskError, FoundTask
 from lo9i.core.agent_tasks.steps import line
+from lo9i.core.attachments import Attachment
 from lo9i.core.background import short
 from lo9i.core.config import settings
 from lo9i.core.conversation import queued
@@ -114,10 +118,18 @@ class TasksMixin(ServiceBase):
         """Raises SessionNotFoundError for an unknown one."""
         return await self.tasks_beside.details(user_id, thread_id, session_id)
 
-    async def message_task_session(self, user_id: str, thread_id: str, session_id: str, text: str) -> Sent:
-        """What the user wrote the session's agent. Raises SessionNotFoundError for an unknown session,
-        TasksBesideError when its next task can't start."""
-        return await self.tasks_beside.send(user_id, thread_id, session_id, text)
+    async def message_task_session(
+        self, user_id: str, thread_id: str, session_id: str, text: str, attachments: Sequence[Attachment] = ()
+    ) -> Sent:
+        """What the user wrote the session's agent, and the files sent with it: saved as any upload, the agent gets
+        where (it runs on this computer and opens them from there). Raises SessionNotFoundError for an unknown session,
+        TasksBesideError when its next task can't start, which what was written waits for."""
+        files = await asyncio.to_thread(sent.saved, attachments)
+        try:
+            return await self.tasks_beside.send(user_id, thread_id, session_id, text, files)
+        except SessionNotFoundError:
+            await asyncio.to_thread(sent.discard, files)
+            raise
 
     async def stop_task_session(self, user_id: str, thread_id: str, session_id: str) -> TaskSession:
         """Raises TasksBesideError when its agent isn't working."""

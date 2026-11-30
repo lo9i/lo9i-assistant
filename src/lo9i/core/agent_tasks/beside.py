@@ -15,19 +15,20 @@ turn header of each user message lists them (`note`), so the assistant knows how
 import asyncio
 import contextlib
 import logging
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from langgraph.store.base import BaseStore
 
-from lo9i.core.agent_tasks import agent_subagents
+from lo9i.core.agent_tasks import agent_subagents, sent
 from lo9i.core.agent_tasks import beside_records as records
 from lo9i.core.agent_tasks.agent_subagents import AgentSubagent
 from lo9i.core.agent_tasks.beside_records import BesideSession
 from lo9i.core.agent_tasks.records import Context, Status, Task, TaskState
 from lo9i.core.agent_tasks.reports import TaskReports
 from lo9i.core.agent_tasks.service import AgentTaskError, AgentTasks
-from lo9i.core.agent_tasks.steps import line, parse, streamed, waiting
+from lo9i.core.agent_tasks.steps import Upload, files_of, line, parse, streamed, waiting
 from lo9i.core.agent_tasks.waiting import Measured, Report
 from lo9i.core.background import Origin
 from lo9i.core.bus import EventBus
@@ -67,6 +68,8 @@ class TaskStep:
     waiting: bool = False
     # When its worker wrote it (ISO 8601), which the panel shows a tool call with; "" when the worker doesn't say.
     at: str = ""
+    # The names of the files the user sent with a message.
+    files: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -87,6 +90,8 @@ class TaskTurn:
     steps: list[TaskStep] = field(default_factory=list)
     # The messages the user sent it that its worker hasn't passed on to the agent yet, which no step shows yet.
     unread: list[TaskStep] = field(default_factory=list)
+    # The names of the files the user sent with what it was asked.
+    files: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -122,8 +127,8 @@ class TaskSessionDetails:
     session: TaskSession
     # Its tasks, oldest first.
     turns: list[TaskTurn]
-    # What the user wrote that waits to go to the agent as its next task.
-    waiting: list[str]
+    # What the user wrote that waits to go to the agent as its next task, each as a `user` step.
+    waiting: list[TaskStep]
 
 
 class TasksBeside:
@@ -171,7 +176,7 @@ class TasksBeside:
         if listed is None:
             raise SessionNotFoundError(said("{agent}'s plugin isn't installed now.", agent=session.name))
         turns = [await self._turn(session, task_id) for task_id in session.tasks]
-        return TaskSessionDetails(listed, turns, list(session.waiting))
+        return TaskSessionDetails(listed, turns, [_user_step(m) for m in session.waiting])
 
     async def subagents(self, user_id: str, thread_id: str) -> list[AgentSubagent]:
         """The subagents the coding agents of the conversation's sessions sent off themselves, oldest first."""
@@ -189,25 +194,29 @@ class TasksBeside:
         ]
         return sorted(found, key=lambda s: s.started_at, reverse=True)
 
-    async def send(self, user_id: str, thread_id: str, session_id: str, text: str) -> Sent:
-        """What the user wrote the agent: between its steps while it works and its worker takes messages, else as the
-        next task of the session, once the one running ends or now; one written before its worker takes messages goes
-        to it once it does. Raises SessionNotFoundError for an unknown session,
-        TasksBesideError when the next task can't start."""
+    async def send(
+        self, user_id: str, thread_id: str, session_id: str, text: str, files: Sequence[Upload] = ()
+    ) -> Sent:
+        """What the user wrote the agent, and the `files` they sent with it (saved uploads, whose paths the agent gets
+        after the text): between its steps while it works and its worker takes messages, else as the next task of the
+        session, once the one running ends or now; one written before its worker takes messages goes to it once it
+        does. Raises SessionNotFoundError for an unknown session, TasksBesideError when the next task can't start
+        (what was written waits for it then)."""
+        written = sent.message(sent.with_files(text, files), text.strip(), list(files))
         async with self._lock:
             sessions = await records.of(self._store, user_id, thread_id)
             session = _found(sessions, session_id)
             last = session.tasks[-1]
             if await self._running(last):
                 if not await self._tasks.takes_messages(last):
-                    session.waiting.append(text)
+                    session.waiting.append(written)
                     await records.save(self._store, user_id, thread_id, sessions)
                     return "later"
                 # Refused only when it ended meanwhile: then it's the next task.
-                if await self._told(thread_id, session, last, text):
+                if await self._told(thread_id, session, last, written):
                     return "taken"
             try:
-                await self._go_on(session, [text])
+                await self._go_on(session, [written])
             finally:
                 await records.save(self._store, user_id, thread_id, sessions)
             return "started"
@@ -322,10 +331,11 @@ class TasksBeside:
                 session.waiting.pop(0)
             await records.save(self._store, user_id, thread_id, sessions)
 
-    async def _told(self, thread_id: str, session: BesideSession, task_id: str, text: str) -> bool:
-        """`text` went to the running task; False when it ended meanwhile, so it goes as the next one."""
+    async def _told(self, thread_id: str, session: BesideSession, task_id: str, written: dict[str, Any]) -> bool:
+        """What was `written` (sent.message) went to the running task; False when it ended meanwhile, so it goes as the
+        next one."""
         try:
-            await self._tasks.message(task_id, text, text, [])
+            await self._tasks.message(task_id, written["text"], written["said"], written["files"])
         except AgentTaskError:
             return False
         # It shows among the task's messages not passed on yet, until its worker's step for it.
@@ -346,27 +356,30 @@ class TasksBeside:
                 logger.warning("Couldn't send on what was written to %s's task %s: %s", session.name, task_id, e)
             await records.save(self._store, user_id, thread_id, sessions)
 
-    async def _go_on(self, session: BesideSession, written: list[str]) -> None:
+    async def _go_on(self, session: BesideSession, written: list[dict[str, Any]]) -> None:
         """After its last task ended: the next task of the session with what its agent didn't take, what waited and
         what was just `written`, or nothing more to follow when there's none. A task that can't start leaves them
         waiting, raising TasksBesideError."""
         last = session.tasks[-1]
         try:
-            untaken = [str(m.get("text", "")) for m in await self._tasks.take_untaken(last)]
+            untaken = await self._tasks.take_untaken(last)
         except AgentTaskError:
             untaken = []
-        texts = [text for text in [*untaken, *session.waiting, *written] if text.strip()]
+        messages = [m for m in [*untaken, *session.waiting, *written] if str(m.get("text", "")).strip()]
         session.waiting, session.following = [], False
-        if not texts:
+        if not messages:
             return
+        prompt = "\n\n".join(str(m["text"]) for m in messages)
         try:
-            task = await self._tasks.start(session.agent, session.repository, "\n\n".join(texts), last)
+            task = await self._tasks.start(session.agent, session.repository, prompt, last)
         except AgentTaskError as e:
-            session.waiting = texts
+            session.waiting = messages
             raise TasksBesideError(str(e)) from e
         session.tasks.append(task.id)
         session.from_user.append(task.id)
         session.following = True
+        if files := sent.files(messages):
+            session.sent[task.id] = {"said": sent.said(messages), "files": files}
 
     async def _next_change(self, after: int) -> None:
         async for event in self._bus.subscribe(after):
@@ -415,11 +428,14 @@ class TasksBeside:
     async def _turn(self, session: BesideSession, task_id: str) -> TaskTurn:
         state = await self._tasks.state(task_id)
         task, outcome = state.state.task, state.state.outcome
-        turn = TaskTurn(task.id, task.prompt, task.id in session.from_user, state.state.status, task.started_at)
+        shown = session.sent.get(task_id)
+        asked = shown["said"] if shown else task.prompt
+        turn = TaskTurn(task.id, asked, task.id in session.from_user, state.state.status, task.started_at)
+        turn.files = [f["name"] for f in shown["files"]] if shown else []
         turn.steps = [_step(message) for message in await self._tasks.steps(task_id)]
         if state.state.status == "running":
             unread = await self._tasks.not_passed_on(task_id)
-            turn.unread = [TaskStep("user", str(m.get("text", "")), id=i, waiting=True) for i, m in unread]
+            turn.unread = [_user_step(m, i, waiting=True) for i, m in unread]
         turn.finished_at = state.state.ended_at
         if outcome is not None:
             turn.result, turn.cost_usd = outcome.text, outcome.cost_usd
@@ -460,7 +476,14 @@ def _step(message: str) -> TaskStep:
         fields.get("within", ""),
         waiting(fields),
         fields.get("at", ""),
+        [f["name"] for f in files_of(message)],
     )
+
+
+def _user_step(written: dict[str, Any], message_id: str = "", waiting: bool = False) -> TaskStep:
+    """A message the user wrote the agent (sent.message) as they wrote it, with its files' names."""
+    files = [f["name"] for f in written.get("files", [])]
+    return TaskStep("user", sent.said([written]), id=message_id, waiting=waiting, files=files)
 
 
 def _latest(state: TaskState) -> str:

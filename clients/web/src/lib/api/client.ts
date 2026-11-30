@@ -997,12 +997,14 @@ export class TasksGroup {
     return this.transport.request("GET", sessionPath(threadId, sessionId));
   }
 
-  /** Writes to the session's agent: between its steps while it works ("taken"), as its next task once the one running
-   * ends ("later"), or now ("started"). Throws ApiError 409 when its next task can't start. */
-  async message(threadId: string, sessionId: string, text: string): Promise<TaskMessageSent> {
-    const sent = await this.transport.request<Schemas["TaskMessageSent"]>("POST", `${sessionPath(threadId, sessionId)}/messages`, {
-      text,
-    });
+  /** Writes to the session's agent, with the files attached (it gets where they're saved): between its steps while it
+   * works ("taken"), as its next task once the one running ends ("later"), or now ("started"). Throws ApiError 409
+   * when its next task can't start. */
+  async message(threadId: string, sessionId: string, text: string, files: File[] = []): Promise<TaskMessageSent> {
+    const form = new FormData();
+    form.append("text", text);
+    files.forEach((file) => form.append("files", file, file.name));
+    const sent = await this.transport.request<Schemas["TaskMessageSent"]>("POST", `${sessionPath(threadId, sessionId)}/messages`, form);
     return sent.sent;
   }
 

@@ -6154,7 +6154,7 @@
     "/conversations/{thread_id}/tasks/{session_id}/messages": {
       "post": {
         "summary": "Message Task Session",
-        "description": "Writes to the session's agent: between its steps while it works, else as its next task. 400: no text.\n404: no such session here. 409: its next task can't start.",
+        "description": "Writes to the session's agent, with the files sent with it (it gets where they're saved): between its steps\nwhile it works, else as its next task. 400: neither text nor files. 404: no such session here. 409: its next\ntask can't start.",
         "operationId": "message_task_session_conversations__thread_id__tasks__session_id__messages_post",
         "parameters": [
           {
@@ -6177,11 +6177,10 @@
           }
         ],
         "requestBody": {
-          "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/TaskMessage"
+                "$ref": "#/components/schemas/Body_message_task_session_conversations__thread_id__tasks__session_id__messages_post"
               }
             }
           }
@@ -9445,6 +9444,32 @@
         },
         "type": "object",
         "title": "Body_message_agent_conversations__thread_id__agent_messages_post"
+      },
+      "Body_message_task_session_conversations__thread_id__tasks__session_id__messages_post": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "contentMediaType": "application/octet-stream"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "title": "Body_message_task_session_conversations__thread_id__tasks__session_id__messages_post"
       },
       "Body_route_first_message_routes_post": {
         "properties": {
@@ -15759,19 +15784,6 @@
         ],
         "title": "Suggestion"
       },
-      "TaskMessage": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "TaskMessage"
-      },
       "TaskMessageSent": {
         "properties": {
           "sent": {
@@ -15889,7 +15901,7 @@
           },
           "waiting": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TaskStep"
             },
             "type": "array",
             "title": "Waiting"
@@ -15943,6 +15955,13 @@
             "type": "string",
             "title": "At",
             "default": ""
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",
@@ -16014,6 +16033,13 @@
             },
             "type": "array",
             "title": "Unread"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",

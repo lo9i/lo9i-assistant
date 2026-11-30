@@ -38,6 +38,12 @@
     /** The live voice call button (core/voice/): `on` while a call is on here; not `ready` without an OpenAI key, which
      * its title says. */
     call?: { on: boolean; ready: boolean; onpress: () => void } | null;
+    /** Instead of the usual one, as a box written to someone else (a coding agent beside the conversation). */
+    placeholder?: string;
+    /** Slash commands are offered and run; off where they don't apply (a coding agent's box). */
+    commands?: boolean;
+    /** The microphone, for a voice message. */
+    voice?: boolean;
   };
   let {
     busy,
@@ -54,6 +60,9 @@
     compact = false,
     onqueue,
     call = null,
+    placeholder = "",
+    commands = true,
+    voice = true,
   }: Props = $props();
   // The sent message shown (an index into `sent`), and what was being typed before Up.
   let recalled = $state<number | null>(null);
@@ -66,7 +75,7 @@
   let picker = $state<HTMLInputElement>();
   let box = $state<HTMLTextAreaElement>();
   let list = $state<HTMLUListElement>();
-  const menu = $derived(offered(text, extra));
+  const menu = $derived(commands ? offered(text, extra) : []);
   const chosen = $derived(menu[Math.min(highlight, menu.length - 1)]);
   const previews = $derived(files.map((file) => (file.type.startsWith("image/") ? URL.createObjectURL(file) : null)));
 
@@ -105,7 +114,7 @@
   const hasMessage = $derived(text.trim() !== "" || files.length > 0);
 
   function submit(): void {
-    const command = parse(text);
+    const command = commands ? parse(text) : null;
     if (command !== null) {
       if (chosen && chosen.name !== command.name) pick(chosen);
       else run(command.name, command.arg);
@@ -256,7 +265,7 @@
       <textarea
         bind:this={box}
         value={text}
-        placeholder={steering ? t("composer.steerPlaceholder", { agent: steering.agent }) : t("composer.placeholder")}
+        placeholder={placeholder || (steering ? t("composer.steerPlaceholder", { agent: steering.agent }) : t("composer.placeholder"))}
         rows={1}
         oninput={(e) => type(e.currentTarget.value)}
         {onkeydown}
@@ -299,9 +308,11 @@
         ><Square size={12} fill="currentColor" /></button
       >
     {:else}
-      <button class="lead" aria-label={t("composer.record")} title={t("composer.record")} onclick={record}>
-        <Mic size={16} />
-      </button>
+      {#if voice}
+        <button class="lead" aria-label={t("composer.record")} title={t("composer.record")} onclick={record}>
+          <Mic size={16} />
+        </button>
+      {/if}
       <button class="send" aria-label={t("composer.send")} onclick={submit} disabled={!hasMessage}>
         <ArrowUp size={14} />
       </button>

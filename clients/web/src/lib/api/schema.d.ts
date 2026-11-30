@@ -2743,8 +2743,9 @@ export interface paths {
         put?: never;
         /**
          * Message Task Session
-         * @description Writes to the session's agent: between its steps while it works, else as its next task. 400: no text.
-         *     404: no such session here. 409: its next task can't start.
+         * @description Writes to the session's agent, with the files sent with it (it gets where they're saved): between its steps
+         *     while it works, else as its next task. 400: neither text nor files. 404: no such session here. 409: its next
+         *     task can't start.
          */
         post: operations["message_task_session_conversations__thread_id__tasks__session_id__messages_post"];
         delete?: never;
@@ -4280,6 +4281,16 @@ export interface components {
         };
         /** Body_message_agent_conversations__thread_id__agent_messages_post */
         Body_message_agent_conversations__thread_id__agent_messages_post: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Files */
+            files?: string[] | null;
+        };
+        /** Body_message_task_session_conversations__thread_id__tasks__session_id__messages_post */
+        Body_message_task_session_conversations__thread_id__tasks__session_id__messages_post: {
             /**
              * Text
              * @default
@@ -7612,11 +7623,6 @@ export interface components {
              */
             text: string;
         };
-        /** TaskMessage */
-        TaskMessage: {
-            /** Text */
-            text: string;
-        };
         /** TaskMessageSent */
         TaskMessageSent: {
             /**
@@ -7689,7 +7695,7 @@ export interface components {
             /** Turns */
             turns: components["schemas"]["TaskTurn"][];
             /** Waiting */
-            waiting: string[];
+            waiting: components["schemas"]["TaskStep"][];
         };
         /**
          * TaskStep
@@ -7733,6 +7739,8 @@ export interface components {
              * @default
              */
             at: string;
+            /** Files */
+            files?: string[];
         };
         /**
          * TaskTurn
@@ -7768,6 +7776,8 @@ export interface components {
             steps?: components["schemas"]["TaskStep"][];
             /** Unread */
             unread?: components["schemas"]["TaskStep"][];
+            /** Files */
+            files?: string[];
         };
         /** ThreadCreated */
         ThreadCreated: {
@@ -12840,9 +12850,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["TaskMessage"];
+                "multipart/form-data": components["schemas"]["Body_message_task_session_conversations__thread_id__tasks__session_id__messages_post"];
             };
         };
         responses: {

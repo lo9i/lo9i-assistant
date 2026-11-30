@@ -624,11 +624,6 @@ class AgentMessageEdit(BaseModel):
     text: str
 
 
-class TaskMessage(BaseModel):
-    # What the user writes the agent.
-    text: str
-
-
 class TaskMessageSent(BaseModel):
     # "taken": the agent has it, and gets to it between its steps; "later": it goes as the next task once the one
     # running ends; "started": it started the next task.
@@ -2350,12 +2345,19 @@ def _add_task_routes(app: FastAPI, service: AssistantService) -> None:
         return await _task_session_call(service.task_session(settings.owner_id, thread_id, session_id))
 
     @app.post("/conversations/{thread_id}/tasks/{session_id}/messages")
-    async def message_task_session(thread_id: str, session_id: str, body: TaskMessage) -> TaskMessageSent:
-        """Writes to the session's agent: between its steps while it works, else as its next task. 400: no text.
-        404: no such session here. 409: its next task can't start."""
-        if not body.text.strip():
-            raise HTTPException(400, said("Write a message."))
-        call = service.message_task_session(settings.owner_id, thread_id, session_id, body.text.strip())
+    async def message_task_session(
+        thread_id: str,
+        session_id: str,
+        text: Annotated[str, Form()] = "",
+        files: Annotated[list[UploadFile] | None, File()] = None,
+    ) -> TaskMessageSent:
+        """Writes to the session's agent, with the files sent with it (it gets where they're saved): between its steps
+        while it works, else as its next task. 400: neither text nor files. 404: no such session here. 409: its next
+        task can't start."""
+        if not text.strip() and not files:
+            raise HTTPException(400, said("Write a message or attach a file."))
+        attachments = [await _attachment(f) for f in files or []]
+        call = service.message_task_session(settings.owner_id, thread_id, session_id, text.strip(), attachments)
         return TaskMessageSent(sent=await _task_session_call(call))
 
     @app.post("/conversations/{thread_id}/tasks/{session_id}/stop")

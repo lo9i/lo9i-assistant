@@ -121,8 +121,8 @@ class AgentTasks:
         """The task's state once it ends, however long that takes. `report` gets each step it has written
         and writes meanwhile, after the first `seen` (`written`), and `measured` hears each time it says how full the
         agent's context is. Raises AgentTaskError for an unknown task, or one whose agent isn't installed now."""
-        server = await self._owner(task_id)
-        await until_ended(_tasks(server), task_id, report, measured, seen=seen)
+        tasks = _tasks(await self._owner(task_id))
+        await until_ended(tasks, task_id, report and _as_sent(tasks, task_id, report), measured, seen=seen)
         return await self.state(task_id)
 
     async def task_context(self, task_id: str) -> Context | None:
@@ -283,10 +283,11 @@ class AgentTasks:
         return [untaken.message for untaken in left]
 
     async def steps(self, task_id: str) -> list[str]:
-        """Every step the task wrote, oldest first, without the words streamed before their whole block. Raises
-        AgentTaskError for an unknown task."""
+        """Every step the task wrote, oldest first, without the words streamed before their whole block, a `user`
+        step as the user sent it (sent.py). Raises AgentTaskError for an unknown task."""
         tasks = _tasks(await self._owner(task_id))
-        return [line for line in await asyncio.to_thread(tasks.progress_after, task_id, 0) if not streamed(line)]
+        lines = await asyncio.to_thread(tasks.progress_after, task_id, 0)
+        return [await _shown_as_sent(tasks, task_id, line) for line in lines if not streamed(line)]
 
     async def not_passed_on(self, task_id: str) -> list[tuple[str, dict[str, Any]]]:
         """The messages sent to a running task that its worker hasn't passed on to the agent yet, oldest first, by id:
@@ -441,11 +442,15 @@ def _as_sent(tasks: TaskStore, task_id: str, report: Report) -> Report:
     """`report` with each `user` step showing what the user sent, as they sent it (sent.py)."""
 
     async def reported(step: str) -> None:
-        if message_id := sent.message_id(step):
-            step = sent.as_sent(step, await asyncio.to_thread(tasks.message, task_id, message_id))
-        await report(step)
+        await report(await _shown_as_sent(tasks, task_id, step))
 
     return reported
+
+
+async def _shown_as_sent(tasks: TaskStore, task_id: str, step: str) -> str:
+    if message_id := sent.message_id(step):
+        return sent.as_sent(step, await asyncio.to_thread(tasks.message, task_id, message_id))
+    return step
 
 
 class _Followed:

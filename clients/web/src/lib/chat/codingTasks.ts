@@ -41,7 +41,7 @@ export function withStep(details: TaskSessionDetails, taskId: string, index: num
 export function shownItems(details: TaskSessionDetails, agent: string): ChatItem[] {
   const shown = new Shown(agent);
   details.turns.forEach((turn) => shown.turn(turn));
-  details.waiting.forEach((text) => shown.user(text, "later"));
+  details.waiting.forEach((step) => shown.user(step.text, "later", step.files));
   return shown.items;
 }
 
@@ -63,7 +63,7 @@ class Shown {
     this.sent.clear();
     this.notes = null;
     this.spoke = false;
-    if (turn.from_user) this.user(turn.asked);
+    if (turn.from_user) this.user(turn.asked, undefined, turn.files);
     else this.add({ kind: "brief", id: 0, text: turn.asked, agent: this.agent });
     (turn.steps ?? []).forEach((step) => this.step(step));
     // Its worker's step for one comes later; until then it waits, after what it did.
@@ -71,8 +71,8 @@ class Shown {
     if (turn.status !== "running") this.ended(turn);
   }
 
-  user(text: string, note?: UserNote): Extract<ChatItem, { kind: "user" }> {
-    const item = { kind: "user" as const, id: this.nextId++, text, files: [], ...(note ? { note } : {}) };
+  user(text: string, note?: UserNote, files: string[] = []): Extract<ChatItem, { kind: "user" }> {
+    const item = { kind: "user" as const, id: this.nextId++, text, files, ...(note ? { note } : {}) };
     this.items.push(item);
     this.notes = null;
     return item;
@@ -137,7 +137,7 @@ class Shown {
       if (!step.waiting) delete shown.note;
       return;
     }
-    const item = this.user(step.text, step.waiting ? "waiting" : undefined);
+    const item = this.user(step.text, step.waiting ? "waiting" : undefined, step.files);
     if (step.id) this.sent.set(step.id, item);
     this.spoke = false;
   }

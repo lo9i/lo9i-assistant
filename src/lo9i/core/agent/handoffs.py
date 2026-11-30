@@ -8,13 +8,13 @@ from pathlib import Path
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
-from lo9i.core import i18n, inbox, uploads
+from lo9i.core import i18n, inbox
 from lo9i.core.agent.runs import RunsMixin
 from lo9i.core.agent.session import Session
 from lo9i.core.agent_tasks import sent
 from lo9i.core.agent_tasks.service import AgentTaskError
-from lo9i.core.agent_tasks.steps import STEPS, UNANSWERED, AgentSteps, Upload, streamed
-from lo9i.core.attachments import Attachment, reference
+from lo9i.core.agent_tasks.steps import STEPS, UNANSWERED, AgentSteps, streamed
+from lo9i.core.attachments import Attachment
 from lo9i.core.background import short
 from lo9i.core.bus import EventBus
 from lo9i.core.conversation import agent_folders, handoffs, held, queued
@@ -90,11 +90,11 @@ class HandoffsMixin(RunsMixin):
         for a message it didn't get go, since no message refers to them."""
 
         async def tell(task: str) -> None:
-            files = await asyncio.to_thread(_saved, attachments)
+            files = await asyncio.to_thread(sent.saved, attachments)
             try:
-                await self.agent_tasks.message(task, _with_files(text, files), text.strip(), files)
+                await self.agent_tasks.message(task, sent.with_files(text, files), text.strip(), files)
             except AgentTaskError:
-                await asyncio.to_thread(_discard, files)
+                await asyncio.to_thread(sent.discard, files)
                 raise
 
         await self._tell_agent(user_id, thread_id, tell)
@@ -118,7 +118,7 @@ class HandoffsMixin(RunsMixin):
             kept = await self.agent_tasks.withdraw(task, message_id)
             files = kept.get("files", [])
             try:
-                await self.agent_tasks.message(task, _with_files(text, files), text.strip(), files)
+                await self.agent_tasks.message(task, sent.with_files(text, files), text.strip(), files)
             except AgentTaskError:
                 later = Queued(channel, text.strip(), files=files)
                 await queued.add(self._storage.store, user_id, thread_id, later)
@@ -266,32 +266,11 @@ class HandoffsMixin(RunsMixin):
             reported.progressed()
 
 
-def _saved(attachments: Sequence[Attachment]) -> list[Upload]:
-    """Saves the files under the uploads dir and returns their references."""
-    return [reference(a)["value"]["upload"] for a in attachments]
-
-
-def _discard(files: list[Upload]) -> None:
-    for upload in files:
-        uploads.delete(upload["path"])
-
-
 def _ended(handoff: Handoff, error: BaseException) -> str:
     """What the conversation keeps instead of the reply of an agent that gave none."""
     if isinstance(error, asyncio.CancelledError):
         return f"[stopped before {handoff.name} replied]"
     return f"[{handoff.name} ended without a reply: {type(error).__name__}: {error}]"
-
-
-def _with_files(text: str, files: list[Upload]) -> str:
-    """`text`, then a note per file saved under the uploads dir, as the model gets a file it can't read."""
-    notes = [_saved_note(upload) for upload in files]
-    return "\n\n".join(part for part in [text.strip(), "\n".join(notes)] if part)
-
-
-def _saved_note(upload: dict[str, str]) -> str:
-    where = uploads.absolute(upload["path"])
-    return f"[File {upload['name']} ({upload['media_type']}) saved at {where}; open it from there]"
 
 
 class _Steps:

@@ -4,6 +4,7 @@ following it up (the user writing to the agent from the panel, or the assistant'
 a session is one tab of the panel, the agent's work and what it was told in order."""
 
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 from langgraph.store.base import BaseStore
 
@@ -21,10 +22,20 @@ class BesideSession:
     tasks: list[str]
     # The tasks the user started from the panel, writing to the agent; the assistant started the others.
     from_user: list[str] = field(default_factory=list)
-    # What the user wrote to the agent while it couldn't take messages, sent as the next task once the last one ends.
-    waiting: list[str] = field(default_factory=list)
+    # What the user wrote to the agent while it couldn't take messages, sent as the next task once the last one ends:
+    # each as the task's inbox takes it (sent.message: the text for the agent, what the user wrote, their files).
+    waiting: list[dict[str, Any]] = field(default_factory=list)
     # Its last task runs, or what comes after its end wasn't settled yet (TasksBeside follows it).
     following: bool = True
+    # What the user wrote and the files they sent, by the task it started, where the agent was asked that with the
+    # files' paths: the panel shows it as sent. Kept here, the files stay referenced while the session is.
+    sent: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        # Kept as plain text before files could be sent.
+        self.waiting = [
+            {"kind": "message", "text": w, "said": w, "files": []} if isinstance(w, str) else w for w in self.waiting
+        ]
 
 
 def _namespace(user_id: str) -> tuple[str, ...]:

@@ -1,17 +1,19 @@
 <script lang="ts">
-  import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import { untrack } from "svelte";
   import type { TaskSession, TaskSessionDetails, TaskStepTaken } from "$lib/api/types";
   import { shownItems, withStep, working } from "$lib/chat/codingTasks";
+  import { carriesFiles, droppedFiles } from "$lib/chat/dropped";
   import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { Resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
+  import Composer from "../Composer.svelte";
   import Thread from "../Thread.svelte";
   import TaskStatus from "./TaskStatus.svelte";
 
   // One coding session beside its conversation: the agent's work as the conversation's messages show (what it was
   // asked, what it says and thinks, its tool calls, the messages the user sent it, how each task ended), kept current
-  // from the steps each `agent_task_step` event brings, and a box to write to the agent: between its steps while it
+  // from the steps each `agent_task_step` event brings, and the conversation's own message box (Composer) to write to the
+  // agent, files pasted, dropped or attached included, which it gets by where they're saved: between its steps while it
   // works, else as its next task in the same session (its row in TasksPanel stops or closes it). Under the box, its
   // status line (TaskStatus).
   type Props = { threadId: string; session: TaskSession };
@@ -26,6 +28,7 @@
   // as new objects.
   const status = $derived(session.status);
   let text = $state("");
+  let files = $state<File[]>([]);
   let sending = $state(false);
   const busy = $derived(working(session));
   const items = $derived(details ? shownItems(details, session.name) : []);
@@ -57,30 +60,32 @@
     };
   });
 
-  async function send(): Promise<void> {
-    const message = text.trim();
-    if (!message || sending) return;
+  async function send(message: string, attached: File[]): Promise<void> {
+    if (sending) return;
     sending = true;
     try {
-      const sent = await client.tasks.message(threadId, session.id, message);
-      text = "";
+      const sent = await client.tasks.message(threadId, session.id, message, attached);
       if (sent === "later") notices.notify(t("tasks.later", { agent: session.name }), "info");
       loaded.refresh();
     } catch (e) {
+      // The box was emptied as it was sent: it gets back what didn't go, unless something was written meanwhile.
+      if (!text && files.length === 0) [text, files] = [message, attached];
       notices.report(e);
     } finally {
       sending = false;
     }
   }
 
-  function keydown(e: KeyboardEvent): void {
-    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  function drop(e: DragEvent): void {
+    if (!e.dataTransfer || !carriesFiles(e.dataTransfer)) return;
     e.preventDefault();
-    void send();
+    const dropped = droppedFiles(e.dataTransfer);
+    files = [...files, ...dropped.files];
+    if (dropped.folders) notices.notify(t("chat.noFolders"), "warning");
   }
 </script>
 
-<section class="session" aria-label={session.title}>
+<section class="session" aria-label={session.title} ondragover={(e) => carriesFiles(e.dataTransfer) && e.preventDefault()} ondrop={drop}>
   {#if error}
     <p class="note error-text">{error}</p>
   {:else if !details}
@@ -90,24 +95,20 @@
       <Thread {items} {thinking} name={session.name} onsuggest={() => {}} reveal={taskTabs.revealed(threadId, session.id)} />
     </div>
   {/if}
-  <div class="box">
-    <div class="composer" class:multiline={text.includes("\n") || text.length > 80}>
-      <textarea
-        bind:value={text}
-        rows={1}
-        placeholder={t("tasks.placeholder", { agent: session.name })}
-        aria-label={t("tasks.placeholder", { agent: session.name })}
-        onkeydown={keydown}></textarea>
-      <button
-        class="send"
-        aria-label={t("tasks.send", { agent: session.name })}
-        title={t("tasks.send", { agent: session.name })}
-        disabled={!text.trim() || sending}
-        onclick={send}><ArrowUp size={14} /></button
-      >
-    </div>
-    <TaskStatus {session} {ended} />
-  </div>
+  <Composer
+    busy={sending}
+    running={false}
+    compact
+    commands={false}
+    voice={false}
+    placeholder={t("tasks.placeholder", { agent: session.name })}
+    bind:text
+    bind:files
+    onsend={send}
+    onstop={() => {}}
+    oncommand={() => {}}
+  />
+  <TaskStatus {session} {ended} />
 </section>
 
 <style>
@@ -127,70 +128,5 @@
     flex: 1;
     margin: 0;
     padding: 8px;
-  }
-  /* The box as the conversation's message box (Composer): the same room around it, height, padding and font. */
-  .box {
-    padding: 6px 0 0;
-  }
-  .composer {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 6px 3px 8px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    background: var(--color-bg-hover-ghost);
-    transition: border-color 0.12s ease;
-  }
-  .composer.multiline {
-    border-radius: 16px;
-    align-items: flex-end;
-  }
-  .composer:focus-within {
-    border-color: color-mix(in srgb, var(--glow) 70%, transparent);
-  }
-  textarea {
-    flex: 1;
-    border: 0;
-    outline: none;
-    resize: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 0.92rem;
-    line-height: 1.4;
-    padding: 4px;
-    max-height: 140px;
-    field-sizing: content;
-  }
-  /* One line: the same height as the conversation's box, whatever the panel's font. */
-  .composer:not(.multiline) textarea {
-    height: 29px;
-    overflow: hidden;
-  }
-  textarea::placeholder {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .send {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 30px;
-    height: 30px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--color-action-primary);
-    color: var(--color-action-on-primary);
-    cursor: pointer;
-    transition: transform 0.12s ease;
-  }
-  .send:hover:not(:disabled) {
-    transform: scale(1.05);
-  }
-  .send:disabled {
-    opacity: 0.45;
-    cursor: default;
   }
 </style>
