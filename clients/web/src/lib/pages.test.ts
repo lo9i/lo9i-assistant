@@ -23,4 +23,10 @@ describe("pageUrl", () => {
     expect(pageUrl("hosts", local, "light")).toBe("http://127.0.0.1:8766/hosts/?theme=light");
     expect(themeMessage("dark")).toEqual({ type: "lo9i:theme", theme: "dark" });
   });
+
+  it("tells the page the app's language in its address", () => {
+    const local = { protocol: "http:", hostname: "127.0.0.1", port: "8765" };
+    expect(pageUrl("wifi-radar", local, "dark", "", "es")).toBe("http://127.0.0.1:8766/wifi-radar/?theme=dark&lang=es");
+    expect(pageUrl("wifi-radar", local, undefined, "", "en")).toBe("http://127.0.0.1:8766/wifi-radar/?lang=en");
+  });
 });

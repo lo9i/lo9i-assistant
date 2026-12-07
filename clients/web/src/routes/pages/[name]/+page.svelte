@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
   import { resource } from "$lib/daemon.svelte";
-  import { t } from "$lib/i18n.svelte";
+  import { language, t } from "$lib/i18n.svelte";
   import { pagesOrigin, pageUrl, themeMessage } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
@@ -14,14 +14,15 @@
   // Where on the page to open it: a Home item's place (`?path=titles/12`).
   const path = $derived(page.url.searchParams.get("path") ?? "");
   const server = $derived(servers.data?.find((s) => s.name === name && s.page));
-  // The page is told the app's theme in its address once; a change after goes to it as a message, so the
-  // frame isn't loaded again.
+  // The page is told the app's theme and language in its address. A theme change after goes to it as a message, so
+  // the frame isn't loaded again; a language change, rare, loads it again in the new one.
   const src = $derived(
     pageUrl(
       name,
       window.location,
       untrack(() => theme.resolved),
       path,
+      language.locale,
     ),
   );
   let frame = $state<HTMLIFrameElement | null>(null);

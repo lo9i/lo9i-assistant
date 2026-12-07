@@ -37,7 +37,8 @@ code from it. In its commands, arguments and env values:
     page:                          # optional: a web page, shown in the web app (core/mcp/pages.py); its
                                    # WebSockets pass through too, with no time limit (daemon/page_sockets.py);
                                    # it's told the app's theme: ?theme=light|dark on its first address, and a
-                                   # {"type": "lo9i:theme", "theme"} message from its frame's parent on a change
+                                   # {"type": "lo9i:theme", "theme"} message from its frame's parent on a change;
+                                   # and the app's language, ?lang=en|es, loaded again when it changes
       command: "{bin}/my-page"
       args: [--socket, "{socket}"]
       shown: without_screen        # optional: only on a computer without a screen, where it stands in for a
