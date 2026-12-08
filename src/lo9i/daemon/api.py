@@ -180,6 +180,7 @@ from lo9i.daemon.disk import add_disk_routes
 from lo9i.daemon.follows import StreamFollows, StreamKey, log_source, run_source
 from lo9i.daemon.launchd import StartupError
 from lo9i.daemon.migration import EXPORTS, add_migration_routes
+from lo9i.daemon.page_questions import add_page_question_routes
 from lo9i.daemon.passkeys import add_passkey_routes
 from lo9i.daemon.runs import Run, RunHub
 from lo9i.daemon.shutdown import Ending
@@ -832,6 +833,7 @@ def create_app(
     _add_prompt_routes(app, service)
     _add_speech_routes(app, service)
     _add_voice_call_routes(app, service, voice_calls or VoiceCalls(service, hub))
+    add_page_question_routes(app, service, hub)
     _add_log_level_routes(app, service)
     _add_dispatch_routes(app, service)
     _add_language_routes(app, service)

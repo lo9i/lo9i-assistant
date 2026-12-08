@@ -11,6 +11,8 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
+from lo9i.daemon import origins
+
 PREFIX = "/app"
 # Where `npm run build` in clients/web/ writes the page.
 BUILD_DIR = Path(__file__).parent / "webui"
@@ -23,6 +25,8 @@ _KEEP = "public, max-age=31536000, immutable"
 _ASK_AGAIN = "no-cache"
 # Where a reply's interactive app runs, framed by the page (clients/web/src/lib/htmlApp.ts): the one file it may frame.
 _APP_FRAME = f"{PREFIX}/html-app.html"
+# The Ask card plugins' pages show (docs/ask-card.md): framed by them, on their own origin (daemon/pages.py).
+_ASK_CARD = f"{PREFIX}/ask-card"
 
 
 def add_web_ui(app: FastAPI, directory: Path) -> None:
@@ -42,8 +46,13 @@ def is_web_ui(path: str) -> bool:
 
 
 def frame_ancestors(path: str) -> str:
-    """Who may show a file of the web UI in a frame: the page itself for its apps' frame, no one for the rest."""
-    return "'self'" if path == _APP_FRAME else "'none'"
+    """Who may show a file of the web UI in a frame: the page itself for its apps' frame, plugins' pages for the Ask
+    card, no one for the rest."""
+    if path == _APP_FRAME:
+        return "'self'"
+    if path.rstrip("/") == _ASK_CARD:
+        return " ".join(origins.pages())
+    return "'none'"
 
 
 class _SinglePageApp(StaticFiles):

@@ -2,12 +2,14 @@
   import { untrack } from "svelte";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
-  import { resource } from "$lib/daemon.svelte";
+  import { conversationToOpen } from "$lib/askCard";
+  import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
   import { pagesOrigin, pageUrl, themeMessage } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
+  import { openConversation } from "$lib/ui/openConversation";
 
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
   const name = $derived(page.params.name ?? "");
@@ -30,7 +32,16 @@
   $effect(() => {
     frame?.contentWindow?.postMessage(themeMessage(theme.resolved), pagesOrigin(window.location));
   });
+
+  // The page's Ask card (routes/ask-card), the app's own page framed inside it, opens its conversation here.
+  const { chats, notices } = useDaemon();
+  function heard(event: MessageEvent): void {
+    const threadId = conversationToOpen(event, window.location.origin);
+    if (threadId) void openConversation(chats, notices, threadId);
+  }
 </script>
+
+<svelte:window onmessage={heard} />
 
 <!-- Only the page: it has its own title and layout, so no top bar above it. -->
 <div class="frame-shell">

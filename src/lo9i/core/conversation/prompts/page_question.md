@@ -1,0 +1,1 @@
+This message was written in the Ask card on the {plugin} plugin's page in the web app: the user is looking at that page and asks about what it shows. Answer briefly, in a few short lines, since the card is small; the user can open the whole conversation for more. Use your tools as usual (the {plugin} plugin's among them).

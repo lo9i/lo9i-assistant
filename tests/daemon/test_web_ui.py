@@ -6,6 +6,7 @@ from pathlib import Path
 
 import httpx
 
+from lo9i.core.config import settings
 from lo9i.daemon.api import create_app
 from lo9i.daemon.auth import trusted
 from lo9i.daemon.http_server import HttpServer, Listener
@@ -106,3 +107,11 @@ async def test_unix_socket_requests_are_not_checked_for_the_host(service):
         await task
         socket_path.unlink(missing_ok=True)
         socket_path.parent.rmdir()
+
+
+async def test_only_plugins_pages_frame_the_ask_card(service, tmp_path):
+    (tmp_path / "index.html").write_text("<title>lo9i</title>")
+    async with _http(create_app(service, RunHub(), web_ui=tmp_path)) as http:
+        policy = (await http.get("/app/ask-card?plugin=radar")).headers["content-security-policy"]
+    port = settings.daemon_port + 1
+    assert policy == f"frame-ancestors http://127.0.0.1:{port} http://localhost:{port}"

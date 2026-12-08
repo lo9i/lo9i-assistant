@@ -119,6 +119,8 @@
   "Names can be up to {count} characters.": "Los nombres pueden tener hasta {count} caracteres.",
   "New mail can be announced on {channels}, not {channel}.": "El correo nuevo se puede avisar por {channels}, no por {channel}.",
   "No MCP server named {name}.": "No hay ningún servidor MCP llamado {name}.",
+  "No plugin named {name}.": "No hay ningún plugin llamado {name}.",
+  "{name} has no page.": "{name} no tiene página.",
   "No coding agent {name!r}. Installed: {installed}.": "No hay ningún agente de código {name!r}. Instalados: {installed}.",
   "No conversation {thread_id}.": "No existe la conversación {thread_id}.",
   "No device {device_id}.": "No existe el dispositivo {device_id}.",

@@ -24,8 +24,9 @@
 
   let { children }: { children: Snippet } = $props();
   // Where a sign-in comes back (routes/oauth) and where an emailed sign-in link opens (routes/sign-in): each finishes
-  // on its own, maybe in a browser that isn't paired, so it gets no app around it.
-  const standalone = [resolve("/oauth"), resolve("/sign-in")].includes(page.url.pathname);
+  // on its own, maybe in a browser that isn't paired, so it gets no app around it. Nor does the Ask card a plugin's
+  // page frames (routes/ask-card), the app being around that page already.
+  const standalone = [resolve("/oauth"), resolve("/sign-in"), resolve("/ask-card")].includes(page.url.pathname);
 
   const client = new DaemonClient(new HttpTransport());
   // The voice and text buttons and each conversation open beside the first talk under ids the daemon ties to

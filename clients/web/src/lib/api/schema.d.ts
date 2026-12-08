@@ -3278,6 +3278,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pages/{name}/conversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Page Conversation */
+        get: operations["page_conversation_pages__name__conversation_get"];
+        put?: never;
+        post?: never;
+        /**
+         * New Page Conversation
+         * @description The page's next question starts a new conversation; the one before stays in the list.
+         */
+        delete: operations["new_page_conversation_pages__name__conversation_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pages/{name}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask From Page
+         * @description Sends the question to the page's conversation, a new one the first time. 404: the plugin has no page.
+         */
+        post: operations["ask_from_page_pages__name__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/log-level": {
         parameters: {
             query?: never;
@@ -6402,6 +6443,31 @@ export interface components {
              * @default
              */
             plugin: string;
+        };
+        /**
+         * PageConversation
+         * @description None until the page's first question, and after a new conversation was asked for.
+         */
+        PageConversation: {
+            /** Thread Id */
+            thread_id: string | null;
+        };
+        /** PageQuestion */
+        PageQuestion: {
+            /** Text */
+            text: string;
+            /**
+             * Context
+             * @default
+             */
+            context: string;
+        };
+        /** PageQuestionStarted */
+        PageQuestionStarted: {
+            /** Thread Id */
+            thread_id: string;
+            /** Run Id */
+            run_id: string;
         };
         /** PairRequest */
         PairRequest: {
@@ -13824,6 +13890,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceCallEnded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_conversation_pages__name__conversation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageConversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_page_conversation_pages__name__conversation_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageConversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_from_page_pages__name__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageQuestionStarted"];
                 };
             };
             /** @description Validation Error */

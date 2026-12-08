@@ -92,6 +92,17 @@
     "failedLastTime": "Failed the last time it ran",
     "failed": "failed"
   },
+  "askCard": {
+    "placeholder": "Ask about this page…",
+    "send": "Ask",
+    "thinking": "Thinking…",
+    "usingTool": "Looking into it…",
+    "waiting": "It needs your answer: open the conversation.",
+    "open": "Open conversation",
+    "new": "New",
+    "newTitle": "Start a new conversation for this page",
+    "notPaired": "Open this page from lo9i's web app on a paired device."
+  },
   "app": {
     "tryingAgain": "Trying again…",
     "tryAgain": "Try again",

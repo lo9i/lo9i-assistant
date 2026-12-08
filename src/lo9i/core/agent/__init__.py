@@ -5,7 +5,7 @@ threads, channel threads, files, the handed folder, memory, the About you step, 
 alerts, doctor, the setup check, the security audit, disk use, notifications, home, follow-ups, held runs, tasks,
 background subagents, repositories, model, sign-in links, devices, passkeys, identity, prompts, speech, log level,
 language, web search, skills, skill imports, pinned skills, a conversation's own model, jobs, proactive (briefing,
-reviews, open loops), usage, live voice calls, messaging, runs and locking.
+reviews, open loops), usage, live voice calls, questions from plugins' pages, messaging, runs and locking.
 """
 
 from lo9i.core.agent.about_you import AboutYou, AboutYouStatus, Suggested
@@ -76,6 +76,7 @@ from lo9i.core.agent.migration import (
 from lo9i.core.agent.model import ModelOption, ModelProvider, ModelSettingsError, ModelStatus, ProviderField
 from lo9i.core.agent.notifications import Notification
 from lo9i.core.agent.own_model import ConversationModel, ModelChangeError
+from lo9i.core.agent.page_questions import PageQuestionError
 from lo9i.core.agent.passkeys import Passkey, PasskeyError, Site
 from lo9i.core.agent.plugin_settings import PluginFieldValue, PluginSettings
 from lo9i.core.agent.proactive import (
@@ -232,6 +233,7 @@ __all__ = [
     "Notification",
     "OpenLoop",
     "OutsideFolderError",
+    "PageQuestionError",
     "PairingCode",
     "Passkey",
     "PasskeyError",

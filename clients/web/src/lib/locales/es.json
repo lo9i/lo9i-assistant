@@ -92,6 +92,17 @@
     "failedLastTime": "Falló la última vez que se ejecutó",
     "failed": "falló"
   },
+  "askCard": {
+    "placeholder": "Pregunta sobre esta página…",
+    "send": "Preguntar",
+    "thinking": "Pensando…",
+    "usingTool": "Revisando…",
+    "waiting": "Necesita tu respuesta: abre la conversación.",
+    "open": "Abrir conversación",
+    "new": "Nueva",
+    "newTitle": "Empezar una conversación nueva para esta página",
+    "notPaired": "Abre esta página desde la app web de lo9i en un dispositivo vinculado."
+  },
   "app": {
     "tryingAgain": "Volviendo a intentar…",
     "tryAgain": "Reintentar",

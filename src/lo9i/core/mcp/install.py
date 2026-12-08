@@ -38,7 +38,8 @@ code from it. In its commands, arguments and env values:
                                    # WebSockets pass through too, with no time limit (daemon/page_sockets.py);
                                    # it's told the app's theme: ?theme=light|dark on its first address, and a
                                    # {"type": "lo9i:theme", "theme"} message from its frame's parent on a change;
-                                   # and the app's language, ?lang=en|es, loaded again when it changes
+                                   # and the app's language, ?lang=en|es, loaded again when it changes; it may
+                                   # show lo9i's Ask card, /_lo9i/ask-card.js (docs/ask-card.md)
       command: "{bin}/my-page"
       args: [--socket, "{socket}"]
       shown: without_screen        # optional: only on a computer without a screen, where it stands in for a

@@ -131,6 +131,8 @@ type Schemas = components["schemas"];
 
 // The web UI keeps the bus stream for its whole session, so it waits out a daemon restart.
 const BUS_RECONNECT: ReconnectPolicy = { delayMs: 2000 };
+// An Ask card's answer waits out a dropped connection a few times, then says so.
+const PAGE_RUN_RECONNECT: ReconnectPolicy = { delayMs: 2000, attempts: 5 };
 
 export class ConversationsGroup {
   constructor(private readonly transport: Transport) {}
@@ -1061,6 +1063,38 @@ export class SubagentsGroup {
   }
 }
 
+export class PageQuestionsGroup {
+  constructor(private readonly transport: Transport) {}
+
+  /** The conversation the Ask card of `plugin`'s page asks in, null before its first question. */
+  async conversation(plugin: string): Promise<string | null> {
+    return (await this.transport.request<Schemas["PageConversation"]>("GET", `${page(plugin)}/conversation`)).thread_id;
+  }
+
+  /** The page's next question starts a new conversation; the one before stays in the list. */
+  async startNew(plugin: string): Promise<void> {
+    await this.transport.request("DELETE", `${page(plugin)}/conversation`);
+  }
+
+  /** Sends the question, with what the page says it shows, to the page's conversation (a new one the first time). */
+  ask(plugin: string, text: string, context: string): Promise<Schemas["PageQuestionStarted"]> {
+    return this.transport.request("POST", `${page(plugin)}/questions`, { text, context });
+  }
+
+  /** The run's events from its first until its last, on a stream of their own: the card has no event stream. */
+  async *events(runId: string, signal: AbortSignal): AsyncGenerator<RunEvent> {
+    const path = `/runs/${encodeURIComponent(runId)}/events`;
+    for await (const event of resumableEvents(this.transport, path, PAGE_RUN_RECONNECT, signal, "0")) {
+      if (event.event === "end") return;
+      yield JSON.parse(event.data) as RunEvent;
+    }
+  }
+}
+
+function page(plugin: string): string {
+  return `/pages/${encodeURIComponent(plugin)}`;
+}
+
 export class RunsGroup {
   constructor(private readonly transport: Transport) {}
 
@@ -1510,6 +1544,7 @@ export class DaemonClient {
   readonly proactive: ProactiveGroup;
   readonly tasks: TasksGroup;
   readonly subagents: SubagentsGroup;
+  readonly pageQuestions: PageQuestionsGroup;
   readonly runs: RunsGroup;
   readonly repositories: RepositoriesGroup;
   readonly skills: SkillsGroup;
@@ -1554,6 +1589,7 @@ export class DaemonClient {
     this.proactive = new ProactiveGroup(transport);
     this.tasks = new TasksGroup(transport);
     this.subagents = new SubagentsGroup(transport);
+    this.pageQuestions = new PageQuestionsGroup(transport);
     this.runs = new RunsGroup(transport);
     this.repositories = new RepositoriesGroup(transport);
     this.skills = new SkillsGroup(transport);

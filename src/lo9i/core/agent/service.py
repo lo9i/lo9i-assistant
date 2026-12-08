@@ -33,6 +33,7 @@ from lo9i.core.agent.migration import MigrationMixin
 from lo9i.core.agent.model import ModelMixin, usable_choice
 from lo9i.core.agent.notifications import NotificationsMixin
 from lo9i.core.agent.own_model import OwnModelMixin
+from lo9i.core.agent.page_questions import PageQuestionsMixin
 from lo9i.core.agent.passkeys import PasskeysMixin
 from lo9i.core.agent.pinned import PinnedSkillsMixin
 from lo9i.core.agent.plugin_settings import PluginSettingsMixin
@@ -175,6 +176,7 @@ class AssistantService(
     JobsMixin,
     UsageMixin,
     VoiceCallsMixin,
+    PageQuestionsMixin,
     MessagingMixin,
     RunsMixin,
     LockingMixin,

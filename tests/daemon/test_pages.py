@@ -282,3 +282,13 @@ async def test_revoking_a_device_ends_the_answers_its_pages_are_streaming(pages)
         streamed = await asyncio.wait_for(http.get("/notes/stream"), 0.9)
     await revoking
     assert streamed.status_code == 200 and "two" not in streamed.text
+
+
+async def test_every_page_may_include_lo9is_ask_card_only_on_a_paired_device(service):
+    async with _http(service) as http:
+        assert (await http.get("/_lo9i/ask-card.js")).status_code == 401
+    async with _http(service, await _paired(service)) as http:
+        answer = await http.get("/_lo9i/ask-card.js")
+        assert answer.status_code == 200 and "mountAskCard" in answer.text
+        assert "javascript" in answer.headers["content-type"]
+        assert (await http.get("/_lo9i/other.js")).status_code == 404
