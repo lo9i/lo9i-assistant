@@ -213,7 +213,7 @@
             {#if onreceived && wasReceived(item)}
               <!-- In the corner, shown while the pointer is on it, as a reply's copy button. -->
               <button class="copy" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
-                <Info size={13} />
+                <Info size={14} />
               </button>
             {/if}
           </div>
