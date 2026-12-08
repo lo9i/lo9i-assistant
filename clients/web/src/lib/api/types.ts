@@ -173,6 +173,8 @@ export type LogEvent = { kind: "page"; page: LogPage } | { kind: "entry"; entry:
 export type ApprovalRequest = {
   kind?: string;
   tool?: string;
+  // Asked in a run that read outside content (core/tainted.py): asks each time, never approved for the session.
+  tainted?: boolean;
   reason?: string;
   command?: string;
   question?: string;

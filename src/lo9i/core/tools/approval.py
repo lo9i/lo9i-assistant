@@ -20,6 +20,23 @@ UNATTENDED_DENIAL = "[denied: unattended run]"
 _approved: ContextVar[bool] = ContextVar("approved", default=False)
 
 
+# Set while a tool runs in a run tainted by outside content (core/tainted.py): its approvals always ask.
+_outside: ContextVar[bool] = ContextVar("outside", default=False)
+
+# In a request: the user can't approve its tool for the session (a tainted run's), so the apps don't offer it.
+TAINTED = "tainted"
+
+
+@contextmanager
+def outside() -> Iterator[None]:
+    """The call made inside runs in a tainted run: its approvals ask each time and aren't approved for the session."""
+    token = _outside.set(True)
+    try:
+        yield
+    finally:
+        _outside.reset(token)
+
+
 @contextmanager
 def approved() -> Iterator[None]:
     """The call made inside was approved: the first `ask` it makes isn't asked again. Later ones are (a server asking
@@ -41,11 +58,13 @@ def ask(request: dict[str, Any], context: Context) -> str | None:
             f"{UNATTENDED_DENIAL} Nobody is watching this scheduled run and no chat channel is connected, "
             f"so actions that need approval are denied: {request.get('reason')}."
         )
-    if _granted(request, context):
+    if _outside.get():
+        request = request | {TAINTED: True}
+    elif _granted(request, context):
         return None
     decision = interrupt(request)
     if decision.get("approved"):
-        if decision.get("session"):
+        if decision.get("session") and not request.get(TAINTED):
             _grant(request, context)
         return None
     return _rejected(decision.get("reason") or "no reason given")

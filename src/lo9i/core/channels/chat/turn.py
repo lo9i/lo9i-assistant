@@ -107,7 +107,9 @@ class ChatTurn:
             buttons = question_buttons(self._t, interrupt_id, request)
             await self._chat.send(question_text(self._t, request), buttons=buttons)
         else:
-            await self._chat.send(approval_text(self._t, request), buttons=tool_approval_buttons(self._t, interrupt_id))
+            await self._chat.send(
+                approval_text(self._t, request), buttons=tool_approval_buttons(self._t, interrupt_id, request)
+            )
 
     async def _after_reply(self) -> None:
         """Finish any reply in progress. Tool calls after it go in a new status message, below it."""

@@ -72,6 +72,21 @@ async def test_approved_it_runs_and_its_own_approval_isnt_asked_again(service, s
     assert any(isinstance(e, ToolFinished) and e.name == "bash" and "exit code" in e.output for e in events)
 
 
+async def test_a_tainted_run_asks_whatever_was_approved_for_the_session(service, script):
+    script.call("bash", command="rm -rf /tmp/a").reply("ok")
+    script.call("web_extract", url="https://example.com").call("bash", command="rm -rf /tmp/b").reply("ok")
+    script.call("web_extract", url="https://example.com").call("bash", command="rm -rf /tmp/c").reply("ok")
+    session = await service.session("u", "cli")
+    [asked] = [e for e in await collect(service.send(session, "clean a")) if isinstance(e, ApprovalRequired)]
+    assert "tainted" not in asked.request
+    await collect(service.resume(session, {asked.interrupt_id: {"approved": True, "session": True}}))
+    # bash was approved for the session, but a run that read a page still asks, and can't approve it for the session.
+    for message in ("read it and clean b", "read it and clean c"):
+        [asked] = [e for e in await collect(service.send(session, message)) if isinstance(e, ApprovalRequired)]
+        assert asked.request["tainted"] is True
+        await collect(service.resume(session, {asked.interrupt_id: {"approved": True, "session": True}}))
+
+
 async def test_reading_stays_free_and_the_next_message_starts_clean(service, script):
     script.call("web_extract", url="https://example.com").call("web_extract", url="https://example.org").reply("ok")
     script.call("remember", fact="likes tea").reply("noted")

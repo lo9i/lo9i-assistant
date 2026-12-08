@@ -9,6 +9,7 @@ from lo9i.core.channels.chat.approvals import (
     job_approval_buttons,
     parse_decision,
     parse_job_decision,
+    tool_approval_buttons,
 )
 from lo9i.core.channels.chat.port import ChatLimits
 from lo9i.core.channels.chat.questions import (
@@ -96,6 +97,10 @@ async def test_rendering_order_and_final_markdown():
     approval = next(entry for entry in chat.log if entry[0] == "send" and entry[4])
     assert approval[2] == "Approve bash? (recursive delete)\n\nrm -rf build"
     assert approval[4] == [("✅ Approve", "a:abc"), ("✅ For this session", "as:abc"), ("❌ Reject", "r:abc")]
+    assert tool_approval_buttons(texts("en"), "abc", {"tainted": True}) == [
+        ("✅ Approve", "a:abc"),
+        ("❌ Reject", "r:abc"),
+    ]
     assert parse_decision("as:abc", "Telegram") == ("abc", {"approved": True, "reason": "", "session": True})
     assert list(chat.messages.values())[-1] == "⚠️ boom"
 

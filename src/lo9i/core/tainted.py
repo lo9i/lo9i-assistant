@@ -14,7 +14,7 @@ from langchain_core.tools import BaseTool
 from langgraph.prebuilt.tool_node import AsyncToolCallWrapper, ToolCallRequest
 
 from lo9i.core.context import Context
-from lo9i.core.tools.approval import approved, ask
+from lo9i.core.tools.approval import approved, ask, outside
 from lo9i.core.tools.registry import is_free_when_tainted
 from lo9i.core.untrusted import taint_source
 
@@ -43,8 +43,18 @@ def guarded(execute_call: AsyncToolCallWrapper) -> AsyncToolCallWrapper:
 
 
 async def _gated(request: ToolCallRequest, execute: Callable[[ToolCallRequest], Awaitable[Any]]) -> Any:
+    if request.tool is None or not (source := taint_source(request.state)):
+        return await execute(request)
+    # Every approval in a tainted run asks, whatever the user approved for the session.
+    with outside():
+        return await _asked_first(request, execute, source)
+
+
+async def _asked_first(
+    request: ToolCallRequest, execute: Callable[[ToolCallRequest], Awaitable[Any]], source: str
+) -> Any:
     call, tool = request.tool_call, request.tool
-    if tool is None or not asks_when_tainted(tool, call["args"]) or not (source := taint_source(request.state)):
+    if tool is None or not asks_when_tainted(tool, call["args"]):
         return await execute(request)
     context = request.runtime.context
     if not isinstance(context, Context):
