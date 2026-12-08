@@ -54,7 +54,11 @@ class ProactiveSettings(BaseModel):
         return kinds
 
 
+# What the user or the assistant sets a loop to.
 LoopStatus = Literal["open", "done", "dismissed"]
+# What a loop can be: also expired, closed by itself once nobody touched it for long or well past its due day
+# (loops.py::expire), kept with the others closed.
+LoopState = Literal["open", "done", "dismissed", "expired"]
 # conversation: an archived part of one said it's still to do (core/conversation/digest.py); review: the nightly or
 # weekly review found it; briefing: the briefing found it in the plugins (a bill due); assistant: the assistant
 # added it in a conversation, when the user asked.
@@ -73,7 +77,9 @@ class OpenLoop(BaseModel):
     thread_id: str = ""
     # ISO 8601.
     created_at: str
-    status: LoopStatus = "open"
+    # When it was last added or opened again (ISO 8601); "" for created_at. A loop untouched for long expires.
+    touched_at: str = ""
+    status: LoopState = "open"
     closed_at: str = ""
     # The day it's due (YYYY-MM-DD), or "".
     due: str = ""
@@ -90,7 +96,10 @@ class OpenLoop(BaseModel):
 class LoopDraft(BaseModel):
     """An open loop as a model writes it."""
 
-    text: str = Field(description="What's open, in one short line the user understands on its own, in their language.")
+    text: str = Field(
+        description="What's open, in one short line that makes sense on its own, naming its subject (who, what: never "
+        "a bare 'the button' or 'the fix'), in the user's language."
+    )
     kind: str = Field(default="", description="Its kind in a few words, from the kinds listed when one fits.")
     key: str = Field(
         default="",
@@ -119,6 +128,17 @@ class LoopDraft(BaseModel):
         if value:
             dt.datetime.fromisoformat(value)
         return value
+
+
+class LoopSyncDraft(BaseModel):
+    """What the nightly review's loop check answers: which open loops their conversations settled."""
+
+    done_loop_ids: list[str] = Field(
+        default=[], description="Ids of open loops their conversation shows done or resolved."
+    )
+    dropped_loop_ids: list[str] = Field(
+        default=[], description="Ids of open loops their conversation shows dropped, no longer wanted or not needed."
+    )
 
 
 class Suggestion(BaseModel):

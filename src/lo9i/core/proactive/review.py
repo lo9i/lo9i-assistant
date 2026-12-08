@@ -6,6 +6,8 @@ The nightly review also tidies the day's conversations: one whose every exchange
 conversation (core/conversation/skill_homes.py) is merged into that home (core/agent/skill_homes.py), and the next
 briefing says how many went into each.
 
+Before it reads anything, the nightly review closes the open loops their conversations settled (sync.py).
+
 The nightly review reads what happened since the last one (at most MAX_DAYS): the conversations written in, by their
 title, latest running summary and what wasn't archived into memory yet; the scheduled jobs' runs; the last health
 check; each plugin's list for the day (core/mcp/today.py) and the unread mail received that day, read by code.
@@ -35,6 +37,7 @@ from lo9i.core.proactive.failures import SECONDS, reason
 from lo9i.core.proactive.laid_out import Part, compose, item_line
 from lo9i.core.proactive.mail import UnreadMail
 from lo9i.core.proactive.model import Review, ReviewDraft, ReviewKind, a_kind
+from lo9i.core.proactive.sync import LoopSync
 from lo9i.core.proactive.writing import ProactiveModels
 
 logger = logging.getLogger(__name__)
@@ -73,6 +76,7 @@ class Reviewer:
         self._lists = lists
         self._unread_mail = unread
         self._user_id = user_id
+        self._sync = LoopSync(store, checkpointer, lambda: models().sync, user_id)
 
     async def review(self, kind: ReviewKind, now: datetime) -> Review:
         """Reviews and keeps what it found. Never raises: a failure is recorded."""
@@ -90,6 +94,7 @@ class Reviewer:
     async def _reviewed(self, kind: ReviewKind, now: datetime, day: str, at: str) -> Review:
         # Before anything is kept, so a merge that fails leaves nothing half done; and the model reads the result.
         merged = await self._merge(await self._since(now)) if kind == "nightly" else {}
+        settled = await self._sync.settle() if kind == "nightly" else 0
         chosen = await records.load_settings(self._store, self._user_id)
         open_now = await loops.open_loops(self._store, self._user_id)
         read = await (self._nightly(now) if kind == "nightly" else self._weekly(now))
@@ -107,7 +112,8 @@ class Reviewer:
         draft = ReviewDraft.model_validate(await self._models().review.ainvoke([SystemMessage(system), message]))
         review = await self._kept(kind, day, at, draft, chosen.muted, {o.id for o in open_now})
         # What it merged waits for the next briefing too.
-        return review.model_copy(update={"merged": merged, "briefed": review.briefed and not merged})
+        briefed = review.briefed and not merged
+        return review.model_copy(update={"merged": merged, "briefed": briefed, "closed": review.closed + settled})
 
     async def _kept(
         self, kind: ReviewKind, day: str, at: str, draft: ReviewDraft, muted: list[str], open_ids: set[str]

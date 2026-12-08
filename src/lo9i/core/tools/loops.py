@@ -12,7 +12,7 @@ from lo9i.core.proactive import loops, records
 from lo9i.core.proactive.model import LoopDraft, LoopStatus, OpenLoop
 from lo9i.core.tools.registry import register
 
-ListedStatus = Literal["open", "done", "dismissed", "all"]
+ListedStatus = Literal["open", "done", "dismissed", "expired", "all"]
 _GROUP = "open-loops"
 _LISTED = 50
 
@@ -21,7 +21,8 @@ _LISTED = 50
 @tool
 async def list_open_loops(runtime: ToolRuntime[Context], status: ListedStatus = "open") -> str:
     """The user's open loops (what's still to do, waiting on someone, or promised to them), with their ids, and
-    the kinds of suggestion they muted. `status`: open, done, dismissed or all."""
+    the kinds of suggestion they muted. `status`: open, done, dismissed, expired (closed by themselves once left
+    untouched for a week, or a few days past their due day) or all."""
     store, user_id = require_store(runtime.store), runtime.context.user_id
     found = [o for o in await loops.all_loops(store, user_id) if status in ("all", o.status)][:_LISTED]
     muted = (await records.load_settings(store, user_id)).muted
@@ -34,9 +35,12 @@ async def list_open_loops(runtime: ToolRuntime[Context], status: ListedStatus = 
 async def add_open_loop(
     text: str, runtime: ToolRuntime[Context], kind: str = "", due: str = "", remind_at: str = ""
 ) -> str:
-    """Keep something the user still has to do or is waiting for as an open loop, which the morning briefing lists
-    until it's closed. `due`: its day, YYYY-MM-DD. `remind_at`: only when the user asks to be reminded at a time
-    (local YYYY-MM-DDTHH:MM); the reminder goes to their chat channels."""
+    """Keep as an open loop, which the morning briefing lists until it's closed, only what the user committed to
+    do, asked to be reminded of, or is waiting on from someone else (a reply, a delivery). Never your own
+    suggestions, steps to test or check, or work on code (commits, testing a fix). `text`: one line that makes sense
+    on its own, naming its subject (never a bare "the button"), in the user's language. `due`: its day, YYYY-MM-DD.
+    `remind_at`: only when the user asks to be reminded at a time (local YYYY-MM-DDTHH:MM); the reminder goes to
+    their chat channels."""
     try:
         draft = LoopDraft(text=text, kind=kind, due=due, remind_at=remind_at)
     except ValidationError as e:

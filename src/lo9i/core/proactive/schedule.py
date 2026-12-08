@@ -2,7 +2,8 @@
 Ticks read the wall clock, so a computer waking from sleep catches up within a tick: the briefing up to CATCH_UP_HOURS
 after its time (later, the day goes without it), the nightly review until the day ends, and the weekly one after the
 nightly review of its day. Each runs once a day, in the background (ProactiveRuns), whatever came of it; the apps
-start one now too ("Brief me now"). Reminders of open loops go out as they come due (reminders.py)."""
+start one now too ("Brief me now"). Reminders of open loops go out as they come due (reminders.py), and open loops
+past their time expire (loops.py::expire)."""
 
 import asyncio
 import contextlib
@@ -13,7 +14,7 @@ from typing import Any, Literal
 from langgraph.store.base import BaseStore
 
 from lo9i.core.bus import EventBus
-from lo9i.core.proactive import clock, records
+from lo9i.core.proactive import clock, loops, records
 from lo9i.core.proactive.briefing import Briefer
 from lo9i.core.proactive.model import Briefing, ProactiveSettings, Review
 from lo9i.core.proactive.reminders import Reminders
@@ -87,6 +88,7 @@ class ProactiveSchedule:
         chosen = await records.load_settings(self._store, self._user_id)
         for work in await self._due(now, chosen):
             self._runs.start(work, now)
+        await loops.expire(self._store, self._user_id, now)
         await self._reminders.send_due(now, chosen)
 
     async def _due(self, now: datetime, chosen: ProactiveSettings) -> list[Work]:

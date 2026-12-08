@@ -6411,11 +6411,16 @@ export interface components {
             /** Created At */
             created_at: string;
             /**
+             * Touched At
+             * @default
+             */
+            touched_at: string;
+            /**
              * Status
              * @default open
              * @enum {string}
              */
-            status: "open" | "done" | "dismissed";
+            status: "open" | "done" | "dismissed" | "expired";
             /**
              * Closed At
              * @default

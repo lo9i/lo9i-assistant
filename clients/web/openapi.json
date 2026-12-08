@@ -13584,12 +13584,18 @@
             "type": "string",
             "title": "Created At"
           },
+          "touched_at": {
+            "type": "string",
+            "title": "Touched At",
+            "default": ""
+          },
           "status": {
             "type": "string",
             "enum": [
               "open",
               "done",
-              "dismissed"
+              "dismissed",
+              "expired"
             ],
             "title": "Status",
             "default": "open"

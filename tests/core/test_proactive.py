@@ -25,7 +25,15 @@ from lo9i.core.mcp import servers
 from lo9i.core.memory import facts
 from lo9i.core.proactive import loops, records
 from lo9i.core.proactive.mail import Unread, UnreadMail
-from lo9i.core.proactive.model import LoopDraft, MailDraft, MailPick, ProactiveSettings, ReviewDraft, Suggestion
+from lo9i.core.proactive.model import (
+    LoopDraft,
+    LoopSyncDraft,
+    MailDraft,
+    MailPick,
+    ProactiveSettings,
+    ReviewDraft,
+    Suggestion,
+)
 from lo9i.core.proactive.reminders import PER_DAY
 from tests.conftest import collect
 
@@ -164,6 +172,32 @@ async def test_a_loop_is_added_once_per_key_and_one_closed_doesnt_come_back(serv
     keyed = LoopDraft(text="Electricity due Thursday", key="electricity bill 2026-11")
     assert await loops.add(service.store, "owner", keyed, "briefing") is not None
     assert [o.text for o in await loops.open_loops(service.store, "owner")] == ["Electricity due Thursday"]
+
+
+async def test_an_untouched_loop_expires_after_a_week_and_one_due_days_after_its_day(service):
+    now = datetime.now(UTC)
+    idle = await loops.add(service.store, "owner", LoopDraft(text="Call Ana about the rent"), "assistant")
+    soon = (now + timedelta(days=6)).date().isoformat()
+    due = await loops.add(service.store, "owner", LoopDraft(text="Renew the passport", due=soon), "assistant")
+    listed = await loops.add(service.store, "owner", LoopDraft(text="Pay the gas bill"), "briefing", plugin="planner")
+    assert idle is not None and due is not None and listed is not None
+    assert await loops.expire(service.store, "owner", now + timedelta(days=6)) == []
+    expired = await loops.expire(service.store, "owner", now + timedelta(days=8))
+    assert [o.id for o in expired] == [idle.id]
+    assert (await loops.get(service.store, "owner", idle.id)).status == "expired"  # type: ignore[union-attr]
+    # Opened again, it counts as touched.
+    await loops.close(service.store, "owner", idle.id, "open")
+    assert await loops.expire(service.store, "owner", now + timedelta(days=1)) == []
+    expired = await loops.expire(service.store, "owner", now + timedelta(days=10))
+    assert {o.id for o in expired} == {idle.id, due.id}
+    assert [o.id for o in await loops.open_loops(service.store, "owner")] == [listed.id]
+
+
+async def test_the_schedule_expires_loops_past_their_time(service):
+    loop = await loops.add(service.store, "owner", LoopDraft(text="Call Ana about the rent"), "assistant")
+    assert loop is not None
+    await _tick(service, datetime.now(UTC) + timedelta(days=8))
+    assert (await loops.get(service.store, "owner", loop.id)).status == "expired"  # type: ignore[union-attr]
 
 
 async def test_a_reminder_time_is_read_in_the_users_time_zone(service, monkeypatch):
@@ -370,11 +404,32 @@ async def test_the_nightly_review_keeps_loops_habits_and_suggestions_for_the_nex
     ]
     [review] = await records.reviews(service.store, "owner")
     assert [s.text for s in review.suggestions] == ["Add the flight to the calendar?"] and not review.briefed
-    assert (review.added, review.closed) == (1, 1)
+    assert (review.added, review.closed) == (1, 1) and drafts.sync.requests == []
     inbox.clear()
     await _run(service, "briefing", SUNDAY.replace(hour=8) + timedelta(days=1))
     assert "Suggestions\n- Add the flight to the calendar?" in await _told(service)
     assert (await records.reviews(service.store, "owner"))[0].briefed
+
+
+async def test_the_nightly_review_closes_loops_their_conversations_settled_with_one_call(service, drafts):
+    def add(text: str, thread_id: str) -> Any:
+        return loops.add(service.store, "owner", LoopDraft(text=text), "conversation", thread_id)
+
+    paid, dropped, waiting = await add("Pay Ana", "t1"), await add("Book a hotel", "t1"), await add("Wait for Bo", "t1")
+    quiet = await add("Call the plumber", "t2")
+    assert paid and dropped and waiting and quiet
+    later, earlier = (datetime.now(UTC) + timedelta(minutes=1)).isoformat(), "2026-01-01T00:00:00+00:00"
+    await conversations.save(service.store, "owner", conversations.Conversation("t1", "Rent", later, later))
+    await conversations.save(service.store, "owner", conversations.Conversation("t2", "House", earlier, earlier))
+    drafts.sync.answers.append(
+        LoopSyncDraft(done_loop_ids=[paid.id, "unknown"], dropped_loop_ids=[dropped.id, quiet.id])
+    )
+    await _run(service, "nightly", SUNDAY.replace(hour=23))
+    [request] = drafts.sync.requests
+    assert "## Rent" in request[-1].text and "Wait for Bo" in request[-1].text and "plumber" not in request[-1].text
+    states = {o.id: o.status for o in await loops.all_loops(service.store, "owner")}
+    assert states == {paid.id: "done", dropped.id: "dismissed", waiting.id: "open", quiet.id: "open"}
+    assert (await records.reviews(service.store, "owner"))[0].closed == 2
 
 
 async def test_the_weekly_review_reads_the_weeks_nightly_ones_and_feeds_the_monday_briefing(service, drafts):

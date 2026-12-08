@@ -1,11 +1,13 @@
 """Open loops: what's still to do, waiting on someone, or promised to the user, one Store record each under
 ("proactive", user_id, "loops"). Archived parts of conversations add them (core/conversation/memory_writer.py), as do
 the briefing and the reviews (core/proactive/) and the assistant's tools (core/tools/loops.py); a later conversation
-or review that shows one done closes it. A loop is added once per key: one closed or dismissed doesn't come back. The
-latest KEPT_CLOSED closed ones are kept for that."""
+or review that shows one done closes it, and so does the nightly review's check of the conversation each came from
+(sync.py). One nobody touched for UNTOUCHED_DAYS, or DUE_GRACE_DAYS past its due day, expires (expire), but those of a
+plugin's list, which the briefing keeps in step with it. A loop is added once per key: one closed, dismissed or expired
+doesn't come back. The latest KEPT_CLOSED closed ones are kept for that."""
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 from langgraph.store.base import BaseStore
@@ -13,10 +15,15 @@ from langgraph.store.base import BaseStore
 from lo9i.core.config import settings
 from lo9i.core.jobs.schedule import zone
 from lo9i.core.memory.items import all_items
-from lo9i.core.proactive.model import LoopDraft, LoopSource, LoopStatus, OpenLoop, a_kind
+from lo9i.core.proactive import clock
+from lo9i.core.proactive.model import LoopDraft, LoopSource, LoopState, OpenLoop, a_kind
 from lo9i.core.proactive.records import namespace
 
 KEPT_CLOSED = 300
+# A loop with no due day expires once untouched (added or opened again) this long; one with a due day this long
+# after it.
+UNTOUCHED_DAYS = 7
+DUE_GRACE_DAYS = 3
 # The open loops a model is shown, at most: the latest.
 SHOWN = 40
 _KEY_CHARS = 120
@@ -71,18 +78,36 @@ async def add(
     return loop
 
 
-async def close(store: BaseStore, user_id: str, loop_id: str, status: LoopStatus) -> OpenLoop | None:
-    """Done, dismissed or open again. None for one that isn't there. Past KEPT_CLOSED closed ones, the oldest go."""
+async def close(store: BaseStore, user_id: str, loop_id: str, status: LoopState) -> OpenLoop | None:
+    """Done, dismissed, expired or open again, which counts as touched. None for one that isn't there. Past
+    KEPT_CLOSED closed ones, the oldest go."""
     loop = await get(store, user_id, loop_id)
     if loop is None:
         return None
-    closed_at = "" if status == "open" else datetime.now(UTC).isoformat()
-    changed = loop.model_copy(update={"status": status, "closed_at": closed_at})
+    now = datetime.now(UTC).isoformat()
+    opened = {"closed_at": "", "touched_at": now} if status == "open" else {"closed_at": now}
+    changed = loop.model_copy(update={"status": status, **opened})
     await _save(store, user_id, changed)
     closed = [loop for loop in await all_loops(store, user_id) if loop.status != "open"]
     for old in sorted(closed, key=lambda loop: loop.closed_at, reverse=True)[KEPT_CLOSED:]:
         await store.adelete(_namespace(user_id), old.id)
     return changed
+
+
+async def expire(store: BaseStore, user_id: str, now: datetime) -> list[OpenLoop]:
+    """Closes as expired the open loops past their time; those of a plugin's list stay."""
+    today = clock.local(now).date()
+    expired = [loop for loop in await open_loops(store, user_id) if not loop.plugin and _stale(loop, now, today)]
+    for loop in expired:
+        await close(store, user_id, loop.id, "expired")
+    return expired
+
+
+def _stale(loop: OpenLoop, now: datetime, today: date) -> bool:
+    if loop.due:
+        return today > date.fromisoformat(loop.due) + timedelta(days=DUE_GRACE_DAYS)
+    touched = datetime.fromisoformat(loop.touched_at or loop.created_at)
+    return now - touched > timedelta(days=UNTOUCHED_DAYS)
 
 
 async def due_reminders(store: BaseStore, user_id: str, now: datetime) -> list[OpenLoop]:

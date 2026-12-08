@@ -35,8 +35,9 @@ class MemoryDigest(BaseModel):
     outdated_fact_ids: list[str] = Field(description="Ids of saved facts the transcript shows are wrong or outdated.")
     open_items: list[LoopDraft] = Field(
         default=[],
-        description="What the transcript leaves for the user to do or wait for, or promised to them, that isn't an "
-        "open loop yet; usually none.",
+        description="What the user committed to do, asked to be reminded of, or waits for from someone else, that "
+        "isn't an open loop yet; never the assistant's suggestions, steps to test or check, or work on code. "
+        "Usually none.",
     )
     done_loop_ids: list[str] = Field(
         default=[], description="Ids of open loops the transcript shows are done or no longer needed."

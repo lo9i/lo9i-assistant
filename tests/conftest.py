@@ -32,7 +32,7 @@ from lo9i.core.handed_folder import trash
 from lo9i.core.home.model import SectionContent
 from lo9i.core.llm import windows
 from lo9i.core.memory.embedder import EmbeddingError
-from lo9i.core.proactive.model import MailDraft, ReviewDraft
+from lo9i.core.proactive.model import LoopSyncDraft, MailDraft, ReviewDraft
 
 
 @pytest.fixture(autouse=True)
@@ -287,15 +287,19 @@ class Drafts:
         return answer
 
     def _empty(self) -> Any:
-        return MailDraft() if self.schema is MailDraft else ReviewDraft(summary="")
+        return self.schema() if self.schema in (MailDraft, LoopSyncDraft) else ReviewDraft(summary="")
 
 
 class ProactiveDrafts:
-    """The briefing's mail picks and the reviews' writer, each a Drafts."""
+    """The briefing's mail picks, the reviews' writer and the nightly review's loop check, each a Drafts."""
 
     def __init__(self) -> None:
         self.mail = Drafts(MailDraft)
         self.review = Drafts(ReviewDraft)
+        self.sync = Drafts(LoopSyncDraft)
+
+    def of(self, schema: Any) -> Drafts:
+        return {MailDraft: self.mail, LoopSyncDraft: self.sync}.get(schema, self.review)
 
 
 @pytest.fixture
@@ -304,7 +308,7 @@ def drafts(monkeypatch: pytest.MonkeyPatch, script: Script) -> ProactiveDrafts:
     monkeypatch.setattr(
         proactive_writing_module,
         "build_structured",
-        lambda choice, model, schema, meter=None: drafts.mail if schema is MailDraft else drafts.review,
+        lambda choice, model, schema, meter=None: drafts.of(schema),
     )
     return drafts
 
