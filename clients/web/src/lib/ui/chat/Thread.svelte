@@ -201,7 +201,7 @@
     {#each items as item, i (item.id)}
       {#if item.kind === "user"}
         <div class="row user" data-id={item.id}>
-          <div class="bubble user-bubble" data-findable>
+          <div class="bubble user-bubble" class:with-action={onreceived && wasReceived(item)} data-findable>
             {#if item.voice || item.channel === VOICE_CHANNEL}
               <span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice ?? "asked"])}</span>
             {:else if item.channel}<span class="micro-label">{item.channel}</span>{/if}
@@ -211,8 +211,8 @@
             {/each}
             {#if item.note}<span class="user-note">{t(USER_NOTES[item.note])}</span>{/if}
             {#if onreceived && wasReceived(item)}
-              <!-- Beside the bubble, shown while the pointer is on it. -->
-              <button class="info" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
+              <!-- In the corner, shown while the pointer is on it, as a reply's copy button. -->
+              <button class="copy" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
                 <Info size={13} />
               </button>
             {/if}
@@ -478,36 +478,6 @@
     background: color-mix(in srgb, var(--color-action-primary) 12%, transparent);
     border-bottom-right-radius: 8px;
   }
-  .info {
-    position: absolute;
-    top: 50%;
-    left: -28px;
-    transform: translateY(-50%);
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-  }
-  .info:hover {
-    background: var(--color-bg-hover-ghost);
-    color: var(--color-text-primary);
-  }
-  .row.user:hover .info,
-  .info:focus-visible {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    .info {
-      opacity: 0.6;
-    }
-  }
   .user-bubble p {
     margin: 0;
     white-space: pre-wrap;
@@ -568,7 +538,11 @@
     background: var(--color-bg-hover-ghost);
     color: var(--color-text-primary);
   }
+  .user-bubble.with-action {
+    padding-right: 36px;
+  }
   .assistant-bubble:hover .copy,
+  .user-bubble:hover .copy,
   .copy:focus-visible,
   .copy.done {
     opacity: 1;
