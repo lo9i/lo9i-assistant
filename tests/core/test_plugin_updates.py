@@ -41,6 +41,16 @@ async def test_an_installed_plugin_with_a_newer_version_is_an_update(service, ex
     assert await service.plugin_updates() == []
 
 
+async def test_an_update_past_the_kept_listing_isnt_offered_back_as_an_update(service, extras):
+    # The update reads the repository at its latest commit, which the listing kept from the last check hasn't
+    # reached: read on its own, it offers the version just installed as an update to its older one.
+    await _installed_hello(service, extras)
+    await service.browse_repository(EXTRAS)
+    _release(extras, "1.1.0")
+    await service.update_mcp_server_from_repository("hello")
+    assert await service.plugin_updates() == []
+
+
 async def test_plugins_not_installed_or_without_versions_are_not_updates(service, extras):
     await service.install_from_repository(EXTRAS, ["expenses"], [])  # declares no version
     _release(extras, "2.0.0")  # hello isn't installed

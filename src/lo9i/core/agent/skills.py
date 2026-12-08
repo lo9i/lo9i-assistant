@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from lo9i.core.agent.base import ServiceBase
 from lo9i.core.health import Health
 from lo9i.core.i18n import said
-from lo9i.core.repositories import listed
+from lo9i.core.repositories import contents, listed
 from lo9i.core.repositories.listed import KeptKeys
 from lo9i.core.skills import install, store
 from lo9i.core.skills.install import FoundSkill
@@ -62,7 +62,10 @@ class SkillsMixin(ServiceBase):
 
     async def update_installed_skill(self, name: str) -> Skill:
         """Install the skill again from its repository. Raises SkillError if it wasn't installed."""
-        skill = await install.update(name, await listed.tokens(self._storage.store, self.secrets))
+        tokens = await listed.tokens(self._storage.store, self.secrets)
+        skill = await install.update(name, tokens)
+        if source := await asyncio.to_thread(store.installed_from, name):
+            await contents.reread(self._storage.store, source.url, tokens.get(source.url, ""))
         self.bus.publish("skills")
         return skill
 

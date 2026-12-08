@@ -3,6 +3,7 @@ one download. Everything is checked before anything is written. What it offers i
 downloaded again when the repository has a newer commit (cache.py)."""
 
 import asyncio
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -11,7 +12,7 @@ from pathlib import Path
 from langgraph.store.base import BaseStore
 
 from lo9i.core.channels import legacy
-from lo9i.core.i18n import said
+from lo9i.core.i18n import message, said
 from lo9i.core.integrations.email import accounts as email_accounts
 from lo9i.core.mcp import data_key, keys, servers
 from lo9i.core.mcp import install as server_install
@@ -25,6 +26,8 @@ from lo9i.core.secret_store import SecretBox
 from lo9i.core.skills import install as skill_install
 from lo9i.core.skills.install import FoundSkill
 from lo9i.core.skills.store import Skill
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -58,6 +61,17 @@ async def kept(store: BaseStore, url: str) -> RepositoryContents | None:
     """What the repository offered when it was last read, without reaching it; None if never read."""
     listing = await cache.load(store, url)
     return await _with_state(store, url, listing) if listing else None
+
+
+async def reread(store: BaseStore, url: str, token: str = "") -> None:
+    """Read the repository's listing again after a plugin of it was installed or updated, which read the repository
+    at its latest commit: else the kept listing, from an older commit until the background check reaches it, offers
+    the version just installed as an update to its own older one. A repository that can't be reached now only
+    leaves that to the next check, the install having worked."""
+    try:
+        await _listing(store, url, token)
+    except RepositoryError as e:
+        _log.warning("Couldn't read %s again after installing from it: %s", url, message(e))
 
 
 async def _with_state(store: BaseStore, url: str, listing: Listing) -> RepositoryContents:
@@ -152,6 +166,7 @@ async def install(
         await legacy.hand_over(store, server.name)
         if any(p.get("custom") for p in server.email_providers):
             await email_accounts.adopt_hand_entered(store, server.name)
+    await reread(store, url, token)
     return Installed(installed, new)
 
 

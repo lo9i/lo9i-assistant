@@ -19,23 +19,27 @@
   const updates = useUpdates();
 
   let busy = $state(false);
-  let asking = $state("");
+  // The plugin whose new version asks for values, with what its update said.
+  let asking = $state<{ name: string; reason: string } | null>(null);
 
+  // The name is taken before the update: once it works the plugin leaves the list of updates, which takes this
+  // badge away, and its `update` is gone by the time the update returns.
   async function run(): Promise<void> {
+    const name = update.name;
     busy = true;
     try {
-      await updates.server(update.name);
-      finished();
+      await updates.server(name);
+      finished(name);
     } catch (e) {
-      if (needsValues(e)) asking = describe(e);
+      if (needsValues(e)) asking = { name, reason: describe(e) };
       else notices.report(e);
     } finally {
       busy = false;
     }
   }
 
-  function finished(): void {
-    notices.notify(t("pluginsPage.updated", { names: pluginLabel(update.name) }));
+  function finished(name: string): void {
+    notices.notify(t("pluginsPage.updated", { names: pluginLabel(name) }));
   }
 
   const hint = $derived(
@@ -52,12 +56,13 @@
 </button>
 
 {#if asking}
+  {@const { name, reason } = asking}
   <UpdateValuesDialog
-    plugin={update.name}
-    reason={asking}
+    plugin={name}
+    {reason}
     onclose={(updated) => {
-      asking = "";
-      if (updated) finished();
+      asking = null;
+      if (updated) finished(name);
     }}
   />
 {/if}

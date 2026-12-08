@@ -27,7 +27,7 @@ from lo9i.core.mcp.plugin_oauth import PluginSignIn
 from lo9i.core.mcp.servers import McpServer, McpServerError
 from lo9i.core.mcp.sign_in import McpSignIn
 from lo9i.core.oauth import new_state
-from lo9i.core.repositories import listed
+from lo9i.core.repositories import contents, listed
 from lo9i.core.repositories.icons import PluginIcon
 from lo9i.core.repositories.listed import KeptKeys
 
@@ -244,6 +244,7 @@ class McpMixin(ServiceBase):
         version asks for. Raises McpServerError (UpdateNeedsValuesError while one is missing) or RepositoryError."""
         tokens = await listed.tokens(self._storage.store, self.secrets)
         server = await install.update(self._storage.store, self.secrets, name, tokens, values)
+        await contents.reread(self._storage.store, server.source, tokens.get(server.source, ""))
         # Same command and settings, new code: both run again.
         await self.mcp.restart(name)
         await self.pages.restart(name)
