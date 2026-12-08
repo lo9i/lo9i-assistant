@@ -1966,5 +1966,30 @@
     "moveDown": "Try later",
     "remove": "Remove {model}",
     "mainKey": "main model's key"
+  },
+  "context": {
+    "info": "What the model received",
+    "messageTitle": "Message as received",
+    "text": "Your message",
+    "note": "Note from lo9i",
+    "outside": "Data from outside",
+    "sent": "Sent elsewhere",
+    "files": "Files",
+    "raw": "Exact text",
+    "notSaved": "This message isn't saved in the conversation yet. Try again once its reply has started.",
+    "button": "Context",
+    "buttonHint": "What the assistant gets with every message here: its system prompt, tools and pinned skills",
+    "conversationTitle": "Conversation context",
+    "conversationDescription": "What applies to this conversation's next reply, besides its messages.",
+    "stale": "Some of this changed since this conversation's prompt was built. Until it starts a new part, the model gets the exact text at the end.",
+    "pinned": "Pinned skills",
+    "loaded": "Loaded plugin tools",
+    "noneLoaded": "none yet",
+    "loadedHint": "Plugins' tools load when the conversation first needs them.",
+    "systemPrompt": "System prompt",
+    "lines": {
+      "one": "{count} line",
+      "other": "{count} lines"
+    }
   }
 }

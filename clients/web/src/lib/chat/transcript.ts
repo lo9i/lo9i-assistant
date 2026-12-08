@@ -8,7 +8,8 @@ import { withoutMarkers } from "./choices";
 export type CallPart = "said" | "asked";
 
 export type ChatItem =
-  | { kind: "user"; id: number; text: string; files: string[]; channel?: string; note?: UserNote; voice?: CallPart }
+  // `messageId`: its id in the conversation, from history, to read it as the model received it.
+  | { kind: "user"; id: number; text: string; files: string[]; channel?: string; note?: UserNote; voice?: CallPart; messageId?: string }
   // A coding task the assistant wrote for the agent (`agent`) it handed the conversation to: not the user's.
   | { kind: "brief"; id: number; text: string; agent: string }
   // `dispatchId`: the inbox's record of a message it sent on, which can be moved.
@@ -204,7 +205,13 @@ function add(t: Transcript, item: NewItem): Transcript {
 function addShown(t: Transcript, message: ShownMessage): Transcript {
   if (message.role === "user" && message.untaken) return t;
   if (message.role === "user")
-    return add(t, { kind: "user", ...splitAttachments(message.text), ...shownNote(message), ...inCall(message) });
+    return add(t, {
+      kind: "user",
+      ...splitAttachments(message.text),
+      ...shownNote(message),
+      ...inCall(message),
+      ...(message.message_id ? { messageId: message.message_id } : {}),
+    });
   if (message.role === "brief") return add(t, { kind: "brief", text: message.text, agent: message.agent });
   if (message.role === "thinking") return add(t, { kind: "thinking", text: message.text, ...at(message.at) });
   if (message.role === "carried") return add(t, { kind: "carried", text: message.text });

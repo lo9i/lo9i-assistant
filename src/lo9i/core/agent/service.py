@@ -11,6 +11,7 @@ from lo9i.core.agent.archive import ArchiveMixin
 from lo9i.core.agent.backup_models import BackupModelsMixin
 from lo9i.core.agent.channel_threads import ChannelThreadsMixin
 from lo9i.core.agent.channels import ChannelsMixin
+from lo9i.core.agent.conversation_context import ConversationContextMixin
 from lo9i.core.agent.devices import DevicesMixin
 from lo9i.core.agent.disk import DiskMixin
 from lo9i.core.agent.dispatch import DispatchMixin
@@ -144,6 +145,7 @@ class AssistantService(
     McpMixin,
     AlertsMixin,
     DoctorMixin,
+    ConversationContextMixin,
     SetupCheckMixin,
     SecurityAuditMixin,
     MigrationMixin,

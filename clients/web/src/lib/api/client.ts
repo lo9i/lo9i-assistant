@@ -102,6 +102,8 @@ import type {
   SubagentDetails,
   Session,
   ShownCall,
+  ReceivedMessage,
+  ConversationContext,
   ShownConversation,
   ShownMessage,
   ShutdownStatus,
@@ -168,6 +170,19 @@ export class ConversationsGroup {
   toolCallStep(threadId: string, callId: string, index: number): Promise<ShownCall> {
     const path = `/conversations/${encodeURIComponent(threadId)}/tool-calls/${encodeURIComponent(callId)}/steps/${index}`;
     return this.transport.request("GET", path);
+  }
+
+  /** A user message as the model received it, in its parts (turn header, text, notes, data from outside). Throws
+   * ApiError (404) when the conversation has no such message. */
+  received(threadId: string, messageId: string): Promise<ReceivedMessage> {
+    const path = `/conversations/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}/received`;
+    return this.transport.request("GET", path);
+  }
+
+  /** What applies to the whole conversation on its next run: its system prompt by section, loaded plugin tools, pinned
+   * skills. */
+  context(threadId: string): Promise<ConversationContext> {
+    return this.transport.request("GET", `/conversations/${encodeURIComponent(threadId)}/context`);
   }
 
   /** The conversation the first message of a new one continues, by `text` and what the `voice` recordings say; "" for

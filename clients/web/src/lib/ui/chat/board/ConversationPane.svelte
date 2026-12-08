@@ -7,7 +7,9 @@
   import type { CardStatus } from "$lib/chat/cards";
   import type { ChatController } from "$lib/chat/controller";
   import { t } from "$lib/i18n.svelte";
+  import { external, useDaemon } from "$lib/daemon.svelte";
   import ChatPanel from "../ChatPanel.svelte";
+  import ContextButton from "../context/ContextButton.svelte";
   import StatusPill from "./StatusPill.svelte";
 
   type Props = {
@@ -29,6 +31,8 @@
     ondragstart?: (e: DragEvent) => void;
   };
   let { chat, title, status, maximized, findable, onmaximize, onopen, onclear, onclose, ondragstart }: Props = $props();
+  const { chats } = useDaemon();
+  const snapshot = external(chats.subscribe, () => chat.getSnapshot());
 </script>
 
 <section class="pane" class:maximized aria-label={title}>
@@ -39,6 +43,7 @@
     <h2 class="text-heading">{title}</h2>
     <StatusPill {status} />
     <span class="spacer"></span>
+    <ContextButton threadId={snapshot.current.threadId} compact />
     {#if onopen}
       <button class="btn btn--ghost btn--icon btn--sm" aria-label={t("board.openFull")} title={t("board.openFull")} onclick={onopen}
         ><ExternalLink size={14} /></button

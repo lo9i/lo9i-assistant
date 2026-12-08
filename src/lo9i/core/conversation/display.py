@@ -93,6 +93,8 @@ class ShownMessage:
     voice: str = ""
     # A tool call: when it started, as ISO 8601; "" for one from before that was kept.
     at: str = ""
+    # A user message: its id, to read it as the model received it (conversation/received.py).
+    message_id: str = ""
     # A delegate call: how its subagent did (its status line); None for any other call, or one kept before.
     subagent: SubagentStatus | None = None
 
@@ -136,7 +138,8 @@ def _shown(message: BaseMessage, results: dict[str, ToolMessage]) -> list[ShownM
         exchange = carried.of(message)
         before = [ShownMessage("carried", carried.shown(exchange))] if exchange else []
         text = _text(message.content, skip_header=True)
-        return [*before, ShownMessage("user", text, resent=resent.of(message), voice=_voice(message))]
+        said = ShownMessage("user", text, resent=resent.of(message), voice=_voice(message), message_id=message.id or "")
+        return [*before, said]
     if (mark := failed.of(message)) is not None:
         return [ShownMessage("error", str(mark.get("error", "")))]
     if (changed := own_model.of(message)) is not None:

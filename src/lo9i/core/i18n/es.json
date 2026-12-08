@@ -136,6 +136,7 @@
   "No skill named {name}.": "No hay ninguna habilidad llamada {name}.",
   "No skills or MCP servers there: a skill is a folder with a SKILL.md, a server a folder with a server.yaml.": "No hay habilidades ni servidores MCP ahí: una habilidad es una carpeta con un SKILL.md, un servidor una carpeta con un server.yaml.",
   "No subagent named {agent}. The named ones: {listed}.": "No hay ningún subagente llamado {agent}. Los que tienen nombre: {listed}.",
+  "No such message in this conversation.": "No existe ese mensaje en esta conversación.",
   "No such step in this tool call.": "No existe ese paso en esta llamada a herramienta.",
   "No such tool call in this conversation.": "No existe esa llamada a herramienta en esta conversación.",
   "No task {task_id}.": "No existe la tarea {task_id}.",

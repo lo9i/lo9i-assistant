@@ -34,6 +34,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -49,6 +50,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -67,6 +69,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -91,6 +94,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -112,6 +116,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -127,6 +132,7 @@ describe("transcript", () => {
         held: "h1",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -150,6 +156,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -165,6 +172,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -189,6 +197,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -204,6 +213,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -265,7 +275,18 @@ describe("transcript", () => {
   });
 
   it("shows the messages the agent never got to, and those sent again, as history kept them", () => {
-    const shown = { detail: "", output: "", dispatch_id: "", call_id: "", partial: false, agent: "", held: "", voice: "", at: "" };
+    const shown = {
+      detail: "",
+      output: "",
+      dispatch_id: "",
+      call_id: "",
+      partial: false,
+      agent: "",
+      held: "",
+      voice: "",
+      message_id: "",
+      at: "",
+    };
     const t = fromHistory([
       { role: "user", text: "skip the slow ones", ...shown, untaken: true, resent: false },
       { role: "user", text: "skip the slow ones", ...shown, untaken: false, resent: true },
@@ -277,7 +298,17 @@ describe("transcript", () => {
   it("keeps when a tool call started, live and from history", () => {
     const live = play([{ type: "ToolStarted", name: "bash", args: {}, at: "2026-11-04T09:30:00+00:00" }]);
     expect(live.items.at(-1)).toMatchObject({ kind: "tool", at: "2026-11-04T09:30:00+00:00" });
-    const shown = { detail: "ls", output: "", dispatch_id: "", call_id: "c1", partial: false, agent: "", held: "", voice: "" };
+    const shown = {
+      detail: "ls",
+      output: "",
+      dispatch_id: "",
+      call_id: "c1",
+      partial: false,
+      agent: "",
+      held: "",
+      voice: "",
+      message_id: "",
+    };
     const t = fromHistory([{ role: "tool", text: "bash", ...shown, untaken: false, resent: false, at: "2026-11-04T09:30:00+00:00" }]);
     expect(t.items[0]).toMatchObject({ kind: "tool", at: "2026-11-04T09:30:00+00:00" });
     const before = fromHistory([{ role: "tool", text: "bash", ...shown, untaken: false, resent: false, at: "" }]);
@@ -440,6 +471,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -455,6 +487,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -470,6 +503,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -495,6 +529,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
         steps,
@@ -511,6 +546,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
         steps: [],
@@ -545,6 +581,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -560,6 +597,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -584,6 +622,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -599,6 +638,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        message_id: "",
         voice: "",
         at: "",
       },
@@ -632,6 +672,7 @@ describe("transcript", () => {
       held: "",
       untaken: false,
       resent: false,
+      message_id: "",
       at: "",
     };
     const t = fromHistory([

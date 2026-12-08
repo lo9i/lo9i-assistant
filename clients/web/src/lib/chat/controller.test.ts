@@ -45,6 +45,7 @@ class FakeDaemon implements ChatClient {
           held: "",
           untaken: false,
           resent: false,
+          message_id: "",
           voice: "",
           at: "",
         },
@@ -436,6 +437,7 @@ describe("ChatController", () => {
       agent: "",
       untaken: false,
       resent: false,
+      message_id: "",
       voice: "",
       at: "",
     };
@@ -461,6 +463,7 @@ describe("ChatController", () => {
       held,
       untaken: false,
       resent: false,
+      message_id: "",
       voice: "",
       at: "",
     });

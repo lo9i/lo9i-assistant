@@ -38,6 +38,9 @@
   import TasksPanel from "./tasks/TasksPanel.svelte";
   import WorkingStatus from "./WorkingStatus.svelte";
   import Thread from "./Thread.svelte";
+  import ReceivedSheet from "./context/ReceivedSheet.svelte";
+  import { messageIdOf } from "$lib/chat/received";
+  import type { ChatItem } from "$lib/chat/transcript";
   import VoiceCallPanel from "./VoiceCallPanel.svelte";
   import { VoiceCall, voiceCall } from "$lib/voiceCall.svelte";
 
@@ -128,6 +131,19 @@
   // The call button was pressed with no key set: the panel says where to add one.
   let needsKey = $state(false);
   let help = $state(false);
+  // A message of the user's shown as the model received it, in a sheet beside the chat.
+  let receiving = $state<Extract<ChatItem, { kind: "user" }> | null>(null);
+  async function receivedOf(item: Extract<ChatItem, { kind: "user" }>) {
+    const id = threadId;
+    const history = item.messageId ? [] : await client.conversations.messages(id);
+    const messageId = messageIdOf(snapshot.current.transcript.items, item, history);
+    return messageId ? client.conversations.received(id, messageId) : null;
+  }
+  // Another conversation shown here: the sheet was about a message of the one before.
+  $effect(() => {
+    void threadId;
+    untrack(() => (receiving = null));
+  });
   // The agent /claude alone picks a folder for.
   let picking = $state<Agent | null>(null);
   // Drags enter and leave every element they pass over; the chat is under a drag while this is above 0.
@@ -376,8 +392,15 @@
       onchoose={snapshot.current.busy || snapshot.current.mirroring ? undefined : (choice) => send(choice, [])}
       loadCall={(callId) => client.conversations.toolCall(threadId, callId)}
       loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}
+      onreceived={(item) => (receiving = item)}
       {findable}
     />
+    {#if receiving}
+      {@const item = receiving}
+      {#key item.id}
+        <ReceivedSheet load={() => receivedOf(item)} onclose={() => (receiving = null)} />
+      {/key}
+    {/if}
     <PinnedSkills skills={pinned.data ?? []} onunpin={unpin} />
     {#if asked && hiddenAsks.has(asked.approval.interrupt_id)}
       {@const id = asked.approval.interrupt_id}

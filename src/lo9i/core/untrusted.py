@@ -21,6 +21,7 @@ _CLOSE = "</untrusted-data>"
 _MARKER = re.compile(r"<(/?untrusted-data)", re.IGNORECASE)
 _SOURCE = re.compile(r'<untrusted-data source="([^"]*)">')
 _WRAPPED = re.compile(r'<untrusted-data source="[^"]*">\n(.*?)\n</untrusted-data>', re.DOTALL)
+_BLOCK = re.compile(r'<untrusted-data source="([^"]*)">\n(.*?)\n</untrusted-data>', re.DOTALL)
 _ESCAPED = re.compile(r"&lt;(/?untrusted-data)", re.IGNORECASE)
 # In a subagent's state: the source its delegating run was tainted by, "" when it wasn't.
 TAINTED_BY = "tainted_by"
@@ -55,6 +56,20 @@ def shown(text: str) -> str:
     note = prompts.default("untrusted_data")
     bare = _WRAPPED.sub(lambda found: found.group(1).removeprefix(note).strip("\n"), text)
     return _ESCAPED.sub(r"<\1", bare)
+
+
+def found(text: str) -> list[tuple[str, str]]:
+    """Each block of data from outside in `text`: its source and its text as the apps show it."""
+    note = prompts.default("untrusted_data")
+    return [
+        (match.group(1), _ESCAPED.sub(r"<\1", match.group(2).removeprefix(note).strip("\n")))
+        for match in _BLOCK.finditer(text)
+    ]
+
+
+def without_found(text: str) -> str:
+    """`text` without its blocks of data from outside."""
+    return _BLOCK.sub("", text).strip()
 
 
 def holds(text: str) -> bool:

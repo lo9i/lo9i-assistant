@@ -1966,5 +1966,30 @@
     "moveDown": "Probar después",
     "remove": "Quitar {model}",
     "mainKey": "clave del modelo principal"
+  },
+  "context": {
+    "info": "Lo que recibió el modelo",
+    "messageTitle": "Mensaje tal como llegó",
+    "text": "Tu mensaje",
+    "note": "Nota de lo9i",
+    "outside": "Datos externos",
+    "sent": "Enviado en otro lugar",
+    "files": "Archivos",
+    "raw": "Texto exacto",
+    "notSaved": "Este mensaje todavía no está guardado en la conversación. Prueba de nuevo cuando empiece su respuesta.",
+    "button": "Contexto",
+    "buttonHint": "Lo que recibe el asistente con cada mensaje aquí: su prompt de sistema, herramientas y habilidades fijadas",
+    "conversationTitle": "Contexto de la conversación",
+    "conversationDescription": "Lo que se aplica a la próxima respuesta de esta conversación, además de sus mensajes.",
+    "stale": "Parte de esto cambió desde que se armó el prompt de esta conversación. Hasta que empiece una parte nueva, el modelo recibe el texto exacto del final.",
+    "pinned": "Habilidades fijadas",
+    "loaded": "Herramientas de plugins cargadas",
+    "noneLoaded": "ninguna todavía",
+    "loadedHint": "Las herramientas de un plugin se cargan cuando la conversación las necesita por primera vez.",
+    "systemPrompt": "Prompt de sistema",
+    "lines": {
+      "one": "{count} línea",
+      "other": "{count} líneas"
+    }
   }
 }

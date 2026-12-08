@@ -30,6 +30,7 @@ from lo9i.core.agent import (
     ChannelStatus,
     Conversation,
     ConversationBusyError,
+    ConversationContext,
     ConversationError,
     ConversationModel,
     ConversationStats,
@@ -90,6 +91,7 @@ from lo9i.core.agent import (
     ProactiveSettings,
     PromptEditError,
     PromptSection,
+    ReceivedMessage,
     Repository,
     RepositoryContents,
     RepositoryError,
@@ -1131,6 +1133,22 @@ def _add_conversation_routes(app: FastAPI, service: AssistantService, clients: C
             return await service.conversation_tool_call_step(thread_id, call_id, index)
         except ConversationError as e:
             raise HTTPException(404, message(e)) from e
+
+    @app.get("/conversations/{thread_id}/messages/{message_id}/received")
+    async def received_message(thread_id: str, message_id: str) -> ReceivedMessage:
+        """A user message as the model received it, in its parts: its turn header, what the user wrote, the notes lo9i
+        added, data from outside with its source, its files, and the whole text. 404: no such message there."""
+        try:
+            return await service.received_message(thread_id, message_id)
+        except ConversationError as e:
+            raise HTTPException(404, message(e)) from e
+
+    @app.get("/conversations/{thread_id}/context")
+    async def conversation_context(thread_id: str, texts: _Answering) -> ConversationContext:
+        """What applies to the whole conversation on its next run: its system prompt section by section (`current`
+        false when it was built before something in it changed: the model gets `system_prompt` until its next
+        epoch), the plugins whose tools it loaded and its pinned skills."""
+        return await service.conversation_context(settings.owner_id, thread_id, texts)
 
     @app.get("/conversations/{thread_id}/stats")
     async def conversation_stats(thread_id: str) -> ConversationStats:

@@ -22,7 +22,7 @@ def role(message: BaseMessage) -> str:
 
 def whole(message: BaseMessage) -> str:
     content = message.content
-    parts = [content] if isinstance(content, str) else [_block(b) for b in content]
+    parts = [content] if isinstance(content, str) else [block_text(b) for b in content]
     if isinstance(message, AIMessage):
         parts += [f"[Called {c['name']} with {json.dumps(c['args'], ensure_ascii=False)}]" for c in message.tool_calls]
     return "\n".join(p for p in parts if p)
@@ -43,7 +43,8 @@ def times(messages: list[BaseMessage]) -> list[str]:
     return found
 
 
-def _block(block: Any) -> str:
+def block_text(block: Any) -> str:
+    """A block as the model reads it: its text, a file as where it's saved; "" for a tool call or thinking."""
     if isinstance(block, str):
         return block
     if not isinstance(block, dict):

@@ -1497,6 +1497,95 @@
         }
       }
     },
+    "/conversations/{thread_id}/messages/{message_id}/received": {
+      "get": {
+        "summary": "Received Message",
+        "description": "A user message as the model received it, in its parts: its turn header, what the user wrote, the notes lo9i\nadded, data from outside with its source, its files, and the whole text. 404: no such message there.",
+        "operationId": "received_message_conversations__thread_id__messages__message_id__received_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{thread_id}/context": {
+      "get": {
+        "summary": "Conversation Context",
+        "description": "What applies to the whole conversation on its next run: its system prompt section by section (`current`\nfalse when it was built before something in it changed: the model gets `system_prompt` until its next\nepoch), the plugins whose tools it loaded and its pinned skills.",
+        "operationId": "conversation_context_conversations__thread_id__context_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationContext"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{thread_id}/stats": {
       "get": {
         "summary": "Conversation Stats",
@@ -10173,6 +10262,29 @@
         ],
         "title": "ContextPart"
       },
+      "ContextSection": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "title": "Part"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "name",
+          "text"
+        ],
+        "title": "ContextSection"
+      },
       "Conversation": {
         "properties": {
           "thread_id": {
@@ -10255,6 +10367,46 @@
         },
         "type": "object",
         "title": "ConversationAgent"
+      },
+      "ConversationContext": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ContextSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          },
+          "system_prompt": {
+            "type": "string",
+            "title": "System Prompt"
+          },
+          "loaded": {
+            "items": {
+              "$ref": "#/components/schemas/LoadedPlugin"
+            },
+            "type": "array",
+            "title": "Loaded"
+          },
+          "pinned": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pinned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections",
+          "current",
+          "system_prompt"
+        ],
+        "title": "ConversationContext"
       },
       "ConversationModel": {
         "properties": {
@@ -12381,6 +12533,27 @@
         "title": "ListedFolder",
         "description": "A folder of the tree as `listed` reads it, or why it couldn't be (gone since, outside the folder)."
       },
+      "LoadedPlugin": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "tools"
+        ],
+        "title": "LoadedPlugin"
+      },
       "LogEntry": {
         "properties": {
           "time": {
@@ -13641,6 +13814,24 @@
         "title": "OpenLoop",
         "description": "Something still to do, waiting on someone, or promised to the user."
       },
+      "OutsideData": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "text"
+        ],
+        "title": "OutsideData"
+      },
       "PageConversation": {
         "properties": {
           "thread_id": {
@@ -14386,6 +14577,62 @@
           "label"
         ],
         "title": "ProviderField"
+      },
+      "ReceivedMessage": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "header": {
+            "type": "string",
+            "title": "Header",
+            "default": ""
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "sent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "outside": {
+            "items": {
+              "$ref": "#/components/schemas/OutsideData"
+            },
+            "type": "array",
+            "title": "Outside"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id"
+        ],
+        "title": "ReceivedMessage"
       },
       "Removed": {
         "properties": {
@@ -15209,6 +15456,11 @@
           "at": {
             "type": "string",
             "title": "At",
+            "default": ""
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id",
             "default": ""
           },
           "subagent": {

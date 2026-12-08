@@ -12,6 +12,7 @@ from lo9i.core.agent.about_you import AboutYou, AboutYouStatus, Suggested
 from lo9i.core.agent.alerts import Alert, AlertArea
 from lo9i.core.agent.backup_models import BackupModelStatus
 from lo9i.core.agent.channels import ChannelNotConnectedError, ChannelStatus, SetupItem
+from lo9i.core.agent.conversation_context import ConversationContext, ReceivedMessage
 from lo9i.core.agent.conversations import Conversation, ShownCall, ShownMessage, ShownStep
 from lo9i.core.agent.devices import Device, DeviceError, PairingCode
 from lo9i.core.agent.disk import CleanFailure, CleanItem, CleanReport, DiskCategory, DiskReport, UnknownCategoryError
@@ -157,6 +158,7 @@ __all__ = [
     "ContextPart",
     "Conversation",
     "ConversationBusyError",
+    "ConversationContext",
     "ConversationError",
     "ConversationModel",
     "ConversationStats",
@@ -246,6 +248,7 @@ __all__ = [
     "PromptEditError",
     "PromptSection",
     "ProviderField",
+    "ReceivedMessage",
     "Repository",
     "RepositoryContents",
     "RepositoryError",

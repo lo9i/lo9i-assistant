@@ -12,6 +12,7 @@
   import BesidePicker from "$lib/ui/chat/BesidePicker.svelte";
   import Columns from "$lib/ui/chat/board/Columns.svelte";
   import OpenSwitcher from "$lib/ui/chat/OpenSwitcher.svelte";
+  import ContextButton from "$lib/ui/chat/context/ContextButton.svelte";
   import { leaveInbox, startNewHere } from "$lib/ui/openConversation";
   import TopBar from "$lib/ui/TopBar.svelte";
 
@@ -53,6 +54,8 @@
 {#if shown}
   <TopBar {title}>
     {#snippet actions()}
+      <!-- Several shown, each pane's header has its own. -->
+      {#if columns.length < 2 && snapshot.current}<ContextButton threadId={snapshot.current.threadId} />{/if}
       {#if columns.length > 1}
         <!-- Shows the arrangement it switches to. -->
         <button

@@ -35,6 +35,23 @@ def note_block(text: str) -> dict[str, str]:
     return {"type": "text", "text": f"{_NOTE}\n{text}"}
 
 
+def noted(block: object) -> str | None:
+    """The text of a block `note_block` made, without the line that marks it; None for any other block."""
+    text = _text_of(block)
+    return text.removeprefix(_NOTE).lstrip("\n") if text is not None and text.startswith(_NOTE) else None
+
+
+def is_sent(block: object) -> bool:
+    """True for a block `sent_block` made."""
+    return (_text_of(block) or "").startswith(_SENT)
+
+
+def _text_of(block: object) -> str | None:
+    if not (isinstance(block, dict) and block.get("type") == "text"):
+        return None
+    return str(block.get("text", ""))
+
+
 def is_header(block: object) -> bool:
     """True for the blocks `header_block`, `sent_block` and `note_block` made, so displays can leave
     them out."""

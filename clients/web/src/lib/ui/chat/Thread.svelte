@@ -10,6 +10,7 @@
   import Forward from "@lucide/svelte/icons/forward";
   import Hourglass from "@lucide/svelte/icons/hourglass";
   import Inbox from "@lucide/svelte/icons/inbox";
+  import Info from "@lucide/svelte/icons/info";
   import Paperclip from "@lucide/svelte/icons/paperclip";
   import Sparkles from "@lucide/svelte/icons/sparkles";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
@@ -17,6 +18,7 @@
   import { tick, type Snippet } from "svelte";
   import type { ShownCall } from "$lib/api/types";
   import { callTime } from "$lib/chat/callTime";
+  import { wasReceived } from "$lib/chat/received";
   import { answerable } from "$lib/chat/choices";
   import { isFindKey, onMac } from "$lib/chat/find";
   import { inlineArg, pinnable, withWhole, withWholeStep, type CallPart, type ChatItem, type UserNote } from "$lib/chat/transcript";
@@ -41,6 +43,8 @@
     loadCall?: (callId: string) => Promise<ShownCall>;
     /** Loads a step inside a call from history (a delegate call's, a handed-off agent's) in full when it's opened. */
     loadStep?: (callId: string, index: number) => Promise<ShownCall>;
+    /** Shows a message of the user's as the model received it; without, there's no way to. */
+    onreceived?: (item: Extract<ChatItem, { kind: "user" }>) => void;
     /** Shown after the last message. */
     end?: Snippet;
     /** Keep the newest message in view as content arrives, and the user's message the content at the top answers
@@ -60,6 +64,7 @@
     onchoose,
     loadCall,
     loadStep,
+    onreceived,
     end,
     follow = true,
     findable = false,
@@ -205,6 +210,12 @@
               <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
             {/each}
             {#if item.note}<span class="user-note">{t(USER_NOTES[item.note])}</span>{/if}
+            {#if onreceived && wasReceived(item)}
+              <!-- Beside the bubble, shown while the pointer is on it. -->
+              <button class="info" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
+                <Info size={13} />
+              </button>
+            {/if}
           </div>
         </div>
       {:else if item.kind === "assistant"}
@@ -466,6 +477,36 @@
   .user-bubble {
     background: color-mix(in srgb, var(--color-action-primary) 12%, transparent);
     border-bottom-right-radius: 8px;
+  }
+  .info {
+    position: absolute;
+    top: 50%;
+    left: -28px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  .info:hover {
+    background: var(--color-bg-hover-ghost);
+    color: var(--color-text-primary);
+  }
+  .row.user:hover .info,
+  .info:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .info {
+      opacity: 0.6;
+    }
   }
   .user-bubble p {
     margin: 0;

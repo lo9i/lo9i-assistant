@@ -47,6 +47,11 @@ _LABELS: dict[PromptPart, str] = {
 }
 
 
+def part_label(part: PromptPart) -> str:
+    """The part's name in English, marked for the language chosen."""
+    return _LABELS[part]
+
+
 class PluginTools(Protocol):
     """The tools plugins bring (core/plugin_tools.py)."""
 

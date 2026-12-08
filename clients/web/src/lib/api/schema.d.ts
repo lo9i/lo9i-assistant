@@ -792,6 +792,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{thread_id}/messages/{message_id}/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Received Message
+         * @description A user message as the model received it, in its parts: its turn header, what the user wrote, the notes lo9i
+         *     added, data from outside with its source, its files, and the whole text. 404: no such message there.
+         */
+        get: operations["received_message_conversations__thread_id__messages__message_id__received_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversation Context
+         * @description What applies to the whole conversation on its next run: its system prompt section by section (`current`
+         *     false when it was built before something in it changed: the model gets `system_prompt` until its next
+         *     epoch), the plugins whose tools it loaded and its pinned skills.
+         */
+        get: operations["conversation_context_conversations__thread_id__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{thread_id}/stats": {
         parameters: {
             query?: never;
@@ -4639,6 +4682,15 @@ export interface components {
              */
             items: components["schemas"]["ContextItem"][];
         };
+        /** ContextSection */
+        ContextSection: {
+            /** Part */
+            part: string;
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
         /** Conversation */
         Conversation: {
             /** Thread Id */
@@ -4682,6 +4734,19 @@ export interface components {
         /** ConversationAgent */
         ConversationAgent: {
             handoff?: components["schemas"]["Handoff"] | null;
+        };
+        /** ConversationContext */
+        ConversationContext: {
+            /** Sections */
+            sections: components["schemas"]["ContextSection"][];
+            /** Current */
+            current: boolean;
+            /** System Prompt */
+            system_prompt: string;
+            /** Loaded */
+            loaded?: components["schemas"]["LoadedPlugin"][];
+            /** Pinned */
+            pinned?: string[];
         };
         /** ConversationModel */
         ConversationModel: {
@@ -5778,6 +5843,13 @@ export interface components {
              */
             error: string;
         };
+        /** LoadedPlugin */
+        LoadedPlugin: {
+            /** Name */
+            name: string;
+            /** Tools */
+            tools: string[];
+        };
         /**
          * LogEntry
          * @description One record. `message` keeps every line of it. Text before the first record of a file (output
@@ -6449,6 +6521,13 @@ export interface components {
              */
             plugin: string;
         };
+        /** OutsideData */
+        OutsideData: {
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+        };
         /**
          * PageConversation
          * @description None until the page's first question, and after a new conversation was asked for.
@@ -6858,6 +6937,34 @@ export interface components {
              * @default []
              */
             options: string[];
+        };
+        /** ReceivedMessage */
+        ReceivedMessage: {
+            /** Message Id */
+            message_id: string;
+            /**
+             * Header
+             * @default
+             */
+            header: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Notes */
+            notes?: string[];
+            /** Sent */
+            sent?: string[];
+            /** Outside */
+            outside?: components["schemas"]["OutsideData"][];
+            /** Files */
+            files?: string[];
+            /**
+             * Raw
+             * @default
+             */
+            raw: string;
         };
         /** Removed */
         Removed: {
@@ -7335,6 +7442,11 @@ export interface components {
              * @default
              */
             at: string;
+            /**
+             * Message Id
+             * @default
+             */
+            message_id: string;
             subagent?: components["schemas"]["SubagentStatus"] | null;
         };
         /**
@@ -9292,6 +9404,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShownCall"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    received_message_conversations__thread_id__messages__message_id__received_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedMessage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conversation_context_conversations__thread_id__context_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationContext"];
                 };
             };
             /** @description Validation Error */

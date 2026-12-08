@@ -1,0 +1,21 @@
+import type { ShownMessage } from "$lib/api/types";
+import type { ChatItem } from "./transcript";
+
+type UserItem = Extract<ChatItem, { kind: "user" }>;
+
+/** Whether the model got the message as the user's: not a line of a voice call, nor one a handed-off agent hasn't
+ * taken. */
+export function wasReceived(item: UserItem): boolean {
+  return item.voice !== "said" && !item.note;
+}
+
+/** The id of the user's message `item` in the conversation's history: its own, from history; else, for one shown
+ * live, the history's user message at the same place from the end, as both end with the messages sent last. null
+ * when history doesn't hold it yet. */
+export function messageIdOf(items: ChatItem[], item: UserItem, history: ShownMessage[]): string | null {
+  if (item.messageId) return item.messageId;
+  const shown = items.filter((i) => i.kind === "user");
+  const fromEnd = shown.length - 1 - shown.indexOf(item);
+  const users = history.filter((m) => m.role === "user" && !m.untaken);
+  return users[users.length - 1 - fromEnd]?.message_id || null;
+}

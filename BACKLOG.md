@@ -6,7 +6,7 @@ A = action, L = to revisit later, G = memory gap, H = context improvement, Q = o
 
 ## Actions
 
-Nothing open.
+- A1. The terminal app can't show what the model received yet: the web app shows a user message as received (ⓘ on its bubble, `GET /conversations/<id>/messages/<message id>/received`) and the conversation's context (Context in its header, `GET /conversations/<id>/context`); give the terminal app the same, a key on a message and a `/context` screen. A message shown live in the web app finds its id by its place from the end of history (`chat/received.ts::messageIdOf`); a `run` event carrying the user message's id would make that exact.
 
 ## To revisit
 
