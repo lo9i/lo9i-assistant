@@ -1,18 +1,20 @@
 """Searching past conversations: what gets indexed, when, and the agent's search tool."""
 
 import json
+from datetime import UTC, datetime
 
 import aiosqlite
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from lo9i.core import subagent_steps
+from lo9i.core import attachments, subagent_steps, uploads
 from lo9i.core.agent import Session
 from lo9i.core.agent_tasks.steps import STEPS
 from lo9i.core.context import UNATTENDED_CHANNEL
-from lo9i.core.conversation import search
+from lo9i.core.conversation import search, turn_header
 from lo9i.core.conversation.search import MessageIndex
 from lo9i.core.subagent_steps import SubagentAnswer, SubagentStep
 from lo9i.core.tools import memory
+from lo9i.core.tools.registry import is_free_when_tainted
 from tests.conftest import collect
 
 
@@ -97,8 +99,11 @@ async def test_the_agent_finds_earlier_conversations_and_job_runs(service, scrip
     await _say(service, "when was I in Madrid?")
     [result] = [m for m in script.requests[-1] if isinstance(m, ToolMessage)]
     lines = str(result.content).splitlines()
-    assert any('in "Trip to Rome", user: I flew to Madrid last spring' in line for line in lines)
-    assert any('in "job:news:1", user: check the weather in Madrid' in line for line in lines)
+    trip = f'in "Trip to Rome", user (conversation_id: {madrid.thread_id}, message: 0): I flew to Madrid last spring'
+    assert any(trip in line for line in lines)
+    assert any(
+        'in "job:news:1", user (conversation_id: job:news:1, message: 0): check the weather' in line for line in lines
+    )
 
 
 async def test_the_agent_finds_what_tools_answered_in_earlier_conversations_and_reads_them_whole(
@@ -259,3 +264,47 @@ async def test_deleting_a_conversation_removes_its_tool_outputs(service, script)
     await _say(service, "my locker code is 4512", session)
     await service.delete_conversation("owner", session.thread_id)
     assert await _search_outputs(service, "Saved") == []
+
+
+async def test_the_agent_reads_a_found_message_whole_as_it_got_it(service, script, titles):
+    header = turn_header.header_block("web", datetime(2026, 9, 30, 14, 5, tzinfo=UTC))
+    note = turn_header.note_block("The page shows the bill for the gas, due Friday")
+    upload = attachments.referring({"path": "a/receipt.pdf", "name": "receipt.pdf", "media_type": "application/pdf"})
+    asked = HumanMessage([header, {"type": "text", "text": "is the zephyr bill paid?"}, note, upload])
+    await _saved(service, "owner:t", [asked, _called("bash", {"command": "ls"}, "c1"), AIMessage("Not yet.")])
+    script.call("search_memory", query="zephyr")
+    script.call("read_message", conversation_id="owner:t", message=0)
+    script.call("read_message", conversation_id="owner:t", message=7)
+    script.call("list_messages", conversation_id="owner:t").reply("found it")
+    await _say(service, "what did I ask about the bill?")
+    found, whole, missing, listed = [m.text for m in script.requests[-1] if isinstance(m, ToolMessage)][-4:]
+    assert "user (conversation_id: owner:t, message: 0): is the zephyr bill paid?" in found
+    assert whole.startswith("Message 0, user, 2026-09-30 ")
+    assert "The page shows the bill for the gas, due Friday" in whole
+    assert f"[File receipt.pdf (application/pdf), saved at {uploads.absolute('a/receipt.pdf')}]" in whole
+    assert missing == "No message 7: this conversation has messages 0 to 2."
+    assert "1. assistant, 2026-09-30 " in listed and '[Called bash with {"command": "ls"}]' in listed
+
+
+async def test_messages_are_read_only_from_the_users_conversations_and_even_after_outside_text(service):
+    await _saved(service, "owner:t", [HumanMessage("hello there")])
+    assert await service._past_outputs.messages("someone else", "owner:t") is None
+    assert [m.text for m in await service._past_outputs.messages("owner", "owner:t")] == ["hello there"]
+    assert all(is_free_when_tainted(t) for t in (memory.read_message, memory.list_messages))
+
+
+async def test_a_message_table_from_before_messages_kept_their_place_is_made_again_and_caught_up(service, script):
+    script.reply("Noted")
+    session = await service.session("owner", "cli")
+    await _say(service, "my bike lock code is 3141", session)
+    conn = service._storage.search._conn
+    await conn.execute("DROP TABLE message_search")
+    await conn.execute(
+        "CREATE VIRTUAL TABLE message_search USING fts5(text, user_id UNINDEXED, thread_id UNINDEXED, "
+        "role UNINDEXED, at UNINDEXED)"
+    )
+    await service._storage.search.setup()
+    assert await _search(service, "3141") == []
+    await service.index_messages("owner")
+    [found] = await _search(service, "3141")
+    assert found.position == 0

@@ -8,7 +8,8 @@ handed-off agent's), so they never crowd out what was said, nor make a conversat
 for words only a page it read had. Each conversation records how many of its messages are indexed in
 each, so a run that wasn't indexed is caught up by the next one, and conversations indexed before tool
 outputs were are caught up at start. Each tool output keeps the call it came from (and its place among a call's
-steps), so the agent can read it whole (core/conversation/past_outputs.py), past what's indexed of it.
+steps), and each message its place in the conversation, so the agent can read either whole
+(core/conversation/past_outputs.py), past what's indexed of it.
 """
 
 import asyncio
@@ -37,15 +38,19 @@ CREATE VIRTUAL TABLE IF NOT EXISTS tool_output_search USING fts5(
     tokenize = 'unicode61 remove_diacritics 2'
 )
 """
-_SCHEMA = f"""
+_MESSAGES = """
 CREATE VIRTUAL TABLE IF NOT EXISTS message_search USING fts5(
     text,
     user_id UNINDEXED,
     thread_id UNINDEXED,
     role UNINDEXED,
     at UNINDEXED,
+    position UNINDEXED,
     tokenize = 'unicode61 remove_diacritics 2'
-);
+)
+"""
+_SCHEMA = f"""
+{_MESSAGES};
 {_TOOL_OUTPUTS};
 CREATE TABLE IF NOT EXISTS message_search_progress (
     thread_id TEXT PRIMARY KEY,
@@ -56,6 +61,8 @@ CREATE TABLE IF NOT EXISTS message_search_progress (
 _TOOLS_PROGRESS = "tools_indexed_upto"
 # The columns added since tool outputs were first indexed: an index without one is made again (_add_columns).
 _ADDED_COLUMNS = {"call_id", "outside"}
+# Likewise for messages, which keep their place in the conversation.
+_ADDED_MESSAGE_COLUMNS = {"position"}
 
 # Words around each match shown in a result.
 _SNIPPET_WORDS = 32
@@ -84,6 +91,8 @@ class Found:
     step: int | None = None
     # A tool output that was data from outside (core/untrusted.py): its snippet is data too.
     outside: bool = False
+    # A message: its place (from 0) among the conversation's messages, which read_message reads it by.
+    position: int | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +104,7 @@ class _Row:
     call_id: str = ""
     step: int | None = None
     outside: bool = False
+    position: int | None = None
 
 
 @dataclass(frozen=True)
@@ -114,6 +124,7 @@ class MessageIndex:
         await self._conn.executescript(_SCHEMA)
         await self._add_tools_progress()
         await self._add_columns()
+        await self._add_message_columns()
 
     async def _add_tools_progress(self) -> None:
         """To a progress table from before tool outputs were indexed: 0 for each conversation, so the catch-up at
@@ -143,6 +154,23 @@ class MessageIndex:
             raise
         await self._conn.execute("COMMIT")
 
+    async def _add_message_columns(self) -> None:
+        """A message table from before messages kept their place is made again, empty, and every conversation's
+        messages are indexed again by the catch-up at start."""
+        async with self._conn.execute("PRAGMA table_info(message_search)") as cursor:
+            columns = {row[1] for row in await cursor.fetchall()}
+        if columns >= _ADDED_MESSAGE_COLUMNS:
+            return
+        await self._conn.execute("BEGIN")
+        try:
+            await self._conn.execute("DROP TABLE message_search")
+            await self._conn.execute(_MESSAGES)
+            await self._conn.execute("UPDATE message_search_progress SET indexed_upto = 0")
+        except BaseException:
+            await self._conn.execute("ROLLBACK")
+            raise
+        await self._conn.execute("COMMIT")
+
     async def add(self, user_id: str, thread_id: str, messages: Sequence[BaseMessage]) -> int:
         """Indexes the messages and tool outputs not indexed yet; `messages` is the conversation's whole
         history. Returns how many were added."""
@@ -160,8 +188,8 @@ class MessageIndex:
 
     async def _write(self, user_id: str, thread_id: str, said: list[_Row], outputs: list[_Row], upto: int) -> None:
         await self._conn.executemany(
-            "INSERT INTO message_search (text, user_id, thread_id, role, at) VALUES (?, ?, ?, ?, ?)",
-            [(r.text, user_id, thread_id, r.role, r.at) for r in said],
+            "INSERT INTO message_search (text, user_id, thread_id, role, at, position) VALUES (?, ?, ?, ?, ?, ?)",
+            [(r.text, user_id, thread_id, r.role, r.at, r.position) for r in said],
         )
         await self._conn.executemany(
             "INSERT INTO tool_output_search (text, user_id, thread_id, tool, at, call_id, step, outside) "
@@ -178,15 +206,16 @@ class MessageIndex:
     async def search(self, user_id: str, query: str, limit: int) -> list[Found]:
         """What the user and the assistant wrote, the best matches first. Any of the query's words matches;
         messages with more of them, and rarer ones, rank higher."""
-        return await self._search("message_search", "role, at, '', NULL, 0", user_id, query, limit)
+        return await self._search("message_search", "role, at, '', NULL, 0, position", user_id, query, limit)
 
     async def search_tool_outputs(self, user_id: str, query: str, limit: int) -> list[Found]:
         """What tools answered, ranked as `search` ranks messages; each found with its tool's name as its role, and
         its call."""
-        return await self._search("tool_output_search", "tool, at, call_id, step, outside", user_id, query, limit)
+        return await self._search("tool_output_search", "tool, at, call_id, step, outside, NULL", user_id, query, limit)
 
     async def _search(self, table: str, columns: str, user_id: str, query: str, limit: int) -> list[Found]:
-        """`columns`: the role, the time, the call, the step and whether it was data from outside, in that order."""
+        """`columns`: the role, the time, the call, the step, whether it was data from outside and the message's place,
+        in that order."""
         match = _match(query)
         if not match:
             return []
@@ -197,8 +226,8 @@ class MessageIndex:
         async with self._conn.execute(sql, (match, user_id, limit)) as cursor:
             rows = await cursor.fetchall()
         return [
-            Found(thread_id, role, at, snippet, call_id, step, bool(outside))
-            for thread_id, role, at, call_id, step, outside, snippet in rows
+            Found(thread_id, role, at, snippet, call_id, step, bool(outside), position)
+            for thread_id, role, at, call_id, step, outside, position, snippet in rows
         ]
 
     async def has_tool_output(self, user_id: str, thread_id: str, call_id: str, step: int | None) -> bool:
@@ -207,6 +236,12 @@ class MessageIndex:
             "SELECT 1 FROM tool_output_search WHERE user_id = ? AND thread_id = ? AND call_id = ? AND step IS ? LIMIT 1"
         )
         async with self._conn.execute(sql, (user_id, thread_id, call_id, step)) as cursor:
+            return await cursor.fetchone() is not None
+
+    async def has_conversation(self, user_id: str, thread_id: str) -> bool:
+        """Whether the user's conversation has messages indexed, so its messages may be read whole."""
+        sql = "SELECT 1 FROM message_search WHERE user_id = ? AND thread_id = ? LIMIT 1"
+        async with self._conn.execute(sql, (user_id, thread_id)) as cursor:
             return await cursor.fetchone() is not None
 
     async def threads_with(self, user_id: str, text: str) -> list[str]:
@@ -268,7 +303,7 @@ def _rows(messages: Sequence[BaseMessage], start: int, texts: Callable[[BaseMess
         if isinstance(message, HumanMessage):
             at = sent_at(message) or at
         if position >= start:
-            rows += [replace(row, at=at) for row in texts(message) if row.text.strip()]
+            rows += [replace(row, at=at, position=position) for row in texts(message) if row.text.strip()]
     return rows
 
 

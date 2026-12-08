@@ -120,7 +120,7 @@ async def test_search_memory_still_searches_messages_when_the_model_fails(servic
     await collect(service.send(await service.session("owner", "cli"), "what's my bike lock code?"))
     result = _tool_result(script)
     assert "couldn't be searched: the model couldn't be downloaded" in result
-    assert "user: my bike lock code is 7781" in result
+    assert "message: 0): my bike lock code is 7781" in result
 
 
 def _tool_result(script) -> str:
