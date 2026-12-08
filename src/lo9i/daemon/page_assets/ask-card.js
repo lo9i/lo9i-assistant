@@ -40,11 +40,16 @@
     frame.src = `${origin}/app/ask-card?plugin=${encodeURIComponent(plugin)}`;
     frame.title = "Ask the assistant";
     frame.setAttribute("allowtransparency", "true");
-    Object.assign(frame.style, { display: "block", width: "100%", height: "44px", border: "0", background: "transparent" });
+    // Hidden until the card says its height, which it does once drawn: while it loads, or when it can't (the daemon
+    // away), the page shows nothing there rather than the browser's own grey page for a frame that failed.
+    Object.assign(frame.style, { display: "block", width: "100%", height: "0", border: "0", background: "transparent", visibility: "hidden" });
     const heard = async (event) => {
       if (event.source !== frame.contentWindow || event.origin !== origin) return;
       const data = event.data || {};
-      if (data.type === SIZE && Number.isFinite(data.height)) frame.style.height = `${Math.ceil(data.height)}px`;
+      if (data.type === SIZE && Number.isFinite(data.height)) {
+        frame.style.height = `${Math.ceil(data.height)}px`;
+        frame.style.visibility = "visible";
+      }
       if (data.type === CONTEXT) {
         frame.contentWindow.postMessage({ type: CONTEXT, id: data.id, context: await contextOf(getContext) }, origin);
       }

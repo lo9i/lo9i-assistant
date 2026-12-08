@@ -46,12 +46,14 @@ def is_web_ui(path: str) -> bool:
 
 
 def frame_ancestors(path: str) -> str:
-    """Who may show a file of the web UI in a frame: the page itself for its apps' frame, plugins' pages for the Ask
-    card, no one for the rest."""
+    """Who may show a file of the web UI in a frame: the page itself for its apps' frame, plugins' pages shown in the
+    web app for the Ask card, no one for the rest."""
     if path == _APP_FRAME:
         return "'self'"
     if path.rstrip("/") == _ASK_CARD:
-        return " ".join(origins.pages())
+        # Every ancestor must be allowed, not only the parent: the card is framed by a plugin's page (the pages'
+        # origin), itself framed by the web app (its own).
+        return " ".join([*origins.web_app(), *origins.pages()])
     return "'none'"
 
 

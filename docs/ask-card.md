@@ -26,7 +26,8 @@ Include lo9i's script, served to every page at `/_lo9i/ask-card.js`, and mount t
 - `plugin`: the plugin whose conversation it is. By default, the page's own (the first part of its path, as lo9i
   serves it under `/<plugin>/`).
 
-The card sizes its frame to its content and follows the app's theme and language by itself. Give `element` the width
+The card's frame stays hidden until the card has drawn, so a page shows nothing there while it loads or when lo9i
+can't be reached. It sizes its frame to its content and follows the app's theme and language by itself. Give `element` the width
 the card should take; it has no border or background of its own.
 
 The script's address is absolute (`/_lo9i/...`, not under the page's prefix). Include it as it is, without a `?v=`:
@@ -35,7 +36,8 @@ lo9i serves it `no-cache`, so a lo9i update reaches every page.
 ## How it works
 
 The card isn't drawn by the page. `ask-card.js` frames the web app's own `/app/ask-card` inside the page. Only the
-pages' origins may frame it (`daemon/web_ui.py`). So what the user types is the web app's, and the page's scripts, like
+pages' origins and the web app's may frame it (`daemon/web_ui.py`): a browser checks every ancestor, and the page
+is itself framed by the web app. So what the user types is the web app's, and the page's scripts, like
 anything injected through data shown on the page, can't read it or send a question as the user. The page answers only
 the card's request for its context (`lo9i:ask-card:context`) and hears the card's height (`lo9i:ask-card:size`)
 (`clients/web/src/lib/askCard.ts`).

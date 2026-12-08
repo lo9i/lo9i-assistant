@@ -113,5 +113,12 @@ async def test_only_plugins_pages_frame_the_ask_card(service, tmp_path):
     (tmp_path / "index.html").write_text("<title>lo9i</title>")
     async with _http(create_app(service, RunHub(), web_ui=tmp_path)) as http:
         policy = (await http.get("/app/ask-card?plugin=radar")).headers["content-security-policy"]
-    port = settings.daemon_port + 1
-    assert policy == f"frame-ancestors http://127.0.0.1:{port} http://localhost:{port}"
+    # Every ancestor counts: the plugin's page framing it, and the web app framing that page.
+    app, pages = settings.daemon_port, settings.daemon_port + 1
+    expected = [
+        f"http://127.0.0.1:{app}",
+        f"http://localhost:{app}",
+        f"http://127.0.0.1:{pages}",
+        f"http://localhost:{pages}",
+    ]
+    assert policy == f"frame-ancestors {' '.join(expected)}"
