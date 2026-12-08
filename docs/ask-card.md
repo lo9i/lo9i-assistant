@@ -27,8 +27,9 @@ Include lo9i's script, served to every page at `/_lo9i/ask-card.js`, and mount t
   serves it under `/<plugin>/`).
 
 The card's frame stays hidden until the card has drawn, so a page shows nothing there while it loads or when lo9i
-can't be reached. It sizes its frame to its content and follows the app's theme and language by itself. Give `element` the width
-the card should take; it has no border or background of its own.
+can't be reached. It sizes its frame to its content and follows the app's theme and language by itself. The card is a card of its own,
+as the extras' pages draw theirs (their glass background, border and 16px radius) with a small title, "Ask the
+assistant": put it where the page's cards go and give `element` the width it should take, with no frame around it.
 
 The script's address is absolute (`/_lo9i/...`, not under the page's prefix). Include it as it is, without a `?v=`:
 lo9i serves it `no-cache`, so a lo9i update reaches every page.

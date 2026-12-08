@@ -93,6 +93,7 @@
     "failed": "falló"
   },
   "askCard": {
+    "title": "Preguntar al asistente",
     "placeholder": "Pregunta sobre esta página…",
     "send": "Preguntar",
     "thinking": "Pensando…",
@@ -1342,7 +1343,7 @@
   },
   "quick": {
     "message": "Mensaje",
-    "messageHint": "Pide algo; va a la conversación que corresponde.",
+    "messageHint": "Pregunta lo que quieras.",
     "placeholder": "Escribe un mensaje corto",
     "messageLabel": "Mensaje para el asistente",
     "stop": "Detener",

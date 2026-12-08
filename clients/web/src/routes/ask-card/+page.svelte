@@ -101,7 +101,18 @@
   }
 </script>
 
-<div class="ask" bind:this={root}>
+<!-- A card as the plugins' pages draw theirs (the same glass, border and radius): its title, and its conversation's
+     links beside it once there is one. -->
+<section class="ask surface--glass" bind:this={root} aria-labelledby="ask-title">
+  <header class="head">
+    <h2 class="title" id="ask-title">{t("askCard.title")}</h2>
+    {#if threadId}
+      <p class="links text-caption">
+        <a href={conversationsHref} target="_top" onclick={open}>{t("askCard.open")}</a>
+        <button class="link" type="button" title={t("askCard.newTitle")} disabled={asking} onclick={startNew}>{t("askCard.new")}</button>
+      </p>
+    {/if}
+  </header>
   <form class="row" onsubmit={ask}>
     <input
       class="input"
@@ -143,14 +154,7 @@
   {#if problem}
     <p class="error-text text-meta">{problem}</p>
   {/if}
-
-  {#if threadId}
-    <p class="foot text-caption">
-      <a href={conversationsHref} target="_top" onclick={open}>{t("askCard.open")}</a>
-      <button class="link" type="button" title={t("askCard.newTitle")} disabled={asking} onclick={startNew}>{t("askCard.new")}</button>
-    </p>
-  {/if}
-</div>
+</section>
 
 <style>
   /* No page around it: the plugin's page shows through. */
@@ -159,10 +163,29 @@
     background: transparent;
     min-height: 0;
   }
+  /* The page's cards are 16px from their edges with a small title (the extras' pages' .card and .card-title). */
   .ask {
     display: grid;
-    gap: 6px;
-    padding: 1px 2px 2px;
+    gap: 8px;
+    padding: 12px 16px 14px;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+  .links {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+    white-space: nowrap;
   }
   .row {
     display: flex;
@@ -172,9 +195,23 @@
     min-height: 32px;
     padding: 6px 10px;
   }
+  /* Clearly on once there's something to ask (the theme's primary action, its icon in the colour on it); before that a
+     quiet outline rather than a faded block. */
   .send {
     --btn-icon-size: 32px;
     flex: none;
+    color: var(--color-action-on-primary);
+  }
+  .send:hover:not(:disabled) {
+    color: var(--color-action-on-primary);
+    background: var(--color-action-primary);
+  }
+  .send:disabled {
+    opacity: 1;
+    cursor: default;
+    background: transparent;
+    border-color: var(--color-border);
+    color: var(--color-text-faint);
   }
   .answer {
     max-height: 260px;
@@ -196,11 +233,6 @@
     width: 12px;
     height: 12px;
     border-width: 2px;
-  }
-  .foot {
-    display: flex;
-    gap: 12px;
-    margin: 0;
   }
   .link {
     border: 0;

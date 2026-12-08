@@ -93,6 +93,7 @@
     "failed": "failed"
   },
   "askCard": {
+    "title": "Ask the assistant",
     "placeholder": "Ask about this page…",
     "send": "Ask",
     "thinking": "Thinking…",
@@ -1342,7 +1343,7 @@
   },
   "quick": {
     "message": "Message",
-    "messageHint": "Ask for something; it goes to the right conversation.",
+    "messageHint": "Ask anything.",
     "placeholder": "Type a short message",
     "messageLabel": "Message to the assistant",
     "stop": "Stop",
