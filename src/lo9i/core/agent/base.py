@@ -45,6 +45,7 @@ from lo9i.core.proactive.schedule import ProactiveRuns, ProactiveSchedule
 from lo9i.core.proactive.writing import ProactiveModels
 from lo9i.core.repositories.checker import UpdateChecker
 from lo9i.core.secret_store import SecretBox
+from lo9i.core.session_approvals import SessionApprovals
 from lo9i.core.speech.synthesizer import Synthesizer
 from lo9i.core.speech.transcriber import Transcriber
 from lo9i.core.storage import Storage
@@ -63,6 +64,8 @@ class ServiceBase:
     outbox: Outbox
     # Connected channels that can show approvals for scheduled runs register here (core/approvals.py).
     approvals: RemoteApprovals
+    # The tools the user approved for the rest of a conversation, until the daemon restarts.
+    session_approvals: SessionApprovals
     # The channel plugins' processes while they're connected (core/channels/hub.py).
     channels_hub: ChannelHub
     # Runs those processes. The daemon runs it as a supervised task.

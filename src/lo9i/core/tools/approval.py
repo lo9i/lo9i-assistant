@@ -7,9 +7,10 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from langgraph.config import get_config
 from langgraph.types import interrupt
 
-from lo9i.core.context import Context
+from lo9i.core.context import Context, thread_of
 from lo9i.core.events import MOVED_ON
 
 # Appears in the tool result of every automatic denial; the scheduler looks for it.
@@ -40,10 +41,25 @@ def ask(request: dict[str, Any], context: Context) -> str | None:
             f"{UNATTENDED_DENIAL} Nobody is watching this scheduled run and no chat channel is connected, "
             f"so actions that need approval are denied: {request.get('reason')}."
         )
+    if _granted(request, context):
+        return None
     decision = interrupt(request)
     if decision.get("approved"):
+        if decision.get("session"):
+            _grant(request, context)
         return None
     return _rejected(decision.get("reason") or "no reason given")
+
+
+def _granted(request: dict[str, Any], context: Context) -> bool:
+    """The user approved this tool for the rest of the conversation ("Approve for this session")."""
+    approvals, tool = context.session_approvals, request.get("tool")
+    return approvals is not None and bool(tool) and approvals.granted(thread_of(get_config()), str(tool))
+
+
+def _grant(request: dict[str, Any], context: Context) -> None:
+    if context.session_approvals is not None and request.get("tool"):
+        context.session_approvals.grant(thread_of(get_config()), str(request["tool"]))
 
 
 def _rejected(reason: str) -> str:

@@ -118,6 +118,7 @@ from lo9i.core.proactive.schedule import ProactiveRuns, ProactiveSchedule
 from lo9i.core.proactive.telling import Teller
 from lo9i.core.repositories.checker import UpdateChecker
 from lo9i.core.secret_store import SecretBox
+from lo9i.core.session_approvals import SessionApprovals
 from lo9i.core.speech.heard import HeardOnce
 from lo9i.core.speech.kokoro import KokoroSynthesizer
 from lo9i.core.speech.whisper import FasterWhisperTranscriber
@@ -189,6 +190,7 @@ class AssistantService(
         self.bus = bus
         self.outbox = Outbox()
         self.approvals = RemoteApprovals()
+        self.session_approvals = SessionApprovals()
         self._health = HealthLog(storage.store, bus)
         self._transcriber = HeardOnce(FasterWhisperTranscriber())
         media = ToolMedia(self._transcriber, storage.store)

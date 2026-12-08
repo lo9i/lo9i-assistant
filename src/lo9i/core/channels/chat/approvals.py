@@ -1,6 +1,6 @@
-"""Approval messages with Approve / Reject buttons. Button data is `a:<interrupt id>` or
-`r:<interrupt id>` for the chat's own conversation, `ja:` or `jr:` for a scheduled job's run
-(core/approvals.py)."""
+"""Approval messages with Approve / Reject buttons. Button data is `a:<interrupt id>`, `as:<interrupt id>`
+(approved for the rest of the conversation, core/session_approvals.py) or `r:<interrupt id>` for the chat's own
+conversation, `ja:` or `jr:` for a scheduled job's run (core/approvals.py)."""
 
 from typing import Any, cast
 
@@ -8,7 +8,7 @@ from lo9i.core.channels.chat.port import Buttons
 from lo9i.core.i18n import Texts, translatable
 from lo9i.core.mcp.described import ASKS_FIRST
 
-_APPROVE, _REJECT = "a", "r"
+_APPROVE, _APPROVE_SESSION, _REJECT = "a", "as", "r"
 _JOB_APPROVE, _JOB_REJECT = "ja", "jr"
 
 
@@ -46,9 +46,17 @@ def approval_buttons(t: Texts, interrupt_id: str) -> Buttons:
     return [(t("✅ Approve"), f"{_APPROVE}:{interrupt_id}"), (t("❌ Reject"), f"{_REJECT}:{interrupt_id}")]
 
 
+def tool_approval_buttons(t: Texts, interrupt_id: str) -> Buttons:
+    """A tool's approval: also approving that tool for the rest of the conversation."""
+    approve, reject = approval_buttons(t, interrupt_id)
+    return [approve, (t("✅ For this session"), f"{_APPROVE_SESSION}:{interrupt_id}"), reject]
+
+
 def parse_decision(data: str, place: str) -> tuple[str, dict[str, Any]] | None:
     """(interrupt id, decision) from button data, or None if it isn't an approval button. `place`
     names where a rejection happened, for example "Telegram"."""
+    if (decision := _parse(data, _APPROVE_SESSION, _REJECT, place)) and decision[1]["approved"]:
+        return decision[0], decision[1] | {"session": True}
     return _parse(data, _APPROVE, _REJECT, place)
 
 

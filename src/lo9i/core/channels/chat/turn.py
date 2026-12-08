@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lo9i.core.channels.chat.answers import answer_buttons
-from lo9i.core.channels.chat.approvals import approval_buttons, approval_text
+from lo9i.core.channels.chat.approvals import approval_text, tool_approval_buttons
 from lo9i.core.channels.chat.forms import form_buttons, form_text
 from lo9i.core.channels.chat.port import Buttons, ChatLimits, ChatPort
 from lo9i.core.channels.chat.questions import question_buttons, question_text
@@ -107,7 +107,7 @@ class ChatTurn:
             buttons = question_buttons(self._t, interrupt_id, request)
             await self._chat.send(question_text(self._t, request), buttons=buttons)
         else:
-            await self._chat.send(approval_text(self._t, request), buttons=approval_buttons(self._t, interrupt_id))
+            await self._chat.send(approval_text(self._t, request), buttons=tool_approval_buttons(self._t, interrupt_id))
 
     async def _after_reply(self) -> None:
         """Finish any reply in progress. Tool calls after it go in a new status message, below it."""

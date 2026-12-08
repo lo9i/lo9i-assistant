@@ -12,6 +12,7 @@ from lo9i.core.conversation.search import MessageIndex
 from lo9i.core.memory.recall import MemoryRecall
 from lo9i.core.outbox import Outbox
 from lo9i.core.secret_store import SecretBox
+from lo9i.core.session_approvals import SessionApprovals
 from lo9i.core.subagent_steps import SubagentAnswer
 
 # The channel scheduled jobs run on.
@@ -102,6 +103,8 @@ class Context:
     mcp: McpStarts | None = field(default=None, compare=False)
     # An unattended run whose approvals are sent to the user (core/approvals.py) instead of denied.
     forwards_approvals: bool = False
+    # The tools the user approved for the rest of a conversation (core/session_approvals.py).
+    session_approvals: SessionApprovals | None = field(default=None, compare=False)
 
     @property
     def unattended(self) -> bool:

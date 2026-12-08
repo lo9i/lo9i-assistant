@@ -52,6 +52,7 @@
   "⏹ Stopped.": "⏹ Detenido.",
   "⏳ An update is being installed. I'll answer this once it's done.": "⏳ Se está instalando una actualización. Responderé esto cuando termine.",
   "✅ Approve": "✅ Aprobar",
+  "✅ For this session": "✅ Por esta sesión",
   "✅ Done": "✅ Listo",
   "❌ Reject": "❌ Rechazar",
   "🎤 I heard ({language}): {text}": "🎤 Escuché ({language}): {text}",

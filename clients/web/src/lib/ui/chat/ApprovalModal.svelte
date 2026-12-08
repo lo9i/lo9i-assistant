@@ -63,6 +63,9 @@
     <input class="input" placeholder={t("chat.rejectReason")} bind:value={reason} onkeydown={(e) => e.key === "Enter" && reject()} />
     {#snippet footer()}
       <button class="btn btn--danger" onclick={reject}>{t("chat.reject")}</button>
+      <button class="btn btn--neutral" onclick={() => onanswer({ approved: true, reason: null, session: true })}
+        >{t("chat.approveSession")}</button
+      >
       <!-- svelte-ignore a11y_autofocus -->
       <button class="btn btn--primary" onclick={() => onanswer({ approved: true, reason: null })} autofocus>{t("chat.approve")}</button>
     {/snippet}

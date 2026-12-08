@@ -214,7 +214,7 @@ export type ApprovalRequired = { type: "ApprovalRequired"; interrupt_id: string;
 /** An approval's answer, a question's (the options picked, null when skipped), whether the user
  *  installed the plugin offered, or a server's form's (sent, declined or cancelled). */
 export type Decision =
-  | { approved: boolean; reason: string | null }
+  | { approved: boolean; reason: string | null; session?: boolean }
   | { choices: string[] | null }
   | { installed: boolean }
   | { done: boolean }

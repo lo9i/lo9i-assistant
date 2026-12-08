@@ -1,6 +1,7 @@
 """Sending messages, tool calls, approvals and conversations shared across channels."""
 
 import asyncio
+from dataclasses import replace
 
 from langchain_core.messages import ToolMessage
 
@@ -29,6 +30,22 @@ async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model
     assert isinstance(rejected, ToolFinished) and rejected.output.startswith("The user rejected this (no). Stop")
     assert "Ask the user how they want to go on" in rejected.output
     assert isinstance(events[-1], Done)
+
+
+async def test_a_tool_approved_for_the_session_isnt_asked_again_in_that_conversation(service, script):
+    script.call("bash", command="rm -rf build").reply("done")
+    script.call("bash", command="rm -rf dist").reply("done again")
+    script.call("bash", command="rm -rf out").reply("elsewhere")
+    session = await service.session("u", "cli")
+    events = await collect(service.send(session, "clean up"))
+    approval = next(e for e in events if isinstance(e, ApprovalRequired))
+    await collect(service.resume(session, {approval.interrupt_id: {"approved": True, "reason": None, "session": True}}))
+    events = await collect(service.send(session, "and dist"))
+    assert not any(isinstance(e, ApprovalRequired) for e in events) and isinstance(events[-1], Done)
+    # Another conversation still asks.
+    other = replace(session, thread_id=await service.new_thread("u"))
+    events = await collect(service.send(other, "and out"))
+    assert any(isinstance(e, ApprovalRequired) for e in events)
 
 
 async def test_a_new_message_while_an_approval_waits_rejects_it_and_is_answered(service, script):

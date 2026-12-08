@@ -198,6 +198,7 @@
     "rejectReason": "Motivo, si rechazas (opcional)",
     "reject": "Rechazar",
     "approve": "Aprobar",
+    "approveSession": "Aprobar por sesión",
     "pinnedSkills": "Habilidades fijadas",
     "unpin": "Desfijar {skill}",
     "pickOne": "Elige una",

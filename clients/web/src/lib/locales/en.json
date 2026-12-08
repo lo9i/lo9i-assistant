@@ -198,6 +198,7 @@
     "rejectReason": "Reason, if you reject (optional)",
     "reject": "Reject",
     "approve": "Approve",
+    "approveSession": "Approve for session",
     "pinnedSkills": "Pinned skills",
     "unpin": "Unpin {skill}",
     "pickOne": "Pick one",

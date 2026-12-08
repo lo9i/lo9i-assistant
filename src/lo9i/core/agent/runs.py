@@ -264,6 +264,7 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
             outbox=self.outbox,
             secrets=self.secrets,
             forwards_approvals=self.approvals.available,
+            session_approvals=self.session_approvals,
             search=self._storage.search,
             past_outputs=self._past_outputs,
             recall=self._recall,
