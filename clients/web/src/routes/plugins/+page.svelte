@@ -7,6 +7,7 @@
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import type { FoundServer } from "$lib/api/types";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { formatList, t } from "$lib/i18n.svelte";
   import {
@@ -116,7 +117,8 @@
     );
   }
 
-  const updateOne = (p: Plugin) => (p.kind === "server" ? client.mcp.updateFromRepository(p.name) : client.skills.updateInstalled(p.name));
+  const updates = useUpdates();
+  const updateOne = (p: Plugin) => (p.kind === "server" ? updates.server(p.name) : updates.skill(p.name));
   // The plugins whose new version asks for a value they weren't given, with what their update said: a dialog for
   // each in turn, the first one shown.
   let askingUpdates = $state<AskingValues[]>([]);

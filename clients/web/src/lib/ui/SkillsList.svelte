@@ -6,6 +6,7 @@
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import Wand from "@lucide/svelte/icons/wand-sparkles";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { markdown } from "$lib/markdown";
   import { failures } from "$lib/health";
@@ -16,6 +17,7 @@
   import SettingsCard from "./Card.svelte";
 
   const { client, notices } = useDaemon();
+  const updates = useUpdates();
   const skills = resource((c) => c.skills.list(), ["skills"]);
   // The Alerts page links here with ?s=<skill name>.
   let open = $state<string | null>(page.url.searchParams.get("s"));
@@ -37,7 +39,7 @@
 
   async function updateInstalled(name: string): Promise<void> {
     try {
-      await client.skills.updateInstalled(name);
+      await updates.skill(name);
       notices.notify(t("skills.updated", { name }));
     } catch (e) {
       notices.report(e);

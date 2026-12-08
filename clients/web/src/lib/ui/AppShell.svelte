@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from "svelte";
   import { aboutYouStep } from "$lib/aboutYou.svelte";
+  import { provideUpdates } from "$lib/availableUpdates.svelte";
   import { announce } from "$lib/agentDone";
   import { agentDone, chime, systemNotice } from "$lib/agentDone.svelte";
   import type { AgentFinished, BackgroundEnded, Failing, JobFinished, SignedOut, SubagentChanged } from "$lib/api/types";
@@ -26,6 +27,8 @@
   provideDaemon(daemon);
   // svelte-ignore state_referenced_locally
   const { chats, voice, text, hub, notices } = daemon;
+  // svelte-ignore state_referenced_locally
+  provideUpdates(daemon.client);
   const name = resource((client) => client.identity.name(), ["settings"]);
   // The language chosen in any app; until the daemon answers, the one this browser last had.
   const chosenLanguage = resource((client) => client.language.get(), ["settings"]);

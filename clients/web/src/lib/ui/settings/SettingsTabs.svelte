@@ -1,12 +1,12 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { resource } from "$lib/daemon.svelte";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
 
   // The settings tabs. About you, Plugins, MCP servers, Skills, Logs and Health are pages of their own shown as tabs.
   let { active }: { active: string } = $props();
   // Installed plugins with a newer version in the extras, as on the sidebar.
-  const updates = resource((c) => c.repositories.updates(), ["plugins", "mcp", "skills", "settings"]);
+  const updates = useUpdates();
   const TABS: { id: string; label: Key; href: string }[] = [
     { id: "general", label: "settings.tabs.general", href: `${resolve("/settings")}?tab=general` },
     { id: "memory", label: "settings.tabs.memory", href: resolve("/memory") },

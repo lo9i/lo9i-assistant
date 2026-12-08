@@ -2,6 +2,7 @@
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
   import type { PluginUpdate } from "$lib/api/types";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
@@ -14,17 +15,16 @@
   // other failure says why in a notice. At the row's right end, where a conversation's close button is; on the
   // icon's corner while the sidebar shows only icons.
   let { update }: { update: PluginUpdate } = $props();
-  const { client, notices } = useDaemon();
+  const { notices } = useDaemon();
+  const updates = useUpdates();
 
   let busy = $state(false);
-  // The version it was updated to: the badge goes at once, before the list of updates is read again.
-  let done = $state("");
   let asking = $state("");
 
   async function run(): Promise<void> {
     busy = true;
     try {
-      await client.mcp.updateFromRepository(update.name);
+      await updates.server(update.name);
       finished();
     } catch (e) {
       if (needsValues(e)) asking = describe(e);
@@ -35,7 +35,6 @@
   }
 
   function finished(): void {
-    done = update.version;
     notices.notify(t("pluginsPage.updated", { names: pluginLabel(update.name) }));
   }
 
@@ -46,13 +45,11 @@
   );
 </script>
 
-{#if done !== update.version}
-  <button class="app-update" class:busy draggable="false" disabled={busy} title={hint} aria-label={hint} onclick={run}>
-    <span class="dot"
-      >{#if busy}<LoaderCircle size={12} class="spin" />{:else}<ArrowUp size={12} strokeWidth={3} />{/if}</span
-    >
-  </button>
-{/if}
+<button class="app-update" class:busy draggable="false" disabled={busy} title={hint} aria-label={hint} onclick={run}>
+  <span class="dot"
+    >{#if busy}<LoaderCircle size={12} class="spin" />{:else}<ArrowUp size={12} strokeWidth={3} />{/if}</span
+  >
+</button>
 
 {#if asking}
   <UpdateValuesDialog

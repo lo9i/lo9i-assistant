@@ -10,6 +10,7 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import Wrench from "@lucide/svelte/icons/wrench";
   import type { McpServerStatus } from "$lib/api/types";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { failures } from "$lib/health";
   import { t } from "$lib/i18n.svelte";
@@ -28,6 +29,7 @@
   import ToolChecklist from "$lib/ui/mcp/ToolChecklist.svelte";
 
   const { client, notices } = useDaemon();
+  const updates = useUpdates();
   const servers = resource(async (c) => withTools(await c.mcp.servers()), ["mcp"]);
   // The Alerts page links here with ?s=<server name>.
   let picked = $state<string | null>(page.url.searchParams.get("s"));
@@ -64,7 +66,7 @@
   let askingUpdate = $state<{ name: string; reason: string } | null>(null);
 
   function updateFromRepository(name: string): void {
-    client.mcp.updateFromRepository(name).then(
+    updates.server(name).then(
       () => notices.notify(t("mcp.updated", { name })),
       (e: unknown) => (needsValues(e) ? (askingUpdate = { name, reason: describe(e) }) : notices.report(e)),
     );

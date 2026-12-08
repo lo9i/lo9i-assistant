@@ -31,6 +31,7 @@
   import WifiOff from "@lucide/svelte/icons/wifi-off";
   import { putAway } from "$lib/putAway.svelte";
   import X from "@lucide/svelte/icons/x";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
   import { pluginLabel } from "$lib/plugins";
@@ -83,8 +84,7 @@
   // Failures are stored with the servers and skills, the health check's with its reports, and the briefing's and
   // reviews' with them, so their events refresh the count.
   const alerts = resource((c) => c.alerts.list(), ["mcp", "skills", "doctor", "proactive"]);
-  // A new listing of the extras, an install or update, or the setting changes what's newer.
-  const updates = resource((c) => c.repositories.updates(), ["plugins", "mcp", "skills", "settings"]);
+  const updates = useUpdates();
   // The apps whose plugin has one, by name: their icon offers it.
   const appUpdates = $derived(new Map((updates.data ?? []).filter((u) => u.kind === "server").map((u) => [u.name, u])));
   // What needs the user (the reminders they asked for), counted until the Notifications page is seen.

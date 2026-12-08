@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import SecretInput from "../SecretInput.svelte";
   import type { FoundServer } from "$lib/api/types";
+  import { useUpdates } from "$lib/availableUpdates.svelte";
   import { useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
@@ -14,6 +15,7 @@
   type Props = { plugin: string; reason: string; onclose: (updated?: boolean) => void };
   let { plugin, reason, onclose }: Props = $props();
   const { client } = useDaemon();
+  const updates = useUpdates();
 
   let fields = $state<FoundServer["fields"] | null>(null);
   let values = $state<Record<string, string>>({});
@@ -45,7 +47,7 @@
     busy = true;
     error = "";
     try {
-      await client.mcp.updateFromRepository(plugin, values);
+      await updates.server(plugin, values);
       onclose(true);
     } catch (e) {
       error = describe(e);
