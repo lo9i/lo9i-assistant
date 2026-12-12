@@ -82,6 +82,12 @@
   };
   // A live voice call's messages (core/voice/); a run of the voice's request shows live with its channel.
   const CALL_PARTS: Record<CallPart, Key> = { said: "voiceCall.said", asked: "voiceCall.asked" };
+
+  /** When a message was written, as the CSS string its bubble draws in its corner; none when that isn't known. */
+  function stampOf(at: string | undefined): string | undefined {
+    const time = messageTime(at);
+    return time ? JSON.stringify(time.shown) : undefined;
+  }
   const VOICE_CHANNEL = "voice";
 
   let scroller = $state<HTMLElement>();
@@ -182,12 +188,6 @@
   }
 </script>
 
-<!-- When a message was written, under it while the pointer is on it. -->
-{#snippet saidAt(at: string | undefined)}
-  {@const said = messageTime(at)}
-  {#if said}<time class="said-at" datetime={at}>{said.shown}</time>{/if}
-{/snippet}
-
 <svelte:window onkeydown={keydown} />
 
 <div class="frame">
@@ -206,47 +206,49 @@
     {/if}
     {#each items as item, i (item.id)}
       {#if item.kind === "user"}
+        <!-- Its time ends its last line, or has a line of its own after files (`stamp-alone`). -->
+        {@const end = item.note ? "note" : item.files.length || !item.text ? "alone" : "text"}
         <div class="row user" data-id={item.id}>
-          <div class="said">
-            <div class="bubble user-bubble" class:with-action={onreceived && wasReceived(item)} data-findable>
-              {#if item.voice || item.channel === VOICE_CHANNEL}
-                <span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice ?? "asked"])}</span>
-              {:else if item.channel}<span class="micro-label">{item.channel}</span>{/if}
-              {#if item.text}<p>{item.text}</p>{/if}
-              {#each item.files as file (file)}
-                <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
-              {/each}
-              {#if item.note}<span class="user-note">{t(USER_NOTES[item.note])}</span>{/if}
-              {#if onreceived && wasReceived(item)}
-                <!-- In the corner, shown while the pointer is on it, as a reply's copy button. -->
-                <button class="copy" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
-                  <Info size={14} />
-                </button>
-              {/if}
-            </div>
-            {@render saidAt(item.at)}
+          <div
+            class="bubble user-bubble"
+            class:with-action={onreceived && wasReceived(item)}
+            style:--stamp={stampOf(item.at)}
+            data-findable
+          >
+            {#if item.voice || item.channel === VOICE_CHANNEL}
+              <span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice ?? "asked"])}</span>
+            {:else if item.channel}<span class="micro-label">{item.channel}</span>{/if}
+            {#if item.text}<p class:stamp-end={end === "text"}>{item.text}</p>{/if}
+            {#each item.files as file (file)}
+              <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
+            {/each}
+            {#if item.note}<span class="user-note stamp-end">{t(USER_NOTES[item.note])}</span>{/if}
+            {#if end === "alone"}<span class="stamp-alone"></span>{/if}
+            {#if onreceived && wasReceived(item)}
+              <!-- In the corner, shown while the pointer is on it, as a reply's copy button. -->
+              <button class="copy" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
+                <Info size={14} />
+              </button>
+            {/if}
           </div>
         </div>
       {:else if item.kind === "assistant"}
         {@const reply = answerable(item.text)}
         <div class="row assistant">
-          <div class="said">
-            <div class="bubble assistant-bubble">
-              <span class="badge"><Sparkles size={14} /></span>
-              <!-- In the badge's corner, shown while the pointer is on the reply. -->
-              <button
-                class="copy"
-                class:done={copied === item.id}
-                aria-label={t("thread.copy")}
-                title={t("thread.copy")}
-                onclick={() => copy(item.id, reply.text)}
-              >
-                {#if copied === item.id}<Check size={14} />{:else}<Copy size={14} />{/if}
-              </button>
-              {#if item.voice}<span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice])}</span>{/if}
-              <div class="prose" data-findable><Markdown text={reply.text} /></div>
-            </div>
-            {@render saidAt(item.at)}
+          <div class="bubble assistant-bubble" style:--stamp={stampOf(item.at)}>
+            <span class="badge"><Sparkles size={14} /></span>
+            <!-- In the badge's corner, shown while the pointer is on the reply. -->
+            <button
+              class="copy"
+              class:done={copied === item.id}
+              aria-label={t("thread.copy")}
+              title={t("thread.copy")}
+              onclick={() => copy(item.id, reply.text)}
+            >
+              {#if copied === item.id}<Check size={14} />{:else}<Copy size={14} />{/if}
+            </button>
+            {#if item.voice}<span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice])}</span>{/if}
+            <div class="prose" data-findable><Markdown text={reply.text} /></div>
           </div>
           {#if onchoose && reply.choices.length && i === items.length - 1}
             <div class="choices">
@@ -477,31 +479,36 @@
     align-items: flex-end;
     max-width: 90%;
   }
-  /* A message with its time under it, in the gap before the next one, so showing it moves nothing. */
-  .said {
-    position: relative;
-  }
-  .said-at {
-    position: absolute;
-    top: calc(100% + 1px);
-    font-size: 0.66rem;
+  /* Its time, WhatsApp style: at the end of its last line when it fits, else right-aligned on a line of its own,
+     never over the text. Drawn from --stamp, so find and copying the text leave it out. */
+  .stamp-end::after,
+  .assistant-bubble :global(.prose > :is(p, h1, h2, h3, h4, h5, h6):last-child::after),
+  .assistant-bubble :global(.prose > :is(ul, ol):last-child > li:last-child::after),
+  .assistant-bubble :global(.prose > blockquote:last-child > :last-child::after) {
+    content: var(--stamp);
+    float: right;
+    margin: 0.55rem -2px -0.2rem 10px;
+    font-size: 0.68rem;
+    font-weight: normal;
+    font-style: normal;
     line-height: 1;
     white-space: nowrap;
     color: var(--color-text-muted);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease;
   }
-  .row.user .said-at {
-    right: 4px;
-  }
-  .row.assistant .said-at {
-    left: 4px;
-  }
-  .said:hover .said-at {
-    opacity: 1;
+  /* A reply that ends in anything else (code, a table, an app) has it on a line of its own. */
+  .stamp-alone::after,
+  .assistant-bubble :global(.prose:not(:has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote):last-child))::after) {
+    content: var(--stamp);
+    display: block;
+    margin-top: 4px;
+    text-align: right;
+    font-size: 0.68rem;
+    line-height: 1;
+    color: var(--color-text-muted);
   }
   .bubble {
+    /* Holds the floated time. */
+    display: flow-root;
     position: relative;
     padding: 8px 12px;
     border-radius: 16px;
