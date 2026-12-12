@@ -1,7 +1,7 @@
 // A browser notification for a reply, or for a question or approval that waits for the user, that ends while the
 // page is behind (hidden, or its window not focused): from the `run_finished` bus event every tab gets
-// (src/lo9i/daemon/runs.py). Only replies to the web app's own messages (channel `web`): the user is elsewhere
-// for the others (a chat channel, the terminal app, a call), and a scheduled job's run has its own toast.
+// (src/lo9i/daemon/runs.py). Every run's, whatever started it (a message from any app or chat channel, a follow-up
+// check, a background task's end, a scheduled job, whose in-page toast doesn't show while the page is behind).
 import type { RunFinished } from "./api/types";
 import { withoutMarkers } from "./chat/choices";
 import { t } from "./i18n.svelte";
@@ -9,14 +9,12 @@ import { t } from "./i18n.svelte";
 /** Characters of the reply a notification shows. */
 export const BODY_LENGTH = 120;
 
-const WEB = "web";
-
 export type ReplyNotice = { title: string; body: string; tag: string };
 
-/** What to show for `run`'s end, titled `title`; null when it isn't told: another channel, a run the user stopped,
- * or one that ended with nothing to say. */
+/** What to show for `run`'s end, titled `title`; null when it isn't told: a run the user stopped, or one that ended
+ * with nothing to say. */
 export function replyNotice(run: RunFinished, title: string): ReplyNotice | null {
-  if (run.channel !== WEB || run.status === "cancelled") return null;
+  if (run.status === "cancelled") return null;
   const said = plainText(run.opening ?? run.reply);
   const body = said || (run.waiting ? t("replyNotices.waiting") : run.status === "failed" ? t("replyNotices.failed") : "");
   if (!body) return null;

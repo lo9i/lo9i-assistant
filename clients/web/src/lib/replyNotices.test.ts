@@ -11,9 +11,11 @@ describe("replyNotice", () => {
     expect(replyNotice(run(), "Groceries")).toEqual({ title: "Groceries", body: "Done.", tag: "lo9i-reply-t1" });
   });
 
-  it("leaves out other channels and runs the user stopped", () => {
-    expect(replyNotice(run({ channel: "telegram" }), "x")).toBeNull();
-    expect(replyNotice(run({ channel: "worker" }), "x")).toBeNull();
+  it("tells runs whatever started them: other channels, follow-ups, scheduled jobs", () => {
+    for (const channel of ["telegram", "cli", "worker", "voice", ""]) expect(replyNotice(run({ channel }), "x")?.body).toBe("Done.");
+  });
+
+  it("leaves out runs the user stopped", () => {
     expect(replyNotice(run({ status: "cancelled" }), "x")).toBeNull();
   });
 
