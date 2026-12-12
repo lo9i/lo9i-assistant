@@ -552,20 +552,22 @@
     padding-right: 36px;
     --stamp-pull: -29px;
   }
+  /* The badge and the buttons in its corner keep to the top, clear of the time in the bottom corner even in a
+     one-line message. */
   .badge {
     position: absolute;
-    top: 10px;
+    top: 6px;
     right: 12px;
     color: var(--color-brand);
   }
   .copy {
     position: absolute;
-    top: 6px;
+    top: 2px;
     right: 6px;
     display: grid;
     place-items: center;
     width: 26px;
-    height: 26px;
+    height: 22px;
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
