@@ -17,7 +17,7 @@
   import Wrench from "@lucide/svelte/icons/wrench";
   import { tick, type Snippet } from "svelte";
   import type { ShownCall } from "$lib/api/types";
-  import { callTime } from "$lib/chat/callTime";
+  import { callTime, messageTime } from "$lib/chat/callTime";
   import { wasReceived } from "$lib/chat/received";
   import { answerable } from "$lib/chat/choices";
   import { isFindKey, onMac } from "$lib/chat/find";
@@ -182,6 +182,12 @@
   }
 </script>
 
+<!-- When a message was written, under it while the pointer is on it. -->
+{#snippet saidAt(at: string | undefined)}
+  {@const said = messageTime(at)}
+  {#if said}<time class="said-at" datetime={at}>{said.shown}</time>{/if}
+{/snippet}
+
 <svelte:window onkeydown={keydown} />
 
 <div class="frame">
@@ -201,40 +207,46 @@
     {#each items as item, i (item.id)}
       {#if item.kind === "user"}
         <div class="row user" data-id={item.id}>
-          <div class="bubble user-bubble" class:with-action={onreceived && wasReceived(item)} data-findable>
-            {#if item.voice || item.channel === VOICE_CHANNEL}
-              <span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice ?? "asked"])}</span>
-            {:else if item.channel}<span class="micro-label">{item.channel}</span>{/if}
-            {#if item.text}<p>{item.text}</p>{/if}
-            {#each item.files as file (file)}
-              <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
-            {/each}
-            {#if item.note}<span class="user-note">{t(USER_NOTES[item.note])}</span>{/if}
-            {#if onreceived && wasReceived(item)}
-              <!-- In the corner, shown while the pointer is on it, as a reply's copy button. -->
-              <button class="copy" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
-                <Info size={14} />
-              </button>
-            {/if}
+          <div class="said">
+            <div class="bubble user-bubble" class:with-action={onreceived && wasReceived(item)} data-findable>
+              {#if item.voice || item.channel === VOICE_CHANNEL}
+                <span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice ?? "asked"])}</span>
+              {:else if item.channel}<span class="micro-label">{item.channel}</span>{/if}
+              {#if item.text}<p>{item.text}</p>{/if}
+              {#each item.files as file (file)}
+                <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
+              {/each}
+              {#if item.note}<span class="user-note">{t(USER_NOTES[item.note])}</span>{/if}
+              {#if onreceived && wasReceived(item)}
+                <!-- In the corner, shown while the pointer is on it, as a reply's copy button. -->
+                <button class="copy" aria-label={t("context.info")} title={t("context.info")} onclick={() => onreceived(item)}>
+                  <Info size={14} />
+                </button>
+              {/if}
+            </div>
+            {@render saidAt(item.at)}
           </div>
         </div>
       {:else if item.kind === "assistant"}
         {@const reply = answerable(item.text)}
         <div class="row assistant">
-          <div class="bubble assistant-bubble">
-            <span class="badge"><Sparkles size={14} /></span>
-            <!-- In the badge's corner, shown while the pointer is on the reply. -->
-            <button
-              class="copy"
-              class:done={copied === item.id}
-              aria-label={t("thread.copy")}
-              title={t("thread.copy")}
-              onclick={() => copy(item.id, reply.text)}
-            >
-              {#if copied === item.id}<Check size={14} />{:else}<Copy size={14} />{/if}
-            </button>
-            {#if item.voice}<span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice])}</span>{/if}
-            <div class="prose" data-findable><Markdown text={reply.text} /></div>
+          <div class="said">
+            <div class="bubble assistant-bubble">
+              <span class="badge"><Sparkles size={14} /></span>
+              <!-- In the badge's corner, shown while the pointer is on the reply. -->
+              <button
+                class="copy"
+                class:done={copied === item.id}
+                aria-label={t("thread.copy")}
+                title={t("thread.copy")}
+                onclick={() => copy(item.id, reply.text)}
+              >
+                {#if copied === item.id}<Check size={14} />{:else}<Copy size={14} />{/if}
+              </button>
+              {#if item.voice}<span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice])}</span>{/if}
+              <div class="prose" data-findable><Markdown text={reply.text} /></div>
+            </div>
+            {@render saidAt(item.at)}
           </div>
           {#if onchoose && reply.choices.length && i === items.length - 1}
             <div class="choices">
@@ -464,6 +476,30 @@
     align-self: flex-end;
     align-items: flex-end;
     max-width: 90%;
+  }
+  /* A message with its time under it, in the gap before the next one, so showing it moves nothing. */
+  .said {
+    position: relative;
+  }
+  .said-at {
+    position: absolute;
+    top: calc(100% + 1px);
+    font-size: 0.66rem;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+  .row.user .said-at {
+    right: 4px;
+  }
+  .row.assistant .said-at {
+    left: 4px;
+  }
+  .said:hover .said-at {
+    opacity: 1;
   }
   .bubble {
     position: relative;

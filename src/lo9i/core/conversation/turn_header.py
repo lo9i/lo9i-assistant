@@ -96,6 +96,15 @@ def sent_at(message: HumanMessage) -> str | None:
     return match.group(1) if match else None
 
 
+def written_at(message: HumanMessage) -> str:
+    """When the message was written, by its turn header, as ISO 8601 in the assistant's timezone; "" without one."""
+    local = sent_at(message)
+    if local is None:
+        return ""
+    when = datetime.strptime(local, "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(settings.timezone))
+    return when.isoformat()
+
+
 def _channel(block: object) -> str | None:
     if not (isinstance(block, dict) and block.get("type") == "text"):
         return None

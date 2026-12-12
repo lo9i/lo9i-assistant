@@ -5,12 +5,14 @@ when it's opened, and each step inside a delegate call or a handed-off agent's c
 import json
 from datetime import UTC, datetime
 
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from lo9i.core import subagent_steps
 from lo9i.core.agent_tasks.steps import STEPS, AgentSteps
+from lo9i.core.config import settings
 from lo9i.core.conversation import called_at
 from lo9i.core.conversation.display import ShownCall, shown, tool_call, tool_call_step
+from lo9i.core.conversation.turn_header import header_block
 from lo9i.core.subagent_steps import SubagentAnswer, SubagentStep
 
 
@@ -104,3 +106,15 @@ def test_a_handed_off_agents_calls_show_their_start_and_load_by_the_reply_and_th
     assert tool_call(messages, "agent~r1~0") == ShownCall("Bash", {"detail": "pytest"}, "F" * 500)
     assert tool_call_step(messages, "agent~r1~1", 0) == ShownCall("Grep", {"detail": "def parse"}, "g" * 500)
     assert tool_call(messages, "agent~r2~0") is None
+
+
+def test_a_user_message_shows_its_turn_headers_time_and_a_reply_when_the_model_answered(monkeypatch):
+    monkeypatch.setattr(settings, "timezone", "UTC")
+    header = header_block("web", datetime(2026, 11, 4, 9, 30, tzinfo=UTC))
+    asked = HumanMessage([header, {"type": "text", "text": "hi"}])
+    reply = AIMessage("hello")
+    called_at.stamp(reply, datetime(2026, 11, 4, 9, 31, tzinfo=UTC))
+    said, answered = shown([asked, reply])
+    assert (said.role, said.at) == ("user", "2026-11-04T09:30:00+00:00")
+    assert (answered.role, answered.at) == ("assistant", "2026-11-04T09:31:00+00:00")
+    assert [m.at for m in shown([HumanMessage("hi"), AIMessage("hello")])] == ["", ""]

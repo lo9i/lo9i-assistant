@@ -63,7 +63,7 @@ class Shown {
     this.sent.clear();
     this.notes = null;
     this.spoke = false;
-    if (turn.from_user) this.user(turn.asked, undefined, turn.files);
+    if (turn.from_user) this.user(turn.asked, undefined, turn.files, turn.started_at);
     else this.add({ kind: "brief", id: 0, text: turn.asked, agent: this.agent });
     (turn.steps ?? []).forEach((step) => this.step(step));
     // Its worker's step for one comes later; until then it waits, after what it did.
@@ -71,8 +71,8 @@ class Shown {
     if (turn.status !== "running") this.ended(turn);
   }
 
-  user(text: string, note?: UserNote, files: string[] = []): Extract<ChatItem, { kind: "user" }> {
-    const item = { kind: "user" as const, id: this.nextId++, text, files, ...(note ? { note } : {}) };
+  user(text: string, note?: UserNote, files: string[] = [], when?: string): Extract<ChatItem, { kind: "user" }> {
+    const item = { kind: "user" as const, id: this.nextId++, text, files, ...(note ? { note } : {}), ...at(when) };
     this.items.push(item);
     this.notes = null;
     return item;
@@ -85,7 +85,7 @@ class Shown {
 
   private step(step: TaskStep): void {
     if (step.within && (step.kind === "text" || step.kind === "thinking")) return;
-    if (step.kind === "text") this.text(step.text);
+    if (step.kind === "text") this.text(step.text, step.at);
     else if (step.kind === "thinking") this.add({ kind: "thinking", id: 0, text: step.text, ...at(step.at) });
     else if (step.kind === "tool") this.call(step);
     else if (step.kind === "result") this.result(step);
@@ -95,11 +95,13 @@ class Shown {
     else if (step.text) this.note(step.text);
   }
 
-  private text(text: string): void {
+  private text(text: string, when?: string): void {
     this.spoke = true;
     const last = this.items.at(-1);
-    if (last?.kind === "assistant") last.text += `\n\n${text}`;
-    else this.add({ kind: "assistant", id: 0, text });
+    if (last?.kind === "assistant") {
+      last.text += `\n\n${text}`;
+      if (when) last.at = when;
+    } else this.add({ kind: "assistant", id: 0, text, ...at(when) });
   }
 
   private call(step: TaskStep): void {
@@ -137,7 +139,7 @@ class Shown {
       if (!step.waiting) delete shown.note;
       return;
     }
-    const item = this.user(step.text, step.waiting ? "waiting" : undefined, step.files);
+    const item = this.user(step.text, step.waiting ? "waiting" : undefined, step.files, step.at);
     if (step.id) this.sent.set(step.id, item);
     this.spoke = false;
   }
@@ -173,7 +175,8 @@ class Shown {
       item.steps?.forEach((step) => step.state === "running" && (step.state = cut));
     }
     for (const shown of this.sent.values()) if (shown.note === "waiting") shown.note = "untaken";
-    if (turn.status === "done" && !this.spoke && turn.result) this.add({ kind: "assistant", id: 0, text: turn.result });
+    if (turn.status === "done" && !this.spoke && turn.result)
+      this.add({ kind: "assistant", id: 0, text: turn.result, ...at(turn.finished_at) });
     else if (turn.status === "failed") this.add({ kind: "error", id: 0, message: turn.result || t("tasks.lost") });
     else if (turn.status === "stopped") this.add({ kind: "stopped", id: 0 });
   }

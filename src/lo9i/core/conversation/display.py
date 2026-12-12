@@ -29,7 +29,7 @@ from lo9i.core.agent_tasks.steps import (
 )
 from lo9i.core.conversation import briefs, called_at, carried, ended, failed, own_model, resent
 from lo9i.core.conversation.dispatched import DISPATCH_ID, REPLACES_LINE
-from lo9i.core.conversation.turn_header import channel_of, is_header
+from lo9i.core.conversation.turn_header import channel_of, is_header, written_at
 from lo9i.core.subagent_steps import SubagentStatus
 from lo9i.core.voice import spoken
 
@@ -91,7 +91,8 @@ class ShownMessage:
     # A live voice call's (core/voice/): "said" in it, by the user or the voice, or "asked", the voice's request to the
     # assistant.
     voice: str = ""
-    # A tool call: when it started, as ISO 8601; "" for one from before that was kept.
+    # When it was written, as ISO 8601: a tool call when it started, a user message by its turn header, a reply when
+    # the model answered with it; "" when that isn't known (kept from before).
     at: str = ""
     # A user message: its id, to read it as the model received it (conversation/received.py).
     message_id: str = ""
@@ -138,7 +139,10 @@ def _shown(message: BaseMessage, results: dict[str, ToolMessage]) -> list[ShownM
         exchange = carried.of(message)
         before = [ShownMessage("carried", carried.shown(exchange))] if exchange else []
         text = _text(message.content, skip_header=True)
-        said = ShownMessage("user", text, resent=resent.of(message), voice=_voice(message), message_id=message.id or "")
+        written = written_at(message)
+        said = ShownMessage(
+            "user", text, resent=resent.of(message), voice=_voice(message), message_id=message.id or "", at=written
+        )
         return [*before, said]
     if (mark := failed.of(message)) is not None:
         return [ShownMessage("error", str(mark.get("error", "")))]
@@ -152,7 +156,7 @@ def _shown(message: BaseMessage, results: dict[str, ToolMessage]) -> list[ShownM
         at = called_at.of(message)
         calls = [replace(_call(call, results.get(call["id"] or "")), at=at) for call in message.tool_calls]
         dispatch_id = message.response_metadata.get(DISPATCH_ID, "")
-        said = ShownMessage("assistant", text, dispatch_id=dispatch_id, voice=_voice(message))
+        said = ShownMessage("assistant", text, dispatch_id=dispatch_id, voice=_voice(message), at=at)
         return [*([said] if text else []), *calls]
     return []
 
@@ -312,17 +316,19 @@ def _agent_reply(lines: list[str], reply: str, message_id: str, unanswered: bool
             # An answered turn's agent took every message: steps kept before `taken` steps were don't say so.
             untaken = unanswered and waiting(step) and message not in taken
             text = _with_attachments(step.get("text", ""), files_of(line))
-            user = ShownMessage("user", text, untaken=untaken)
+            user = ShownMessage("user", text, untaken=untaken, at=step.get("at", ""))
             if waiting(step) and message in taken:
                 held[message] = user
             else:
                 shown.append(user)
         elif kind not in (TAKEN, WITHDRAWN, "user"):
             _add_step(shown, step, calls)
+    # The reply has no time of its own: the agent's last step's.
+    last_at = next((step["at"] for step in reversed(steps) if step.get("at")), "")
     if unanswered:
-        shown.append(ShownMessage("assistant", reply))
+        shown.append(ShownMessage("assistant", reply, at=last_at))
     elif not _said_after_last_message(steps):
-        _add_step(shown, {"kind": "text", "text": reply}, calls)
+        _add_step(shown, {"kind": "text", "text": reply, "at": last_at}, calls)
     return _named(shown, message_id)
 
 
@@ -351,8 +357,9 @@ def _add_step(shown: list[ShownMessage], step: dict[str, str], calls: dict[str, 
     kind, text = step.get("kind"), step.get("text", "")
     if kind in ("text", "thinking") and shown and shown[-1].role == "assistant":
         shown[-1].text += f"\n\n{text}"
+        shown[-1].at = step.get("at", "") or shown[-1].at
     elif kind in ("text", "thinking"):
-        shown.append(ShownMessage("assistant", text))
+        shown.append(ShownMessage("assistant", text, at=step.get("at", "")))
     elif kind == "tool":
         shown.append(
             call := ShownMessage("tool", step.get("tool", ""), detail=step.get("detail", ""), at=step.get("at", ""))

@@ -7,13 +7,24 @@ import { withoutMarkers } from "./choices";
  * assistant. */
 export type CallPart = "said" | "asked";
 
+// A message's `at`: when it was written (ISO 8601), shown under it; none when that isn't known (kept from before).
 export type ChatItem =
   // `messageId`: its id in the conversation, from history, to read it as the model received it.
-  | { kind: "user"; id: number; text: string; files: string[]; channel?: string; note?: UserNote; voice?: CallPart; messageId?: string }
+  | {
+      kind: "user";
+      id: number;
+      text: string;
+      files: string[];
+      channel?: string;
+      note?: UserNote;
+      voice?: CallPart;
+      messageId?: string;
+      at?: string;
+    }
   // A coding task the assistant wrote for the agent (`agent`) it handed the conversation to: not the user's.
   | { kind: "brief"; id: number; text: string; agent: string }
   // `dispatchId`: the inbox's record of a message it sent on, which can be moved.
-  | { kind: "assistant"; id: number; text: string; dispatchId?: string; voice?: CallPart }
+  | { kind: "assistant"; id: number; text: string; dispatchId?: string; voice?: CallPart; at?: string }
   | { kind: "thinking"; id: number; text: string; at?: string }
   // A quick exchange the inbox carried to this conversation, as Markdown, before the message that followed it up.
   | { kind: "carried"; id: number; text: string }
@@ -104,7 +115,7 @@ export function addCarried(t: Transcript, text: string): Transcript {
 }
 
 export function addUser(t: Transcript, text: string, files: string[], channel?: string, note?: UserNote): Transcript {
-  return add({ ...t, streaming: null }, { kind: "user", text, files, channel, ...(note ? { note } : {}) });
+  return add({ ...t, streaming: null }, { kind: "user", text, files, channel, ...(note ? { note } : {}), ...now() });
 }
 
 /** A coding task the assistant wrote for `agent`, sent where the user's message would be. */
@@ -153,7 +164,7 @@ export function apply(t: Transcript, event: RunEvent): Transcript {
     case "Thinking":
       return addThinking(ended, event.text, event.at);
     case "UserSaid":
-      return event.waiting ? waitFor(ended, event) : add(ended, { kind: "user", text: event.text, files: event.files ?? [] });
+      return event.waiting ? waitFor(ended, event) : add(ended, { kind: "user", text: event.text, files: event.files ?? [], ...now() });
     case "UserTaken":
       return taken(ended, event.id);
     case "UserWithdrawn":
@@ -162,7 +173,7 @@ export function apply(t: Transcript, event: RunEvent): Transcript {
       return add(ended, { kind: "transcript", text: event.text, language: event.language });
     case "Dispatched":
       // As the inbox records it (core/conversation/dispatch_nodes.py), so history reads the same.
-      return add(ended, { kind: "assistant", text: event.line, dispatchId: event.id });
+      return add(ended, { kind: "assistant", text: event.line, dispatchId: event.id, ...now() });
     case "Held":
       return add(ended, { kind: "held", heldId: event.id });
     case "Error":
@@ -211,6 +222,7 @@ function addShown(t: Transcript, message: ShownMessage): Transcript {
       ...shownNote(message),
       ...inCall(message),
       ...(message.message_id ? { messageId: message.message_id } : {}),
+      ...at(message.at),
     });
   if (message.role === "brief") return add(t, { kind: "brief", text: message.text, agent: message.agent });
   if (message.role === "thinking") return add(t, { kind: "thinking", text: message.text, ...at(message.at) });
@@ -220,7 +232,13 @@ function addShown(t: Transcript, message: ShownMessage): Transcript {
   // A run that failed: what it ended with, as it showed live.
   if (message.role === "error") return add(t, { kind: "error", message: message.text });
   if (message.role === "tool") return add(t, shownTool(message));
-  return add(t, { kind: "assistant", text: message.text, dispatchId: message.dispatch_id || undefined, ...inCall(message) });
+  return add(t, {
+    kind: "assistant",
+    text: message.text,
+    dispatchId: message.dispatch_id || undefined,
+    ...inCall(message),
+    ...at(message.at),
+  });
 }
 
 function inCall(message: ShownMessage): { voice?: CallPart } {
@@ -256,6 +274,11 @@ export function at(when: string | undefined): { at?: string } {
   return when ? { at: when } : {};
 }
 
+/** Now, for what the page shows as it happens. */
+function now(): { at: string } {
+  return { at: new Date().toISOString() };
+}
+
 /** A call from history with all its arguments and its whole output, loaded when it was opened. */
 export function withWhole(item: ToolItem, call: ShownCall): ToolItem {
   return { ...item, args: call.args, output: call.output || undefined, partial: false };
@@ -275,10 +298,11 @@ function addThinking(t: Transcript, text: string, when?: string): Transcript {
 
 function addText(t: Transcript, text: string): Transcript {
   if (t.streaming === null) {
-    const started = add(t, { kind: "assistant", text });
+    const started = add(t, { kind: "assistant", text, ...now() });
     return { ...started, streaming: t.nextId };
   }
-  return update(t, t.streaming, (item) => (item.kind === "assistant" ? { ...item, text: item.text + text } : item));
+  // Its time is when it ended, as history keeps it (when the model answered).
+  return update(t, t.streaming, (item) => (item.kind === "assistant" ? { ...item, text: item.text + text, ...now() } : item));
 }
 
 function toolStarted(t: Transcript, name: string, args: Record<string, unknown>, callId?: string, at?: string): Transcript {
@@ -333,7 +357,7 @@ function taken(t: Transcript, messageId: string): Transcript {
   const message = t.waiting.find((w) => w.messageId === messageId);
   if (!message) return t;
   const rest = { ...t, waiting: t.waiting.filter((w) => w !== message) };
-  return add(rest, { kind: "user", text: message.text, files: message.files });
+  return add(rest, { kind: "user", text: message.text, files: message.files, ...now() });
 }
 
 /** The run ended before the agent got to the messages still waiting: they go to it as the next message, so they leave
