@@ -99,3 +99,14 @@ async def test_a_saved_fact_is_marked_basic_and_back(app, client):
         items.highlighted = 0
         basic.press()
         await wait_for(pilot, lambda: not client.memory.saved_facts[0].basic)
+
+
+async def test_a_memory_event_reloads_about_you(app, client):
+    async with app.run_test(size=(110, 40)) as pilot:
+        await pilot.click("#prompt")
+        await pilot.press(*"/profile", "enter")
+        screen = await wait_for_section(pilot, app, ProfileSection)
+        await wait_for(pilot, lambda: "0 of 8 items" in screen.query_one("#profile-body", Markdown).source)
+        client.memory.profile = {"about": ["programmer"]}  # e.g. an archive finishing after /clear
+        await client.bus.put(("memory", {}))
+        await wait_for(pilot, lambda: "1 of 8 items" in screen.query_one("#profile-body", Markdown).source)

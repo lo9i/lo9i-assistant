@@ -231,14 +231,6 @@ async def test_live_events_update_the_app(app, client):
         yield Done()
 
     async with app.run_test() as pilot:
-
-        def memory() -> str:
-            return str(app.query_one("#memory-body").render())
-
-        client.memory.profile = {"work": ["programmer"]}  # e.g. an archive finishing after /clear
-        await client.bus.put(("memory", {}))
-        await wait_for(pilot, lambda: "programmer" in memory())
-
         run = {"thread_id": "owner:abc", "channel": "cli", "text": "what day is it?"}
         await client.bus.put(("run", {**run, "run_id": "r0", "client_id": "me"}))  # this terminal's own
         client.runs["r1"] = other_terminal_run
@@ -961,9 +953,15 @@ async def test_an_unreachable_daemon_while_reading_the_agents_keeps_the_events_c
         client.conversations.agents = unreachable
         await client.bus.put(("mcp", {}))
         await wait_for(pilot, lambda: any("Lost the connection" in str(n.message) for n in app._notifications))
-        client.memory.profile = {"work": ["programmer"]}
-        await client.bus.put(("memory", {}))
-        await wait_for(pilot, lambda: "programmer" in str(app.query_one("#memory-body").render()))
+
+        async def other_terminal_run():
+            yield TextDelta("Still here.")
+            yield Done()
+
+        client.runs["r1"] = other_terminal_run
+        run = {"thread_id": "owner:abc", "channel": "cli", "text": "are you there?", "run_id": "r1"}
+        await client.bus.put(("run", {**run, "client_id": "other"}))
+        await wait_for(pilot, lambda: len(app.query(AssistantMessage)) == 1)
 
 
 async def test_a_replys_choices_are_picked_by_their_number_or_a_click(app, client, monkeypatch):

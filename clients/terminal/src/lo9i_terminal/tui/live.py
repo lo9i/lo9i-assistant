@@ -143,6 +143,8 @@ def handlers(app: LiveApp) -> dict[str, Callable[[dict[str, Any]], Awaitable[Non
         "subagents": subagents,
         # One took a step: /subagents shows what it's doing.
         "subagent_step": screen("subagent_step"),
+        # A conversation's coding agents' sessions changed: /subagents lists them with the subagents.
+        "tasks_beside": screen("tasks_beside"),
         "failing": app.show_failing,
         "signed_out": app.show_signed_out,
         "sign_in_refused": app.show_sign_in_refused,

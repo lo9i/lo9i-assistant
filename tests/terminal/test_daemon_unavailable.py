@@ -6,8 +6,8 @@ from textual.widgets import Button
 
 from lo9i.client import DaemonUnavailableError
 from lo9i.core.agent import ChannelStatus, FoundServer, SetupItem
-from lo9i_terminal.tui.screens import PluginsSection
-from tests.terminal.conftest import section_shown, wait_for
+from lo9i_terminal.tui.screens import PluginsSection, ProfileSection
+from tests.terminal.conftest import section_shown, wait_for, wait_for_section
 
 _DOWN = "Can't reach the daemon."
 
@@ -39,7 +39,10 @@ async def test_a_screen_button_reports_it(app, client):
 
 
 async def test_a_background_event_reports_it(app, client):
-    async with app.run_test() as pilot:
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.click("#prompt")
+        await pilot.press(*"/profile", "enter")
+        await wait_for_section(pilot, app, ProfileSection)
         client.memory.snapshot = _unavailable
         await client.bus.put(("memory", {}))
         await wait_for(pilot, lambda: _reported(app))

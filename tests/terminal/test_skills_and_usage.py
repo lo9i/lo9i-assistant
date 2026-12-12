@@ -85,11 +85,6 @@ async def test_usage_screen_shows_tools_and_skills(app, client):
         await wait_for(pilot, lambda: "Usage, today" in body())
 
 
-async def test_memory_panel_lists_skills(app):
-    async with app.run_test() as pilot:
-        await wait_for(pilot, lambda: "news-digest" in str(app.query_one("#memory-body").render()))
-
-
 async def test_empty_skills_show_only_the_message(app, client):
     client.skills.items = {}
     async with app.run_test(size=(120, 40)) as pilot:
