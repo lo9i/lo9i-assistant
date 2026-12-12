@@ -977,6 +977,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{thread_id}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Follow Up Checks
+         * @description The checks the assistant scheduled for itself there, still to run, soonest first. `follow_up_checks`
+         *     events tell when they change.
+         */
+        get: operations["follow_up_checks_conversations__thread_id__follow_ups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/follow-ups/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel Follow Up Check
+         * @description 404: it isn't scheduled (it ran already, or was cancelled).
+         */
+        delete: operations["cancel_follow_up_check_conversations__thread_id__follow_ups__check_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Conversation
+         * @description The user saw it: it's no longer unread.
+         */
+        post: operations["read_conversation_conversations__thread_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/memory/about-you": {
         parameters: {
             query?: never;
@@ -4558,6 +4619,21 @@ export interface components {
             /** Items */
             items: components["schemas"]["SetupItem"][];
         };
+        /** Check */
+        Check: {
+            /** Id */
+            id: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Channel */
+            channel: string;
+            /** Due At */
+            due_at: string;
+            /** What */
+            what: string;
+            /** Chain */
+            chain: number;
+        };
         /** CleanFailure */
         CleanFailure: {
             /** Path */
@@ -4725,6 +4801,11 @@ export interface components {
              * @default
              */
             home_of: string;
+            /**
+             * Unread
+             * @default false
+             */
+            unread: boolean;
             /**
              * Inbox
              * @default false
@@ -9741,6 +9822,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationModel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    follow_up_checks_conversations__thread_id__follow_ups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Check"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_follow_up_check_conversations__thread_id__follow_ups__check_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                check_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_conversation_conversations__thread_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Validation Error */

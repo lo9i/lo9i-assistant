@@ -117,3 +117,24 @@ async def _until_now(service, after: int):
         yield event
         if event.id >= last:
             return
+
+
+async def test_a_due_check_is_queued_by_the_daemon_and_announced_as_its_notice(service, script):
+    from datetime import UTC, datetime, timedelta
+
+    from lo9i.core.conversation import checks
+    from lo9i.daemon.checks import FollowUpChecks
+
+    past = datetime.now(UTC) - timedelta(minutes=1)
+    await checks.schedule(service.store, "owner", "owner:memtest", "web", past, "read ~/memtest.log", 1)
+    script.reply("memtester passed.")
+    stop = asyncio.Event()
+    after = service.bus.last_id
+    sending = asyncio.create_task(QueuedMessages(service, RunHub(service.bus), NOT_ENDING, NO_MIRRORS).run(stop))
+    checking = asyncio.create_task(FollowUpChecks(service).run(stop))
+    run = await _announced(service, after, "owner:memtest")
+    assert (run["text"], run["notice"]) == ("", "Automatic check: read ~/memtest.log")
+    assert await checks.every(service.store, "owner") == []
+    stop.set()
+    await sending
+    await checking

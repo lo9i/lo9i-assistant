@@ -11,6 +11,7 @@ from lo9i.core.agent_tasks import beside_records
 from lo9i.core.channels.chat import threads as chat_threads
 from lo9i.core.config import settings
 from lo9i.core.conversation import (
+    checks,
     choices,
     ended,
     file_index,
@@ -127,6 +128,7 @@ class ThreadsMixin(ArchiveMixin, ThreadFilesMixin):
             await moved.forget(self._storage.store, user_id, thread_id)
             await voice_notes.forget(self._storage.store, user_id, thread_id)
             await queued.forget(self._storage.store, user_id, thread_id)
+            await checks.forget(self._storage.store, user_id, thread_id)
             await notifications.forget_conversation(self._storage.store, user_id, thread_id)
             await loops.forget_conversation(self._storage.store, user_id, thread_id)
             await chat_threads.forget(self._storage.store, user_id, listed.channels, thread_id)

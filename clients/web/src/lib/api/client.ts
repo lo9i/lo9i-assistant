@@ -30,6 +30,7 @@ import type {
   ConnectedClient,
   Conversation,
   ConversationModel,
+  FollowUpCheck,
   ConversationModels,
   ConversationStats,
   Decision,
@@ -209,6 +210,22 @@ export class ConversationsGroup {
   /** Deletes its messages, its place in the list, and the files sent in it. Fails while a client is on it. */
   async delete(threadId: string): Promise<void> {
     await this.transport.request("DELETE", `/conversations/${encodeURIComponent(threadId)}`);
+  }
+
+  /** The checks the assistant scheduled for itself there, still to run, soonest first. */
+  followUps(threadId: string): Promise<FollowUpCheck[]> {
+    return this.transport.request("GET", `/conversations/${encodeURIComponent(threadId)}/follow-ups`);
+  }
+
+  /** Throws ApiError (404) when it isn't scheduled any more (it ran, or was cancelled). */
+  async cancelFollowUp(threadId: string, checkId: string): Promise<void> {
+    const path = `/conversations/${encodeURIComponent(threadId)}/follow-ups/${encodeURIComponent(checkId)}`;
+    await this.transport.request("DELETE", path);
+  }
+
+  /** The user saw it: it's no longer unread. */
+  async markRead(threadId: string): Promise<void> {
+    await this.transport.request("POST", `/conversations/${encodeURIComponent(threadId)}/read`);
   }
 
   /** The skills pinned to the conversation, in the order they were pinned. */

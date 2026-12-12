@@ -1950,6 +1950,139 @@
         }
       }
     },
+    "/conversations/{thread_id}/follow-ups": {
+      "get": {
+        "summary": "Follow Up Checks",
+        "description": "The checks the assistant scheduled for itself there, still to run, soonest first. `follow_up_checks`\nevents tell when they change.",
+        "operationId": "follow_up_checks_conversations__thread_id__follow_ups_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Check"
+                  },
+                  "title": "Response Follow Up Checks Conversations  Thread Id  Follow Ups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{thread_id}/follow-ups/{check_id}": {
+      "delete": {
+        "summary": "Cancel Follow Up Check",
+        "description": "404: it isn't scheduled (it ran already, or was cancelled).",
+        "operationId": "cancel_follow_up_check_conversations__thread_id__follow_ups__check_id__delete",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Check Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{thread_id}/read": {
+      "post": {
+        "summary": "Read Conversation",
+        "description": "The user saw it: it's no longer unread.",
+        "operationId": "read_conversation_conversations__thread_id__read_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/memory/about-you": {
       "get": {
         "summary": "About You",
@@ -10021,6 +10154,44 @@
         ],
         "title": "ChannelStatus"
       },
+      "Check": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "due_at": {
+            "type": "string",
+            "title": "Due At"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "chain": {
+            "type": "integer",
+            "title": "Chain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "thread_id",
+          "channel",
+          "due_at",
+          "what",
+          "chain"
+        ],
+        "title": "Check"
+      },
       "CleanFailure": {
         "properties": {
           "path": {
@@ -10336,6 +10507,11 @@
             "type": "string",
             "title": "Home Of",
             "default": ""
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread",
+            "default": false
           },
           "inbox": {
             "type": "boolean",

@@ -23,6 +23,9 @@ class Queued:
     files: list[dict[str, str]] = field(default_factory=list)
     # Messages the agent the conversation is handed to hadn't taken, sent again (core/conversation/resent.py).
     resent: bool = False
+    # An automatic check the assistant scheduled (core/conversation/checks.py): its place in its chain; `text` is
+    # what to check.
+    check_chain: int = 0
 
 
 def _namespace(user_id: str) -> tuple[str, ...]:
@@ -38,6 +41,7 @@ async def add(store: BaseStore, user_id: str, thread_id: str, queued: Queued) ->
         "brief": queued.brief,
         "files": queued.files,
         "resent": queued.resent,
+        "check_chain": queued.check_chain,
     }
     waiting = [*(item.value["messages"] if item else []), added]
     await store.aput(_namespace(user_id), thread_id, {"messages": waiting})
@@ -65,7 +69,8 @@ async def take(store: BaseStore, user_id: str, thread_id: str) -> Queued | None:
 def _queued(kept: dict) -> Queued:
     brief, files = str(kept.get("brief") or ""), list(kept.get("files") or [])
     follow_up, resent = bool(kept.get("follow_up")), bool(kept.get("resent"))
-    return Queued(kept["channel"], kept["text"], follow_up, brief, files, resent)
+    check_chain = int(kept.get("check_chain") or 0)
+    return Queued(kept["channel"], kept["text"], follow_up, brief, files, resent, check_chain)
 
 
 async def threads(store: BaseStore, user_id: str) -> list[str]:

@@ -218,6 +218,10 @@
     "dropHint": "Suelta archivos para adjuntarlos",
     "resizePanel": "Arrastra para cambiar el ancho del panel; doble clic para su ancho habitual"
   },
+  "followUp": {
+    "at": "Vuelvo a revisar a las {time}",
+    "cancel": "Cancelar"
+  },
   "queue": {
     "count": {
       "one": "{count} en cola",
@@ -342,6 +346,8 @@
     "columnTitle": "Título",
     "channel": "Canal",
     "duration": "Duración",
+    "unread": "Sin leer",
+    "unreadHint": "Llegó una respuesta sola (una revisión automática) desde que la abriste por última vez",
     "archivedHint": "Se conserva para leerla; los mensajes nuevos no se envían a ella",
     "archived": "Archivada",
     "continueThis": "Continuar esta conversación",

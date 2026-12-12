@@ -8,6 +8,7 @@ type Schemas = components["schemas"];
 /** The conversation this page is on, and how its messages are labeled. */
 export type Session = { channel: string; thread_id: string };
 export type Conversation = Schemas["Conversation"];
+export type FollowUpCheck = Schemas["Check"];
 export type ShownMessage = Schemas["ShownMessage"];
 export type ShownCall = Schemas["ShownCall"];
 export type ReceivedMessage = Schemas["ReceivedMessage"];

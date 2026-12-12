@@ -67,6 +67,11 @@ class QueuedMessages:
         if waiting is None:
             return
         session = Session(settings.owner_id, waiting.channel, thread_id)
+        if waiting.check_chain:
+            notice = await self._service.check_notice(waiting.text)
+            check = self._service.check_back(session, waiting.text, waiting.check_chain)
+            self._mirrors.mirror(self._hub.start(thread_id, check, waiting.channel, notice=notice))
+            return
         if waiting.follow_up:
             # The message isn't the user's: the apps show its notice from the conversation, not as theirs.
             follow_up = self._service.follow_up(session, waiting.text)

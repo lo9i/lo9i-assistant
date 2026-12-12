@@ -30,6 +30,8 @@ class Conversation:
     archived: bool = False
     # The skill it's the home of (core/conversation/skill_homes.py): titled after it, never retitled.
     home_of: str = ""
+    # A reply came while nobody asked (an automatic check, core/conversation/checks.py) and the user hasn't opened it.
+    unread: bool = False
     # Whether it's the inbox (core/inbox.py). Set when listed, not stored.
     inbox: bool = False
 
@@ -70,6 +72,16 @@ async def set_title(store: BaseStore, user_id: str, thread_id: str, title: str, 
     if conversation is None or not title or conversation.archived or conversation.home_of:
         return False
     conversation.title, conversation.titled, conversation.tags = title_from(title), True, tags
+    await save(store, user_id, conversation)
+    return True
+
+
+async def mark_unread(store: BaseStore, user_id: str, thread_id: str, unread: bool) -> bool:
+    """False when it's unknown or already so."""
+    conversation = await load(store, user_id, thread_id)
+    if conversation is None or conversation.unread == unread:
+        return False
+    conversation.unread = unread
     await save(store, user_id, conversation)
     return True
 

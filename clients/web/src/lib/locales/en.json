@@ -218,6 +218,10 @@
     "dropHint": "Drop files to attach them",
     "resizePanel": "Drag to resize the panel; double-click for its usual width"
   },
+  "followUp": {
+    "at": "Checking again at {time}",
+    "cancel": "Cancel"
+  },
   "queue": {
     "count": {
       "one": "{count} queued",
@@ -342,6 +346,8 @@
     "columnTitle": "Title",
     "channel": "Channel",
     "duration": "Duration",
+    "unread": "Unread",
+    "unreadHint": "A reply came by itself (an automatic check) since you last opened it",
     "archivedHint": "Kept to read; new messages aren't routed to it",
     "archived": "Archived",
     "continueThis": "Continue this conversation",

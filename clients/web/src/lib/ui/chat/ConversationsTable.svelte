@@ -73,6 +73,7 @@
                 <button class="title" onclick={(e) => (e.stopPropagation(), onselect(c.thread_id))}
                   >{c.title || t("common.untitled")}</button
                 >
+                {#if c.unread}<span class="pill pill--accent" title={t("conversations.unreadHint")}>{t("conversations.unread")}</span>{/if}
                 {#if c.archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
                 {#if open.includes(c.thread_id)}<span class="pill pill--accent">{t("conversations.open")}</span>{/if}
                 {#if c.tags?.length}<p class="tags text-caption">{c.tags.join(" · ")}</p>{/if}

@@ -20,7 +20,7 @@
   import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import { Player, speaksReply } from "$lib/speech";
-  import type { Agent, ApprovalRequired, Decision } from "$lib/api/types";
+  import type { Agent, ApprovalRequired, Decision, FollowUpCheck } from "$lib/api/types";
   import AgentStatus from "./AgentStatus.svelte";
   import AgentFolderModal from "./AgentFolderModal.svelte";
   import PendingAsk from "./PendingAsk.svelte";
@@ -33,6 +33,7 @@
   import HelpModal from "./HelpModal.svelte";
   import PinnedSkills from "./PinnedSkills.svelte";
   import QueueBar from "./QueueBar.svelte";
+  import FollowUpLine from "./FollowUpLine.svelte";
   import StatusBar from "./StatusBar.svelte";
   import SubagentsPanel from "./subagents/SubagentsPanel.svelte";
   import TasksPanel from "./tasks/TasksPanel.svelte";
@@ -89,6 +90,8 @@
   const name = resource((c) => c.identity.name(), ["settings"]);
   const speech = resource((c) => c.speech.settings(), ["settings"]);
   const pinned = resource((c) => c.conversations.pinned(threadId), ["pinned_skills"]);
+  // The checks the assistant scheduled for itself here (the follow_up tool), shown until they run.
+  const followUps = resource((c) => c.conversations.followUps(threadId), ["follow_up_checks"]);
   // Plugins can bring agents a conversation is handed to (/claude); the one this conversation is with.
   const agents = resource((c) => c.conversations.agents(), ["mcp"]);
   const handoff = resource((c) => c.conversations.agent(threadId), ["handoffs"]);
@@ -208,6 +211,22 @@
     if ("agent" in entry) return tellQueued(() => client.conversations.editAgentMessage(threadId, entry.agent, text));
     if (!shown().editQueued(entry.queued, text)) notices.notify(t("queue.sentAlready"), "info");
   }
+
+  async function cancelFollowUp(check: FollowUpCheck): Promise<void> {
+    try {
+      await client.conversations.cancelFollowUp(threadId, check.id);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) notices.notify(describe(error), "info");
+      else notices.report(error);
+    }
+    followUps.reload();
+  }
+
+  // Shown here, the conversation isn't unread: on opening it, and when a reply ends while it shows (an automatic check).
+  const idle = $derived(!(snapshot.current.busy || snapshot.current.mirroring));
+  $effect(() => {
+    if (threadId && idle) void client.conversations.markRead(threadId).catch(() => {});
+  });
 
   async function removeQueued(entry: QueueEntry): Promise<void> {
     if ("agent" in entry) return tellQueued(() => client.conversations.withdrawAgentMessage(threadId, entry.agent));
@@ -418,6 +437,7 @@
         }}
       />
     {/if}
+    <FollowUpLine checks={followUps.data ?? []} oncancel={cancelFollowUp} />
     <QueueBar entries={queue} onedit={editQueued} onremove={removeQueued} />
     <Composer
       bind:text={box.text}

@@ -18,8 +18,8 @@ from langgraph.types import Send
 from lo9i.core import plugin_loading
 from lo9i.core.attachments import hydrate
 from lo9i.core.config import settings
-from lo9i.core.context import Context, require_store
-from lo9i.core.conversation import called_at, failed, own_model
+from lo9i.core.context import Context, require_store, thread_of
+from lo9i.core.conversation import called_at, checks, failed, own_model
 from lo9i.core.conversation.backup_replies import reply_with_backups
 from lo9i.core.conversation.dispatch import build_classifier
 from lo9i.core.conversation.dispatch_nodes import ASK, DISPATCH, SEND, dispatch_nodes
@@ -368,7 +368,7 @@ def _agent_node(
     """`models`: the model by its id; the conversation's is the one its epoch says (`_epoch_node`). One that fails on
     the provider's side hands the call to the backups, when there are any."""
 
-    async def _agent(state: AgentState, runtime: Runtime[Context]) -> dict:
+    async def _agent(state: AgentState, runtime: Runtime[Context], config: RunnableConfig) -> dict:
         kept = trimmed(state["messages"], state.get("epoch_start", 0), state.get("trimmed_before", 0))
         epoch = answered(own_model.without_marks(failed.without_marks(without_routed(without_spoken(kept)))))
         system = SystemMessage(state["system_prompt"])
@@ -391,6 +391,12 @@ def _agent_node(
                 response, answered_by = await reply_with_backups(backups, store, model, e, _call, noted)
             except Exception as last:
                 return _refused(state, last)
+        if isinstance(response, AIMessage) and runtime.store is not None:
+            # Never "write to me in an hour": a check is scheduled instead (core/conversation/checks.py).
+            thread_id = thread_of(config)
+            response = await checks.instead_of_coming_back(
+                runtime.store, runtime.context, thread_id, state["messages"], response
+            )
         return _replied(state, response, answered_by)
 
     return _agent

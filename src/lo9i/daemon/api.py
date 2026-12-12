@@ -139,6 +139,7 @@ from lo9i.core.attachments import Attachment
 from lo9i.core.channels.chat.conversations import ChannelChats
 from lo9i.core.channels.chat.port import ChatLimits
 from lo9i.core.config import settings
+from lo9i.core.conversation.checks import Check
 from lo9i.core.conversation.dispatch_setting import DispatchSetting, DispatchSettingError
 from lo9i.core.conversation.held import from_app
 from lo9i.core.events import ApprovalRequired
@@ -1381,6 +1382,25 @@ def _add_conversation_model_routes(app: FastAPI, service: AssistantService) -> N
             raise HTTPException(400, message(e)) from e
         except ConversationBusyError as e:
             raise HTTPException(409, message(e)) from e
+
+    @app.get("/conversations/{thread_id}/follow-ups")
+    async def follow_up_checks(thread_id: str) -> list[Check]:
+        """The checks the assistant scheduled for itself there, still to run, soonest first. `follow_up_checks`
+        events tell when they change."""
+        return await service.follow_up_checks(settings.owner_id, thread_id)
+
+    @app.delete("/conversations/{thread_id}/follow-ups/{check_id}")
+    async def cancel_follow_up_check(thread_id: str, check_id: str) -> Ok:
+        """404: it isn't scheduled (it ran already, or was cancelled)."""
+        if not await service.cancel_follow_up_check(settings.owner_id, thread_id, check_id):
+            raise HTTPException(404, said("That check isn't scheduled any more."))
+        return Ok()
+
+    @app.post("/conversations/{thread_id}/read")
+    async def read_conversation(thread_id: str) -> Ok:
+        """The user saw it: it's no longer unread."""
+        await service.mark_read(settings.owner_id, thread_id)
+        return Ok()
 
 
 def _refuse_if_open(clients: ClientRegistry, thread_id: str, caller: str) -> None:

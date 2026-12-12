@@ -29,6 +29,7 @@ from lo9i.daemon.adapters import Adapter, supervise
 from lo9i.daemon.api import create_app
 from lo9i.daemon.auth import DeviceCookie, DeviceStreams, trusted
 from lo9i.daemon.channel_runs import ChannelMirrors, ChannelRuns
+from lo9i.daemon.checks import FollowUpChecks
 from lo9i.daemon.held import HeldRuns
 from lo9i.daemon.http_server import HttpServer, Listener
 from lo9i.daemon.mail_watcher import MailWatcher
@@ -121,6 +122,7 @@ async def serve(logs: Mapping[str, LogSource]) -> Ending | None:
         tasks.append(_supervised(service.background_subagents, stop))
         mirrors = ChannelMirrors(hub, chats, service.outbox)
         tasks.append(_supervised(QueuedMessages(service, hub, shutdown, mirrors), stop))
+        tasks.append(_supervised(FollowUpChecks(service), stop))
         tasks.append(_supervised(HeldRuns(service, hub, {held.CHAT: chats, held.JOB: scheduler}), stop))
         tasks.append(_supervised(service.update_checker, stop))
         tasks.append(_supervised(service.home_schedule, stop))

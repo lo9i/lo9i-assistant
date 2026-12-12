@@ -44,6 +44,8 @@ _CHANGE_EVENTS = {
     "notifications": "notifications",
     # Messages waiting to be sent in a conversation (core/conversation/queued.py), for the daemon to send.
     "queued_messages": "queued_messages",
+    # Checks the assistant scheduled for itself in a conversation (core/conversation/checks.py).
+    "follow_up_checks": "follow_up_checks",
     # Home's sections and their last results (core/home/).
     "home": "home",
     # The health checks' reports and the causes marked as known noise (core/doctor/).

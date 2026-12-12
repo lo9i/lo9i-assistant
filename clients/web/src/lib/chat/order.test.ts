@@ -13,6 +13,7 @@ const conversation = (thread_id: string, updated_at: string): Conversation => ({
   tags: [],
   archived: false,
   home_of: "",
+  unread: false,
   inbox: false,
 });
 
