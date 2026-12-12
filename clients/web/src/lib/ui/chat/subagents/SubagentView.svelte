@@ -1,6 +1,5 @@
 <script lang="ts">
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
-  import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Wrench from "@lucide/svelte/icons/wrench";
   import { untrack } from "svelte";
   import type { Decision, SubagentChanged, SubagentDetails, SubagentStepTaken } from "$lib/api/types";
@@ -146,7 +145,6 @@
               {#if arg}<span class="arg" title={arg}>{arg}</span>{/if}
               {#if !step.done}<span class="dots"><i></i><i></i><i></i></span>{/if}
               {#if started}<time class="started" datetime={step.at} title={started.whole}>{started.shown}</time>{/if}
-              <span class="chevron"><ChevronRight size={12} /></span>
             </summary>
             {#if arg}<pre>{arg}</pre>{:else if Object.keys(step.args).length}<pre>{JSON.stringify(step.args, null, 2)}</pre>{/if}
             {#if step.output}<pre>{step.output}</pre>{/if}
@@ -271,17 +269,6 @@
     padding-left: 6px;
     border-left: 1px solid var(--color-border);
     font-variant-numeric: tabular-nums;
-  }
-  .started + .chevron {
-    margin-left: 0;
-  }
-  .chevron {
-    display: flex;
-    margin-left: auto;
-    transition: transform 0.15s ease;
-  }
-  .step[open] .chevron {
-    transform: rotate(90deg);
   }
   pre {
     margin: 4px 0 6px;

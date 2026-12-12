@@ -4,7 +4,6 @@
   import Brain from "@lucide/svelte/icons/brain";
   import Check from "@lucide/svelte/icons/check";
   import ClipboardList from "@lucide/svelte/icons/clipboard-list";
-  import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Copy from "@lucide/svelte/icons/copy";
   import Cpu from "@lucide/svelte/icons/cpu";
   import Forward from "@lucide/svelte/icons/forward";
@@ -275,7 +274,6 @@
             <!-- Open, the whole text shows below, so the preview would repeat its first line. -->
             <span class="detail preview">{item.text.split("\n")[0]}</span>
             {#if thoughtAt}<time class="started" datetime={item.at} title={thoughtAt.whole}>{thoughtAt.shown}</time>{/if}
-            <span class="chevron"><ChevronRight size={12} /></span>
           </summary>
           <p class="thought-text" data-findable>{item.text}</p>
         </details>
@@ -286,7 +284,6 @@
             <ClipboardList size={12} />
             <span>{t("thread.taskFor", { agent: item.agent })}</span>
             <span class="detail preview">{item.text.split("\n")[0]}</span>
-            <span class="chevron"><ChevronRight size={12} /></span>
           </summary>
           <div class="prose brief-text" data-findable>{@html markdown(item.text)}</div>
         </details>
@@ -295,7 +292,6 @@
           <summary>
             <Inbox size={12} />
             <span>{t("thread.fromInbox")}</span>
-            <span class="chevron"><ChevronRight size={12} /></span>
           </summary>
           <div class="prose carried" data-findable>{@html markdown(item.text)}</div>
         </details>
@@ -317,7 +313,6 @@
             {#if call.state === "cancelled"}<span class="stopped">{t("thread.stoppedTag")}</span>{/if}
             {#if call.steps?.length}<span class="steps-count">{t("thread.steps", { count: call.steps.length })}</span>{/if}
             {#if started}<time class="started" datetime={call.at} title={started.whole}>{started.shown}</time>{/if}
-            {#if call.args || call.output || call.steps?.length}<span class="chevron"><ChevronRight size={12} /></span>{/if}
           </summary>
           {#if call.args && Object.keys(call.args).length && !arg}<pre>{JSON.stringify(call.args, null, 2)}</pre>{/if}
           {#if arg}<pre class="command">{arg}</pre>{/if}
@@ -339,7 +334,6 @@
                     {#if step.state === "running"}<span class="dots"><i></i><i></i><i></i></span>{/if}
                     {#if step.state === "cancelled"}<span class="stopped">{t("thread.stoppedTag")}</span>{/if}
                     {#if stepStarted}<time class="started" datetime={step.at} title={stepStarted.whole}>{stepStarted.shown}</time>{/if}
-                    <span class="chevron"><ChevronRight size={12} /></span>
                   </summary>
                   <!-- A note a handed-off agent reports is a line of text, with no arguments. -->
                   {#if step.args && Object.keys(step.args).length && !stepArg}<pre>{JSON.stringify(step.args, null, 2)}</pre>{/if}
@@ -480,14 +474,15 @@
     max-width: 90%;
   }
   /* Its time, WhatsApp style: at the end of its last line when it fits, else right-aligned on a line of its own,
-     never over the text. Drawn from --stamp, so find and copying the text leave it out. */
+     never over the text. Drawn from --stamp, so find and copying the text leave it out. --stamp-pull takes it into
+     the bubble's right padding, near its edge; low enough to pass under a reply's badge on a one-line reply. */
   .stamp-end::after,
   .assistant-bubble :global(.prose > :is(p, h1, h2, h3, h4, h5, h6):last-child::after),
   .assistant-bubble :global(.prose > :is(ul, ol):last-child > li:last-child::after),
   .assistant-bubble :global(.prose > blockquote:last-child > :last-child::after) {
     content: var(--stamp);
     float: right;
-    margin: 0.55rem -2px -0.2rem 10px;
+    margin: 1rem var(--stamp-pull) -0.45rem 10px;
     font-size: 0.68rem;
     font-weight: normal;
     font-style: normal;
@@ -500,14 +495,15 @@
   .assistant-bubble :global(.prose:not(:has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote):last-child))::after) {
     content: var(--stamp);
     display: block;
-    margin-top: 4px;
+    margin: 4px var(--stamp-pull) 0 0;
     text-align: right;
     font-size: 0.68rem;
     line-height: 1;
     color: var(--color-text-muted);
   }
   .bubble {
-    /* Holds the floated time. */
+    /* Holds the floated time, 7px from its right edge. */
+    --stamp-pull: -5px;
     display: flow-root;
     position: relative;
     padding: 8px 12px;
@@ -554,6 +550,7 @@
     border: 1px solid var(--color-border);
     border-bottom-left-radius: 8px;
     padding-right: 36px;
+    --stamp-pull: -29px;
   }
   .badge {
     position: absolute;
@@ -583,6 +580,7 @@
   }
   .user-bubble.with-action {
     padding-right: 36px;
+    --stamp-pull: -29px;
   }
   .assistant-bubble:hover .copy,
   .user-bubble:hover .copy,
@@ -672,13 +670,6 @@
   }
   .tool summary::-webkit-details-marker {
     display: none;
-  }
-  .tool[open] .chevron {
-    transform: rotate(90deg);
-  }
-  .chevron {
-    display: inline-flex;
-    transition: transform 0.12s ease;
   }
   .tool pre {
     margin-top: 8px;
@@ -770,8 +761,10 @@
   .steps-count {
     color: var(--color-text-muted);
   }
+  /* At the row's end, where the time of a message ends its bubble. */
   .started {
     flex: none;
+    margin-left: auto;
     padding-left: 6px;
     border-left: 1px solid var(--color-border);
     color: var(--color-text-muted);
