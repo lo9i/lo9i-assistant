@@ -55,14 +55,16 @@
   },
   "agentDoneCard": {
     "sample": "Así se ve.",
-    "title": "Cuando un agente termina",
-    "sub": "Cuando Claude Code termina lo que pediste y te espera, en este navegador.",
-    "sound": "Reproducir un sonido",
+    "title": "Notificaciones",
+    "sub": "En este navegador: respuestas y preguntas que llegan mientras la página está detrás, y cuando un agente como Claude Code termina y te espera.",
+    "sound": "Agente terminó: reproducir un sonido",
     "soundLabel": "Reproducir un sonido cuando un agente termina",
-    "popup": "Mostrar un aviso",
+    "popup": "Agente terminó: mostrar un aviso",
     "popupLabel": "Mostrar un aviso cuando un agente termina",
     "blocked": "El navegador no muestra las notificaciones de esta página, así que aparece aquí solo mientras la página está abierta al frente.",
-    "try": "Probar"
+    "try": "Probar",
+    "replies": "Avisar de respuestas",
+    "repliesLabel": "Mostrar una notificación cuando el asistente responde o te espera mientras la página está detrás"
   },
   "alerts": {
     "healthCheck": "Chequeo de salud",
@@ -1998,5 +2000,9 @@
       "one": "{count} línea",
       "other": "{count} líneas"
     }
+  },
+  "replyNotices": {
+    "waiting": "Esperando tu respuesta",
+    "failed": "La respuesta se detuvo por un problema"
   }
 }

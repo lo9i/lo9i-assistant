@@ -283,8 +283,17 @@ export type RunAnnounced = {
   carried?: string;
 };
 
-/** A `run_finished` bus event. */
-export type RunFinished = { run_id: string; thread_id: string; channel: string; status: string; reply: string };
+/** A `run_finished` bus event: `reply` is the reply's end, `opening` its start; `waiting`, it stopped to wait for the
+ * user (an approval, a question). */
+export type RunFinished = {
+  run_id: string;
+  thread_id: string;
+  channel: string;
+  status: string;
+  reply: string;
+  opening?: string;
+  waiting?: boolean;
+};
 
 /** A `sent_on` bus event: a message `client_id` wrote in the inbox (`from_thread_id`) while an update installed,
  * which the daemon sent on after it to `dispatched.thread_id`, where `run_id` runs it (src/lo9i/daemon/held.py).

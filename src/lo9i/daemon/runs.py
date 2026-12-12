@@ -10,7 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 from lo9i.core.bus import EventBus
-from lo9i.core.events import Cancelled, Error, Event, TextDelta
+from lo9i.core.events import ApprovalRequired, Cancelled, Error, Event, TextDelta
 from lo9i.protocol import event_to_dict
 
 logger = logging.getLogger(__name__)
@@ -126,7 +126,8 @@ class RunHub:
             asyncio.get_running_loop().call_later(_KEEP_SECONDS, self._runs.pop, run.id, None)
 
     def _announce_finished(self, run: Run) -> None:
-        """Lets clients that stopped watching (for example after /clear) know the run is done."""
+        """Lets clients that stopped watching (for example after /clear) know the run is done: the reply's end and
+        its opening (what a browser's notification shows), and whether it stopped to wait for the user."""
         if self._bus is None:
             return
         reply = "".join(e["text"] for e in run.events if e["type"] == TextDelta.__name__).strip()
@@ -137,6 +138,8 @@ class RunHub:
             channel=run.channel,
             status=_status(run),
             reply=reply[-_EXCERPT:],
+            opening=reply[:_EXCERPT],
+            waiting=any(e["type"] == ApprovalRequired.__name__ for e in run.events),
         )
 
     @staticmethod

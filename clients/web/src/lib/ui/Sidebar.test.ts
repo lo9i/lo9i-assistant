@@ -37,6 +37,14 @@ vi.mock("$lib/daemon.svelte", () => ({
     text: quick,
   }),
 }));
+// The app shell's shared list of plugin updates, from the same client.
+vi.mock("$lib/availableUpdates.svelte", () => ({
+  useUpdates: () => ({
+    get data() {
+      return daemon.loaded["repositories.updates"] ?? [];
+    },
+  }),
+}));
 
 const { default: Sidebar } = await import("./Sidebar.svelte");
 

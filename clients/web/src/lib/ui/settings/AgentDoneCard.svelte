@@ -3,11 +3,12 @@
   import { agentDone, allowPopups, chime, popupsAllowed, systemNotice } from "$lib/agentDone.svelte";
   import { useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
+  import { replyNotices } from "$lib/replyNotices.svelte";
   import SettingsCard from "../Card.svelte";
   import Toggle from "../Toggle.svelte";
 
-  // Being told when the agent a conversation is handed to (/claude) is done with the job: once, when it waits
-  // for the user, not at each step. Kept per browser.
+  // Being told of replies while the page is behind (replyNotices.ts), and when the agent a conversation is handed to
+  // (/claude) is done with the job: once, when it waits for the user, not at each step. Kept per browser.
   const { notices } = useDaemon();
   const preference = $derived(agentDone.preference);
   let blocked = $state(false);
@@ -15,6 +16,11 @@
   /** A pop-up while the page is behind is the browser's own notification, which it asks to allow first. */
   async function changePopup(on: boolean): Promise<void> {
     agentDone.set({ popup: on });
+    blocked = on && !(await allowPopups());
+  }
+
+  async function changeReplies(on: boolean): Promise<void> {
+    replyNotices.set(on);
     blocked = on && !(await allowPopups());
   }
 
@@ -28,6 +34,10 @@
 
 <SettingsCard id="agent-done" title={t("agentDoneCard.title")} sub={t("agentDoneCard.sub")}>
   <div class="switch">
+    <span class="text-label">{t("agentDoneCard.replies")}</span>
+    <Toggle checked={replyNotices.on} label={t("agentDoneCard.repliesLabel")} onchange={changeReplies} />
+  </div>
+  <div class="switch">
     <span class="text-label">{t("agentDoneCard.sound")}</span>
     <Toggle checked={preference.sound} label={t("agentDoneCard.soundLabel")} onchange={(on) => agentDone.set({ sound: on })} />
   </div>
@@ -35,7 +45,7 @@
     <span class="text-label">{t("agentDoneCard.popup")}</span>
     <Toggle checked={preference.popup} label={t("agentDoneCard.popupLabel")} onchange={changePopup} />
   </div>
-  {#if preference.popup && (blocked || !popupsAllowed())}
+  {#if (preference.popup || replyNotices.on) && (blocked || !popupsAllowed())}
     <span class="text-caption">
       {t("agentDoneCard.blocked")}
     </span>

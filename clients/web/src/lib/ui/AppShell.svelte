@@ -3,12 +3,14 @@
   import { aboutYouStep } from "$lib/aboutYou.svelte";
   import { provideUpdates } from "$lib/availableUpdates.svelte";
   import { announce } from "$lib/agentDone";
-  import { agentDone, chime, systemNotice } from "$lib/agentDone.svelte";
-  import type { AgentFinished, BackgroundEnded, Failing, JobFinished, SignedOut, SubagentChanged } from "$lib/api/types";
+  import { agentDone, chime, popupsAllowed, systemNotice } from "$lib/agentDone.svelte";
+  import type { AgentFinished, BackgroundEnded, Failing, JobFinished, RunFinished, SignedOut, SubagentChanged } from "$lib/api/types";
   import { saveOpen, saveThread } from "$lib/chat/tabThread";
   import { external, provideDaemon, resource, type Daemon } from "$lib/daemon.svelte";
   import { failingNotice, signedOutNotice } from "$lib/health";
   import { language, t } from "$lib/i18n.svelte";
+  import { replyNotice } from "$lib/replyNotices";
+  import { askOnFirstGesture, behind, replyNotices } from "$lib/replyNotices.svelte";
   import { openConversation } from "$lib/ui/openConversation";
   import { sidebar } from "$lib/sidebar.svelte";
   import AboutYouDialog from "./aboutYou/AboutYouDialog.svelte";
@@ -87,6 +89,31 @@
       announce(finished, agentDone.preference, telling, () => void openConversation(chats, notices, finished.thread_id));
     }),
   );
+  // A reply, or a question or approval waiting for the user, while the page is behind: the browser's notification,
+  // titled with its conversation (or the assistant's name in the inbox), opening it (the list for the inbox).
+  $effect(() =>
+    hub.on(["run_finished"], (data) => {
+      if (replyNotices.on && behind() && popupsAllowed()) void notifyReply(data as RunFinished);
+    }),
+  );
+  $effect(() => askOnFirstGesture(window));
+
+  async function notifyReply(run: RunFinished): Promise<void> {
+    const notice = replyNotice(run, name.data || "lo9i");
+    if (!notice) return;
+    const title = await conversationTitle(run.thread_id, notice.title);
+    systemNotice(title, notice.body, () => void openConversation(chats, notices, run.thread_id), notice.tag);
+  }
+
+  async function conversationTitle(threadId: string, fallback: string): Promise<string> {
+    if (threadId === chats.inboxId) return fallback;
+    try {
+      const listed = await daemon.client.conversations.list();
+      return listed.find((c) => c.thread_id === threadId)?.title || fallback;
+    } catch {
+      return fallback;
+    }
+  }
   $effect(() => hub.on(["failing"], (data) => notices.notify(failingNotice(data as Failing), "warning")));
   $effect(() => hub.on(["signed_out"], (data) => notices.notify(signedOutNotice(data as SignedOut), "warning")));
 

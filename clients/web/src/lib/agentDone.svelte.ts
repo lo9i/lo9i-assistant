@@ -69,12 +69,13 @@ export async function allowPopups(): Promise<boolean> {
 }
 
 /** A system notification; false when the browser doesn't show them for this page. Android's Chrome grants the
- * permission yet allows them only from a service worker, which this app hasn't: its constructor throws. */
-export function systemNotice(title: string, body: string, onclick: () => void): boolean {
+ * permission yet allows them only from a service worker, which this app hasn't: its constructor throws. One with the
+ * same `tag` as one still shown replaces it. */
+export function systemNotice(title: string, body: string, onclick: () => void, tag = "lo9i-agent-finished"): boolean {
   if (!popupsAllowed()) return false;
   let shown: Notification;
   try {
-    shown = new Notification(title, { body, tag: "lo9i-agent-finished" });
+    shown = new Notification(title, { body, tag });
   } catch {
     return false;
   }

@@ -59,7 +59,30 @@ async def test_finishing_a_run_is_announced_with_an_excerpt():
     events = bus.subscribe()
     kinds = [await anext(events), await anext(events)]
     assert kinds[1].kind == "run_finished"
-    assert kinds[1].data == {"run_id": run.id, "thread_id": "t1", "channel": "cli", "status": "ok", "reply": "ab"}
+    assert kinds[1].data == {
+        "run_id": run.id,
+        "thread_id": "t1",
+        "channel": "cli",
+        "status": "ok",
+        "reply": "ab",
+        "opening": "ab",
+        "waiting": False,
+    }
+
+
+async def test_a_run_that_waits_for_the_user_is_announced_as_waiting():
+    from lo9i.core.bus import EventBus
+    from lo9i.core.events import ApprovalRequired
+
+    async def asking():
+        yield TextDelta("May I?")
+        yield ApprovalRequired("i1", {"tool": "bash"})
+
+    bus = EventBus()
+    RunHub(bus).start("t1", asking(), channel="web")
+    events = bus.subscribe()
+    finished = [await anext(events), await anext(events)][1]
+    assert (finished.data["waiting"], finished.data["opening"]) == (True, "May I?")
 
 
 async def test_a_cancelled_run_is_announced_as_cancelled():
