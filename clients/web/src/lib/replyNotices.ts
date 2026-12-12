@@ -9,6 +9,15 @@ import { t } from "./i18n.svelte";
 /** Characters of the reply a notification shows. */
 export const BODY_LENGTH = 120;
 
+/** The browser's permission for notifications, or none where it has no Notifications API. */
+export type Permission = NotificationPermission | "unsupported";
+
+/** The bar offering to enable notifications shows while they're on here and the browser hasn't decided: never once
+ * granted or denied (Settings' card says when they're blocked), nor where the browser can't show them. */
+export function notificationsBarShown(on: boolean, permission: Permission): boolean {
+  return on && permission === "default";
+}
+
 export type ReplyNotice = { title: string; body: string; tag: string };
 
 /** What to show for `run`'s end, titled `title`; null when it isn't told: a run the user stopped, or one that ended

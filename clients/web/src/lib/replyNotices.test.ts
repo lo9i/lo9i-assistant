@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RunFinished } from "./api/types";
-import { BODY_LENGTH, plainText, replyNotice } from "./replyNotices";
+import { BODY_LENGTH, notificationsBarShown, plainText, replyNotice } from "./replyNotices";
 
 function run(change: Partial<RunFinished> = {}): RunFinished {
   return { run_id: "r1", thread_id: "t1", channel: "web", status: "ok", reply: "", opening: "Done.", ...change };
@@ -43,5 +43,18 @@ describe("plainText", () => {
 
   it("keeps a code block's code, not its fence", () => {
     expect(plainText("```python\nprint(1)\n```")).toBe("print(1)");
+  });
+});
+
+describe("notificationsBarShown", () => {
+  it("shows while notifications are on and the browser hasn't decided", () => {
+    expect(notificationsBarShown(true, "default")).toBe(true);
+  });
+
+  it("hides once granted or denied, when turned off, or without the API", () => {
+    expect(notificationsBarShown(true, "granted")).toBe(false);
+    expect(notificationsBarShown(true, "denied")).toBe(false);
+    expect(notificationsBarShown(false, "default")).toBe(false);
+    expect(notificationsBarShown(true, "unsupported")).toBe(false);
   });
 });

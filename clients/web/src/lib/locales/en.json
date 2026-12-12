@@ -2004,5 +2004,9 @@
   "replyNotices": {
     "waiting": "Waiting for your answer",
     "failed": "The reply stopped with a problem"
+  },
+  "notificationsBar": {
+    "text": "Get a notification when the assistant replies while lo9i is behind.",
+    "enable": "Enable notifications"
   }
 }

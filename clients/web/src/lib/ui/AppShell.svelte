@@ -10,12 +10,13 @@
   import { failingNotice, signedOutNotice } from "$lib/health";
   import { language, t } from "$lib/i18n.svelte";
   import { replyNotice } from "$lib/replyNotices";
-  import { askOnFirstGesture, behind, replyNotices } from "$lib/replyNotices.svelte";
+  import { behind, followPermission, replyNotices } from "$lib/replyNotices.svelte";
   import { openConversation } from "$lib/ui/openConversation";
   import { sidebar } from "$lib/sidebar.svelte";
   import AboutYouDialog from "./aboutYou/AboutYouDialog.svelte";
   import ConnectionBanner from "./ConnectionBanner.svelte";
   import Sidebar from "./Sidebar.svelte";
+  import NotificationsBar from "./NotificationsBar.svelte";
   import KeptKeysDialog from "./plugins/KeptKeysDialog.svelte";
   import Toasts from "./Toasts.svelte";
 
@@ -96,7 +97,7 @@
       if (replyNotices.on && behind() && popupsAllowed()) void notifyReply(data as RunFinished);
     }),
   );
-  $effect(() => askOnFirstGesture(window));
+  $effect(() => followPermission(window));
 
   async function notifyReply(run: RunFinished): Promise<void> {
     const notice = replyNotice(run, name.data || "lo9i");
@@ -139,6 +140,7 @@
   <Sidebar name={name.data || "lo9i"} />
   <main class="main">{@render children()}</main>
   <ConnectionBanner name={name.data || "lo9i"} />
+  <NotificationsBar />
 </div>
 <Toasts {notices} />
 <KeptKeysDialog />

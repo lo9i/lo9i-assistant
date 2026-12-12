@@ -17,11 +17,13 @@
   async function changePopup(on: boolean): Promise<void> {
     agentDone.set({ popup: on });
     blocked = on && !(await allowPopups());
+    replyNotices.seen();
   }
 
   async function changeReplies(on: boolean): Promise<void> {
     replyNotices.set(on);
     blocked = on && !(await allowPopups());
+    replyNotices.seen();
   }
 
   function tryIt(): void {

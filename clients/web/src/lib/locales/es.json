@@ -2004,5 +2004,9 @@
   "replyNotices": {
     "waiting": "Esperando tu respuesta",
     "failed": "La respuesta se detuvo por un problema"
+  },
+  "notificationsBar": {
+    "text": "Recibe una notificación cuando el asistente responde mientras lo9i está detrás.",
+    "enable": "Activar notificaciones"
   }
 }
