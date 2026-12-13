@@ -16,7 +16,7 @@ describe("SubagentStatus", () => {
     const { body } = render(SubagentStatus, { props: { status } });
     expect(body).toContain("Subagent's context");
     expect(body).toContain("30k / 120k tokens");
-    expect(body).toMatch(/<span class="percent[^"]*" style="color: var\(--color-accent\)">25%<\/span>/);
+    expect(body).toMatch(/<span class="percent[^"]*" style="color: var\(--color-meter\)">25%<\/span>/);
     expect(body).toContain("3/25 model calls");
     expect(body).toContain("5 min");
   });

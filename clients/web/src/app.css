@@ -33,6 +33,9 @@
   --color-text-muted: #b6b9c0;
   --color-text-faint: #84878f;
   --color-accent: #30d158;
+  /* The app's own accent, resolved here so it holds where a panel gives --color-accent another colour (the coding
+   tasks' panel, the agent's): what a meter (FuelGauge) shows while all is well. */
+  --color-meter: var(--color-accent);
   /* Claude's orange: what marks a conversation handed to a coding agent (/claude). */
   --color-agent: #e68d77;
   --color-success: #63d42e;

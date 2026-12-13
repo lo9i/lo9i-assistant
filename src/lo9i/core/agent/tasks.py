@@ -27,6 +27,8 @@ from lo9i.core.background import short
 from lo9i.core.config import settings
 from lo9i.core.conversation import queued
 from lo9i.core.conversation.queued import Queued
+from lo9i.core.speech import preferences
+from lo9i.core.speech.voice import is_voice, transcribe_voice
 
 __all__ = [
     "AgentSubagent",
@@ -122,11 +124,17 @@ class TasksMixin(ServiceBase):
         self, user_id: str, thread_id: str, session_id: str, text: str, attachments: Sequence[Attachment] = ()
     ) -> Sent:
         """What the user wrote the session's agent, and the files sent with it: saved as any upload, the agent gets
-        where (it runs on this computer and opens them from there). Raises SessionNotFoundError for an unknown session,
-        TasksBesideError when its next task can't start, which what was written waits for."""
-        files = await asyncio.to_thread(sent.saved, attachments)
+        where (it runs on this computer and opens them from there). A voice message is transcribed, as a conversation's
+        is (core/speech/voice.py), and the agent gets what it said after the text, since it can't hear the audio.
+        Raises SessionNotFoundError for an unknown session, TasksBesideError when its next task can't start, which what
+        was written waits for, TranscriptionError when a voice message can't be transcribed."""
+        voice = [a for a in attachments if is_voice(a)]
+        speech = await preferences.in_use(self._storage.store)
+        transcripts, _ = await transcribe_voice(self._transcriber, voice, speech)
+        words = "\n\n".join(part for part in [text, *(t.text for t in transcripts)] if part.strip())
+        files = await asyncio.to_thread(sent.saved, [a for a in attachments if not is_voice(a)])
         try:
-            return await self.tasks_beside.send(user_id, thread_id, session_id, text, files)
+            return await self.tasks_beside.send(user_id, thread_id, session_id, words, files)
         except SessionNotFoundError:
             await asyncio.to_thread(sent.discard, files)
             raise

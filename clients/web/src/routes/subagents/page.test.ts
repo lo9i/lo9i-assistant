@@ -140,7 +140,7 @@ describe("Subagents page", () => {
     // Only those working while Active is on.
     expect(body).not.toContain("Session s2");
     // The newest shows on the right, its work and a box to write to its agent.
-    expect(body).toContain("Write to Claude Code");
+    expect(body).toContain("Message Claude Code ·");
   });
 
   it("isn't empty while only coding sessions are there", () => {
@@ -182,6 +182,6 @@ describe("Subagents page", () => {
     const { body } = render(Page);
     expect(body).toMatch(/Claude Code<\/span>Fix lint group 2<\/button>[\s\S]*Session s1<\/button>/);
     expect(body).toContain("3 steps · Edit: x.py");
-    expect(body).toContain("Write to Claude Code");
+    expect(body).toContain("Message Claude Code ·");
   });
 });

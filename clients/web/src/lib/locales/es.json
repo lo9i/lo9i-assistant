@@ -1820,7 +1820,7 @@
       "stopped": "detenido"
     },
     "in": "En {folder}",
-    "placeholder": "Escríbele a {agent}…",
+    "placeholder": "Mensaje para {agent} · Enter para enviar, Shift+Enter para una nueva línea",
     "modelHint": "El modelo con el que trabaja {agent}",
     "elapsedHint": "Cuánto tiempo lleva trabajando la sesión, o trabajó",
     "later": "{agent} no puede leer mensajes mientras trabaja: lo recibe cuando termine su tarea actual.",

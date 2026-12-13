@@ -31,7 +31,7 @@ describe("ContextFuel", () => {
     const { body } = render(ContextFuel, { props: { threadId: "t1" } });
     expect(body).toContain("30k / 120k tokens");
     expect(body).toContain("Older messages are summarized when it's full.");
-    expect(body).toMatch(/<span class="percent[^"]*" style="color: var\(--color-accent\)">25%<\/span>/);
+    expect(body).toMatch(/<span class="percent[^"]*" style="color: var\(--color-meter\)">25%<\/span>/);
   });
 
   it("shows the agent's context while the conversation is handed to it", () => {
@@ -46,8 +46,8 @@ describe("ContextFuel", () => {
       loaded.data = { ...stats, context_tokens: tokens, context_limit: 100000 };
       return render(ContextFuel, { props: { threadId: "t1" } }).body;
     };
-    expect(at(50000)).toContain('style="color: var(--color-accent)"');
-    expect(at(62500)).toContain('style="color: color-mix(in oklab, #e5b931 50%, var(--color-accent))"');
+    expect(at(50000)).toContain('style="color: var(--color-meter)"');
+    expect(at(62500)).toContain('style="color: color-mix(in oklab, #e5b931 50%, var(--color-meter))"');
     expect(at(87500)).toContain('style="color: color-mix(in oklab, #e5534b 50%, #e5b931)"');
     expect(at(100000)).toContain('style="color: color-mix(in oklab, #e5534b 100%, #e5b931)"');
   });

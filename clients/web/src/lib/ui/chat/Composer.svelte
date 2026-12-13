@@ -44,6 +44,8 @@
     commands?: boolean;
     /** The microphone, for a voice message. */
     voice?: boolean;
+    /** Takes the focus when it shows; off for a box beside the conversation's (a coding agent's), which keeps it. */
+    autofocus?: boolean;
   };
   let {
     busy,
@@ -63,6 +65,7 @@
     placeholder = "",
     commands = true,
     voice = true,
+    autofocus = !compact,
   }: Props = $props();
   // The sent message shown (an index into `sent`), and what was being typed before Up.
   let recalled = $state<number | null>(null);
@@ -270,7 +273,7 @@
         oninput={(e) => type(e.currentTarget.value)}
         {onkeydown}
         {onpaste}
-        autofocus={!compact}></textarea>
+        {autofocus}></textarea>
     {/if}
     {#if call && !recorder.recording}
       <button

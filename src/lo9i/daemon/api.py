@@ -165,6 +165,7 @@ from lo9i.core.memory.profile import MAX_ITEMS, Section
 from lo9i.core.proactive.schedule import Work
 from lo9i.core.repositories import contents, listed
 from lo9i.core.repositories.known import EXTRAS
+from lo9i.core.speech.transcriber import TranscriptionError
 from lo9i.core.usage.limits import SpendingLimits, SpendingLimitsError
 from lo9i.core.voice.realtime import RealtimeError
 from lo9i.daemon import host
@@ -2419,6 +2420,8 @@ async def _task_session_call[T](call: Awaitable[T]) -> T:
         raise HTTPException(404, message(e)) from e
     except TasksBesideError as e:
         raise HTTPException(409, message(e)) from e
+    except TranscriptionError as e:
+        raise HTTPException(400, message(e)) from e
 
 
 def _add_subagent_routes(app: FastAPI, service: AssistantService) -> None:

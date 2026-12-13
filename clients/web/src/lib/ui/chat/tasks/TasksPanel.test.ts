@@ -46,7 +46,7 @@ describe("TasksPanel", () => {
     expect(body).toContain('title="In /Users/me/src/app"');
     expect(body).toContain(">app</span>");
     expect(body).toContain("3 min");
-    expect(body).toContain('placeholder="Write to Claude Code…"');
+    expect(body).toContain('placeholder="Message Claude Code · Enter to send, Shift+Enter for a new line"');
     expect(body).toContain('aria-label="Minimize"');
   });
 
@@ -56,7 +56,7 @@ describe("TasksPanel", () => {
     expect(body).toMatch(/class="rail-label[^"]*">Claude Code<\/span>/);
     expect(body).toMatch(/class="working[^"]*" role="img" title="working…" aria-label="working…"><span class="mark mark--running/);
     expect(body).not.toContain("· working…");
-    expect(body).not.toContain("Write to Claude Code");
+    expect(body).not.toContain("Message Claude Code ·");
     const ended = [session("a", "failed", "Fix the tests")];
     expect(render(TasksPanel, { props: { threadId: "t", sessions: ended, open: false, ontoggle: () => {} } }).body).toContain(
       "Claude Code · failed",

@@ -30,12 +30,18 @@ describe("TaskStatus", () => {
     expect(body).toContain("5 min");
   });
 
-  it("leaves out what its worker doesn't say", () => {
+  it("leaves out the model its worker doesn't say, and shows its context as a dash until it does", () => {
     const { body } = render(TaskStatus, {
       props: { session: { ...session, status: "done", context_tokens: 0, context_limit: 0, model: "" }, ended: "" },
     });
     expect(body).not.toContain("done");
-    expect(body).not.toContain("context");
     expect(body).not.toContain('class="model');
+    expect(body).toContain("Context not known yet");
+  });
+
+  it("is the conversation's status bar, not the compact one", () => {
+    const { body } = render(TaskStatus, { props: { session, ended: "" } });
+    expect(body).toContain("status-bar");
+    expect(body).not.toMatch(/status-bar[^"]*compact/);
   });
 });

@@ -195,6 +195,18 @@ async def test_written_after_it_ended_it_starts_the_next_task_at_once(service, s
     assert details.turns[1].result == f"Done in {tmp_path}: now the docs"
 
 
+async def test_a_voice_message_reaches_the_agent_as_what_it_said(service, script, tmp_path):
+    from tests.core.test_speech import VOICE, FakeTranscriber
+
+    service._transcriber = FakeTranscriber()
+    session = await _started(service, script, tmp_path, "finish")
+    session_id = await _session_id(service, session)
+    await _until(lambda: _status(service, session, "done"))
+    assert await service.message_task_session("owner", session.thread_id, session_id, "", [VOICE]) == "started"
+    details = await _until(lambda: _turns(service, session, session_id, 2, "done"))
+    assert details.turns[1].asked == "hola, recordame el dentista"
+
+
 async def test_what_the_agent_ended_without_taking_goes_on_as_its_next_task(service, script, tmp_path):
     session = await _started(service, script, tmp_path, "leave messages")
     session_id = await _session_id(service, session)

@@ -18,14 +18,15 @@
   const filled = $derived(Math.round(ratio * SEGMENTS));
   const percent = $derived(Math.round(ratio * 100));
   const figure = $derived(known ? `${percent}%` : "–");
-  // The accent colour until half full, then fading to yellow at three quarters and to red when full.
+  // The app's accent (green) until half full, then fading to yellow at three quarters and to red when full: never a
+  // panel's own accent (the coding tasks' is the agent's orange), which would read as a warning.
   const YELLOW = "#e5b931";
   const RED = "#e5534b";
   const color = $derived(
     ratio <= 0.5
-      ? "var(--color-accent)"
+      ? "var(--color-meter)"
       : ratio <= 0.75
-        ? `color-mix(in oklab, ${YELLOW} ${share(ratio, 0.5)}%, var(--color-accent))`
+        ? `color-mix(in oklab, ${YELLOW} ${share(ratio, 0.5)}%, var(--color-meter))`
         : `color-mix(in oklab, ${RED} ${share(ratio, 0.75)}%, ${YELLOW})`,
   );
   const figures = $derived(known ? t("fuel.figures", { used: compact(tokens), limit: compact(limit) }) : t("fuel.unknown"));

@@ -15,7 +15,7 @@
   // from the steps each `agent_task_step` event brings, and the conversation's own message box (Composer) to write to the
   // agent, files pasted, dropped or attached included, which it gets by where they're saved: between its steps while it
   // works, else as its next task in the same session (its row in TasksPanel stops or closes it). Under the box, its
-  // status line (TaskStatus).
+  // status line (TaskStatus). A voice message goes too: the daemon transcribes it and the agent gets what it said.
   type Props = { threadId: string; session: TaskSession };
   let { threadId, session }: Props = $props();
   const { client, hub, notices } = useDaemon();
@@ -98,9 +98,8 @@
   <Composer
     busy={sending}
     running={false}
-    compact
     commands={false}
-    voice={false}
+    autofocus={false}
     placeholder={t("tasks.placeholder", { agent: session.name })}
     bind:text
     bind:files

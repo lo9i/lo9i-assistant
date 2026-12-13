@@ -35,6 +35,7 @@
   import QueueBar from "./QueueBar.svelte";
   import FollowUpLine from "./FollowUpLine.svelte";
   import StatusBar from "./StatusBar.svelte";
+  import StatusEnd from "./StatusEnd.svelte";
   import SubagentsPanel from "./subagents/SubagentsPanel.svelte";
   import TasksPanel from "./tasks/TasksPanel.svelte";
   import WorkingStatus from "./WorkingStatus.svelte";
@@ -135,7 +136,8 @@
   let needsKey = $state(false);
   let help = $state(false);
   // A message of the user's shown as the model received it, in a sheet beside the chat.
-  let receiving = $state<Extract<ChatItem, { kind: "user" }> | null>(null);
+  // Raw: the item as the chat shows it, not a proxy of it.
+  let receiving = $state.raw<Extract<ChatItem, { kind: "user" }> | null>(null);
   async function receivedOf(item: Extract<ChatItem, { kind: "user" }>) {
     const id = threadId;
     const history = item.messageId ? [] : await client.conversations.messages(id);
@@ -486,7 +488,7 @@
           ><FolderTreeIcon size={13} /><span class="folder-label">{t("handedFolder.title")}</span></button
         >
       {/if}
-      <span class="fuel-end"><ContextFuel {threadId} /></span>
+      <StatusEnd><ContextFuel {threadId} /></StatusEnd>
     </StatusBar>
     {#if dragging > 0}<div class="drop-hint" aria-hidden="true">{t("chat.dropHint")}</div>{/if}
   </section>
@@ -527,11 +529,6 @@
     .folder-button {
       padding: 4px;
     }
-    /* The ring, centred under the message box's send button rather than at the bar's very edge: the button's centre
-     is 21px in from the box's edge (6px padding, half its 30px), the ring's 8px. */
-    .fuel-end {
-      margin-right: 13px;
-    }
   }
   /* The chat, and beside it its coding tasks, the folder of the agent it's handed to, and its background subagents,
    each after a divider that drags it wider or narrower (PanelDivider). */
@@ -565,15 +562,6 @@
   }
   .asked {
     padding: 0 16px 8px;
-  }
-  /* The context bar at the status bar's right end. */
-  /* A box of its own, centred in the bar: inline, the ring (no text, so no baseline) would sit on the line's
-   baseline, below the others. */
-  .fuel-end {
-    display: flex;
-    align-items: center;
-    flex: none;
-    margin-left: auto;
   }
   /* A control keeps its size; the status bar's other items give way. */
   .home-folder {
