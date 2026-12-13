@@ -512,3 +512,18 @@ async def test_a_new_conversation_that_used_a_skill_with_a_home_goes_on_there(di
     # Replying to the user's message or to the reply goes on in the home.
     assert await service.chat_message_thread("owner", "telegram", "42", "m1") == home.thread_id
     assert await service.chat_message_thread("owner", "telegram", "42", channel.last_sent()) == home.thread_id
+
+
+async def test_a_message_sent_again_is_run_once(service, channel, jobs, script):
+    """A channel sends a message again when its connection dropped before it could tell the daemon took it."""
+    script.reply("Hello from lo9i")
+    chats = ChannelChats(service, _Runs(say="Hello"), channel, jobs)
+    await asyncio.gather(
+        chats.message("telegram", "42", "hi", [], voice=False, message="m1"),
+        chats.message("telegram", "42", "hi", [], voice=False, message="m1"),
+    )
+    # After a restart of the daemon too: the conversation keeps the message.
+    await ChannelChats(service, _Runs(say="Hello"), channel, jobs).message("telegram", "42", "hi", [], False, "", "m1")
+    inbox = await service.inbox_thread("owner")
+    assert [m.text for m in await service.conversation_messages(inbox)] == ["hi", "Hello from lo9i"]
+    assert len(channel.sent()) == 1

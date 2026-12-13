@@ -11,6 +11,7 @@ follow-up on background work: daemon/queued.py) shows in the user's own chat the
 
 import asyncio
 import logging
+from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable, Coroutine, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -41,6 +42,9 @@ from lo9i.core.skills.store import SkillError
 from lo9i.core.speech.synthesizer import SynthesisError
 
 logger = logging.getLogger(__name__)
+
+# How many message ids a channel's chats remember, to run a message sent again only once.
+_TAKEN_KEPT = 2000
 
 GREETING = translatable(
     "Hi! Send me a message, a voice note, a photo or a document. Each topic gets a conversation of its own: "
@@ -116,6 +120,9 @@ class ChannelChats:
         self._channels = channels
         self._jobs = jobs
         self._tasks: set[asyncio.Task[None]] = set()
+        # The ids of the messages taken lately, by channel and chat: a channel sends one again when it couldn't
+        # tell that the daemon took it (its connection dropped while sending), and it's run only once.
+        self._taken: OrderedDict[tuple[str, str, str], None] = OrderedDict()
 
     async def message(
         self,
@@ -129,10 +136,27 @@ class ChannelChats:
     ) -> None:
         """Runs the message and shows it in `chat`, then speaks the reply when Settings → Audio says so.
         `voice`: the user's message was a voice note. `reply_to`: the id of the message it replies to;
-        `message`: its own id, kept with the conversation it goes to."""
+        `message`: its own id, kept with the conversation it goes to. A message with the id of one taken before
+        is left alone: the channel sent it again."""
+        if message and not self._first_time(channel, chat, message):
+            logger.info("Left alone a message %s sent again (%s)", channel, message)
+            return
+        if message and await self._conversations.chat_message_thread(settings.owner_id, channel, chat, message):
+            logger.info("Left alone a message %s sent again after it was answered (%s)", channel, message)
+            return
         where = _Chat(self._channels, channel, chat, await self._conversations.texts(), message, voice)
         thread_id = await self._thread_for(where, reply_to)
         await self._answer(where, thread_id, lambda s: self._conversations.send(s, text, attachments), text)
+
+    def _first_time(self, channel: str, chat: str, message: str) -> bool:
+        """Checked before anything is awaited, so the same message sent twice at once is still run once."""
+        key = (channel, chat, message)
+        if key in self._taken:
+            return False
+        self._taken[key] = None
+        while len(self._taken) > _TAKEN_KEPT:
+            self._taken.popitem(last=False)
+        return True
 
     async def replay(self, run: HeldRun) -> None:
         """Runs what the user sent in a chat while an update installed (`held.CHAT`), kept until now
