@@ -1,5 +1,7 @@
 import asyncio
 
+from langchain_core.messages import HumanMessage
+
 from lo9i.core.agent_tasks.beside import TasksBeside
 from lo9i.core.agent_tasks.ends import TaskEnds
 from lo9i.core.agent_tasks.reports import TaskReports
@@ -168,6 +170,10 @@ class ServiceBase:
     _active_runs: dict[str, asyncio.Task]
     # How many messages each thread had when its run in progress started (core/agent/runs.py).
     _run_starts: dict[str, int]
+    # The user's message a handed-off agent's turn is answering, per thread, while it runs: the turn writes it to the
+    # conversation only when it ends (core/agent/handoffs.py), and until then history and the message as received
+    # read it from here.
+    _agent_turns: dict[str, HumanMessage]
     # How many runs are in progress, each counted until its cleanup is done, and set while none is
     # (core/agent/runs.py).
     _open_runs: int

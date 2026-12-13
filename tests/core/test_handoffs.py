@@ -948,3 +948,20 @@ async def test_a_deleted_conversation_sends_nothing_it_had_waiting(service, tmp_
     assert await service.queued_threads("owner") == [session.thread_id]
     await service.delete_conversation("owner", session.thread_id)
     assert await service.queued_threads("owner") == []
+
+
+async def test_the_message_the_agent_is_answering_reads_as_received_while_it_works_and_after(service, tmp_path):
+    """The turn writes the message only once the agent replies: meanwhile history ends with it, and it reads as
+    received by the same id it keeps afterwards."""
+    session = await _handed(service, tmp_path)
+    working = asyncio.create_task(collect(service.send(session, "work a while at context 1000")))
+    await _working(service, session, tmp_path)
+    during = await service.conversation_messages(session.thread_id)
+    assert (during[-1].role, during[-1].text) == ("user", "work a while at context 1000")
+    message_id = during[-1].message_id
+    assert (await service.received_message(session.thread_id, message_id)).text == "work a while at context 1000"
+    (tmp_path / "release").touch()
+    await asyncio.wait_for(working, 10)
+    after = [m for m in await service.conversation_messages(session.thread_id) if m.role == "user"]
+    assert after[-1].message_id == message_id
+    assert (await service.received_message(session.thread_id, message_id)).text == "work a while at context 1000"

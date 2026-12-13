@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from langchain_core.messages import HumanMessage
 
-from lo9i.core.agent.base import ServiceBase
+from lo9i.core.agent.conversations import ConversationsMixin
 from lo9i.core.agent.threads import ConversationError
 from lo9i.core.conversation import pinned, prompt_edits, relevant
 from lo9i.core.conversation.prompt import PromptSection, prompt_sections
@@ -44,11 +44,10 @@ class ConversationContext:
     pinned: list[str] = field(default_factory=list)
 
 
-class ConversationContextMixin(ServiceBase):
+class ConversationContextMixin(ConversationsMixin):
     async def received_message(self, thread_id: str, message_id: str) -> ReceivedMessage:
         """A user message of the conversation as the model received it. Raises ConversationError without one."""
-        state = await self._graph.aget_state({"configurable": {"thread_id": thread_id}})
-        for message in state.values.get("messages", []):
+        for message in await self._messages_and_answering(thread_id):
             if isinstance(message, HumanMessage) and message.id == message_id:
                 return received(message)
         raise ConversationError(said("No such message in this conversation."))

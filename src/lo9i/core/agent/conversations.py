@@ -3,7 +3,7 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, AnyMessage
 
 from lo9i.core import conversations, inbox
 from lo9i.core.agent.session import Session
@@ -36,8 +36,14 @@ class ConversationsMixin(TitlesMixin):
         return replace(found, inbox=thread_id == await inbox.current(self._storage.store, user_id))
 
     async def conversation_messages(self, thread_id: str) -> list[ShownMessage]:
+        return shown(await self._messages_and_answering(thread_id))
+
+    async def _messages_and_answering(self, thread_id: str) -> list[AnyMessage]:
+        """Its messages, and after them the user's message a handed-off agent is answering now, which its turn writes
+        only once it ends (core/agent/handoffs.py)."""
         state = await self._graph.aget_state({"configurable": {"thread_id": thread_id}})
-        return shown(state.values.get("messages", []))
+        answering = self._agent_turns.get(thread_id)
+        return [*state.values.get("messages", []), *([answering] if answering else [])]
 
     async def offered_choices(self, thread_id: str) -> list[str]:
         """The choices the conversation's last message offers (conversation/choices.py): none when it isn't a reply,

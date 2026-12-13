@@ -13,11 +13,13 @@
   let { load, onclose }: Props = $props();
 
   let message = $state<ReceivedMessage | null>(null);
+  // Not saved yet is a state, not a fault: shown plainly. An error the daemon gave is a fault.
+  let unsaved = $state(false);
   let problem = $state("");
   const files = $derived(message?.files ?? []);
   $effect(() => {
     load().then(
-      (found) => (found ? (message = found) : (problem = t("context.notSaved"))),
+      (found) => (found ? (message = found) : (unsaved = true)),
       (e: unknown) => (problem = describe(e)),
     );
   });
@@ -26,6 +28,8 @@
 <SideSheet title={t("context.messageTitle")} description={message?.header} {onclose}>
   {#if problem}
     <p class="error-text">{problem}</p>
+  {:else if unsaved}
+    <p class="text-meta">{t("context.notSaved")}</p>
   {:else if message}
     <Part label={t("context.text")} open text={message.text} />
     {#each message.notes as note, i (i)}

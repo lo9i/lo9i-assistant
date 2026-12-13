@@ -19,6 +19,24 @@ describe("messageIdOf", () => {
     expect(messageIdOf(items, live, [shown("m1", "a"), shown("m3", "b")])).toBe("b");
   });
 
+  it("finds the conversation's first message, shown live, from a copy of its item", () => {
+    const first = user(1);
+    const items: ChatItem[] = [first, { kind: "tool", id: 2, name: "bash", args: {}, state: "running" } as ChatItem];
+    // The page keeps the item it was asked about as its own copy (a proxy of Svelte's state), not the same object.
+    expect(messageIdOf(items, { ...first }, [shown("m1", "a")])).toBe("a");
+  });
+
+  it("finds a later message shown live from a copy too, not the one before it", () => {
+    const old = user(1, { messageId: "a" });
+    const live = user(3);
+    const items: ChatItem[] = [old, { kind: "assistant", id: 2, text: "hi" }, live];
+    expect(messageIdOf(items, { ...live }, [shown("m1", "a"), shown("m3", "b")])).toBe("b");
+  });
+
+  it("is null for a message the chat no longer shows", () => {
+    expect(messageIdOf([user(1)], user(9), [shown("m1", "a")])).toBeNull();
+  });
+
   it("is null before history holds it", () => {
     const live = user(1);
     expect(messageIdOf([live], live, [])).toBeNull();

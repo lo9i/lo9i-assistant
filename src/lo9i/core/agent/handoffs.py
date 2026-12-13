@@ -2,6 +2,7 @@
 from the apps, and a message's run when the agent answers it instead of the assistant's model."""
 
 import asyncio
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from pathlib import Path
 
@@ -166,7 +167,20 @@ class HandoffsMixin(RunsMixin):
         """The agent answers, its thinking, text and tool calls shown as it works; the message and its
         reply are added to the conversation. When it ends without a reply, or the run is stopped, the
         message is added all the same, with what the agent did and a note saying how it ended: as the
-        user's message stays when the assistant's own run fails, and with it the files they sent."""
+        user's message stays when the assistant's own run fails, and with it the files they sent. Until then the
+        message is held as the one the agent is answering, by the id it's written with, so history and the message
+        as received show it while the agent works."""
+        message = message if message.id else message.model_copy(update={"id": str(uuid.uuid4())})
+        self._agent_turns[session.thread_id] = message
+        try:
+            async for event in self._answered_by_agent(session, handoff, message, said):
+                yield event
+        finally:
+            self._agent_turns.pop(session.thread_id, None)
+
+    async def _answered_by_agent(
+        self, session: Session, handoff: Handoff, message: HumanMessage, said: str
+    ) -> AsyncIterator[Event]:
         steps = AgentSteps(handoff.name)
         reported = _StepReader()
         asking = asyncio.create_task(self._ask_agent(session, handoff, said, reported.queue))
