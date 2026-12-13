@@ -3,6 +3,8 @@
   import { aboutYouStep } from "$lib/aboutYou.svelte";
   import { provideUpdates } from "$lib/availableUpdates.svelte";
   import { announce } from "$lib/agentDone";
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { agentDone, chime, popupsAllowed, systemNotice } from "$lib/agentDone.svelte";
   import type {
     AgentFinished,
@@ -101,7 +103,8 @@
   );
   // A reply, and anything that waits for the user's answer (an approval, a question) as it's asked, in any
   // conversation, while the page is behind: the browser's notification, titled with its conversation (or the
-  // assistant's name in the inbox), opening it (the list for the inbox).
+  // assistant's name in the inbox; a scheduled job's with the job), opening it (the list for the inbox); a paired
+  // device's request to run code here, answered on a chat channel, with the device, opening Plugins.
   const telling = () => replyNotices.on && behind() && popupsAllowed();
   $effect(() =>
     hub.on(["run_finished"], (data) => {
@@ -112,7 +115,10 @@
   $effect(() =>
     hub.on(["asking"], (data) => {
       const asked = data as Asking;
-      if (telling()) void notify(asked.thread_id, askingNotice(asked, name.data || "lo9i"));
+      if (!telling()) return;
+      const notice = askingNotice(asked, name.data || "lo9i");
+      if (asked.thread_id && !asked.job) void notify(asked.thread_id, notice);
+      else systemNotice(notice.title, notice.body, () => openAsked(asked), notice.tag);
     }),
   );
   $effect(() => followPermission(window));
@@ -121,6 +127,12 @@
     if (!notice) return;
     const title = await conversationTitle(threadId, notice.title);
     systemNotice(title, notice.body, () => void openConversation(chats, notices, threadId), notice.tag);
+  }
+
+  /** A job's conversation, or Plugins for a device's request to run code here, which no conversation asks. */
+  function openAsked(asked: Asking): void {
+    if (asked.thread_id) void openConversation(chats, notices, asked.thread_id);
+    else void goto(resolve("/plugins"));
   }
 
   async function conversationTitle(threadId: string, fallback: string): Promise<string> {

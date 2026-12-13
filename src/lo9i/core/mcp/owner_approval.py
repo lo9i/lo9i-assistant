@@ -12,7 +12,9 @@ import shlex
 import uuid
 from collections.abc import Mapping
 
+from lo9i.core import asking
 from lo9i.core.approvals import RemoteApprovals
+from lo9i.core.bus import EventBus
 from lo9i.core.i18n import said
 from lo9i.core.mcp.servers import McpServer, McpServerError
 from lo9i.core.skills.store import Skill
@@ -62,8 +64,9 @@ class NotApprovedError(McpServerError):
     could ask them."""
 
 
-async def ask(approvals: RemoteApprovals, request: Request, device: str, minutes: int) -> None:
-    """Returns once the owner approved `request`. Raises NotApprovedError otherwise."""
+async def ask(approvals: RemoteApprovals, bus: EventBus, request: Request, device: str, minutes: int) -> None:
+    """Returns once the owner approved `request`, telling the apps it's asked (core/asking.py). Raises
+    NotApprovedError otherwise."""
     if not approvals.available:
         raise NotApprovedError(
             said(
@@ -71,7 +74,9 @@ async def ask(approvals: RemoteApprovals, request: Request, device: str, minutes
                 "a connected chat channel, and none is connected. Connect one, or do it from the app on that computer."
             )
         )
-    decision = await approvals.ask(uuid.uuid4().hex, f"The device {device}", request, minutes * 60)
+    interrupt_id = uuid.uuid4().hex
+    asking.publish(bus, "", interrupt_id, dict(request), device=device, chat_only=True)
+    decision = await approvals.ask(interrupt_id, f"The device {device}", request, minutes * 60)
     if decision is None:
         raise NotApprovedError(said("Nobody approved it within {minutes} minutes.", minutes=minutes))
     if not decision.get("approved"):

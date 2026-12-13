@@ -2002,7 +2002,10 @@
     }
   },
   "replyNotices": {
-    "failed": "The reply stopped with a problem"
+    "failed": "The reply stopped with a problem",
+    "onChat": "Answer it on your chat channel.",
+    "job": "Job {name}",
+    "device": "The device {device}"
   },
   "notificationsBar": {
     "text": "Get a notification when the assistant replies while lo9i is behind.",

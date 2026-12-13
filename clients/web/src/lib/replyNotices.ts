@@ -1,7 +1,8 @@
 // A browser notification while the page is behind (hidden, or its window not focused), from bus events every tab
 // gets: a reply, when its run ends (`run_finished`, src/lo9i/daemon/runs.py), and anything that waits for the user's
 // answer (an approval, a question, a form, a plugin to install) as it's asked (`asking`, src/lo9i/core/asking.py):
-// in a run of any conversation, a scheduled job's run, or a background subagent. Every run's, whatever started it (a
+// in a run of any conversation, a scheduled job's run, a background subagent, or a paired device's request to run
+// code here, which the owner approves on a chat channel. Every run's, whatever started it (a
 // message from any app or chat channel, a follow-up check, a background task's end, a scheduled job, whose in-page
 // toast doesn't show while the page is behind).
 import type { Asking, RunFinished } from "./api/types";
@@ -32,12 +33,22 @@ export function replyNotice(run: RunFinished, title: string): ReplyNotice | null
   return { title, body: shortened(body), tag: tagOf(run.thread_id) };
 }
 
-/** What to show for something that waits for the user's answer, titled `title`: what it asks, as its dialog's title
- * says it, and the command an approval is for. */
+/** What to show for something that waits for the user's answer, titled `title` (the conversation's, by default):
+ * what it asks, as its dialog's title says it, where a chat channel is the only place to answer it, and the command
+ * an approval is for. A scheduled job's is titled with the job, and a paired device's request to run code here,
+ * which no conversation asks, with the device. */
 export function askingNotice(asked: Asking, title: string): ReplyNotice {
   const asks = askTitle(asked.request);
+  const where = asked.chat_only ? t("replyNotices.onChat") : "";
   const command = asked.request.kind ? "" : plainText(String(asked.request.command ?? ""));
-  return { title, body: shortened(command ? `${asks}\n${command}` : asks), tag: tagOf(asked.thread_id) };
+  const body = [asks, where, command].filter(Boolean).join("\n");
+  const tag = asked.thread_id ? tagOf(asked.thread_id) : `lo9i-asking-${asked.interrupt_id}`;
+  return { title: askedBy(asked) || title, body: shortened(body), tag };
+}
+
+function askedBy(asked: Asking): string {
+  if (asked.job) return t("replyNotices.job", { name: asked.job });
+  return asked.device ? t("replyNotices.device", { device: asked.device }) : "";
 }
 
 /** One per conversation: a later notice there replaces the one before instead of piling up. */

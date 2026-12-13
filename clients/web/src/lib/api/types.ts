@@ -296,8 +296,16 @@ export type RunFinished = {
 };
 
 /** An `asking` bus event: something waits for the user's answer in `thread_id`'s conversation (src/lo9i/core/asking.py):
- * a run's, a scheduled job's run's or a background subagent's. */
-export type Asking = { thread_id: string; interrupt_id: string; request: ApprovalRequest };
+ * a run's, a scheduled job's run's (`job`) or a background subagent's; or, with no conversation (`thread_id` ""), a
+ * paired device's request to run code here (`device`). `chat_only`: answered only on a chat channel. */
+export type Asking = {
+  thread_id: string;
+  interrupt_id: string;
+  request: ApprovalRequest;
+  job?: string;
+  device?: string;
+  chat_only?: boolean;
+};
 
 /** A `sent_on` bus event: a message `client_id` wrote in the inbox (`from_thread_id`) while an update installed,
  * which the daemon sent on after it to `dispatched.thread_id`, where `run_id` runs it (src/lo9i/daemon/held.py).

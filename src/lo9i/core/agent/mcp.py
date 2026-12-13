@@ -267,7 +267,7 @@ class McpMixin(ServiceBase):
             await self._owner_approves_mcp(owner_approval.code_variables(changed, variables, device), device)
 
     async def _owner_approves_mcp(self, request: owner_approval.Request, device: str) -> None:
-        await owner_approval.ask(self.approvals, request, device, settings.job_approval_minutes)
+        await owner_approval.ask(self.approvals, self.bus, request, device, settings.job_approval_minutes)
 
     async def _save_mcp_server(self, server: McpServer) -> McpServerStatus:
         await keys.save(self._storage.store, self.secrets, server)

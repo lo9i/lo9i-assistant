@@ -69,4 +69,21 @@ describe("askingNotice", () => {
     const asked = { thread_id: "t2", interrupt_id: "i2", request: { kind: "question", question: "Which one?", options: ["A", "B"] } };
     expect(askingNotice(asked, "x").body).toBe("Which one?");
   });
+
+  it("titles a scheduled job's approval with the job, saying it's answered on a chat channel", () => {
+    const asked = { thread_id: "job:x:1", interrupt_id: "i3", request: { tool: "bash", command: "ls" }, job: "cleanup", chat_only: true };
+    expect(askingNotice(asked, "lo9i")).toEqual({
+      title: "Job cleanup",
+      body: "Approve bash?\nAnswer it on your chat channel.\nls",
+      tag: "lo9i-reply-job:x:1",
+    });
+  });
+
+  it("titles a device's request to run code with the device, one tag per request", () => {
+    const request = { tool: "the local MCP server notes", reason: "", command: "uvx notes" };
+    const asked = { thread_id: "", interrupt_id: "i4", request, device: "Laptop", chat_only: true };
+    const notice = askingNotice(asked, "lo9i");
+    expect([notice.title, notice.tag]).toEqual(["The device Laptop", "lo9i-asking-i4"]);
+    expect(notice.body).toContain("the local MCP server notes");
+  });
 });

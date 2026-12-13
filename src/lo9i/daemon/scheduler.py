@@ -207,7 +207,14 @@ class Scheduler:
         self, job: Job, thread_id: str, approvals: list[ApprovalRequired], outcome: _Outcome
     ) -> dict[str, dict]:
         for approval in approvals:
-            asking.publish(self._service.bus, thread_id, approval.interrupt_id, approval.request)
+            asking.publish(
+                self._service.bus,
+                thread_id,
+                approval.interrupt_id,
+                approval.request,
+                job=job.name,
+                chat_only=True,
+            )
         decisions = await asyncio.gather(*(self._ask(job, a, outcome) for a in approvals))
         return {a.interrupt_id: d for a, d in zip(approvals, decisions, strict=True)}
 

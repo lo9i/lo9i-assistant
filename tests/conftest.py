@@ -211,17 +211,31 @@ class Script:
         self._replies.append(error)
         return self
 
-    def _next(self) -> Iterator[AIMessage]:
-        while True:
-            # A queued error is taken by the call before it gets here (ScriptedModel.ainvoke).
-            yield cast(AIMessage, self._replies.popleft()) if self._replies else AIMessage(content="ok")
+    def replies(self) -> Iterator[AIMessage]:
+        """The queued replies, for a fake model of a test's own."""
+        return _Replies(self._replies)
 
     def model(self) -> ScriptedModel:
-        model = ScriptedModel(messages=self._next(), disable_streaming=True)
+        model = ScriptedModel(messages=self.replies(), disable_streaming=True)
         model.requests = self.requests
         model.bound = self.bound
         model.replies = self._replies
         return model
+
+
+class _Replies(Iterator[AIMessage]):
+    """The queued replies, then "ok". Not a generator: the fake model takes the next one in an executor thread, and
+    Home builds its sections at once, so two threads may ask together, which a generator refuses."""
+
+    def __init__(self, replies: deque[AIMessage | Exception]) -> None:
+        self._replies = replies
+
+    def __next__(self) -> AIMessage:
+        # A queued error is taken by the call before it gets here (ScriptedModel.ainvoke).
+        try:
+            return cast(AIMessage, self._replies.popleft())
+        except IndexError:
+            return AIMessage(content="ok")
 
 
 @pytest.fixture

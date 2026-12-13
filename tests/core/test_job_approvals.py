@@ -70,6 +70,7 @@ async def test_an_approval_goes_to_telegram_and_the_run_goes_on(service, script)
     # The apps hear what it asks too, for the job's conversation.
     told = await _asking(service, after)
     assert told["thread_id"] == job.runs[-1].thread_id and told["request"]["command"] == "rm -rf build"
+    assert told["job"] == "cleanup" and told["chat_only"] is True
 
 
 async def test_an_approval_inside_a_delegated_task_goes_to_telegram_and_the_task_goes_on(service, script):

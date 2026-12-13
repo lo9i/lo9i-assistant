@@ -83,7 +83,8 @@ async def test_a_run_that_waits_for_the_user_is_announced_as_waiting():
     events = bus.subscribe()
     told, finished = [await anext(events) for _ in range(3)][1:]
     # What it asks is told as it's asked, then the run's end.
-    assert (told.kind, told.data) == ("asking", {"thread_id": "t1", "interrupt_id": "i1", "request": {"tool": "bash"}})
+    assert told.kind == "asking" and told.data["chat_only"] is False
+    assert (told.data["thread_id"], told.data["interrupt_id"], told.data["request"]) == ("t1", "i1", {"tool": "bash"})
     assert (finished.data["waiting"], finished.data["opening"]) == (True, "May I?")
 
 

@@ -133,7 +133,7 @@ async def test_metered_replies_still_stream_and_record_the_streamed_usage(servic
 
     script = Script()
     script.reply("hello there")
-    monkeypatch.setattr(graph_module, "build_llm", lambda choice, model: _Streaming(messages=script._next()))
+    monkeypatch.setattr(graph_module, "build_llm", lambda choice, model: _Streaming(messages=script.replies()))
     service._use_model(service._model)
     events = await collect(service.send(await service.session("owner", "cli"), "hi"))
     assert [e.text for e in events if isinstance(e, TextDelta)] == ["hello ", "there "]

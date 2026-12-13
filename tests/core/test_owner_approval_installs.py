@@ -1,6 +1,7 @@
 """A paired device installing from a repository: the owner approves what runs code on this computer (a local server, a
 skill with scripts) before anything is copied in; what runs nothing installs as before."""
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -55,3 +56,20 @@ async def test_what_runs_nothing_installs_without_asking(service, remote):
 async def test_the_owner_on_this_computer_isnt_asked(service, remote):
     await service.install_from_repository(URL, [], [HELLO])
     assert await _installed(service) == ["hello"]
+
+
+async def test_the_apps_hear_the_owner_is_asked(service, remote):
+    service.approvals.register("telegram", _Owner(service, approved=True))
+    after = service.bus.last_id
+    await service.install_from_repository(URL, [], [HELLO], asked_by="Laptop")
+    told = await _asking(service, after)
+    assert told["thread_id"] == "" and told["device"] == "Laptop" and told["chat_only"] is True
+    assert "hello:" in told["request"]["command"]
+
+
+async def _asking(service, after: int) -> dict[str, Any]:
+    async with asyncio.timeout(5):
+        async for event in service.bus.subscribe(after):
+            if event.kind == "asking":
+                return event.data
+    raise AssertionError("the bus stopped")
