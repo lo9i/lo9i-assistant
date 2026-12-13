@@ -138,7 +138,7 @@
     count?: () => number;
     // What the count counts, for screen readers; "new" when not given.
     counted?: Key;
-    // A count of news rather than of something to act on (plugin updates): the theme teal instead of red.
+    // A count that is no warning (plugin updates, subagents working): the theme teal; red is kept for warnings.
     news?: boolean;
     also?: string[];
     // Active only on this exact path, for a page with pages under it that have their own item.
@@ -158,13 +158,21 @@
       exact: true,
       count: () => open.waiting,
       counted: "nav.waitingCount",
+      news: true,
     },
-    { href: resolve("/subagents"), label: "nav.subagents", Icon: Bot, count: () => subagentsWorking, counted: "nav.workingCount" },
+    {
+      href: resolve("/subagents"),
+      label: "nav.subagents",
+      Icon: Bot,
+      count: () => subagentsWorking,
+      counted: "nav.workingCount",
+      news: true,
+    },
     { href: resolve("/files"), label: "nav.files", Icon: Files },
     { href: resolve("/usage"), label: "nav.usage", Icon: ChartColumn },
     { href: resolve("/jobs"), label: "nav.jobs", Icon: CalendarClock },
     { href: resolve("/devices"), label: "nav.devices", Icon: Laptop, add: { label: "nav.pairBrowser", run: pairBrowser } },
-    { href: NOTIFICATIONS, label: "nav.notifications", Icon: ListChecks, count: () => unread },
+    { href: NOTIFICATIONS, label: "nav.notifications", Icon: ListChecks, count: () => unread, news: true },
     // About you, Skills, Plugins, MCP servers, Logs and Health are settings tabs with pages of their own; plugin updates
     // show here.
     {
