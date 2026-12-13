@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RunFinished } from "./api/types";
-import { BODY_LENGTH, notificationsBarShown, plainText, replyNotice } from "./replyNotices";
+import { askingNotice, BODY_LENGTH, notificationsBarShown, plainText, replyNotice } from "./replyNotices";
 
 function run(change: Partial<RunFinished> = {}): RunFinished {
   return { run_id: "r1", thread_id: "t1", channel: "web", status: "ok", reply: "", opening: "Done.", ...change };
@@ -19,8 +19,8 @@ describe("replyNotice", () => {
     expect(replyNotice(run({ status: "cancelled" }), "x")).toBeNull();
   });
 
-  it("tells a run that waits for the user even without words", () => {
-    expect(replyNotice(run({ opening: "", waiting: true }), "x")?.body).toBe("Waiting for your answer");
+  it("leaves a run that waits for the user to its asking notice, so it isn't told twice", () => {
+    expect(replyNotice(run({ opening: "May I?", waiting: true }), "x")).toBeNull();
     expect(replyNotice(run({ opening: "" }), "x")).toBeNull();
   });
 
@@ -56,5 +56,17 @@ describe("notificationsBarShown", () => {
     expect(notificationsBarShown(true, "denied")).toBe(false);
     expect(notificationsBarShown(false, "default")).toBe(false);
     expect(notificationsBarShown(true, "unsupported")).toBe(false);
+  });
+});
+
+describe("askingNotice", () => {
+  it("says what an approval asks, with its command, under the conversation's tag", () => {
+    const asked = { thread_id: "t1", interrupt_id: "i1", request: { tool: "bash", command: "rm -rf build" } };
+    expect(askingNotice(asked, "Cleanup")).toEqual({ title: "Cleanup", body: "Approve bash?\nrm -rf build", tag: "lo9i-reply-t1" });
+  });
+
+  it("says a question as it's asked", () => {
+    const asked = { thread_id: "t2", interrupt_id: "i2", request: { kind: "question", question: "Which one?", options: ["A", "B"] } };
+    expect(askingNotice(asked, "x").body).toBe("Which one?");
   });
 });

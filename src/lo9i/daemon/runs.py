@@ -9,6 +9,7 @@ from functools import partial
 from typing import Any
 from uuid import uuid4
 
+from lo9i.core import asking
 from lo9i.core.bus import EventBus
 from lo9i.core.events import ApprovalRequired, Cancelled, Error, Event, TextDelta
 from lo9i.protocol import event_to_dict
@@ -115,6 +116,8 @@ class RunHub:
         try:
             async for event in events:
                 await self._append(run, event_to_dict(event))
+                if isinstance(event, ApprovalRequired):
+                    asking.publish(self._bus, run.thread_id, event.interrupt_id, event.request)
         except Exception as e:
             logger.exception("Run %s failed", run.id)
             await self._append(run, event_to_dict(Error(f"{type(e).__name__}: {e}")))

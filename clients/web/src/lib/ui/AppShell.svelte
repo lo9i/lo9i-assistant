@@ -4,12 +4,21 @@
   import { provideUpdates } from "$lib/availableUpdates.svelte";
   import { announce } from "$lib/agentDone";
   import { agentDone, chime, popupsAllowed, systemNotice } from "$lib/agentDone.svelte";
-  import type { AgentFinished, BackgroundEnded, Failing, JobFinished, RunFinished, SignedOut, SubagentChanged } from "$lib/api/types";
+  import type {
+    AgentFinished,
+    Asking,
+    BackgroundEnded,
+    Failing,
+    JobFinished,
+    RunFinished,
+    SignedOut,
+    SubagentChanged,
+  } from "$lib/api/types";
   import { saveOpen, saveThread } from "$lib/chat/tabThread";
   import { external, provideDaemon, resource, type Daemon } from "$lib/daemon.svelte";
   import { failingNotice, signedOutNotice } from "$lib/health";
   import { language, t } from "$lib/i18n.svelte";
-  import { replyNotice } from "$lib/replyNotices";
+  import { askingNotice, replyNotice, type ReplyNotice } from "$lib/replyNotices";
   import { behind, followPermission, replyNotices } from "$lib/replyNotices.svelte";
   import { openConversation } from "$lib/ui/openConversation";
   import { sidebar } from "$lib/sidebar.svelte";
@@ -90,20 +99,28 @@
       announce(finished, agentDone.preference, telling, () => void openConversation(chats, notices, finished.thread_id));
     }),
   );
-  // A reply, or a question or approval waiting for the user, while the page is behind: the browser's notification,
-  // titled with its conversation (or the assistant's name in the inbox), opening it (the list for the inbox).
+  // A reply, and anything that waits for the user's answer (an approval, a question) as it's asked, in any
+  // conversation, while the page is behind: the browser's notification, titled with its conversation (or the
+  // assistant's name in the inbox), opening it (the list for the inbox).
+  const telling = () => replyNotices.on && behind() && popupsAllowed();
   $effect(() =>
     hub.on(["run_finished"], (data) => {
-      if (replyNotices.on && behind() && popupsAllowed()) void notifyReply(data as RunFinished);
+      const run = data as RunFinished;
+      if (telling()) void notify(run.thread_id, replyNotice(run, name.data || "lo9i"));
+    }),
+  );
+  $effect(() =>
+    hub.on(["asking"], (data) => {
+      const asked = data as Asking;
+      if (telling()) void notify(asked.thread_id, askingNotice(asked, name.data || "lo9i"));
     }),
   );
   $effect(() => followPermission(window));
 
-  async function notifyReply(run: RunFinished): Promise<void> {
-    const notice = replyNotice(run, name.data || "lo9i");
+  async function notify(threadId: string, notice: ReplyNotice | null): Promise<void> {
     if (!notice) return;
-    const title = await conversationTitle(run.thread_id, notice.title);
-    systemNotice(title, notice.body, () => void openConversation(chats, notices, run.thread_id), notice.tag);
+    const title = await conversationTitle(threadId, notice.title);
+    systemNotice(title, notice.body, () => void openConversation(chats, notices, threadId), notice.tag);
   }
 
   async function conversationTitle(threadId: string, fallback: string): Promise<string> {

@@ -46,6 +46,15 @@ async def _run(service, job: Job, mails: list[MailSummary] | None = None) -> Job
     return saved
 
 
+async def _asking(service, after: int) -> dict:
+    """The first `asking` event after `after`, kept in the bus's history."""
+    async with asyncio.timeout(5):
+        async for event in service.bus.subscribe(after):
+            if event.kind == "asking":
+                return event.data
+    raise AssertionError("the bus stopped")
+
+
 def _due_job(task: str = "clean up") -> Job:
     return Job("cleanup", "owner", "0 9 * * *", "UTC", task, datetime.now(UTC).isoformat())
 
@@ -54,9 +63,13 @@ async def test_an_approval_goes_to_telegram_and_the_run_goes_on(service, script)
     forwarder = _Forwarder(service, {"approved": True})
     service.approvals.register("telegram", forwarder)
     script.call("bash", command="rm -rf build").reply("Cleaned up.")
+    after = service.bus.last_id
     job = await _run(service, _due_job())
     assert forwarder.requests[0][0] == "The job cleanup" and forwarder.requests[0][1]["command"] == "rm -rf build"
     assert job.runs[-1].status == "ok" and job.runs[-1].summary == "Cleaned up."
+    # The apps hear what it asks too, for the job's conversation.
+    told = await _asking(service, after)
+    assert told["thread_id"] == job.runs[-1].thread_id and told["request"]["command"] == "rm -rf build"
 
 
 async def test_an_approval_inside_a_delegated_task_goes_to_telegram_and_the_task_goes_on(service, script):

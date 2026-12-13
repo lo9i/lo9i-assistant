@@ -27,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 
 from langgraph.store.base import BaseStore
 
-from lo9i.core import i18n, notifications, untrusted
+from lo9i.core import asking, i18n, notifications, untrusted
 from lo9i.core.agent import AssistantService, Session
 from lo9i.core.config import settings
 from lo9i.core.context import UNATTENDED_CHANNEL
@@ -201,9 +201,13 @@ class Scheduler:
             budget -= asyncio.get_running_loop().time() - started
             if not approvals or outcome.error:
                 return outcome
-            events = self._service.resume(session, await self._decide(job, approvals, outcome))
+            events = self._service.resume(session, await self._decide(job, session.thread_id, approvals, outcome))
 
-    async def _decide(self, job: Job, approvals: list[ApprovalRequired], outcome: _Outcome) -> dict[str, dict]:
+    async def _decide(
+        self, job: Job, thread_id: str, approvals: list[ApprovalRequired], outcome: _Outcome
+    ) -> dict[str, dict]:
+        for approval in approvals:
+            asking.publish(self._service.bus, thread_id, approval.interrupt_id, approval.request)
         decisions = await asyncio.gather(*(self._ask(job, a, outcome) for a in approvals))
         return {a.interrupt_id: d for a, d in zip(approvals, decisions, strict=True)}
 

@@ -1,8 +1,11 @@
-// A browser notification for a reply, or for a question or approval that waits for the user, that ends while the
-// page is behind (hidden, or its window not focused): from the `run_finished` bus event every tab gets
-// (src/lo9i/daemon/runs.py). Every run's, whatever started it (a message from any app or chat channel, a follow-up
-// check, a background task's end, a scheduled job, whose in-page toast doesn't show while the page is behind).
-import type { RunFinished } from "./api/types";
+// A browser notification while the page is behind (hidden, or its window not focused), from bus events every tab
+// gets: a reply, when its run ends (`run_finished`, src/lo9i/daemon/runs.py), and anything that waits for the user's
+// answer (an approval, a question, a form, a plugin to install) as it's asked (`asking`, src/lo9i/core/asking.py):
+// in a run of any conversation, a scheduled job's run, or a background subagent. Every run's, whatever started it (a
+// message from any app or chat channel, a follow-up check, a background task's end, a scheduled job, whose in-page
+// toast doesn't show while the page is behind).
+import type { Asking, RunFinished } from "./api/types";
+import { askTitle } from "./chat/asked";
 import { withoutMarkers } from "./chat/choices";
 import { t } from "./i18n.svelte";
 
@@ -20,15 +23,26 @@ export function notificationsBarShown(on: boolean, permission: Permission): bool
 
 export type ReplyNotice = { title: string; body: string; tag: string };
 
-/** What to show for `run`'s end, titled `title`; null when it isn't told: a run the user stopped, or one that ended
- * with nothing to say. */
+/** What to show for `run`'s end, titled `title`; null when it isn't told: a run the user stopped, one that ended
+ * with nothing to say, or one that stopped to wait for the user, told already as it asked (`askingNotice`). */
 export function replyNotice(run: RunFinished, title: string): ReplyNotice | null {
-  if (run.status === "cancelled") return null;
-  const said = plainText(run.opening ?? run.reply);
-  const body = said || (run.waiting ? t("replyNotices.waiting") : run.status === "failed" ? t("replyNotices.failed") : "");
+  if (run.status === "cancelled" || run.waiting) return null;
+  const body = plainText(run.opening ?? run.reply) || (run.status === "failed" ? t("replyNotices.failed") : "");
   if (!body) return null;
-  // One per conversation: a later reply there replaces the one before instead of piling up.
-  return { title, body: shortened(body), tag: `lo9i-reply-${run.thread_id}` };
+  return { title, body: shortened(body), tag: tagOf(run.thread_id) };
+}
+
+/** What to show for something that waits for the user's answer, titled `title`: what it asks, as its dialog's title
+ * says it, and the command an approval is for. */
+export function askingNotice(asked: Asking, title: string): ReplyNotice {
+  const asks = askTitle(asked.request);
+  const command = asked.request.kind ? "" : plainText(String(asked.request.command ?? ""));
+  return { title, body: shortened(command ? `${asks}\n${command}` : asks), tag: tagOf(asked.thread_id) };
+}
+
+/** One per conversation: a later notice there replaces the one before instead of piling up. */
+function tagOf(threadId: string): string {
+  return `lo9i-reply-${threadId}`;
 }
 
 /** `markdown` as plain text on one line: no choices marker, HTML, links' addresses, code fences or emphasis. */

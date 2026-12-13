@@ -81,7 +81,9 @@ async def test_a_run_that_waits_for_the_user_is_announced_as_waiting():
     bus = EventBus()
     RunHub(bus).start("t1", asking(), channel="web")
     events = bus.subscribe()
-    finished = [await anext(events), await anext(events)][1]
+    told, finished = [await anext(events) for _ in range(3)][1:]
+    # What it asks is told as it's asked, then the run's end.
+    assert (told.kind, told.data) == ("asking", {"thread_id": "t1", "interrupt_id": "i1", "request": {"tool": "bash"}})
     assert (finished.data["waiting"], finished.data["opening"]) == (True, "May I?")
 
 

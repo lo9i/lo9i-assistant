@@ -70,12 +70,13 @@ export async function allowPopups(): Promise<boolean> {
 
 /** A system notification; false when the browser doesn't show them for this page. Android's Chrome grants the
  * permission yet allows them only from a service worker, which this app hasn't: its constructor throws. One with the
- * same `tag` as one still shown replaces it. */
+ * same `tag` as one still shown replaces it, and alerts again (`renotify`), as a new one does. */
 export function systemNotice(title: string, body: string, onclick: () => void, tag = "lo9i-agent-finished"): boolean {
   if (!popupsAllowed()) return false;
   let shown: Notification;
   try {
-    shown = new Notification(title, { body, tag });
+    // `renotify` isn't in TypeScript's DOM types, though Chrome and Firefox take it.
+    shown = new Notification(title, { body, tag, renotify: true } as NotificationOptions);
   } catch {
     return false;
   }

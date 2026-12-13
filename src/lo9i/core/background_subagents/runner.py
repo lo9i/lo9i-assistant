@@ -21,7 +21,7 @@ from typing import Any
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import RunnableConfig
 
-from lo9i.core import i18n, uploads
+from lo9i.core import asking, i18n, uploads
 from lo9i.core.approvals import RemoteApprovals
 from lo9i.core.attachments import upload_paths
 from lo9i.core.background import BackgroundEnds, Origin, short
@@ -208,6 +208,8 @@ class BackgroundSubagents(BackgroundSubagentStarts):
     async def _answers(self, subagent: BackgroundSubagent, asked: list[ApprovalRequired]) -> dict[str, Any]:
         t = await i18n.chosen(self._storage.store)
         title = t("The subagent working on “{task}”", task=short(subagent.task, _ASKED_TITLE))
+        for approval in asked:
+            asking.publish(self._bus, subagent.thread_id, approval.interrupt_id, approval.request)
         waits = [self._approvals.wait(a.interrupt_id, title, a.request, _forwarded(subagent, a)) for a in asked]
         decisions = await asyncio.gather(*waits)
         return {a.interrupt_id: d for a, d in zip(asked, decisions, strict=True)}

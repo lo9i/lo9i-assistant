@@ -43,6 +43,15 @@ async def _status(service: AssistantService, after: int, status: str) -> dict[st
     raise AssertionError("the bus stopped")
 
 
+async def _asking(service: AssistantService, after: int) -> dict[str, Any]:
+    """The next `asking` event after `after`."""
+    async with asyncio.timeout(10):
+        async for event in service.bus.subscribe(after):
+            if event.kind == "asking":
+                return event.data
+    raise AssertionError("the bus stopped")
+
+
 async def _sent_off(service: AssistantService, script, task: str = "dig") -> tuple[Session, str]:
     """A conversation whose reply sent a subagent off; its id."""
     session = Session("owner", "web", await service.new_thread("owner"))
@@ -133,6 +142,9 @@ async def test_an_approval_pauses_only_the_subagent(service, script):
         [subagent] = await service.background_subagents_of(session.thread_id)
         [asked] = subagent.waiting
         assert asked.request["command"] == "rm -rf build"
+        # The apps hear what it asks, for the conversation it works for.
+        told = await _asking(service, after)
+        assert (told["thread_id"], told["interrupt_id"]) == (session.thread_id, asked.interrupt_id)
         # The conversation goes on meanwhile.
         script.reply("Still here.")
         events = await collect(service.send(session, "anything else?"))

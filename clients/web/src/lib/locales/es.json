@@ -2002,7 +2002,6 @@
     }
   },
   "replyNotices": {
-    "waiting": "Esperando tu respuesta",
     "failed": "La respuesta se detuvo por un problema"
   },
   "notificationsBar": {

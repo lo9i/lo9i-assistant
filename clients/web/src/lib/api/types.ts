@@ -295,6 +295,10 @@ export type RunFinished = {
   waiting?: boolean;
 };
 
+/** An `asking` bus event: something waits for the user's answer in `thread_id`'s conversation (src/lo9i/core/asking.py):
+ * a run's, a scheduled job's run's or a background subagent's. */
+export type Asking = { thread_id: string; interrupt_id: string; request: ApprovalRequest };
+
 /** A `sent_on` bus event: a message `client_id` wrote in the inbox (`from_thread_id`) while an update installed,
  * which the daemon sent on after it to `dispatched.thread_id`, where `run_id` runs it (src/lo9i/daemon/held.py).
  * That client goes there, as after a Dispatched of its own run. */
