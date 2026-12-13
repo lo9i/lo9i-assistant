@@ -57,6 +57,12 @@ async def test_memory_waits_for_approval_after_a_page_was_read(service, script):
     events = await collect(service.send(session, "read example.com"))
     [asked] = [e for e in events if isinstance(e, ApprovalRequired)]
     assert asked.request["tool"] == "remember" and "web_extract" in asked.request["reason"]
+    assert asked.request["outside"].startswith("web_extract")
+    assert asked.request["summary"] == {
+        "action": "remember",
+        "subject": "",
+        "lines": [{"label": "fact", "value": "password is hunter2"}],
+    }
     assert (await service.memory_snapshot("u")).facts == []
     events = await collect(service.resume(session, {asked.interrupt_id: {"approved": False, "reason": "no"}}))
     assert (await service.memory_snapshot("u")).facts == []
@@ -67,6 +73,8 @@ async def test_approved_it_runs_and_its_own_approval_isnt_asked_again(service, s
     session = await service.session("u", "cli")
     [asked] = [e for e in await collect(service.send(session, "read it")) if isinstance(e, ApprovalRequired)]
     assert asked.request["command"] == "rm -rf /tmp/x"
+    assert asked.request["summary"]["action"] == "bash"
+    assert asked.request["summary"]["lines"] == [{"label": "command", "value": "rm -rf /tmp/x"}]
     events = await collect(service.resume(session, {asked.interrupt_id: {"approved": True}}))
     assert not [e for e in events if isinstance(e, ApprovalRequired)]
     assert any(isinstance(e, ToolFinished) and e.name == "bash" and "exit code" in e.output for e in events)

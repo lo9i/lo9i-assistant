@@ -10,6 +10,9 @@
       "delete_skill": "¿Borrar la habilidad {subject}?",
       "import_skills": "¿Importar habilidades?",
       "sampling": "¿Dejar que {subject} escriba texto con el modelo?",
+      "remember": "¿Guardar en la memoria?",
+      "forget": "¿Olvidar un dato guardado?",
+      "update_profile": "¿Actualizar tu perfil ({subject})?",
       "tool": "¿Usar {subject}?"
     },
     "label": {
@@ -26,7 +29,9 @@
       "attachments": "Adjuntos",
       "description": "Descripción",
       "skills": "Habilidades a importar",
-      "text": "Texto"
+      "text": "Texto",
+      "fact": "Dato",
+      "items": "Elementos"
     },
     "outside": "Esto se escribió después de leer lo que devolvió {source}. Revisa que sea lo que pediste.",
     "details": "Ver todos los detalles"

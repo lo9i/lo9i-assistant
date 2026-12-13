@@ -204,6 +204,29 @@ def test_an_mcp_tools_call_is_asked_in_words_in_the_language_chosen():
     assert approval_text(EN, {**request, "call": given}).endswith("• cuit: 20-1 (The issuer's CUIT)")
 
 
+def test_a_call_with_a_summary_reads_in_words_after_the_outside_warning():
+    summary = {
+        "action": "start_task",
+        "subject": "Claude Code",
+        "lines": [{"label": "where", "value": "extras"}, {"name": "follow_up_of", "value": "4c59"}],
+    }
+    request = {
+        "tool": "start_task",
+        "command": "{}",
+        "reason": "read outside",
+        "summary": summary,
+        "outside": "Claude Code",
+    }
+    assert approval_text(texts("es"), request) == (
+        "⚠ Esto se escribió después de leer lo que devolvió Claude Code. Revisa que sea lo que pediste.\n\n"
+        "¿Iniciar una tarea de Claude Code?\n"
+        "• Dónde: extras\n"
+        "• Follow up of: 4c59"
+    )
+    unknown = {"action": "new_thing", "subject": "schedule job", "lines": []}
+    assert approval_text(EN, {"tool": "x", "summary": unknown}) == "Use schedule job?"
+
+
 def test_buttons_are_told_apart_by_their_data():
     assert parse_decision("a:abc", "Telegram") == ("abc", {"approved": True, "reason": ""})
     assert parse_decision("r:abc", "Telegram") == ("abc", {"approved": False, "reason": "rejected in Telegram"})

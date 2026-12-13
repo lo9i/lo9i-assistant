@@ -6,6 +6,7 @@ started in a conversation shows beside it (beside.py), which stays the assistant
 conversation that started it (ends.py), unless these tools showed it first. restart_daemon comes with them, for
 applying the code an agent changed in lo9i itself: it waits for the runs in progress, so it never cuts a reply off."""
 
+from pathlib import Path
 from typing import Annotated, Any
 
 from langchain_core.messages import ToolMessage
@@ -30,9 +31,11 @@ from lo9i.core.context import Context
 from lo9i.core.conversation import queued
 from lo9i.core.ending import EndingState
 from lo9i.core.subagent_steps import SubagentAnswer
+from lo9i.core.tools import summary as summaries
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.registry import free
 from lo9i.core.tools.side import moved_out_of_inbox
+from lo9i.core.tools.summary import SUMMARY, Summary, first_sentence, summarized, summary
 
 # A task's tab, or the conversation it moves to from the inbox, is titled with the start of the task when the call
 # names none.
@@ -120,7 +123,9 @@ def _build(
                 f"Moved this task to a new conversation handed to {handoff['name']} in {repository}, which gets "
                 "the task as its first message; the user is taken there. Say so in one short line; don't start it here."
             )
-        if rejection := _approve(tasks, agent, f"Start a task in {repository}", task):
+        arguments = {"agent": agent, "repository": repository, "task": task, "title": title}
+        asked = start_summary(tasks, arguments | {"follow_up_of": follow_up_of})
+        if rejection := _approve(tasks, agent, f"Start a task in {repository}", task, asked):
             return rejection
         try:
             started = await tasks.start(agent, repository, task, follow_up_of)
@@ -162,7 +167,8 @@ def _build(
             return str(e)
         if found.state.status != "running":
             return f"Task {task_id} isn't running: it's {found.state.status}."
-        if rejection := _approve(tasks, found.agent.server, f"Stop task {task_id}", found.state.task.prompt):
+        asked = _stop_summary(task_id, found.agent.name, found.state.task.prompt)
+        if rejection := _approve(tasks, found.agent.server, f"Stop task {task_id}", found.state.task.prompt, asked):
             return rejection
         async with reports.reading(task_id):
             await tasks.stop(task_id)
@@ -180,10 +186,14 @@ def _build(
         return f"Restart asked for: it goes ahead once the {waiting} run(s) in progress end, this reply's included."
 
     return [
-        StructuredTool.from_function(coroutine=start_task, description=_START, args_schema=_Start),
+        summarized(lambda arguments: start_summary(tasks, arguments))(
+            StructuredTool.from_function(coroutine=start_task, description=_START, args_schema=_Start)
+        ),
         free(StructuredTool.from_function(coroutine=task_status, args_schema=_Status)),
         free(StructuredTool.from_function(coroutine=list_tasks, args_schema=_Nothing)),
-        StructuredTool.from_function(coroutine=stop_task, args_schema=_Stop),
+        summarized(lambda arguments: _stop_summary(str(arguments.get("task_id") or "")))(
+            StructuredTool.from_function(coroutine=stop_task, args_schema=_Stop)
+        ),
         StructuredTool.from_function(coroutine=restart_daemon, args_schema=_Nothing),
     ]
 
@@ -231,11 +241,38 @@ def _with_steps(text: str, shown: list[str], call_id: str) -> str | ToolMessage:
     return subagent_steps.result(SubagentAnswer(text, steps), call_id, "task_status")
 
 
-def _approve(tasks: AgentTasks, agent: str, action: str, brief: str) -> str | None:
+def start_summary(tasks: AgentTasks, arguments: dict[str, Any]) -> Summary:
+    """A task to start in plain words: the agent by its name, the folder it works in, its title and what it's about
+    (its first sentence); the task it continues, when it does."""
+    agent = str(arguments.get("agent") or "")
+    name = next((a.name for a in tasks.agents() if a.server == agent), agent)
+    repository = str(arguments.get("repository") or "")
+    lines = [
+        summaries.line("where", Path(repository).name or repository),
+        summaries.line("title", arguments.get("title")),
+    ]
+    lines += [
+        summaries.line("continues", arguments.get("follow_up_of")),
+        summaries.line("what", first_sentence(str(arguments.get("task") or ""))),
+    ]
+    return summary("start_task", lines, name)
+
+
+def _stop_summary(task_id: str, agent: str = "", prompt: str = "") -> Summary:
+    lines = [summaries.line("task", task_id), summaries.line("what", first_sentence(prompt))]
+    return summary("stop_task", lines, agent)
+
+
+def _approve(tasks: AgentTasks, agent: str, action: str, brief: str, asked: Summary) -> str | None:
     """None when the plugin is trusted or the user approves; otherwise why not, for the model."""
     if tasks.trusted(agent):
         return None
-    request = {"tool": agent, "command": f"{action}:\n\n{brief}", "reason": f"{agent} edits files and runs commands"}
+    request = {
+        "tool": agent,
+        "command": f"{action}:\n\n{brief}",
+        "reason": f"{agent} edits files and runs commands",
+        SUMMARY: asked,
+    }
     return ask(request, get_runtime(Context).context)
 
 

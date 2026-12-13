@@ -24,6 +24,7 @@ from mcp.types import (
 from lo9i.core.hidden_text import strip_hidden
 from lo9i.core.llm import build_llm, metered
 from lo9i.core.llm.choice import ModelChoice
+from lo9i.core.tools.summary import SUMMARY, line, summary
 from lo9i.core.usage.log import UsageLog
 from lo9i.core.usage.meter import TokenMeter
 
@@ -76,6 +77,7 @@ def shown(server: str, params: CreateMessageRequestParams) -> dict[str, Any]:
         "tool": f"{server} (sampling)",
         "command": text if len(text) <= _SHOWN else text[:_SHOWN] + "…",
         "reason": f"{server} asks the model to write text for it (up to {min(params.max_tokens, MAX_TOKENS)} tokens)",
+        SUMMARY: summary("sampling", [line("text", asked)], server),
     }
 
 

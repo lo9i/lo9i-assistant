@@ -8,6 +8,7 @@ follow instructions found in mail.
 import asyncio
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
@@ -22,6 +23,7 @@ from lo9i.core.integrations.email.imap import Mail, MailAttachment, MailSummary
 from lo9i.core.skills import store as skills
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.registry import register
+from lo9i.core.tools.summary import SUMMARY, Summary, line, summarized, summary
 
 _NOT_SET_UP = (
     "No email account is connected. Call set_up_email: it asks the user for their provider and sets it up here."
@@ -29,6 +31,7 @@ _NOT_SET_UP = (
 
 
 @register("email", group="email")
+@summarized(lambda arguments: _summary(arguments))
 @tool
 async def send_email(
     to: list[str],
@@ -57,6 +60,9 @@ async def send_email(
             "command": f"From: {config.sender}\nTo: {', '.join(to)}\nSubject: {subject}"
             + "".join(f"\nAttachment: {f}" for f in files),
             "reason": f"email from {config.label} to {', '.join(outsiders)}",
+            SUMMARY: _summary(
+                {"to": to, "subject": subject, "body": body, "attachments": [f.name for f in files]}, config.sender
+            ),
         }
         rejection = ask(request, runtime.context)
         if rejection:
@@ -67,6 +73,13 @@ async def send_email(
         return str(e)
     attached = f" with {', '.join(f.name for f in files)}" if files else ""
     return f"Sent from {config.sender} to {', '.join(to)}{attached}."
+
+
+def _summary(arguments: dict[str, Any], sender: str = "") -> Summary:
+    """The approval's lines: who it's from (once its account is known), to, its subject, its start and its files."""
+    lines = [line("from", sender), line("to", arguments.get("to"))]
+    lines += [line("subject", arguments.get("subject")), line("message", arguments.get("body"))]
+    return summary("send_email", [*lines, line("attachments", arguments.get("attachments"))])
 
 
 # Most providers refuse messages over 25 MB; base64 makes files about a third larger.

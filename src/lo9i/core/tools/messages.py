@@ -13,9 +13,11 @@ from lo9i.core.conversation import sent
 from lo9i.core.outbox import DeliveryError
 from lo9i.core.repositories import offers
 from lo9i.core.tools.registry import register
+from lo9i.core.tools.summary import line, summarized, summary
 
 
 @register("messages")
+@summarized(lambda args: summary("send_message", [line("to", args.get("channel")), line("message", args.get("text"))]))
 @tool
 async def send_message(text: str, channel: str, runtime: ToolRuntime[Context]) -> str:
     """Send the user a message on a chat channel, for example a reminder on Telegram. Use it in

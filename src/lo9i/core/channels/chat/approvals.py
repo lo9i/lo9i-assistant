@@ -8,17 +8,74 @@ from lo9i.core.channels.chat.port import Buttons
 from lo9i.core.i18n import Texts, translatable
 from lo9i.core.mcp.described import ASKS_FIRST
 from lo9i.core.tools.approval import TAINTED
+from lo9i.core.tools.summary import OUTSIDE, SUMMARY, TOOL
 
 _APPROVE, _APPROVE_SESSION, _REJECT = "a", "as", "r"
 _JOB_APPROVE, _JOB_REJECT = "ja", "jr"
 
 
 def approval_text(t: Texts, request: dict[str, Any]) -> str:
-    call = request.get("call")
+    """The call in plain words: an MCP tool's (core/mcp/described.py), else its summary (core/tools/summary.py), led
+    by the outside content the run read when it did; a request with neither shows its command."""
+    call, summary = request.get("call"), request.get(SUMMARY)
     if isinstance(call, dict):
-        return _call_text(t, cast(dict[str, Any], call))
-    asked = t("Approve {tool}? ({reason})", tool=request.get("tool"), reason=request.get("reason"))
-    return f"{asked}\n\n{request.get('command', request)}"
+        shown = _call_text(t, cast(dict[str, Any], call))
+    elif isinstance(summary, dict):
+        shown = _summary_text(t, cast(dict[str, Any], summary))
+    else:
+        asked = t("Approve {tool}? ({reason})", tool=request.get("tool"), reason=request.get("reason"))
+        shown = f"{asked}\n\n{request.get('command', request)}"
+    source = request.get(OUTSIDE)
+    return f"{t(_OUTSIDE, source=source)}\n\n{shown}" if source else shown
+
+
+def _summary_text(t: Texts, summary: dict[str, Any]) -> str:
+    action = _ACTIONS.get(str(summary.get("action")), _ACTIONS[TOOL])
+    lines = [_line(t, one) for one in summary.get("lines") or []]
+    return "\n".join([t(action, subject=summary.get("subject") or ""), *lines])
+
+
+def _line(t: Texts, line: dict[str, str]) -> str:
+    label = _LABELS.get(line.get("label", ""))
+    name = t(label) if label else str(line.get("name", "")).replace("_", " ").capitalize()
+    return f"• {name}: {line.get('value', '')}"
+
+
+# Titles and labels of the summaries (core/tools/summary.py), in English; the web and terminal apps have their own.
+_ACTIONS = {
+    "start_task": translatable("Start a {subject} task?"),
+    "stop_task": translatable("Stop a coding task?"),
+    "bash": translatable("Run a command on this computer?"),
+    "send_email": translatable("Send an email?"),
+    "send_message": translatable("Send a message?"),
+    "save_skill": translatable("Save the skill {subject}?"),
+    "delete_skill": translatable("Delete the skill {subject}?"),
+    "import_skills": translatable("Import skills?"),
+    "sampling": translatable("Let {subject} write text with the model?"),
+    "remember": translatable("Save to memory?"),
+    "forget": translatable("Forget a saved fact?"),
+    "update_profile": translatable("Update your profile ({subject})?"),
+    TOOL: translatable("Use {subject}?"),
+}
+_LABELS = {
+    "where": translatable("Where"),
+    "title": translatable("Title"),
+    "what": translatable("What it'll do"),
+    "continues": translatable("Continues task"),
+    "task": translatable("Task"),
+    "command": translatable("Command"),
+    "from": translatable("From"),
+    "to": translatable("To"),
+    "subject": translatable("Subject"),
+    "message": translatable("Message"),
+    "attachments": translatable("Attachments"),
+    "description": translatable("Description"),
+    "skills": translatable("Skills to import"),
+    "text": translatable("Text"),
+    "fact": translatable("Fact"),
+    "items": translatable("Items"),
+}
+_OUTSIDE = translatable("⚠ This was written after reading output from {source}. Check it's what you asked for.")
 
 
 def _call_text(t: Texts, call: dict[str, Any]) -> str:

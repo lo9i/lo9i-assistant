@@ -1,6 +1,7 @@
 """An approval request in words, for the approval screen and the plain REPL. An MCP tool's call comes with what it
-does and what it's given (`call`, the daemon's core/mcp/described.py), so the user reads that before the JSON;
-any other request shows its tool, its reason and its command."""
+does and what it's given (`call`, the daemon's core/mcp/described.py); any other call with a summary in plain words
+(`summary`, core/tools/summary.py): an action titled here and a few labeled lines. A request from a run that read
+outside content says whose (`outside`). The exact arguments stay in `command`, shown folded."""
 
 from typing import Any, cast
 
@@ -8,6 +9,42 @@ from lo9i_terminal.i18n import t, translatable
 
 _UNTRUSTED = translatable("{server} isn't trusted, and this tool can change things.")
 _ASKS_FIRST = translatable("{server} asks before each use of this tool.")
+_OUTSIDE = translatable("⚠ This was written after reading output from {source}. Check it's what you asked for.")
+
+_TOOL = "tool"
+_ACTIONS = {
+    "start_task": translatable("Start a {subject} task?"),
+    "stop_task": translatable("Stop a coding task?"),
+    "bash": translatable("Run a command on this computer?"),
+    "send_email": translatable("Send an email?"),
+    "send_message": translatable("Send a message?"),
+    "save_skill": translatable("Save the skill {subject}?"),
+    "delete_skill": translatable("Delete the skill {subject}?"),
+    "import_skills": translatable("Import skills?"),
+    "sampling": translatable("Let {subject} write text with the model?"),
+    "remember": translatable("Save to memory?"),
+    "forget": translatable("Forget a saved fact?"),
+    "update_profile": translatable("Update your profile ({subject})?"),
+    _TOOL: translatable("Use {subject}?"),
+}
+_LABELS = {
+    "where": translatable("Where"),
+    "title": translatable("Title"),
+    "what": translatable("What it'll do"),
+    "continues": translatable("Continues task"),
+    "task": translatable("Task"),
+    "command": translatable("Command"),
+    "from": translatable("From"),
+    "to": translatable("To"),
+    "subject": translatable("Subject"),
+    "message": translatable("Message"),
+    "attachments": translatable("Attachments"),
+    "description": translatable("Description"),
+    "skills": translatable("Skills to import"),
+    "text": translatable("Text"),
+    "fact": translatable("Fact"),
+    "items": translatable("Items"),
+}
 
 
 def call_of(request: dict[str, Any]) -> dict[str, Any] | None:
@@ -15,18 +52,39 @@ def call_of(request: dict[str, Any]) -> dict[str, Any] | None:
     return cast(dict[str, Any], call) if isinstance(call, dict) else None
 
 
+def summary_of(request: dict[str, Any]) -> dict[str, Any] | None:
+    summary = request.get("summary")
+    return cast(dict[str, Any], summary) if isinstance(summary, dict) else None
+
+
 def approval_title(request: dict[str, Any]) -> str:
-    call = call_of(request)
-    if call is None:
-        return t("Approve {tool}?", tool=request.get("tool"))
-    return t("Approve {tool} from {server}?", tool=call.get("tool"), server=call.get("server"))
+    if (call := call_of(request)) is not None:
+        return t("Approve {tool} from {server}?", tool=call.get("tool"), server=call.get("server"))
+    if (summary := summary_of(request)) is not None:
+        action = _ACTIONS.get(str(summary.get("action")), _ACTIONS[_TOOL])
+        return t(action, subject=summary.get("subject") or "")
+    return t("Approve {tool}?", tool=request.get("tool"))
 
 
 def approval_why(request: dict[str, Any]) -> str:
-    call = call_of(request)
-    if call is None:
-        return str(request.get("reason") or "")
-    return t(_ASKS_FIRST if call.get("why") == "asks_first" else _UNTRUSTED, server=call.get("server"))
+    """Why an MCP tool's call asks; a request with a summary says nothing more, one with neither its reason."""
+    if (call := call_of(request)) is not None:
+        return t(_ASKS_FIRST if call.get("why") == "asks_first" else _UNTRUSTED, server=call.get("server"))
+    return "" if summary_of(request) is not None else str(request.get("reason") or "")
+
+
+def outside_note(request: dict[str, Any]) -> str:
+    """The warning of a request a run that read outside content asks; "" for any other."""
+    source = request.get("outside")
+    return t(_OUTSIDE, source=source) if source else ""
+
+
+def summary_lines(request: dict[str, Any]) -> list[str]:
+    """What an MCP tool's call does and is given, or the summary's lines; none for a request with neither."""
+    if (call := call_of(request)) is not None:
+        return call_lines(call)
+    summary = summary_of(request)
+    return [_line(one) for one in summary.get("lines") or []] if summary else []
 
 
 def call_lines(call: dict[str, Any]) -> list[str]:
@@ -34,6 +92,12 @@ def call_lines(call: dict[str, Any]) -> list[str]:
     does = [str(call["does"])] if call.get("does") else []
     arguments = [_argument(a) for a in call.get("arguments") or []]
     return [*does, *(arguments or [t("No arguments: it runs with its defaults.")])]
+
+
+def _line(line: dict[str, str]) -> str:
+    label = _LABELS.get(line.get("label", ""))
+    name = t(label) if label else str(line.get("name", "")).replace("_", " ").capitalize()
+    return f"• {name}: {line.get('value', '')}"
 
 
 def _argument(argument: dict[str, str]) -> str:

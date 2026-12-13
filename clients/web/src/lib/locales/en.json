@@ -10,6 +10,9 @@
       "delete_skill": "Delete the skill {subject}?",
       "import_skills": "Import skills?",
       "sampling": "Let {subject} write text with the model?",
+      "remember": "Save to memory?",
+      "forget": "Forget a saved fact?",
+      "update_profile": "Update your profile ({subject})?",
       "tool": "Use {subject}?"
     },
     "label": {
@@ -26,7 +29,9 @@
       "attachments": "Attachments",
       "description": "Description",
       "skills": "Skills to import",
-      "text": "Text"
+      "text": "Text",
+      "fact": "Fact",
+      "items": "Items"
     },
     "outside": "This was written after reading output from {source}. Check it's what you asked for.",
     "details": "View full details"

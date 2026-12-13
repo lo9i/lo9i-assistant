@@ -19,6 +19,7 @@ from lo9i.core.sandbox import setting as sandbox_setting
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.bash_guard import find_danger
 from lo9i.core.tools.registry import register
+from lo9i.core.tools.summary import SUMMARY, line, summarized, summary
 
 # Commands run with a minimal environment so they can't read the app's secrets
 # (Anthropic key, database URL, Langfuse keys) from env vars.
@@ -32,6 +33,7 @@ Artifact = dict[str, int | None] | None
 
 
 @register("terminal", subagents=True)
+@summarized(lambda arguments: summary("bash", [line("command", arguments.get("command"), whole=True)]))
 @tool(response_format="content_and_artifact")
 async def bash(command: str, runtime: ToolRuntime[Context]) -> tuple[str, Artifact]:
     """Run a bash command in the workspace directory and return exit code and output.
@@ -58,7 +60,10 @@ def _approval_reason(command: str) -> str | None:
 def _request_approval(command: str, context: Context) -> str | None:
     """Pause for approval when needed. Returns a message for the model if rejected."""
     reason = _approval_reason(command)
-    return None if reason is None else ask({"tool": "bash", "command": command, "reason": reason}, context)
+    if reason is None:
+        return None
+    shown = summary("bash", [line("command", command, whole=True)])
+    return ask({"tool": "bash", "command": command, "reason": reason, SUMMARY: shown}, context)
 
 
 async def _run(command: str) -> tuple[str, Artifact]:

@@ -32,7 +32,7 @@ from lo9i.core.events import (
 )
 from lo9i.core.usage.limits import SpendingLimitsError
 from lo9i_terminal import i18n
-from lo9i_terminal.approval_text import approval_title, approval_why, call_lines, call_of
+from lo9i_terminal.approval_text import approval_title, approval_why, outside_note, summary_lines
 from lo9i_terminal.channels_text import describe as describe_channel
 from lo9i_terminal.commands import GET_TO_KNOW_ME, agent_commands, help_lines
 from lo9i_terminal.conversations_text import listed_title, when
@@ -574,13 +574,12 @@ async def _collect_decisions(approvals: list[ApprovalRequired]) -> dict[str, dic
 
 
 def _asked(request: dict) -> str:
-    """An MCP tool's call in words before its arguments' JSON (approval_text.py); any other request in a line."""
-    call = call_of(request)
-    if call is None:
+    """The call in plain words (approval_text.py); a request without them in a line, with its command."""
+    if not (lines := summary_lines(request)):
         asked = t("Approve {tool} ({reason}):", tool=request.get("tool"), reason=request.get("reason"))
         return f"{asked} {request.get('command')}"
-    lines = [f"{approval_title(request)} {approval_why(request)}", *call_lines(call), str(request.get("command"))]
-    return "\n".join(lines)
+    outside = [note] if (note := outside_note(request)) else []
+    return "\n".join([*outside, f"{approval_title(request)} {approval_why(request)}".rstrip(), *lines])
 
 
 async def _answer_form(request: dict) -> dict:

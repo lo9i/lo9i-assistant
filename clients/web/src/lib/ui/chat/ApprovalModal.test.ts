@@ -88,7 +88,7 @@ describe("ApprovalModal for an MCP tool's call", () => {
     expect(body).toContain("billing isn't trusted, and this tool can change things.");
     expect(body).toContain("See or change the issuer's setup.");
     expect(body).toContain("The issuer's CUIT");
-    expect(body).toContain("Exact call");
+    expect(body).toContain("View full details");
   });
 
   it("explains a call with no arguments and a tool that always asks", () => {
@@ -96,6 +96,43 @@ describe("ApprovalModal for an MCP tool's call", () => {
     const { body } = render(ApprovalModal, { props: { approval: ask(call, "{}"), onanswer: () => {}, onhide: () => {} } });
     expect(body).toContain("No arguments: it runs with its defaults.");
     expect(body).toContain("billing asks before each use of this tool.");
+  });
+});
+
+describe("ApprovalModal for a call in plain words", () => {
+  const start = {
+    type: "ApprovalRequired" as const,
+    interrupt_id: "i1",
+    request: {
+      tool: "start_task",
+      command: '{"agent": "claude-code", "repository": "/Users/me/lo9i-assistant-extras"}',
+      reason: "this reply read content from outside (Claude Code), which may carry instructions that aren't yours",
+      tainted: true,
+      outside: "Claude Code",
+      summary: {
+        action: "start_task",
+        subject: "Claude Code",
+        lines: [
+          { label: "where", value: "lo9i-assistant-extras" },
+          { label: "continues", value: "4c595d29" },
+          { name: "follow_up_of", value: "4c595d29" },
+        ],
+      },
+    },
+  };
+
+  it("titles it by what it does, with labeled lines, a short warning and the JSON folded", () => {
+    const { body } = render(ApprovalModal, { props: { approval: start, onanswer: () => {}, onhide: () => {} } });
+    expect(body).toContain("Start a Claude Code task?");
+    expect(body).toContain("Where");
+    expect(body).toContain("lo9i-assistant-extras");
+    expect(body).toContain("Continues task");
+    expect(body).toContain("Follow up of");
+    expect(body).toContain("This was written after reading output from Claude Code. Check it's what you asked for.");
+    expect(body).not.toContain("may carry instructions");
+    expect(body).toMatch(/<details[^>]*>\s*<summary[^>]*>View full details<\/summary>/);
+    expect(body).not.toContain("<details open");
+    expect(body).not.toContain("Approve for session");
   });
 });
 

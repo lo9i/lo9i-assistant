@@ -1,5 +1,5 @@
 from lo9i_terminal import i18n
-from lo9i_terminal.approval_text import approval_title, approval_why, call_lines
+from lo9i_terminal.approval_text import approval_title, approval_why, call_lines, outside_note, summary_lines
 
 _CALL = {
     "server": "billing",
@@ -27,3 +27,13 @@ def test_it_reads_in_spanish_and_other_requests_keep_their_tool_and_reason() -> 
         assert approval_why({"tool": "bash", "reason": "recursive delete"}) == "recursive delete"
     finally:
         i18n.use("en")
+
+
+def test_a_call_with_a_summary_reads_in_words_with_the_outside_warning() -> None:
+    summary = {"action": "bash", "subject": "", "lines": [{"label": "command", "value": "rm -r build"}]}
+    request = {"tool": "bash", "command": "rm -r build", "reason": "read", "summary": summary, "outside": "web_extract"}
+    assert approval_title(request) == "Run a command on this computer?"
+    assert approval_why(request) == ""
+    assert summary_lines(request) == ["• Command: rm -r build"]
+    assert outside_note(request).startswith("⚠ This was written after reading output from web_extract.")
+    assert outside_note({"tool": "bash"}) == ""

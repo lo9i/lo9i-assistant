@@ -16,6 +16,7 @@ from lo9i.core.memory import episodes, facts, profile
 from lo9i.core.memory.embedder import EmbeddingError
 from lo9i.core.memory.profile import MAX_ITEMS, Section
 from lo9i.core.tools.registry import register
+from lo9i.core.tools.summary import line, summarized, summary
 
 _FACT_RESULTS = 5
 _EPISODE_RESULTS = 3
@@ -32,6 +33,7 @@ _LISTED = 50
 
 
 @register("memory")
+@summarized(lambda arguments: summary("remember", [line("fact", arguments.get("fact"))]))
 @tool
 async def remember(fact: str, runtime: ToolRuntime[Context], basic: bool = False) -> str:
     """Save a detail about the user that stays true (a date, a decision, an account) for future conversations.
@@ -50,6 +52,7 @@ async def remember(fact: str, runtime: ToolRuntime[Context], basic: bool = False
 
 
 @register("memory")
+@summarized(lambda arguments: summary("forget", [line("fact", arguments.get("fact_id"))]))
 @tool
 async def forget(fact_id: str, runtime: ToolRuntime[Context]) -> str:
     """Delete a saved fact that is wrong or outdated, by its id."""
@@ -58,6 +61,11 @@ async def forget(fact_id: str, runtime: ToolRuntime[Context]) -> str:
 
 
 @register("memory")
+@summarized(
+    lambda arguments: summary(
+        "update_profile", [line("items", arguments.get("items"))], str(arguments.get("section") or "")
+    )
+)
 @tool
 async def update_profile(section: Section, items: list[str], runtime: ToolRuntime[Context]) -> str:
     """Replace one section of the user's profile with its full new list: the items kept and the new ones, at

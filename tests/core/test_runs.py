@@ -22,7 +22,12 @@ async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "clean up"))
     approval = next(e for e in events if isinstance(e, ApprovalRequired))
-    assert approval.request == {"tool": "bash", "command": "rm -rf build", "reason": "recursive delete"}
+    assert approval.request == {
+        "tool": "bash",
+        "command": "rm -rf build",
+        "reason": "recursive delete",
+        "summary": {"action": "bash", "subject": "", "lines": [{"label": "command", "value": "rm -rf build"}]},
+    }
 
     events = await collect(service.resume(session, {approval.interrupt_id: {"approved": False, "reason": "no"}}))
     # The model stops and asks rather than trying another way.

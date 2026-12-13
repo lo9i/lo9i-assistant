@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ApprovalRequired, Decision } from "$lib/api/types";
-  import { approvalTitle } from "$lib/chat/asked";
+  import { approvalTitle, summaryLabel } from "$lib/chat/asked";
   import { t } from "$lib/i18n.svelte";
   import Modal from "../Modal.svelte";
   import PluginOfferModal from "./PluginOfferModal.svelte";
@@ -17,11 +17,14 @@
   const request = $derived(approval.request);
   // An MCP tool's call comes in words (core/mcp/described.py): its title and why it asks, then what it does.
   const call = $derived(request.call);
+  // Any other call in plain words (core/tools/summary.py), titled by what it does; its reason is the daemon's, in
+  // English, so it isn't shown, and the warning of a run that read outside content is written here (`outside`).
+  const summary = $derived(call ? undefined : request.summary);
   const title = $derived(approvalTitle(request));
   const why = $derived(
     call
       ? t(call.why === "asks_first" ? "chat.asksFirstCall" : "chat.untrustedCall", { server: call.server })
-      : request.reason
+      : request.reason && !summary && !request.outside
         ? String(request.reason)
         : undefined,
   );
@@ -37,11 +40,14 @@
 {:else if request.kind === "plugin_setup" && request.server}
   <PluginSetupModal server={request.server} settings ondone={() => onanswer({ done: true })} {onhide} {hidden} />
 {:else}
-  <Modal {title} description={why} onclose={onhide} closeLabel={t("pending.hide")} {hidden}>
+  <Modal {title} description={why} onclose={onhide} closeLabel={t("pending.hide")} {hidden} width={620}>
+    {#if request.outside}
+      <p class="outside">⚠ {t("approval.outside", { source: request.outside })}</p>
+    {/if}
     {#if call}
       {#if call.does}<p>{call.does}</p>{/if}
       {#if call.arguments.length}
-        <dl>
+        <dl class="arguments">
           {#each call.arguments as argument (argument.name)}
             <dt>
               <code>{argument.name}</code>
@@ -53,23 +59,40 @@
       {:else}
         <p class="text-caption">{t("chat.noArguments")}</p>
       {/if}
+    {:else if summary}
+      <dl class="summary">
+        {#each summary.lines as line, i (i)}
+          <dt class="text-caption">{summaryLabel(line)}</dt>
+          <dd class:command={line.label === "command"}>{line.value}</dd>
+        {/each}
+      </dl>
+    {/if}
+    {#if call || summary}
       <details>
-        <summary class="text-caption">{t("chat.exactCall")}</summary>
-        <pre>{request.command}</pre>
+        <summary class="text-caption">{t("approval.details")}</summary>
+        <pre>{request.command ?? JSON.stringify(request, null, 2)}</pre>
       </details>
     {:else}
       <pre>{request.command ?? JSON.stringify(request, null, 2)}</pre>
     {/if}
-    <input class="input" placeholder={t("chat.rejectReason")} bind:value={reason} onkeydown={(e) => e.key === "Enter" && reject()} />
     {#snippet footer()}
-      <button class="btn btn--danger" onclick={reject}>{t("chat.reject")}</button>
-      {#if !request.tainted}
-        <button class="btn btn--neutral" onclick={() => onanswer({ approved: true, reason: null, session: true })}
-          >{t("chat.approveSession")}</button
-        >
-      {/if}
-      <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn btn--primary" onclick={() => onanswer({ approved: true, reason: null })} autofocus>{t("chat.approve")}</button>
+      <div class="answer">
+        <input
+          class="input"
+          placeholder={t("chat.rejectReason")}
+          aria-label={t("chat.rejectReason")}
+          bind:value={reason}
+          onkeydown={(e) => e.key === "Enter" && reject()}
+        />
+        <button class="btn btn--danger" onclick={reject}>{t("chat.reject")}</button>
+        {#if !request.tainted}
+          <button class="btn btn--neutral" onclick={() => onanswer({ approved: true, reason: null, session: true })}
+            >{t("chat.approveSession")}</button
+          >
+        {/if}
+        <!-- svelte-ignore a11y_autofocus -->
+        <button class="btn btn--primary" onclick={() => onanswer({ approved: true, reason: null })} autofocus>{t("chat.approve")}</button>
+      </div>
     {/snippet}
   </Modal>
 {/if}
@@ -78,10 +101,37 @@
   p {
     margin: 0;
   }
+  .outside {
+    color: var(--color-warn);
+    font-size: var(--font-size-sm);
+  }
   dl {
     display: grid;
     gap: 10px;
     margin: 0;
+  }
+  .summary {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 14px;
+    align-items: baseline;
+  }
+  .summary dd {
+    margin: 0;
+  }
+  .summary dd.command {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+  }
+  .answer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+  }
+  .answer .input {
+    flex: 1 1 140px;
+    min-width: 0;
   }
   dt {
     display: flex;

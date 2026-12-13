@@ -4,6 +4,7 @@ the assistant does in every later conversation, and its scripts run here."""
 
 import asyncio
 from pathlib import Path
+from typing import Any
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
@@ -13,6 +14,7 @@ from lo9i.core.skills.imports import importing, listing, projects
 from lo9i.core.skills.imports.listing import Importable, Importables
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.registry import register
+from lo9i.core.tools.summary import SUMMARY, line, summary
 
 
 @register("skills", group="skill-writing", free_when_tainted=True)
@@ -82,7 +84,7 @@ def _state(item: Importable) -> str:
     return "new"
 
 
-def _request(picked: list[Importable], replace: bool) -> dict[str, str]:
+def _request(picked: list[Importable], replace: bool) -> dict[str, Any]:
     """What the user sees before approving: each skill, where it comes from and the name it gets."""
     if replace:
         lines = [f"{i.name} ← {i.id}" for i in picked]
@@ -90,6 +92,7 @@ def _request(picked: list[Importable], replace: bool) -> dict[str, str]:
     else:
         lines = [f"{i.name_here} ← {i.id}{f' ({i.renamed})' if i.renamed else ''}" for i in picked]
     return {
+        SUMMARY: summary("import_skills", [line("skills", [i.name_here for i in picked])]),
         "tool": "import_skills",
         "reason": "imported skills change what the assistant does, and their scripts run here",
         "command": "\n".join(lines),

@@ -3,6 +3,7 @@ changes what the assistant does in every later conversation, so text the agent r
 (a web page, an email) must not be able to plant one."""
 
 import asyncio
+from typing import Any
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
@@ -13,6 +14,7 @@ from lo9i.core.skills.instructions import render as render_skill
 from lo9i.core.skills.store import Skill, SkillError
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.registry import register
+from lo9i.core.tools.summary import SUMMARY, line, summary
 
 
 @register("skills", group="skill-writing", free_when_tainted=True)
@@ -69,7 +71,13 @@ async def delete_skill(name: str, runtime: ToolRuntime[Context]) -> str:
             f"{name} was installed by the {skill.plugin} plugin. The user removes it by removing the plugin in the app."
         )
     rejection = ask(
-        {"tool": "delete_skill", "reason": "a deleted skill can't be restored", "command": name}, runtime.context
+        {
+            "tool": "delete_skill",
+            "reason": "a deleted skill can't be restored",
+            "command": name,
+            SUMMARY: summary("delete_skill", [], name),
+        },
+        runtime.context,
     )
     if rejection:
         return rejection
@@ -95,7 +103,7 @@ async def _existing(name: str) -> Skill | None:
 
 def _save_request(
     name: str, description: str, instructions: str, files: dict[str, str] | None, existing: Skill | None
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """What the user sees before approving: the whole skill, files included."""
     action = "replaces the skill" if existing else "a new skill"
     parts = [f"{name} ({action}): {description.strip()}", instructions.strip()]
@@ -104,6 +112,7 @@ def _save_request(
     elif existing and existing.files:
         parts.append(f"Keeps its files: {', '.join(existing.files)}")
     return {
+        SUMMARY: summary("save_skill", [line("description", description)], name),
         "tool": "save_skill",
         "reason": "a skill changes what the assistant does in later conversations",
         "command": "\n\n".join(parts),
