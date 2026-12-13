@@ -11,7 +11,8 @@ UI's files (its login page). Revoking a device ends its open event
 streams.
 
 A channel plugin's process (core/channels/) sends the token the daemon gave it when it started
-instead. That token reaches only its own channel's routes, `/channels/<name>/...`.
+instead. That token reaches only its own channel's routes, `/channels/<name>/...`. A plugin that sends notices
+(core/mcp/notices.py) sends its own, which reaches only `POST /plugins/<name>/notices`.
 """
 
 import asyncio
@@ -32,6 +33,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from lo9i.core.agent import AssistantService, Device, DeviceError, PairingCode
 from lo9i.core.devices import UNUSED_LIFETIME
 from lo9i.core.i18n import message, said
+from lo9i.core.mcp import notices
 from lo9i.daemon.web_ui import is_web_ui
 
 logger = logging.getLogger(__name__)
@@ -94,6 +96,11 @@ def is_trusted(request: Request) -> bool:
 def channel_of(request: Request) -> str | None:
     """The channel plugin making the request, when it carries a channel's token."""
     return getattr(request.state, "channel", None)
+
+
+def plugin_of(request: Request) -> str | None:
+    """The plugin making the request, when it carries a plugin's notices token."""
+    return getattr(request.state, "plugin", None)
 
 
 def device_of(request: Request) -> Device | None:
@@ -206,6 +213,8 @@ def require_device(app: FastAPI, service: AssistantService, cookie: DeviceCookie
         token = token_of(request, cookie)
         if token and (channel := service.channels_hub.channel_for(token)) is not None:
             return await _as_channel(request, call_next, channel)
+        if token and (plugin := notices.plugin_for(token)) is not None:
+            return await _as_plugin(request, call_next, plugin)
         device = await service.device_for_token(token, ip_of(request)) if token else None
         if device is None:
             return JSONResponse({"detail": "This device isn't paired."}, status_code=401)
@@ -219,6 +228,13 @@ async def _as_channel(request: Request, call_next, channel: str):
     if not request.url.path.startswith(f"/channels/{channel}/"):
         return JSONResponse({"detail": "A channel's token reaches only its own channel's routes."}, status_code=403)
     request.state.channel = channel
+    return await call_next(request)
+
+
+async def _as_plugin(request: Request, call_next, plugin: str):
+    if request.method != "POST" or request.url.path != f"/plugins/{plugin}/notices":
+        return JSONResponse({"detail": "A plugin's token reaches only its own notices."}, status_code=403)
+    request.state.plugin = plugin
     return await call_next(request)
 
 

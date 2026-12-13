@@ -50,6 +50,8 @@ code from it. In its commands, arguments and env values:
       protocol: 2                  # the channel protocol it speaks (docs/channel-plugins.md); 1 if absent
     model_login: copilot           # optional: a login of lo9i's its server gets instead of its own (logins.py)
     ssh_agent: true                # optional: its processes get the user's ssh agent (ssh_agent.py)
+    notify: true                   # optional: its processes can tell the user something themselves, by chat or
+                                   # email (notices.py, docs/plugin-notices.md)
     login_session: true            # optional: its processes open apps on the user's screen on macOS, through the
                                    # session helper when lo9i runs from boot (core/login_session.py,
                                    # docs/login-session.md)
@@ -121,6 +123,7 @@ from lo9i.core.mcp import (
     folders,
     keys,
     logins,
+    notices,
     page_shown,
     plugin_oauth,
     servers,
@@ -574,6 +577,7 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
         email_providers=[asdict(p) for p in email_providers.parse(data.get("email"), name, _email_texts(data))],
         model_login=logins.parse(data.get("model_login")),
         ssh_agent=ssh_agent.parse(data.get("ssh_agent")),
+        notify=notices.parse(data.get("notify")),
         login_session=login_session.parse(data.get("login_session")),
         data_key=data_key.parse(data.get("data_key")),
         **_oauth(data.get("oauth")),

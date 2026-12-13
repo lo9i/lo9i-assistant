@@ -7713,6 +7713,56 @@
         }
       }
     },
+    "/plugins/{name}/notices": {
+      "post": {
+        "summary": "Send Notice",
+        "description": "Each channel's delivery, whether it went or why not. 403: another plugin's token; 404: no such plugin\non, or one that doesn't declare `notify: true`.",
+        "operationId": "send_notice_plugins__name__notices_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeSent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/log-level": {
       "get": {
         "summary": "Log Level",
@@ -13815,6 +13865,82 @@
           "channel"
         ],
         "title": "NewMailAlerts"
+      },
+      "Notice": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Channels"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "email_to": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Email To",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "channels"
+        ],
+        "title": "Notice"
+      },
+      "NoticeDelivery": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "ok",
+          "detail"
+        ],
+        "title": "NoticeDelivery"
+      },
+      "NoticeSent": {
+        "properties": {
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeDelivery"
+            },
+            "type": "array",
+            "title": "Deliveries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deliveries"
+        ],
+        "title": "NoticeSent"
       },
       "Notification": {
         "properties": {

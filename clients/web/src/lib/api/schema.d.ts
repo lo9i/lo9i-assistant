@@ -3423,6 +3423,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/plugins/{name}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Notice
+         * @description Each channel's delivery, whether it went or why not. 403: another plugin's token; 404: no such plugin
+         *     on, or one that doesn't declare `notify: true`.
+         */
+        post: operations["send_notice_plugins__name__notices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/log-level": {
         parameters: {
             query?: never;
@@ -6485,6 +6506,37 @@ export interface components {
         NewMailAlerts: {
             /** Channel */
             channel: string;
+        };
+        /** Notice */
+        Notice: {
+            /** Text */
+            text: string;
+            /** Channels */
+            channels: string[];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * Email To
+             * @default
+             */
+            email_to: string;
+        };
+        /** NoticeDelivery */
+        NoticeDelivery: {
+            /** Channel */
+            channel: string;
+            /** Ok */
+            ok: boolean;
+            /** Detail */
+            detail: string;
+        };
+        /** NoticeSent */
+        NoticeSent: {
+            /** Deliveries */
+            deliveries: components["schemas"]["NoticeDelivery"][];
         };
         /** Notification */
         Notification: {
@@ -14372,6 +14424,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageQuestionStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_notice_plugins__name__notices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeSent"];
                 };
             };
             /** @description Validation Error */

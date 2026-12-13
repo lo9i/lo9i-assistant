@@ -773,5 +773,12 @@
   "Turn it on in Settings → General (/sandbox in the terminal app).": "Actívalo en Ajustes → General (/sandbox en la app de terminal).",
   "({main} isn't answering right now; the backup model {backup} answered.)": "({main} no está respondiendo ahora; respondió el modelo de respaldo {backup}.)",
   "Pick a model for the backup.": "Elegí un modelo para el respaldo.",
-  "No backup model {backup_id}.": "No hay un modelo de respaldo {backup_id}."
+  "No backup model {backup_id}.": "No hay un modelo de respaldo {backup_id}.",
+  "its notify must be true or false": "su notify debe ser true o false",
+  "sent to your chat ({count} message(s))": "enviado a tu chat ({count} mensaje(s))",
+  "No email account is set up.": "No hay ninguna cuenta de correo configurada.",
+  "{address} isn't one of your own addresses.": "{address} no es una de tus direcciones.",
+  "sent from {sender} to {address}": "enviado desde {sender} a {address}",
+  "A plugin's token sends only its own notices.": "El token de un plugin solo envía sus propios avisos.",
+  "{name} isn't on, or doesn't send notices.": "{name} no está activado o no envía avisos."
 }
