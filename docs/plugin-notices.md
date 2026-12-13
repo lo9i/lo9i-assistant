@@ -19,6 +19,7 @@ Its processes (MCP server, page, channel, agent worker) then get, added when the
 ```
 POST $LO9I_URL/plugins/$LO9I_PLUGIN/notices
 Authorization: Bearer $LO9I_PLUGIN_TOKEN
+X-Lo9i-Client: $LO9I_PLUGIN
 
 {"text": "web1: https://example.com answers HTTP 500", "channels": ["telegram", "email"],
  "subject": "web1: site down", "email_to": ""}
@@ -31,6 +32,8 @@ Authorization: Bearer $LO9I_PLUGIN_TOKEN
   sent there, so the assistant knows of it when the user answers.
 - `email` sends from the user's default email account, with `subject` (the text's first line when empty), to
   `email_to`, which must be one of the user's own addresses (an account's); the default account's when empty.
+
+Like every request to lo9i it carries `X-Lo9i-Client` (any name; the plugin's will do), or lo9i answers 403.
 
 The answer says how each went, in the order given:
 
