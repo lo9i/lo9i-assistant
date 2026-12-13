@@ -1,4 +1,4 @@
-// Whether this browser shows a notification for replies that end while the page is behind (replyNotices.ts), on until
+// Whether this browser shows a notification for replies and questions in conversations the user isn't looking at (replyNotices.ts), on until
 // turned off in Settings, and the browser's permission for them, followed so the app can offer to ask for it while
 // it's undecided (NotificationsBar.svelte). Kept per browser; storage can be unavailable.
 import { notificationsBarShown, type Permission } from "./replyNotices";

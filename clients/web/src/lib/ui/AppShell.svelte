@@ -20,9 +20,14 @@
   import { external, provideDaemon, resource, type Daemon } from "$lib/daemon.svelte";
   import { failingNotice, signedOutNotice } from "$lib/health";
   import { language, t } from "$lib/i18n.svelte";
-  import { askingNotice, replyNotice, type ReplyNotice } from "$lib/replyNotices";
+  import { page } from "$app/state";
+  import { columnsOf } from "$lib/chat/cardLayout";
+  import { conversationLayout } from "$lib/conversationLayout.svelte";
+  import { askingNotice, noticeWanted, replyNotice, type ReplyNotice } from "$lib/replyNotices";
   import { behind, followPermission, replyNotices } from "$lib/replyNotices.svelte";
   import { openConversation } from "$lib/ui/openConversation";
+  import { OPEN_PAGE } from "$lib/ui/openNow.svelte";
+  import { quickPanel } from "$lib/ui/quick/openPanel.svelte";
   import { sidebar } from "$lib/sidebar.svelte";
   import AboutYouDialog from "./aboutYou/AboutYouDialog.svelte";
   import ConnectionBanner from "./ConnectionBanner.svelte";
@@ -102,25 +107,34 @@
     }),
   );
   // A reply, and anything that waits for the user's answer (an approval, a question) as it's asked, in any
-  // conversation, while the page is behind: the browser's notification, titled with its conversation (or the
-  // assistant's name in the inbox; a scheduled job's with the job), opening it (the list for the inbox); a paired
-  // device's request to run code here, answered on a chat channel, with the device, opening Plugins.
-  const telling = () => replyNotices.on && behind() && popupsAllowed();
+  // conversation the user isn't looking at (the page behind, or another conversation in front): the browser's
+  // notification, titled with its conversation (or the assistant's name in the inbox; a scheduled job's with the job),
+  // opening it (the list for the inbox); a paired device's request to run code here, answered on a chat channel, with
+  // the device, opening Plugins.
+  const telling = (threadId: string | null | undefined) => replyNotices.on && popupsAllowed() && noticeWanted(threadId, behind(), inView());
   $effect(() =>
     hub.on(["run_finished"], (data) => {
       const run = data as RunFinished;
-      if (telling()) void notify(run.thread_id, replyNotice(run, name.data || "lo9i"));
+      if (telling(run.thread_id)) void notify(run.thread_id, replyNotice(run, name.data || "lo9i"));
     }),
   );
   $effect(() =>
     hub.on(["asking"], (data) => {
       const asked = data as Asking;
-      if (!telling()) return;
+      if (!telling(asked.thread_id)) return;
       const notice = askingNotice(asked, name.data || "lo9i");
       if (asked.thread_id && !asked.job) void notify(asked.thread_id, notice);
       else systemNotice(notice.title, notice.body, () => openAsked(asked), notice.tag);
     }),
   );
+
+  /** The conversations on screen: those Chat shows (the one shown and any beside it), and a quick panel's while open. */
+  function inView(): string[] {
+    const current = chats.current?.getSnapshot().threadId;
+    const shown = page.url.pathname === OPEN_PAGE && current ? columnsOf(conversationLayout.current, current) : [];
+    const quick = quickPanel.open === "text" ? textThreadId.current : quickPanel.open === "voice" ? voiceThreadId.current : null;
+    return quick ? [...shown, quick] : shown;
+  }
   $effect(() => followPermission(window));
 
   async function notify(threadId: string, notice: ReplyNotice | null): Promise<void> {

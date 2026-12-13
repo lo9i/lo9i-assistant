@@ -1,5 +1,5 @@
-// A browser notification while the page is behind (hidden, or its window not focused), from bus events every tab
-// gets: a reply, when its run ends (`run_finished`, src/lo9i/daemon/runs.py), and anything that waits for the user's
+// A browser notification about a conversation the user isn't looking at (the page behind, or another conversation
+// in front; `noticeWanted`), from bus events every tab gets: a reply, when its run ends (`run_finished`, src/lo9i/daemon/runs.py), and anything that waits for the user's
 // answer (an approval, a question, a form, a plugin to install) as it's asked (`asking`, src/lo9i/core/asking.py):
 // in a run of any conversation, a scheduled job's run, a background subagent, or a paired device's request to run
 // code here, which the owner approves on a chat channel. Every run's, whatever started it (a
@@ -20,6 +20,13 @@ export type Permission = NotificationPermission | "unsupported";
  * granted or denied (Settings' card says when they're blocked), nor where the browser can't show them. */
 export function notificationsBarShown(on: boolean, permission: Permission): boolean {
   return on && permission === "default";
+}
+
+/** Whether a notice about `threadId` shows: always while the page is behind (hidden, or its window not focused);
+ * in front, unless its conversation is in view (`inView`: shown in Chat, or in an open quick panel). One that no
+ * conversation asks (a paired device's request) always shows. */
+export function noticeWanted(threadId: string | null | undefined, pageBehind: boolean, inView: readonly string[]): boolean {
+  return pageBehind || !threadId || !inView.includes(threadId);
 }
 
 export type ReplyNotice = { title: string; body: string; tag: string };

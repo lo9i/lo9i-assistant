@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RunFinished } from "./api/types";
-import { askingNotice, BODY_LENGTH, notificationsBarShown, plainText, replyNotice } from "./replyNotices";
+import { askingNotice, BODY_LENGTH, noticeWanted, notificationsBarShown, plainText, replyNotice } from "./replyNotices";
 
 function run(change: Partial<RunFinished> = {}): RunFinished {
   return { run_id: "r1", thread_id: "t1", channel: "web", status: "ok", reply: "", opening: "Done.", ...change };
@@ -85,5 +85,27 @@ describe("askingNotice", () => {
     const notice = askingNotice(asked, "lo9i");
     expect([notice.title, notice.tag]).toEqual(["The device Laptop", "lo9i-asking-i4"]);
     expect(notice.body).toContain("the local MCP server notes");
+  });
+});
+
+describe("noticeWanted", () => {
+  it("shows every conversation's while the page is behind, the one in view included", () => {
+    expect(noticeWanted("t1", true, ["t1"])).toBe(true);
+    expect(noticeWanted("t2", true, [])).toBe(true);
+  });
+
+  it("shows another conversation's while the page is in front", () => {
+    expect(noticeWanted("t2", false, ["t1"])).toBe(true);
+    expect(noticeWanted("t2", false, [])).toBe(true);
+  });
+
+  it("doesn't show one about a conversation in view with the page in front, beside others too", () => {
+    expect(noticeWanted("t1", false, ["t1"])).toBe(false);
+    expect(noticeWanted("t2", false, ["t1", "t2"])).toBe(false);
+  });
+
+  it("always shows one no conversation asks", () => {
+    expect(noticeWanted("", false, ["t1"])).toBe(true);
+    expect(noticeWanted(null, false, [])).toBe(true);
   });
 });

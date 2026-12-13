@@ -93,7 +93,7 @@
   "agentDoneCard": {
     "sample": "This is how it looks.",
     "title": "Notifications",
-    "sub": "On this browser: replies and questions that come while the page is behind, and when an agent like Claude Code is done and waits for you.",
+    "sub": "On this browser: replies and questions from conversations you aren't looking at, and when an agent like Claude Code is done and waits for you.",
     "sound": "Agent finished: play a sound",
     "soundLabel": "Play a sound when an agent finishes",
     "popup": "Agent finished: show a pop-up",
@@ -101,7 +101,7 @@
     "blocked": "The browser doesn't show this page's notifications, so it shows here only while the page is open in front.",
     "try": "Try",
     "replies": "Notify on replies",
-    "repliesLabel": "Show a notification when the assistant replies or waits for you while the page is behind"
+    "repliesLabel": "Show a notification when the assistant replies or waits for you in a conversation you aren't looking at"
   },
   "alerts": {
     "healthCheck": "Health check",
