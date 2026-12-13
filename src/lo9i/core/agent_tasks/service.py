@@ -12,7 +12,7 @@ from mcp.client.stdio import get_default_environment
 
 from lo9i.core import uploads
 from lo9i.core.agent_tasks import sent, workers
-from lo9i.core.agent_tasks.records import Context, Task, TaskState, TaskStore, lost
+from lo9i.core.agent_tasks.records import Context, Task, TaskState, TaskStore, Usage, lost
 from lo9i.core.agent_tasks.sessions import Sessions
 from lo9i.core.agent_tasks.steps import Upload, streamed
 from lo9i.core.agent_tasks.waiting import Measured, Report, at_most, until_ended, withdrawal
@@ -130,6 +130,12 @@ class AgentTasks:
         (TaskStore.context). Raises AgentTaskError for an unknown task, or one whose agent isn't installed now."""
         tasks = _tasks(await self._owner(task_id))
         return await asyncio.to_thread(tasks.context, task_id)
+
+    async def task_usage(self, task_id: str) -> Usage:
+        """What the task's model calls took so far (TaskStore.usage). Raises AgentTaskError for an unknown task, or one
+        whose agent isn't installed now."""
+        tasks = _tasks(await self._owner(task_id))
+        return await asyncio.to_thread(tasks.usage, task_id)
 
     async def written(self, task_id: str) -> tuple[int, int]:
         """How many progress lines the task has written so far, the words streamed included, and how many steps those

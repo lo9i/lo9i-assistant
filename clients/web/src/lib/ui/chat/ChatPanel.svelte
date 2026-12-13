@@ -1,6 +1,5 @@
 <script lang="ts">
-  import FolderTreeIcon from "@lucide/svelte/icons/folder-tree";
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { draft } from "$lib/chat/draft.svelte";
@@ -22,20 +21,16 @@
   import { Player, speaksReply } from "$lib/speech";
   import type { Agent, ApprovalRequired, Decision, FollowUpCheck } from "$lib/api/types";
   import AgentStatus from "./AgentStatus.svelte";
+  import ChatFooter from "./ChatFooter.svelte";
   import AgentFolderModal from "./AgentFolderModal.svelte";
   import PendingAsk from "./PendingAsk.svelte";
   import PendingCard from "./PendingCard.svelte";
   import Composer from "./Composer.svelte";
-  import ConversationStats from "./ConversationStats.svelte";
-  import ModelPicker from "./ModelPicker.svelte";
-  import ContextFuel from "./ContextFuel.svelte";
   import HandedFolder from "./folder/HandedFolder.svelte";
   import HelpModal from "./HelpModal.svelte";
   import PinnedSkills from "./PinnedSkills.svelte";
   import QueueBar from "./QueueBar.svelte";
   import FollowUpLine from "./FollowUpLine.svelte";
-  import StatusBar from "./StatusBar.svelte";
-  import StatusEnd from "./StatusEnd.svelte";
   import SubagentsPanel from "./subagents/SubagentsPanel.svelte";
   import TasksPanel from "./tasks/TasksPanel.svelte";
   import WorkingStatus from "./WorkingStatus.svelte";
@@ -96,6 +91,18 @@
   // Plugins can bring agents a conversation is handed to (/claude); the one this conversation is with.
   const agents = resource((c) => c.conversations.agents(), ["mcp"]);
   const handoff = resource((c) => c.conversations.agent(threadId), ["handoffs"]);
+  // Its stats and how full its context is, for the status line: the agent's context while it's handed to one, as the
+  // agent last said, while it works too. The last conversation's stay until this one's arrive; not shown meanwhile.
+  const loadedStats = resource((c) => c.conversations.stats(threadId), ["run_finished", "handoffs", "agent_context"]);
+  const stats = $derived(loadedStats.data && !loadedStats.error && loadedStats.data.thread_id === threadId ? loadedStats.data : null);
+  const fuel = $derived(
+    stats && {
+      tokens: stats.context_tokens,
+      limit: stats.context_limit,
+      heading: stats.context_agent ? t("fuel.agentContext", { agent: stats.context_agent }) : t("fuel.context"),
+      note: stats.context_agent ? t("fuel.agentNote") : t("fuel.note"),
+    },
+  );
   // The coding agents working here: the one it's handed to shows by its name, the others apart.
   const running = resource((c) => c.tasks.running(), ["agent_task_progress", "agent_task_reports", "background_ended", "tasks_beside"]);
   const working = $derived(workingIn(running.data ?? [], threadId, handoff.data?.name ?? null));
@@ -456,40 +463,22 @@
       handedOff={!!handoff.data}
       call={{ on: callOn, ready: !!voiceCalls.data?.key_source, onpress: pressCall }}
     />
-    <StatusBar>
+    <ChatFooter
+      {stats}
+      model={{ pick: { threadId, running: snapshot.current.busy || snapshot.current.mirroring } }}
+      agent={handoff.data ? handedTo : undefined}
+      folder={{
+        open: panelOpen,
+        title: handoff.data
+          ? t(panelOpen ? "handedFolder.hide" : "handedFolder.show")
+          : t(panelOpen ? "handedFolder.hideHome" : "handedFolder.showHome"),
+        ontoggle: () => panel.toggle(threadId),
+      }}
+      {fuel}
+    >
       <!-- The tasks beside it say how they're doing there. -->
       <WorkingStatus tasks={taskSessions.length ? [] : working.others} />
-      <ConversationStats {threadId} />
-      {#if handoff.data}
-        <AgentStatus
-          handoff={handoff.data}
-          since={working.handed?.started_at ?? null}
-          onback={() => agentCommand(`/${handoff.data?.command}`, "off")}
-        >
-          <button
-            type="button"
-            class="btn btn--ghost btn--sm folder-button"
-            aria-pressed={panelOpen}
-            aria-label={t("handedFolder.title")}
-            title={panelOpen ? t("handedFolder.hide") : t("handedFolder.show")}
-            onclick={() => panel.toggle(threadId)}
-            ><FolderTreeIcon size={13} /><span class="folder-label">{t("handedFolder.title")}</span></button
-          >
-        </AgentStatus>
-      {:else}
-        <ModelPicker {threadId} running={snapshot.current.busy || snapshot.current.mirroring} />
-        <button
-          type="button"
-          class="btn btn--ghost btn--sm home-folder folder-button"
-          aria-pressed={panelOpen}
-          aria-label={t("handedFolder.title")}
-          title={panelOpen ? t("handedFolder.hideHome") : t("handedFolder.showHome")}
-          onclick={() => panel.toggle(threadId)}
-          ><FolderTreeIcon size={13} /><span class="folder-label">{t("handedFolder.title")}</span></button
-        >
-      {/if}
-      <StatusEnd><ContextFuel {threadId} /></StatusEnd>
-    </StatusBar>
+    </ChatFooter>
     {#if dragging > 0}<div class="drop-hint" aria-hidden="true">{t("chat.dropHint")}</div>{/if}
   </section>
   {#if taskSessions.length}
@@ -512,24 +501,21 @@
   {/if}
 </div>
 
+{#snippet handedTo(files: Snippet)}
+  {#if handoff.data}
+    <AgentStatus
+      handoff={handoff.data}
+      since={working.handed?.started_at ?? null}
+      onback={() => agentCommand(`/${handoff.data?.command}`, "off")}>{@render files()}</AgentStatus
+    >
+  {/if}
+{/snippet}
+
 {#if asked}<PendingAsk approval={asked.approval} onanswer={asked.answer} />{/if}
 {#if help}<HelpModal onclose={() => (help = false)} {extra} />{/if}
 {#if picking}<AgentFolderModal agentName={picking.name} onpick={picked} />{/if}
 
 <style>
-  /* With little room in the status bar (StatusBar's container), the Files button is its icon alone. */
-  /* Tight around its label, as the way back beside it: a small button's own padding left a wide gap between them. */
-  .folder-button {
-    padding: 4px 6px;
-  }
-  @container status-bar (max-width: 640px) {
-    .folder-label {
-      display: none;
-    }
-    .folder-button {
-      padding: 4px;
-    }
-  }
   /* The chat, and beside it its coding tasks, the folder of the agent it's handed to, and its background subagents,
    each after a divider that drags it wider or narrower (PanelDivider). */
   .row {
@@ -562,9 +548,5 @@
   }
   .asked {
     padding: 0 16px 8px;
-  }
-  /* A control keeps its size; the status bar's other items give way. */
-  .home-folder {
-    flex: none;
   }
 </style>

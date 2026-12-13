@@ -1,11 +1,7 @@
 import { render } from "svelte/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ConversationStats as Stats } from "$lib/api/types";
 import ConversationStats from "./ConversationStats.svelte";
-
-const loaded: { data?: Stats; error: string | null } = { error: null };
-
-vi.mock("$lib/daemon.svelte", () => ({ resource: () => loaded }));
 
 const stats: Stats = {
   thread_id: "t1",
@@ -22,13 +18,8 @@ const stats: Stats = {
 };
 
 describe("ConversationStats", () => {
-  beforeEach(() => {
-    loaded.data = stats;
-    loaded.error = null;
-  });
-
   it("shows the conversation's line, with its figures in a card on hover", () => {
-    const { body } = render(ConversationStats, { props: { threadId: "t1" } });
+    const { body } = render(ConversationStats, { props: { stats } });
     expect(body).toContain("4 messages · 4.2k tokens · 2 tools");
     expect(body).not.toContain("title=");
     expect(body).toContain('role="tooltip"');
@@ -36,24 +27,22 @@ describe("ConversationStats", () => {
   });
 
   it("shows a conversation with no messages yet", () => {
-    loaded.data = { ...stats, messages: 0, input_tokens: 0, cache_read_tokens: 0, output_tokens: 0, tool_calls: 0 };
-    expect(render(ConversationStats, { props: { threadId: "t1" } }).body).toContain("0 messages");
+    const empty = { ...stats, messages: 0, input_tokens: 0, cache_read_tokens: 0, output_tokens: 0, tool_calls: 0 };
+    expect(render(ConversationStats, { props: { stats: empty } }).body).toContain("0 messages");
   });
 
-  it("is hidden for another conversation's stats, or a failed load", () => {
-    expect(render(ConversationStats, { props: { threadId: "t2" } }).body).not.toContain("messages");
-    loaded.error = "Internal Server Error";
-    const failed = render(ConversationStats, { props: { threadId: "t1" } }).body;
-    expect(failed).not.toContain("tokens");
-    expect(failed).not.toContain("Internal Server Error");
+  it("adds how long it's been at it after the others, and in the card's time", () => {
+    const { body } = render(ConversationStats, { props: { stats, elapsed: "5 min" } });
+    expect(body).toContain("4 messages · 4.2k tokens · 2 tools · 5 min");
+    expect(body).toMatch(/Working time<\/span>\s*<span class="value[^"]*">5 min/);
+    expect(body).toContain("lucide-clock");
+    expect(render(ConversationStats, { props: { stats } }).body).not.toContain("lucide-clock");
   });
 });
 
 describe("ConversationStats with little room", () => {
   it("has its figures with icons for their words, shown in the line's place where the status bar is narrow", () => {
-    loaded.data = stats;
-    loaded.error = null;
-    const { body } = render(ConversationStats, { props: { threadId: "t1" } });
+    const { body } = render(ConversationStats, { props: { stats } });
     expect(body).toContain("lucide-mail");
     expect(body).toContain("lucide-coins");
     expect(body).toContain("lucide-wrench");

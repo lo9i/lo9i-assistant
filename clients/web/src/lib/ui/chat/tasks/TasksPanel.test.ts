@@ -27,6 +27,12 @@ function session(id: string, status: TaskSession["status"], title: string): Task
     model: "",
     thread_id: "t1",
     ended_at: "",
+    messages: 0,
+    model_calls: 0,
+    input_tokens: 0,
+    cache_read_tokens: 0,
+    output_tokens: 0,
+    tool_calls: 0,
   };
 }
 

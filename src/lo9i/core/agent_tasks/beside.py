@@ -25,7 +25,7 @@ from lo9i.core.agent_tasks import agent_subagents, sent
 from lo9i.core.agent_tasks import beside_records as records
 from lo9i.core.agent_tasks.agent_subagents import AgentSubagent
 from lo9i.core.agent_tasks.beside_records import BesideSession
-from lo9i.core.agent_tasks.records import Context, Status, Task, TaskState
+from lo9i.core.agent_tasks.records import Context, Status, Task, TaskState, Usage
 from lo9i.core.agent_tasks.reports import TaskReports
 from lo9i.core.agent_tasks.service import AgentTaskError, AgentTasks
 from lo9i.core.agent_tasks.steps import Upload, files_of, line, parse, streamed, waiting
@@ -120,6 +120,37 @@ class TaskSession:
     thread_id: str = ""
     # When its last task ended; "" while it runs.
     ended_at: str = ""
+    # Its tasks' figures, as a conversation's stats count them (core/agent/usage.py): what the user and the agent said
+    # (each task's ask, the messages the user sent it, the agent's texts), its model calls and the tokens they took as
+    # its worker says (input with the cache's reads, of which `cache_read_tokens`; 0 when it doesn't), its tool calls.
+    messages: int = 0
+    model_calls: int = 0
+    input_tokens: int = 0
+    cache_read_tokens: int = 0
+    output_tokens: int = 0
+    tool_calls: int = 0
+
+
+@dataclass(frozen=True)
+class _Figures:
+    """A task's share of its session's figures (TaskSession)."""
+
+    messages: int = 0
+    tool_calls: int = 0
+    usage: Usage = field(default_factory=Usage)
+
+    def __add__(self, other: "_Figures") -> "_Figures":
+        mine, theirs = self.usage, other.usage
+        return _Figures(
+            self.messages + other.messages,
+            self.tool_calls + other.tool_calls,
+            Usage(
+                mine.input_tokens + theirs.input_tokens,
+                mine.cache_read_tokens + theirs.cache_read_tokens,
+                mine.output_tokens + theirs.output_tokens,
+                mine.model_calls + theirs.model_calls,
+            ),
+        )
 
 
 @dataclass
@@ -143,6 +174,9 @@ class TasksBeside:
         # start the next one.
         self._lock = asyncio.Lock()
         self._following: dict[str, asyncio.Task] = {}
+        # The figures of tasks that ended, which their files no longer change: the panel's list is loaded again on
+        # every change of any session, and reading every task's steps each time would grow with them.
+        self._ended_figures: dict[str, _Figures] = {}
 
     async def started(self, origin: Origin, task: Task, agent: str, title: str) -> None:
         """The assistant started `task` from the conversation (start_task): a session of its own, or the next task of
@@ -402,6 +436,7 @@ class TasksBeside:
         if first_state is None or last_state is None:
             return None
         context = await self._context(session.tasks[-1]) or Context(0, 0)
+        figures = sum([await self._figures(task_id) for task_id in session.tasks], _Figures())
         return TaskSession(
             session.id,
             session.agent,
@@ -417,7 +452,25 @@ class TasksBeside:
             context.model,
             thread_id,
             last_state.ended_at,
+            figures.messages,
+            figures.usage.model_calls,
+            figures.usage.input_tokens,
+            figures.usage.cache_read_tokens,
+            figures.usage.output_tokens,
+            figures.tool_calls,
         )
+
+    async def _figures(self, task_id: str) -> _Figures:
+        if (ended := self._ended_figures.get(task_id)) is not None:
+            return ended
+        state = await self._state(task_id)
+        try:
+            figures = _counted(await self._tasks.steps(task_id), await self._tasks.task_usage(task_id))
+        except AgentTaskError:
+            return _Figures()
+        if state is not None and state.status != "running":
+            self._ended_figures[task_id] = figures
+        return figures
 
     async def _subagents(self, thread_id: str, session: BesideSession) -> list[AgentSubagent]:
         listed = await self._listed(thread_id, session)
@@ -478,6 +531,20 @@ def _step(message: str) -> TaskStep:
         fields.get("at", ""),
         [f["name"] for f in files_of(message)],
     )
+
+
+def _counted(steps: Sequence[str], usage: Usage) -> _Figures:
+    """A task's figures from its steps: its ask, the messages the user sent it but those taken back, and the agent's
+    texts, as its own (not its subagents'), and every tool call; its usage as its worker says."""
+    parsed = [parse(step) for step in steps]
+    withdrawn = {fields.get("id") for fields in parsed if fields.get("kind") == "withdrawn"}
+    said = sum(
+        not fields.get("within")
+        and (fields.get("kind") == "text" or (fields.get("kind") == "user" and fields.get("id") not in withdrawn))
+        for fields in parsed
+    )
+    tools = sum(fields.get("kind") == "tool" for fields in parsed)
+    return _Figures(1 + said, tools, usage)
 
 
 def _user_step(written: dict[str, Any], message_id: str = "", waiting: bool = False) -> TaskStep:

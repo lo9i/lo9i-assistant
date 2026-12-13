@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  // The status bar's right end, where a context meter (FuelGauge) sits: the conversation's (ChatPanel) and a coding
-  // session's (TaskStatus). A box of its own, centred in the bar: inline, the ring (no text, so no baseline) would sit
-  // on the line's baseline, below the others.
+  // The status bar's right end, where a context meter (FuelGauge) sits: ChatFooter's, under the conversation's message
+  // box and a coding session's. A box of its own, centred in the bar: inline, the ring (no text, so no baseline) would
+  // sit on the line's baseline, below the others.
   let { children }: { children: Snippet } = $props();
 </script>
 

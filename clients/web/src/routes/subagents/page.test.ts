@@ -47,6 +47,12 @@ function codingSession(id: string, threadId: string, status: TaskSession["status
     model: "",
     thread_id: threadId,
     ended_at: "",
+    messages: 0,
+    model_calls: 0,
+    input_tokens: 0,
+    cache_read_tokens: 0,
+    output_tokens: 0,
+    tool_calls: 0,
     ...fields,
   };
 }

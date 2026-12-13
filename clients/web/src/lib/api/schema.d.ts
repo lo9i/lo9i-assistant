@@ -7952,6 +7952,36 @@ export interface components {
              * @default
              */
             ended_at: string;
+            /**
+             * Messages
+             * @default 0
+             */
+            messages: number;
+            /**
+             * Model Calls
+             * @default 0
+             */
+            model_calls: number;
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Cache Read Tokens
+             * @default 0
+             */
+            cache_read_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /**
+             * Tool Calls
+             * @default 0
+             */
+            tool_calls: number;
         };
         /** TaskSessionDetails */
         TaskSessionDetails: {

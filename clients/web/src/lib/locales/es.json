@@ -1,4 +1,36 @@
 {
+  "approval": {
+    "action": {
+      "start_task": "¿Iniciar una tarea de {subject}?",
+      "stop_task": "¿Detener una tarea de programación?",
+      "bash": "¿Ejecutar un comando en esta computadora?",
+      "send_email": "¿Enviar un correo?",
+      "send_message": "¿Enviar un mensaje?",
+      "save_skill": "¿Guardar la habilidad {subject}?",
+      "delete_skill": "¿Borrar la habilidad {subject}?",
+      "import_skills": "¿Importar habilidades?",
+      "sampling": "¿Dejar que {subject} escriba texto con el modelo?",
+      "tool": "¿Usar {subject}?"
+    },
+    "label": {
+      "where": "Dónde",
+      "title": "Título",
+      "what": "Qué hará",
+      "continues": "Continúa la tarea",
+      "task": "Tarea",
+      "command": "Comando",
+      "from": "De",
+      "to": "Para",
+      "subject": "Asunto",
+      "message": "Mensaje",
+      "attachments": "Adjuntos",
+      "description": "Descripción",
+      "skills": "Habilidades a importar",
+      "text": "Texto"
+    },
+    "outside": "Esto se escribió después de leer lo que devolvió {source}. Revisa que sea lo que pediste.",
+    "details": "Ver todos los detalles"
+  },
   "aboutYou": {
     "title": "Sobre ti",
     "description": "Solo hace falta tu nombre; puedes cambiar todo después en Ajustes.",
@@ -1592,7 +1624,8 @@
       "modelCalls": "Al modelo",
       "toolCalls": "A herramientas",
       "time": "Tiempo",
-      "started": "Empezó"
+      "started": "Empezó",
+      "elapsed": "Tiempo de trabajo"
     }
   },
   "thread": {
@@ -1822,7 +1855,6 @@
     "in": "En {folder}",
     "placeholder": "Mensaje para {agent} · Enter para enviar, Shift+Enter para una nueva línea",
     "modelHint": "El modelo con el que trabaja {agent}",
-    "elapsedHint": "Cuánto tiempo lleva trabajando la sesión, o trabajó",
     "later": "{agent} no puede leer mensajes mientras trabaja: lo recibe cuando termine su tarea actual.",
     "stop": "Detener",
     "stopTitle": "¿Detener a {agent}?",

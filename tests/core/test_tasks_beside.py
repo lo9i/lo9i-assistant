@@ -274,6 +274,40 @@ async def test_a_session_whose_worker_doesnt_say_its_context_has_none(service, s
     await _until(lambda: _status(service, session, "done"))
 
 
+async def test_a_session_counts_its_tasks_messages_tool_calls_and_tokens_as_a_conversations_stats(
+    service, script, tmp_path
+):
+    session = await _started(service, script, tmp_path, "count usage")
+    session_id = await _session_id(service, session)
+    await _until(lambda: _status(service, session, "done"))
+    [listed] = await service.task_sessions("owner", session.thread_id)
+    # Its ask and the agent's three texts; its one tool call; the tokens its worker said.
+    assert (listed.messages, listed.tool_calls) == (4, 1)
+    assert (listed.model_calls, listed.input_tokens, listed.cache_read_tokens, listed.output_tokens) == (
+        2,
+        3_000,
+        2_000,
+        120,
+    )
+    await service.message_task_session("owner", session.thread_id, session_id, "work out loud")
+    await _until(lambda: _turns(service, session, session_id, 2, "done"))
+    [listed] = await service.task_sessions("owner", session.thread_id)
+    # Summed across its tasks; the second's worker said no tokens.
+    assert (listed.messages, listed.tool_calls, listed.model_calls, listed.input_tokens) == (8, 2, 2, 3_000)
+
+
+async def test_what_its_calls_took_shows_while_it_works_and_each_change_is_told(service, script, tmp_path):
+    after = service.bus.last_id
+    session = await _started(service, script, tmp_path, "work a while counting")
+    session_id = await _session_id(service, session)
+    told = await _next_event(service, after, "agent_task_context")
+    assert told == {"thread_id": session.thread_id, "session_id": session_id}
+    [listed] = await service.task_sessions("owner", session.thread_id)
+    assert (listed.status, listed.output_tokens, listed.messages) == ("running", 120, 1)
+    (tmp_path / "release").touch()
+    await _until(lambda: _status(service, session, "done"))
+
+
 async def test_written_before_its_worker_takes_messages_it_gets_it_once_it_does(service, script, tmp_path):
     session = await _started(service, script, tmp_path, "take messages once released")
     session_id = await _session_id(service, session)

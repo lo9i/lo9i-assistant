@@ -1,4 +1,36 @@
 {
+  "approval": {
+    "action": {
+      "start_task": "Start a {subject} task?",
+      "stop_task": "Stop a coding task?",
+      "bash": "Run a command on this computer?",
+      "send_email": "Send an email?",
+      "send_message": "Send a message?",
+      "save_skill": "Save the skill {subject}?",
+      "delete_skill": "Delete the skill {subject}?",
+      "import_skills": "Import skills?",
+      "sampling": "Let {subject} write text with the model?",
+      "tool": "Use {subject}?"
+    },
+    "label": {
+      "where": "Where",
+      "title": "Title",
+      "what": "What it'll do",
+      "continues": "Continues task",
+      "task": "Task",
+      "command": "Command",
+      "from": "From",
+      "to": "To",
+      "subject": "Subject",
+      "message": "Message",
+      "attachments": "Attachments",
+      "description": "Description",
+      "skills": "Skills to import",
+      "text": "Text"
+    },
+    "outside": "This was written after reading output from {source}. Check it's what you asked for.",
+    "details": "View full details"
+  },
   "aboutYou": {
     "title": "About you",
     "description": "Only your name is needed; change any of it later in Settings.",
@@ -1592,7 +1624,8 @@
       "modelCalls": "To the model",
       "toolCalls": "To tools",
       "time": "Time",
-      "started": "Started"
+      "started": "Started",
+      "elapsed": "Working time"
     }
   },
   "thread": {
@@ -1822,7 +1855,6 @@
     "in": "In {folder}",
     "placeholder": "Message {agent} · Enter to send, Shift+Enter for a new line",
     "modelHint": "The model {agent} runs on",
-    "elapsedHint": "How long the session has been working, or worked",
     "later": "{agent} can't read messages while it works: it gets this once its current task ends.",
     "stop": "Stop",
     "stopTitle": "Stop {agent}?",

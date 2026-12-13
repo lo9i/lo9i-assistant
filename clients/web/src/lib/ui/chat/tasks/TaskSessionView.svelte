@@ -6,19 +6,24 @@
   import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { Resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
+  import { clock } from "$lib/clock.svelte";
+  import { duration } from "$lib/duration";
+  import ChatFooter from "../ChatFooter.svelte";
   import Composer from "../Composer.svelte";
   import Thread from "../Thread.svelte";
-  import TaskStatus from "./TaskStatus.svelte";
 
   // One coding session beside its conversation: the agent's work as the conversation's messages show (what it was
   // asked, what it says and thinks, its tool calls, the messages the user sent it, how each task ended), kept current
   // from the steps each `agent_task_step` event brings, and the conversation's own message box (Composer) to write to the
   // agent, files pasted, dropped or attached included, which it gets by where they're saved: between its steps while it
   // works, else as its next task in the same session (its row in TasksPanel stops or closes it). Under the box, its
-  // status line (TaskStatus). A voice message goes too: the daemon transcribes it and the agent gets what it said.
+  // status line, the conversation's (ChatFooter): its tasks' stats and how long it's been at it, the model its worker
+  // says, how full the agent's context is (a dash until it says). A voice message goes too: the daemon transcribes it
+  // and the agent gets what it said.
   type Props = { threadId: string; session: TaskSession };
   let { threadId, session }: Props = $props();
   const { client, hub, notices } = useDaemon();
+  const time = clock();
   // One load on its way at a time, once more after it when something changed meanwhile: with several agents busy, the
   // events that ask for one come faster than a session's work loads, and a load each would never catch up.
   const loaded = new Resource<TaskSessionDetails>(() => client.tasks.session(threadId, session.id));
@@ -107,7 +112,17 @@
     onstop={() => {}}
     oncommand={() => {}}
   />
-  <TaskStatus {session} {ended} />
+  <ChatFooter
+    stats={session}
+    elapsed={duration(session.started_at, ended || time.now)}
+    model={session.model ? { name: session.model, title: t("tasks.modelHint", { agent: session.name }) } : null}
+    fuel={{
+      tokens: session.context_tokens,
+      limit: session.context_limit,
+      heading: t("fuel.agentContext", { agent: session.name }),
+      note: t("fuel.agentNote"),
+    }}
+  />
 </section>
 
 <style>

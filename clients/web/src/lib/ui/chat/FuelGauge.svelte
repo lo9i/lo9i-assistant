@@ -4,8 +4,8 @@
 
   // How full a context is: `tokens` of `limit`, as segments filling up with the percentage or, where its status bar
   // has little room (a container named status-bar, StatusBar's), a ring; on hover, a bubble with `heading`, the figures
-  // and `note`. A dash while it isn't known: no window, or no tokens yet. The conversation's (ContextFuel) and a
-  // subagent's (SubagentStatus).
+  // and `note`. A dash while it isn't known: no window, or no tokens yet. The conversation's and a coding session's
+  // (ChatFooter), and a subagent's (SubagentStatus).
   type Props = { tokens: number; limit: number; heading: string; note: string };
   let { tokens, limit, heading, note }: Props = $props();
 

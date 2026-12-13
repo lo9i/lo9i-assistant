@@ -7,6 +7,8 @@
 - result.json: how it ended. The worker writes it last.
 - context.json: how full the agent's context is, when the worker can say. The worker writes it whole as it
   works, and again just before result.json.
+- usage.json: the tokens the agent's model calls took and how many it made, the whole task's, when the worker can
+  say. Written as context.json is.
 - stopped: the user stopped it. The daemon writes it.
 - conversation: the conversation handed to the agent that the task answers in (AgentTasks.converse). The
   daemon writes it before the worker starts.
@@ -47,6 +49,7 @@ _PID = "pid"
 _PROGRESS = "progress.log"
 _RESULT = "result.json"
 _CONTEXT = "context.json"
+_USAGE = "usage.json"
 _STOPPED = "stopped"
 _CONVERSATION = "conversation"
 _INBOX = "inbox"
@@ -89,6 +92,17 @@ class Context:
     tokens: int
     window: int
     model: str = ""
+
+
+@dataclass(frozen=True)
+class Usage:
+    """The tokens a task's model calls took and how many it made, counted as a conversation's are (core/usage/):
+    `input_tokens` with the cache's reads and writes, `cache_read_tokens` the part read from it."""
+
+    input_tokens: int = 0
+    cache_read_tokens: int = 0
+    output_tokens: int = 0
+    model_calls: int = 0
 
 
 @dataclass(frozen=True)
@@ -168,12 +182,14 @@ class TaskStore:
                 return context
         return None
 
-    def context_written(self, task_id: str) -> int:
-        """When the task last said how full the agent's context is (its file's mtime in ns); 0 before it did."""
-        path = self.folder(task_id) / _CONTEXT
-        with contextlib.suppress(FileNotFoundError):
-            return path.stat().st_mtime_ns
-        return 0
+    def usage(self, task_id: str) -> Usage:
+        """What the task's model calls took so far, while it runs too; nothing when the worker doesn't say."""
+        return _read_usage(self.folder(task_id) / _USAGE) or Usage()
+
+    def figures_written(self, task_id: str) -> int:
+        """When the task last said how full the agent's context is or what its calls took (the later of their files'
+        mtimes in ns); 0 before it did."""
+        return max(_written(self.folder(task_id) / name) for name in (_CONTEXT, _USAGE))
 
     def pid(self, task_id: str) -> int | None:
         """None until the worker wrote it: the file may be there and still empty, as it's being written."""
@@ -314,6 +330,24 @@ def _read_context(path: Path) -> Context | None:
     except (OSError, ValueError, KeyError, TypeError) as e:
         logger.warning("Can't read %s, left out: %s", path, e)
         return None
+
+
+def _read_usage(path: Path) -> Usage | None:
+    """None when the worker wrote none; one that can't be read counts as none, as a context does."""
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return Usage(*(int(data.get(name) or 0) for name in Usage.__dataclass_fields__))
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        logger.warning("Can't read %s, left out: %s", path, e)
+        return None
+
+
+def _written(path: Path) -> int:
+    with contextlib.suppress(FileNotFoundError):
+        return path.stat().st_mtime_ns
+    return 0
 
 
 def _read_outcome(path: Path) -> Outcome | None:

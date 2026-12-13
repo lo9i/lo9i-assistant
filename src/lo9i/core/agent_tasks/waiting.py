@@ -19,7 +19,7 @@ logging.getLogger("watchfiles").setLevel(logging.WARNING)
 
 # Gets each progress line of a task as it's written.
 Report = Callable[[str], Awaitable[None]]
-# Told each time the task writes how full the agent's context is.
+# Told each time the task writes how full the agent's context is, or what its model calls took.
 Measured = Callable[[], None]
 
 
@@ -27,7 +27,7 @@ async def until_ended(
     store: TaskStore, task_id: str, report: Report | None = None, measured: Measured | None = None, seen: int = 0
 ) -> TaskState:
     """The task's state once it's no longer running. `report`, when given, gets every progress line after the first
-    `seen`, and `measured` hears of each new context.json."""
+    `seen`, and `measured` hears of each new context.json or usage.json."""
     look = _Look(store, task_id, report, measured, seen)
     if (state := await look()).status != "running":
         return state
@@ -74,7 +74,7 @@ async def _until_withdrawn(store: TaskStore, task_id: str, message_id: str) -> b
 
 class _Look:
     """The task's state, after reporting the progress lines written since the last look and telling of a
-    context the task wrote since."""
+    context or usage the task wrote since."""
 
     def __init__(
         self, store: TaskStore, task_id: str, report: Report | None, measured: Measured | None, seen: int = 0
@@ -96,7 +96,7 @@ class _Look:
         return state
 
     async def _tell_measured(self, measured: Measured) -> None:
-        written = await asyncio.to_thread(self._store.context_written, self._task_id)
+        written = await asyncio.to_thread(self._store.figures_written, self._task_id)
         if written != self._measured_at:
             self._measured_at = written
             measured()

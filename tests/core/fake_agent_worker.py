@@ -42,6 +42,15 @@ def _work(folder: Path, task: dict) -> tuple[bool, str]:
     if prompt == "work out loud":
         _steps(folder, [json.dumps(step) for step in _WORKING])
         return True, "All green."
+    if prompt == "count usage":
+        _steps(folder, [json.dumps(step) for step in _WORKING])
+        _write_usage(folder)
+        return True, "All green."
+    if prompt == "work a while counting":
+        _write_usage(folder)
+        while not (repository / "release").exists():
+            time.sleep(0.02)
+        return True, "Released."
     if prompt == "delegate":
         _steps(folder, [json.dumps(step) for step in _DELEGATING])
         return True, "Found it in parse.py."
@@ -77,6 +86,13 @@ def _work(folder: Path, task: dict) -> tuple[bool, str]:
         tokens = int(prompt.removeprefix("fill context "))
         (folder / "context.json").write_text(json.dumps({"tokens": tokens, "window": 200_000}))
     return True, f"Done in {repository}: {prompt}"
+
+
+def _write_usage(folder: Path) -> None:
+    """What its model calls took, written whole as a worker does as it works."""
+    usage = {"input_tokens": 3_000, "cache_read_tokens": 2_000, "output_tokens": 120, "model_calls": 2}
+    (folder / "usage.partial").write_text(json.dumps(usage))
+    os.replace(folder / "usage.partial", folder / "usage.json")
 
 
 def _work_at_context(folder: Path, repository: Path, tokens: int) -> tuple[bool, str]:
