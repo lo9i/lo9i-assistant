@@ -3,6 +3,7 @@
   import FileIcon from "@lucide/svelte/icons/file";
   import Folder from "@lucide/svelte/icons/folder";
   import FolderOpen from "@lucide/svelte/icons/folder-open";
+  import type { FolderEntry } from "$lib/api/types";
   import type { ChangeMarks } from "$lib/chat/folderChanges";
   import type { Listing } from "$lib/chat/folderTree.svelte";
   import { t } from "$lib/i18n.svelte";
@@ -11,7 +12,9 @@
 
   // One folder of the handed folder's tree, and the folders open inside it, each a level deeper. A folder opens on a
   // click, listed the first time; a file opens its preview. What git says was deleted shows where it was, struck
-  // through: a deleted file opens on what it had, a deleted folder on the files deleted with it.
+  // through: a deleted file opens on what it had, a deleted folder on the files deleted with it. A folder picker
+  // (FolderPicker.svelte) shows only some entries (`shows`: folders, not hidden ones) and picks folders too
+  // (`pickFolders`: a click opens or closes one and picks it).
   type Props = {
     path: string;
     listings: Record<string, Listing>;
@@ -21,20 +24,29 @@
     ontoggle: (path: string) => void;
     onpick: (path: string) => void;
     depth?: number;
+    shows?: (entry: FolderEntry) => boolean;
+    pickFolders?: boolean;
   };
-  let { path, listings, opened, marks, picked, ontoggle, onpick, depth = 0 }: Props = $props();
+  let { path, listings, opened, marks, picked, ontoggle, onpick, depth = 0, shows, pickFolders = false }: Props = $props();
   const listing = $derived(listings[path]);
+  const entries = $derived(listing && "contents" in listing ? listing.contents.entries.filter((e) => !shows || shows(e)) : []);
+
+  function clicked(entry: FolderEntry): void {
+    if (!entry.folder) return onpick(entry.path);
+    ontoggle(entry.path);
+    if (pickFolders) onpick(entry.path);
+  }
 </script>
 
 {#if !listing}
   <p class="note text-caption" style:--depth={depth}>{t("common.loading")}</p>
 {:else if "error" in listing}
   <p class="note error-text" style:--depth={depth}>{listing.error}</p>
-{:else if !listing.contents.entries.length}
+{:else if !entries.length}
   <p class="note text-caption" style:--depth={depth}>{t("handedFolder.empty")}</p>
 {:else}
   <ul role={depth ? "group" : "tree"} aria-label={depth ? undefined : t("handedFolder.title")}>
-    {#each listing.contents.entries as entry (entry.path)}
+    {#each entries as entry (entry.path)}
       {@const mark = marks.of(entry.path, entry.folder)}
       {@const open = !!opened[entry.path]}
       <li role="treeitem" aria-expanded={entry.folder ? open : undefined} aria-selected={entry.path === picked}>
@@ -44,7 +56,7 @@
           class:gone={entry.deleted}
           style:--depth={depth}
           title={entry.path}
-          onclick={() => (entry.folder ? ontoggle(entry.path) : onpick(entry.path))}
+          onclick={() => clicked(entry)}
         >
           {#if entry.folder}
             <span class="chevron" class:open><ChevronRight size={12} /></span>
@@ -56,7 +68,7 @@
           {#if mark}<ChangeMark {mark} />{/if}
         </button>
         {#if entry.folder && open}
-          <Self path={entry.path} {listings} {opened} {marks} {picked} {ontoggle} {onpick} depth={depth + 1} />
+          <Self path={entry.path} {listings} {opened} {marks} {picked} {ontoggle} {onpick} depth={depth + 1} {shows} {pickFolders} />
         {/if}
       </li>
     {/each}

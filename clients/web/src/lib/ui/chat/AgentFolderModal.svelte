@@ -9,14 +9,8 @@
 
   // /claude alone: the folder the agent works in, picked instead of typed. The workspace, the folders
   // used before, or browsing to one from the home folder. The daemon lists them: this browser may be on
-  // another device. What it offers at each point is lib/agentFolders.ts. A plugin's page asks for it too
-  // (routes/pages/[name]), with its own `title` and a folder to `start` browsing at (~/projects).
-  let {
-    agentName = "",
-    title,
-    start = null,
-    onpick,
-  }: { agentName?: string; title?: string; start?: string | null; onpick: (folder: string | null) => void } = $props();
+  // another device. What it offers at each point is lib/agentFolders.ts.
+  let { agentName, onpick }: { agentName: string; onpick: (folder: string | null) => void } = $props();
   const { client, notices } = useDaemon();
   let folders = $state<AgentFolders | null>(null);
   let listing = $state<FolderListing | null>(null);
@@ -39,15 +33,6 @@
     }
   }
 
-  // A start folder that isn't there (no ~/projects) leaves the usual first view, without an error.
-  $effect(() => {
-    if (start)
-      client.conversations.childFolders(start, false).then(
-        (l) => (listing ??= l),
-        () => {},
-      );
-  });
-
   function choose(choice: FolderChoice): void {
     if (choice.action === "pick") onpick(choice.path);
     else void browse(choice.path);
@@ -56,7 +41,7 @@
   const close = () => onpick(null);
 </script>
 
-<Modal title={title ?? t("folders.title", { agent: agentName })} description={view.description} onclose={close}>
+<Modal title={t("folders.title", { agent: agentName })} description={view.description} onclose={close}>
   <div class="options">
     {#each view.choices as choice (choice.path + choice.label)}
       <button class="btn btn--neutral option" onclick={() => choose(choice)}>

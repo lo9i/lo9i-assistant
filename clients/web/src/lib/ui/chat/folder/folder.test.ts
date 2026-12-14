@@ -29,6 +29,18 @@ describe("FolderLevel", () => {
     { path: "old.py", status: "deleted" },
   ]);
 
+  it("shows only the entries a folder picker asks for, at every level", () => {
+    const hidden = { name: ".config", path: ".config", folder: true, size: 0, deleted: false };
+    const withHidden = { ...listings, "": { contents: { ...listings[""].contents, entries: [hidden, ...listings[""].contents.entries] } } };
+    const shows = (e: { folder: boolean; deleted: boolean; name: string }) => e.folder && !e.deleted && !e.name.startsWith(".");
+    const props = { path: "", listings: withHidden, opened: { src: true }, marks, picked: "src", ontoggle: nothing, onpick: nothing };
+    const { body } = render(FolderLevel, { props: { ...props, shows, pickFolders: true } });
+    expect(body).toContain(">src<");
+    expect(body).toMatch(/class="row[^"]*picked[^"]*"[^>]*title="src"/);
+    for (const left of [">.config<", ">README.md<", ">old.py<", ">app.py<"]) expect(body).not.toContain(left);
+    expect(body).toContain("Empty folder.");
+  });
+
   it("shows the folder's entries, marking changes, and an open folder's inside it", () => {
     const props = { path: "", listings, opened: { src: true }, marks, picked: "src/app.py", ontoggle: nothing, onpick: nothing };
     const { body } = render(FolderLevel, { props });

@@ -62,8 +62,8 @@ export function handToAgentAsked(
   return { command, folder };
 }
 
-/** Page → the web app around it: let the user pick a folder on the daemon's computer in the app's own folder picker
- * (ui/chat/AgentFolderModal.svelte), opening at `start` when given (`~/projects`). The app answers the frame alone
+/** Page → the web app around it: let the user pick a folder in the daemon's computer's home folder, in the tree the
+ * folder panel shows (ui/chat/folder/FolderPicker.svelte), opening at `start` when given (`~/projects`). The app answers the frame alone
  * with FOLDER_PICKED: the same `id` and the folder's full path, or null when the user cancelled. */
 export const PICK_FOLDER = "lo9i:pick-folder";
 export const FOLDER_PICKED = "lo9i:folder-picked";

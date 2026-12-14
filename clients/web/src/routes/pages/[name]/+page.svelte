@@ -11,7 +11,7 @@
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
-  import AgentFolderModal from "$lib/ui/chat/AgentFolderModal.svelte";
+  import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
   import { openConversation } from "$lib/ui/openConversation";
 
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
@@ -47,8 +47,9 @@
     if (pick) pickFolder(pick);
   }
 
-  // The page asks for a folder (a project's "Add"): the app's own folder picker opens over it, and only its frame,
-  // at the pages' origin, is told what the user picked. One asked while another is open is answered as cancelled.
+  // The page asks for a folder (a project's "Add"): the home folder's tree, as the folder panel shows it, opens
+  // over it, and only its frame, at the pages' origin, is told what the user picked. One asked while another is
+  // open is answered as cancelled.
   let picking = $state<FolderPick | null>(null);
   function pickFolder(asked: FolderPick): void {
     if (picking) return answerPick(asked.id, null);
@@ -109,7 +110,7 @@
 </div>
 
 {#if picking}
-  <AgentFolderModal title={t("folders.pickFor", { page: pluginLabel(name) })} start={picking.start} onpick={picked} />
+  <FolderPicker title={t("folders.pickFor", { page: pluginLabel(name) })} start={picking.start} onpick={picked} />
 {/if}
 
 <style>
