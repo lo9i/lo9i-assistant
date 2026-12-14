@@ -31,3 +31,14 @@ export function fullPath(home: string, path: string): string {
 export function homeShown(path: string): string {
   return path ? `~/${path}` : "~";
 }
+
+/** Whether `entry` is `path` or a folder it's in: a hidden folder still shows on the way to a start folder inside
+ * it (the workspace, ~/.lo9i/claude-workspace). */
+export function onPath(entry: string, path: string): boolean {
+  return entry === path || path.startsWith(`${entry}/`);
+}
+
+/** A folder's last name, for a short label: app for /Users/me/projects/app. */
+export function folderName(path: string): string {
+  return path.split("/").filter(Boolean).pop() ?? path;
+}

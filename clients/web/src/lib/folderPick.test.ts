@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fullPath, homeShown, inHome, opening } from "./folderPick";
+import { folderName, fullPath, homeShown, inHome, onPath, opening } from "./folderPick";
 
 describe("folderPick", () => {
   const home = "/Users/me";
@@ -25,5 +25,17 @@ describe("folderPick", () => {
     expect(fullPath(home, "")).toBe(home);
     expect(homeShown("projects")).toBe("~/projects");
     expect(homeShown("")).toBe("~");
+  });
+
+  it("shows a hidden folder only on the way to the start folder", () => {
+    expect(onPath(".lo9i", ".lo9i/claude-workspace")).toBe(true);
+    expect(onPath(".lo9i/claude-workspace", ".lo9i/claude-workspace")).toBe(true);
+    expect(onPath(".lo9", ".lo9i/claude-workspace")).toBe(false);
+    expect(onPath(".config", "projects")).toBe(false);
+  });
+
+  it("names a quick choice by its last folder", () => {
+    expect(folderName("/Users/me/projects/app/")).toBe("app");
+    expect(folderName("/")).toBe("/");
   });
 });

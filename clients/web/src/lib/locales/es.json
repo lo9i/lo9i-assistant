@@ -736,14 +736,9 @@
   },
   "folders": {
     "pickFor": "Elige una carpeta para {page}",
-    "starting": "El espacio de trabajo, una carpeta usada antes, o busca una.",
     "workspace": "Espacio de trabajo",
-    "browse": "Explorar…",
-    "up": "Subir",
     "use": "Usar esta carpeta",
-    "title": "¿Dónde debería trabajar {agent}?",
-    "empty": "No hay carpetas adentro.",
-    "showHidden": "Mostrar carpetas ocultas"
+    "title": "¿Dónde debería trabajar {agent}?"
   },
   "handedFolder": {
     "title": "Archivos",

@@ -22,7 +22,7 @@
   import type { Agent, ApprovalRequired, Decision, FollowUpCheck } from "$lib/api/types";
   import AgentStatus from "./AgentStatus.svelte";
   import ChatFooter from "./ChatFooter.svelte";
-  import AgentFolderModal from "./AgentFolderModal.svelte";
+  import FolderPicker from "./folder/FolderPicker.svelte";
   import PendingAsk from "./PendingAsk.svelte";
   import PendingCard from "./PendingCard.svelte";
   import Composer from "./Composer.svelte";
@@ -513,7 +513,9 @@
 
 {#if asked}<PendingAsk approval={asked.approval} onanswer={asked.answer} />{/if}
 {#if help}<HelpModal onclose={() => (help = false)} {extra} />{/if}
-{#if picking}<AgentFolderModal agentName={picking.name} onpick={picked} />{/if}
+{#if picking}
+  <FolderPicker title={t("folders.title", { agent: picking.name })} start={handoff.data?.folder ?? null} quick onpick={picked} />
+{/if}
 
 <style>
   /* The chat, and beside it its coding tasks, the folder of the agent it's handed to, and its background subagents,

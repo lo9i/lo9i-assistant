@@ -55,7 +55,6 @@ export type Fact = Schemas["Fact"];
 export type Agent = Schemas["Agent"];
 export type Handoff = Schemas["Handoff"];
 export type AgentFolders = Schemas["AgentFolders"];
-export type FolderListing = Schemas["FolderListing"];
 export type FolderContents = Schemas["FolderContents"];
 export type FolderEntry = Schemas["FolderEntry"];
 export type FilePreview = Schemas["FilePreview"];

@@ -736,14 +736,9 @@
   },
   "folders": {
     "pickFor": "Pick a folder for {page}",
-    "starting": "The workspace, a folder used before, or browse to one.",
     "workspace": "Workspace",
-    "browse": "Browse…",
-    "up": "Up",
     "use": "Use this folder",
-    "title": "Where should {agent} work?",
-    "empty": "No folders inside.",
-    "showHidden": "Show hidden folders"
+    "title": "Where should {agent} work?"
   },
   "handedFolder": {
     "title": "Files",
