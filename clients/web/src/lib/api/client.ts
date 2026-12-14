@@ -18,6 +18,7 @@ import type {
   DiskReport,
   CleanReport,
   EndedProcess,
+  Approval,
   ProcessTree,
   SetupReport,
   LoopStatus,
@@ -1397,6 +1398,16 @@ export class ProcessesGroup {
   }
 }
 
+/** The approvals lo9i asked the owner for and how each was answered (src/lo9i/core/approval_log/). */
+export class ApprovalsGroup {
+  constructor(private readonly transport: Transport) {}
+
+  /** The newest first; an `approvals` event says one was asked or answered. */
+  list(limit = 50): Promise<Approval[]> {
+    return this.transport.request("GET", `/approvals?limit=${limit}`);
+  }
+}
+
 export class LanguageGroup {
   constructor(private readonly transport: Transport) {}
 
@@ -1595,6 +1606,7 @@ export class DaemonClient {
   readonly system: SystemGroup;
   readonly disk: DiskGroup;
   readonly processes: ProcessesGroup;
+  readonly approvals: ApprovalsGroup;
   readonly clients: ClientsGroup;
   readonly auth: AuthGroup;
   readonly devices: DevicesGroup;
@@ -1641,6 +1653,7 @@ export class DaemonClient {
     this.system = new SystemGroup(transport);
     this.disk = new DiskGroup(transport);
     this.processes = new ProcessesGroup(transport);
+    this.approvals = new ApprovalsGroup(transport);
     this.clients = new ClientsGroup(transport);
     this.auth = new AuthGroup(transport);
     this.devices = new DevicesGroup(transport);

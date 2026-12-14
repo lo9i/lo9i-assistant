@@ -93,7 +93,9 @@ class RepositoriesMixin(ServiceBase):
         return approve
 
     async def _owner_approves_repository(self, request: owner_approval.Request, device: str) -> None:
-        await owner_approval.ask(self.approvals, self.bus, request, device, settings.job_approval_minutes)
+        await owner_approval.ask(
+            self.approvals, self._storage.approvals, self.bus, request, device, settings.job_approval_minutes
+        )
 
     async def remove_repository(self, url: str) -> None:
         """Its plugins stay installed. Raises RepositoryError for the extras or one not listed."""

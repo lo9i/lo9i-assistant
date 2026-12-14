@@ -12,6 +12,7 @@
   import MoveCard from "$lib/ui/settings/MoveCard.svelte";
   import DiskCard from "$lib/ui/settings/DiskCard.svelte";
   import ProcessesCard from "$lib/ui/settings/ProcessesCard.svelte";
+  import ApprovalsCard from "$lib/ui/settings/ApprovalsCard.svelte";
   import BackupModelsCard from "$lib/ui/settings/BackupModelsCard.svelte";
   import DispatchCard from "$lib/ui/settings/DispatchCard.svelte";
   import ModelCard from "$lib/ui/settings/ModelCard.svelte";
@@ -94,7 +95,7 @@
       <PromptCard />
     </div>
   {:else if tab === "system"}
-    <!-- The processes on the whole width under the rest: their commands need room. -->
+    <!-- The processes and the approvals asked on the whole width under the rest: their commands need room. -->
     <div class="stack">
       <div class="grid">
         <div class="stack">
@@ -107,6 +108,7 @@
         </div>
       </div>
       <ProcessesCard />
+      <ApprovalsCard />
     </div>
   {:else if tab === "clients"}
     <!-- The whole width: the table needs room. -->

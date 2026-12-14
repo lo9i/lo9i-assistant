@@ -1,7 +1,8 @@
 """SQLite storage: the LangGraph checkpointer (conversations) and store (long-term records).
 
 Only the daemon opens the database, so a single file is enough. WAL mode lets the checkpointer,
-the store, the usage log, the message search index and the memory vectors each keep their own connection.
+the store, the usage log, the message search index, the memory vectors and the approvals' record each keep their own
+connection.
 """
 
 from collections.abc import AsyncIterator
@@ -15,6 +16,7 @@ from langgraph.store.base import Op, PutOp, Result
 from langgraph.store.sqlite.aio import AsyncSqliteStore
 
 from lo9i.core import private_home
+from lo9i.core.approval_log.log import ApprovalLog
 from lo9i.core.bus import EventBus
 from lo9i.core.conversation.search import MessageIndex
 from lo9i.core.memory.vectors import MemoryVectors
@@ -121,6 +123,8 @@ class Storage:
     usage: UsageLog
     search: MessageIndex
     vectors: MemoryVectors
+    # Every approval asked of the owner and its answer (core/approval_log/).
+    approvals: ApprovalLog
 
 
 @asynccontextmanager
@@ -134,12 +138,17 @@ async def open_storage(path: str, bus: EventBus) -> AsyncIterator[Storage]:
         usage = UsageLog(await stack.enter_async_context(_connect(db)))
         search = MessageIndex(await stack.enter_async_context(_connect(db)))
         vectors = MemoryVectors(await stack.enter_async_context(_connect(db)))
+        approvals = ApprovalLog(await stack.enter_async_context(_connect(db)), store, bus)
         await checkpointer.setup()
         await store.setup()
         await usage.setup()
         await search.setup()
         await vectors.setup()
-        yield Storage(checkpointer=checkpointer, store=store, usage=usage, search=search, vectors=vectors)
+        await approvals.setup()
+        try:
+            yield Storage(checkpointer, store, usage, search, vectors, approvals)
+        finally:
+            await approvals.until_written()
 
 
 @asynccontextmanager

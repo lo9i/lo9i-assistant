@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from langchain_core.runnables import RunnableConfig
 from langgraph.store.base import BaseStore
 
+from lo9i.core.approval_log.log import ApprovalLog
 from lo9i.core.bus import EventBus
 from lo9i.core.conversation.meanings import SimilarConversations
 from lo9i.core.conversation.past_outputs import PastOutputs
@@ -105,6 +106,8 @@ class Context:
     forwards_approvals: bool = False
     # The tools the user approved for the rest of a conversation (core/session_approvals.py).
     session_approvals: SessionApprovals | None = field(default=None, compare=False)
+    # Where approvals decided without asking are recorded (core/approval_log/), and list_approvals reads them.
+    approval_log: ApprovalLog | None = field(default=None, compare=False)
 
     @property
     def unattended(self) -> bool:

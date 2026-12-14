@@ -7,6 +7,9 @@ forwarder registered, unattended runs deny instead (`tools/approval.py`).
 
 A subagent working in the background (core/background_subagents/) waits here too, with no time limit: for the apps,
 which answer through `answer`, and for the chat channel its conversation is on, which gets the request.
+
+Where a request is forwarded, how it's answered and one nobody answered go into the approvals' record
+(core/approval_log/), which the request itself is recorded in by whoever asks.
 """
 
 import asyncio
@@ -15,6 +18,7 @@ import logging
 from collections.abc import Collection
 from typing import Any, Protocol
 
+from lo9i.core.approval_log.log import ApprovalLog
 from lo9i.core.outbox import DeliveryError
 
 logger = logging.getLogger(__name__)
@@ -29,7 +33,8 @@ class Forwarder(Protocol):
 
 
 class RemoteApprovals:
-    def __init__(self) -> None:
+    def __init__(self, log: ApprovalLog | None = None) -> None:
+        self._log = log
         self._forwarders: dict[str, Forwarder] = {}
         self._waiting: dict[str, asyncio.Future[Decision]] = {}
         self._available = asyncio.Event()
@@ -59,9 +64,11 @@ class RemoteApprovals:
         self._waiting[interrupt_id] = waiting
         try:
             if not await self._forward(interrupt_id, title, request):
+                await self._expired(interrupt_id, "no chat channel could show it")
                 return None
             with contextlib.suppress(TimeoutError):
                 return await asyncio.wait_for(waiting, timeout)
+            await self._expired(interrupt_id, f"nobody answered within {round(timeout / 60)} minutes")
             return None
         finally:
             self._waiting.pop(interrupt_id, None)
@@ -79,11 +86,14 @@ class RemoteApprovals:
         finally:
             self._waiting.pop(interrupt_id, None)
 
-    def answer(self, interrupt_id: str, decision: Decision) -> bool:
-        """Pass on a decision. False when that request isn't waiting any more."""
+    def answer(self, interrupt_id: str, decision: Decision, channel: str = "app") -> bool:
+        """Pass on a decision, given on `channel` (a chat channel's name, or the apps). False when that request isn't
+        waiting any more."""
         waiting = self._waiting.get(interrupt_id)
         if waiting is None or waiting.done():
             return False
+        if self._log is not None:
+            self._log.answered_soon(interrupt_id, decision, channel)
         waiting.set_result(decision)
         return True
 
@@ -98,6 +108,12 @@ class RemoteApprovals:
             try:
                 await forwarder.forward(interrupt_id, title, request)
                 delivered = True
+                if self._log is not None:
+                    await self._log.sent(interrupt_id, channel)
             except DeliveryError as e:
                 logger.warning("Couldn't forward an approval on %s: %s", channel, e)
         return delivered
+
+    async def _expired(self, interrupt_id: str, note: str) -> None:
+        if self._log is not None:
+            await self._log.expired(interrupt_id, note)

@@ -3,6 +3,7 @@
     "action": {
       "start_task": "Start a {subject} task?",
       "stop_task": "Stop a coding task?",
+      "restart_daemon": "Restart lo9i to load the changes?",
       "bash": "Run a command on this computer?",
       "send_email": "Send an email?",
       "send_message": "Send a message?",
@@ -32,6 +33,9 @@
       "text": "Text",
       "fact": "Fact",
       "items": "Items"
+    },
+    "about": {
+      "restart_daemon": "It waits for the runs in progress to end, this reply included."
     },
     "outside": "This was written after reading output from {source}. Check it's what you asked for.",
     "purpose": "What for",
@@ -546,6 +550,33 @@
       "plugin": "plugin",
       "browser": "browser",
       "command": "command"
+    }
+  },
+  "approvalsCard": {
+    "title": "Approvals",
+    "sub": "Every approval lo9i asked you for, where it came from and how it was answered. Point at a request to see why it was asked.",
+    "none": "No approvals asked yet.",
+    "when": "When",
+    "from": "From",
+    "asked": "Asked",
+    "shownOn": "Shown on",
+    "answer": "Answer",
+    "untitled": "Untitled conversation",
+    "tainted": "read outside content",
+    "sources": {
+      "conversation": "conversation",
+      "job": "job",
+      "coding_task": "coding task",
+      "plugin_install": "plugin install",
+      "other": "other"
+    },
+    "statuses": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "approved_for_session": "Approved for the session",
+      "denied": "Rejected",
+      "expired": "Nobody answered",
+      "auto_approved": "Approved for the session before"
     }
   },
   "dispatch": {

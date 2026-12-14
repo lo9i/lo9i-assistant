@@ -5763,6 +5763,77 @@
         }
       }
     },
+    "/approvals": {
+      "get": {
+        "summary": "Approvals",
+        "description": "The newest first, only those with `status` when given. An `approvals` event says one was asked or\nanswered.",
+        "operationId": "approvals_approvals_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "approved_for_session",
+                    "denied",
+                    "expired",
+                    "auto_approved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Approval"
+                  },
+                  "title": "Response Approvals Approvals Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "summary": "Notification List",
@@ -9568,6 +9639,88 @@
           "at"
         ],
         "title": "Alert"
+      },
+      "Approval": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "sent_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sent To"
+          },
+          "tainted": {
+            "type": "boolean",
+            "title": "Tainted",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "approved_for_session",
+              "denied",
+              "expired",
+              "auto_approved"
+            ],
+            "title": "Status",
+            "default": "pending"
+          },
+          "responded_at": {
+            "type": "string",
+            "title": "Responded At",
+            "default": ""
+          },
+          "responded_on": {
+            "type": "string",
+            "title": "Responded On",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "source",
+          "tool",
+          "summary",
+          "command",
+          "reason"
+        ],
+        "title": "Approval"
       },
       "ApprovalRequired": {
         "properties": {
@@ -16376,6 +16529,42 @@
           "description"
         ],
         "title": "SkillSummary"
+      },
+      "Source": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "conversation",
+              "job",
+              "coding_task",
+              "plugin_install",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "Source",
+        "description": "Where a request came from: `id` is the conversation's, the job's name, the task's or the device's;\n`thread_id` the conversation to open for it, \"\" when there's none."
       },
       "SpeakRequest": {
         "properties": {

@@ -2536,6 +2536,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approvals
+         * @description The newest first, only those with `status` when given. An `approvals` event says one was asked or
+         *     answered.
+         */
+        get: operations["approvals_approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -4294,6 +4315,50 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /** Approval */
+        Approval: {
+            /** Id */
+            id: string;
+            /** Created At */
+            created_at: string;
+            source: components["schemas"]["Source"];
+            /** Tool */
+            tool: string;
+            /** Summary */
+            summary: string;
+            /** Command */
+            command: string;
+            /** Reason */
+            reason: string;
+            /** Sent To */
+            sent_to?: string[];
+            /**
+             * Tainted
+             * @default false
+             */
+            tainted: boolean;
+            /**
+             * Status
+             * @default pending
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "approved_for_session" | "denied" | "expired" | "auto_approved";
+            /**
+             * Responded At
+             * @default
+             */
+            responded_at: string;
+            /**
+             * Responded On
+             * @default
+             */
+            responded_on: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /**
          * ApprovalRequired
@@ -7882,6 +7947,33 @@ export interface components {
              * @default
              */
             plugin: string;
+        };
+        /**
+         * Source
+         * @description Where a request came from: `id` is the conversation's, the job's name, the task's or the device's;
+         *     `thread_id` the conversation to open for it, "" when there's none.
+         */
+        Source: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "conversation" | "job" | "coding_task" | "plugin_install" | "other";
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Thread Id
+             * @default
+             */
+            thread_id: string;
         };
         /** SpeakRequest */
         SpeakRequest: {
@@ -12975,6 +13067,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ended"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approvals_approvals_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                status?: ("pending" | "approved" | "approved_for_session" | "denied" | "expired" | "auto_approved") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"][];
                 };
             };
             /** @description Validation Error */

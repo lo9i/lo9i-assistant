@@ -106,7 +106,7 @@ class Runs(Protocol):
 
 
 class JobAnswers(Protocol):
-    def answer(self, interrupt_id: str, decision: dict[str, Any]) -> bool: ...
+    def answer(self, interrupt_id: str, decision: dict[str, Any], channel: str = ...) -> bool: ...
 
 
 class Channels(Operations, Protocol):
@@ -353,7 +353,7 @@ class ChannelChats:
         """A request forwarded from a scheduled job's run or a background subagent (core/approvals.py): it continues on
         its own, nothing to show here."""
         await chat.port.edit(pressed.message, pressed.text)
-        if not self._jobs.answer(interrupt_id, answer):
+        if not self._jobs.answer(interrupt_id, answer, chat.channel):
             await chat.port.send(chat.t("This request isn't waiting any more: it already went on without it."))
         elif answer["approved"]:
             await chat.port.send(chat.t("Approved. It goes on."))

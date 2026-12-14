@@ -3,6 +3,7 @@
     "action": {
       "start_task": "¿Iniciar una tarea de {subject}?",
       "stop_task": "¿Detener una tarea de programación?",
+      "restart_daemon": "¿Reiniciar lo9i para cargar los cambios?",
       "bash": "¿Ejecutar un comando en esta computadora?",
       "send_email": "¿Enviar un correo?",
       "send_message": "¿Enviar un mensaje?",
@@ -32,6 +33,9 @@
       "text": "Texto",
       "fact": "Dato",
       "items": "Elementos"
+    },
+    "about": {
+      "restart_daemon": "Espera a que terminen las ejecuciones en curso, incluida esta respuesta."
     },
     "outside": "Esto se escribió después de leer lo que devolvió {source}. Revisa que sea lo que pediste.",
     "purpose": "Para qué",
@@ -546,6 +550,33 @@
       "plugin": "plugin",
       "browser": "navegador",
       "command": "comando"
+    }
+  },
+  "approvalsCard": {
+    "title": "Aprobaciones",
+    "sub": "Cada aprobación que lo9i te pidió, de dónde vino y cómo se respondió. Señala un pedido para ver por qué se pidió.",
+    "none": "Todavía no se pidió ninguna aprobación.",
+    "when": "Cuándo",
+    "from": "De",
+    "asked": "Pedido",
+    "shownOn": "Mostrado en",
+    "answer": "Respuesta",
+    "untitled": "Conversación sin título",
+    "tainted": "leyó contenido de afuera",
+    "sources": {
+      "conversation": "conversación",
+      "job": "tarea programada",
+      "coding_task": "tarea de código",
+      "plugin_install": "instalación de plugin",
+      "other": "otro"
+    },
+    "statuses": {
+      "pending": "Esperando",
+      "approved": "Aprobado",
+      "approved_for_session": "Aprobado para la sesión",
+      "denied": "Rechazado",
+      "expired": "Nadie respondió",
+      "auto_approved": "Ya aprobado para la sesión"
     }
   },
   "dispatch": {

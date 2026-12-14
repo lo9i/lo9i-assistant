@@ -210,6 +210,7 @@ class BackgroundSubagents(BackgroundSubagentStarts):
         title = t("The subagent working on “{task}”", task=short(subagent.task, _ASKED_TITLE))
         for approval in asked:
             asking.publish(self._bus, subagent.thread_id, approval.interrupt_id, approval.request)
+            await self._storage.approvals.asked(approval.interrupt_id, approval.request, subagent.thread_id, ["app"])
         waits = [self._approvals.wait(a.interrupt_id, title, a.request, _forwarded(subagent, a)) for a in asked]
         decisions = await asyncio.gather(*waits)
         return {a.interrupt_id: d for a, d in zip(asked, decisions, strict=True)}

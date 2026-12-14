@@ -8,12 +8,13 @@ The Unix socket (the terminal app on this computer) is the owner and isn't asked
 """
 
 import fnmatch
-import logging
 import shlex
 import uuid
 from collections.abc import Mapping
 
 from lo9i.core import asking
+from lo9i.core.approval_log.log import ApprovalLog
+from lo9i.core.approval_log.records import PLUGIN_INSTALL, Source
 from lo9i.core.approvals import RemoteApprovals
 from lo9i.core.bus import EventBus
 from lo9i.core.i18n import said
@@ -59,17 +60,18 @@ CODE_VARIABLES = (
 
 Request = dict[str, str]
 
-logger = logging.getLogger(__name__)
-
 
 class NotApprovedError(McpServerError):
     """The owner didn't approve the code a device asked to run: they rejected it, nobody answered, or no chat channel
     could ask them."""
 
 
-async def ask(approvals: RemoteApprovals, bus: EventBus, request: Request, device: str, minutes: int) -> None:
-    """Returns once the owner approved `request`, telling the apps it's asked (core/asking.py). Raises
-    NotApprovedError otherwise."""
+async def ask(
+    approvals: RemoteApprovals, log: ApprovalLog, bus: EventBus, request: Request, device: str, minutes: int
+) -> None:
+    """Returns once the owner approved `request`, telling the apps it's asked (core/asking.py) and recording it
+    (core/approval_log/, which logs it too: the request that asks waits quietly until the owner answers, up to
+    `minutes`). Raises NotApprovedError otherwise."""
     if not approvals.available:
         raise NotApprovedError(
             said(
@@ -79,16 +81,12 @@ async def ask(approvals: RemoteApprovals, bus: EventBus, request: Request, devic
         )
     interrupt_id = uuid.uuid4().hex
     asking.publish(bus, "", interrupt_id, dict(request), device=device, chat_only=True)
-    # Logged, since the request that asks waits quietly until the owner answers, up to `minutes`.
-    logger.info("Asking the owner on a chat channel to approve %s for the device %s.", request["tool"], device)
+    await log.asked(interrupt_id, dict(request), "", source=Source(PLUGIN_INSTALL, device, f"The device {device}"))
     decision = await approvals.ask(interrupt_id, f"The device {device}", request, minutes * 60)
     if decision is None:
-        logger.info("Nobody approved %s for the device %s within %d minutes.", request["tool"], device, minutes)
         raise NotApprovedError(said("Nobody approved it within {minutes} minutes.", minutes=minutes))
     if not decision.get("approved"):
-        logger.info("The owner rejected %s for the device %s.", request["tool"], device)
         raise NotApprovedError(said("It was rejected."))
-    logger.info("The owner approved %s for the device %s.", request["tool"], device)
 
 
 def runs_code(server: McpServer) -> bool:

@@ -169,6 +169,7 @@ from lo9i.core.speech.transcriber import TranscriptionError
 from lo9i.core.usage.limits import SpendingLimits, SpendingLimitsError
 from lo9i.core.voice.realtime import RealtimeError
 from lo9i.daemon import host
+from lo9i.daemon.approvals import add_approval_routes
 from lo9i.daemon.auth import (
     DeviceCookie,
     DeviceStreams,
@@ -831,6 +832,7 @@ def create_app(
     _add_security_audit_route(app, service)
     add_disk_routes(app, service)
     add_process_routes(app, service)
+    add_approval_routes(app, service)
     _add_notification_routes(app, service)
     _add_home_routes(app, service)
     _add_proactive_routes(app, service)

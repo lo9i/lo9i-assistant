@@ -78,12 +78,15 @@ async def _asking(service, after: int) -> dict[str, Any]:
 async def test_the_wait_for_the_owner_is_logged(service, remote, caplog):
     # The install request waits quietly for the owner's answer: the log says what it waits for, and how it ended.
     service.approvals.register("telegram", _Owner(service, approved=False))
-    caplog.set_level("INFO", logger="lo9i.core.mcp.owner_approval")
+    # The record of approvals logs it (core/approval_log/).
+    caplog.set_level("INFO", logger="lo9i.core.approval_log")
     with pytest.raises(NotApprovedError):
         await service.install_from_repository(URL, [], [HELLO], asked_by="Laptop")
+    await service._storage.approvals.until_written()
     said = [r.getMessage() for r in caplog.records]
-    assert f"Asking the owner on a chat channel to approve plugins from {URL} for the device Laptop." in said
-    assert f"The owner rejected plugins from {URL} for the device Laptop." in said
+    assert any(f"for plugins from {URL} from plugin_install The device Laptop" in m for m in said)
+    assert any("forwarded to telegram" in m for m in said)
+    assert any(m.endswith("denied on app.") for m in said)
 
 
 async def test_each_plugin_asked_for_is_a_line_starting_with_its_name(service, remote):

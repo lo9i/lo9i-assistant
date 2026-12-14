@@ -7,6 +7,7 @@ from pathlib import Path
 from lo9i.core import observability
 from lo9i.core.agent.about_you import AboutYouMixin
 from lo9i.core.agent.alerts import AlertsMixin
+from lo9i.core.agent.approval_log import ApprovalLogMixin
 from lo9i.core.agent.archive import ArchiveMixin
 from lo9i.core.agent.backup_models import BackupModelsMixin
 from lo9i.core.agent.channel_threads import ChannelThreadsMixin
@@ -155,6 +156,7 @@ class AssistantService(
     MigrationMixin,
     DiskMixin,
     ProcessesMixin,
+    ApprovalLogMixin,
     NotificationsMixin,
     HomeMixin,
     ProactiveMixin,
@@ -194,7 +196,7 @@ class AssistantService(
         self.secrets = secrets
         self.bus = bus
         self.outbox = Outbox()
-        self.approvals = RemoteApprovals()
+        self.approvals = RemoteApprovals(storage.approvals)
         self.session_approvals = SessionApprovals()
         self._health = HealthLog(storage.store, bus)
         self._transcriber = HeardOnce(FasterWhisperTranscriber())

@@ -203,6 +203,8 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
 
     async def _run_events(self, session: Session, input: Any) -> AsyncIterator[Event]:
         config = _run_config(session, self._storage.usage, self._health)
+        if isinstance(input, Command) and isinstance(input.resume, dict):
+            await self._record_answers(session, input.resume)
         try:
             declining = self._declining(session, config, input)
             async for event in _until_error(declining, lambda: self._stream(session, input, config)):
@@ -221,8 +223,16 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
         message is the next thing it answers. Nothing for the answer itself (a Command)."""
         while not isinstance(input, Command) and (pending := await self._pending_approvals(config)):
             answers = {a.interrupt_id: declined(a.request) for a in pending}
+            await self._record_answers(session, answers)
             async for event in self._stream(session, Command(resume=answers), config, stop_before=("agent",)):
                 yield event
+
+    async def _record_answers(self, session: Session, answers: dict[str, Any]) -> None:
+        """Into the approvals' record (core/approval_log/), as answered where the run is: those answered on a chat
+        channel or that nobody answered (a scheduled run's) were recorded so already."""
+        for interrupt_id, decision in answers.items():
+            if isinstance(decision, dict):
+                await self._storage.approvals.answered(interrupt_id, decision, session.channel)
 
     async def _mark_failed(self, thread_id: str, error: Exception) -> None:
         """Records the failure in the conversation (conversation/failed.py), with the step the checkpoint says it
@@ -251,7 +261,15 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
         ):
             # astream types its items as `dict | Any`; with subgraphs=True they're (namespace, mode, data).
             for event in to_events(cast(tuple[str, ...], namespace), mode, data):
+                if isinstance(event, ApprovalRequired):
+                    await self._record_asked(session, event)
                 yield event
+
+    async def _record_asked(self, session: Session, asked: ApprovalRequired) -> None:
+        """Into the approvals' record (core/approval_log/), shown where the run is: a scheduled run's shows nowhere
+        until the scheduler forwards it to the chat channels (core/approvals.py)."""
+        shown = [] if session.channel == UNATTENDED_CHANNEL else [session.channel]
+        await self._storage.approvals.asked(asked.interrupt_id, asked.request, session.thread_id, shown)
 
     def _run_context(self, user_id: str, channel: str) -> Context:
         """What a run's nodes and tools get. Subagents aren't sent off in the background from a scheduled run: it ends
@@ -265,6 +283,7 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
             secrets=self.secrets,
             forwards_approvals=self.approvals.available,
             session_approvals=self.session_approvals,
+            approval_log=self._storage.approvals,
             search=self._storage.search,
             past_outputs=self._past_outputs,
             recall=self._recall,

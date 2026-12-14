@@ -141,6 +141,7 @@ export type DiskCategory = Schemas["DiskCategory"];
 export type CleanReport = Schemas["CleanReport"];
 export type ProcessTree = Schemas["ProcessTree"];
 export type ProcessRow = Schemas["ProcessRow"];
+export type Approval = Schemas["Approval"];
 export type EndedProcess = Schemas["Ended"];
 export type PendingEnding = Schemas["PendingEnding"];
 export type PluginIcon = Schemas["PluginIcon"];
