@@ -110,7 +110,9 @@ async def test_the_agent_finds_what_tools_answered_in_earlier_conversations_and_
     service, script, titles, monkeypatch
 ):
     monkeypatch.setattr(memory, "_PART", 10)
-    script.call("bash", command="echo quasar-7 is the host name").reply("It is the one the command printed")
+    script.call("bash", purpose="For the test.", command="echo quasar-7 is the host name").reply(
+        "It is the one the command printed"
+    )
     hosts = Session("owner", "cli", await service.new_thread("owner"))
     await _say(service, "what is this computer called?", hosts)
     service.leave_thread("owner", hosts.thread_id)

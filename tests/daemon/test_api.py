@@ -388,8 +388,8 @@ async def test_conversations_are_found_by_what_was_said_in_them(client):
 
 
 async def test_send_with_attachment_approve_and_resume(client, script):
-    script.call("bash", command="cat notes.txt || true").reply("read it")
-    script.call("bash", command="rm -rf build").reply("left it")
+    script.call("bash", purpose="For the test.", command="cat notes.txt || true").reply("read it")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("left it")
     session = await _new_session(client)
     events = await collect(client.send(session, "read it", [Attachment("notes.txt", "text/plain", b"hi")]))
     assert isinstance(events[1], ToolFinished) and isinstance(events[-1], Done)
@@ -1019,7 +1019,7 @@ async def test_rename_the_assistant(client):
 
 
 async def test_cancel_stops_the_conversations_run(client, script, tmp_path):
-    script.call("bash", command="echo started > mark; sleep 30")
+    script.call("bash", purpose="For the test.", command="echo started > mark; sleep 30")
     session = await _new_session(client)
     run = asyncio.create_task(collect(client.send(session, "wait")))
     await written(tmp_path / "workspace" / "mark")
@@ -1244,7 +1244,9 @@ async def test_conversation_stats_through_the_client(client, script):
 
 
 async def test_a_delegate_calls_steps_reach_the_client_with_the_conversation(client, service, script):
-    script.call("delegate", task="look").call("bash", command="echo hi").reply("hi").reply("ok")
+    script.call("delegate", task="look").call("bash", purpose="For the test.", command="echo hi").reply("hi").reply(
+        "ok"
+    )
     session = await service.session("owner", "cli")
     await collect(service.send(session, "go"))
     call = next(m for m in await client.conversations.messages(session.thread_id) if m.role == "tool")
@@ -1252,7 +1254,7 @@ async def test_a_delegate_calls_steps_reach_the_client_with_the_conversation(cli
 
 
 async def test_a_tool_calls_preview_loads_in_full_through_the_client(client, service, script):
-    script.call("bash", command="seq 1 100").reply("Counted.")
+    script.call("bash", purpose="For the test.", command="seq 1 100").reply("Counted.")
     session = await service.session("owner", "cli")
     await collect(service.send(session, "count"))
     call = next(m for m in await client.conversations.messages(session.thread_id) if m.role == "tool")
@@ -1264,7 +1266,9 @@ async def test_a_tool_calls_preview_loads_in_full_through_the_client(client, ser
 
 
 async def test_a_step_inside_a_delegate_call_loads_in_full_through_the_client(client, service, script):
-    script.call("delegate", task="count").call("bash", command="seq 1 100").reply("Counted.").reply("ok")
+    script.call("delegate", task="count").call("bash", purpose="For the test.", command="seq 1 100").reply(
+        "Counted."
+    ).reply("ok")
     session = await service.session("owner", "cli")
     await collect(service.send(session, "go"))
     call = next(m for m in await client.conversations.messages(session.thread_id) if m.role == "tool")

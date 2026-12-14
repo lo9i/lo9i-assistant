@@ -34,6 +34,8 @@
       "items": "Elementos"
     },
     "outside": "Esto se escribió después de leer lo que devolvió {source}. Revisa que sea lo que pediste.",
+    "purpose": "Para qué",
+    "flagged": "Por qué pregunta",
     "details": "Ver todos los detalles"
   },
   "aboutYou": {

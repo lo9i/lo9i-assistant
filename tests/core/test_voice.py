@@ -80,7 +80,7 @@ async def test_what_is_said_is_kept_shown_and_left_out_of_model_calls(service, s
 
 
 async def test_nothing_is_kept_while_the_conversation_waits_for_an_answer(service, script):
-    script.call("bash", command="rm -rf /tmp/x")
+    script.call("bash", purpose="For the test.", command="rm -rf /tmp/x")
     events = await collect(service.ask_from_voice_call(SESSION, "clean up", []))
     assert any(type(e).__name__ == "ApprovalRequired" for e in events)
     assert not await service.keep_said_in_call(SESSION, [Line("user", "go ahead")])

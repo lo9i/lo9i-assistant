@@ -8,7 +8,7 @@ from lo9i.core.channels.chat.port import Buttons
 from lo9i.core.i18n import Texts, translatable
 from lo9i.core.mcp.described import ASKS_FIRST
 from lo9i.core.tools.approval import TAINTED
-from lo9i.core.tools.summary import OUTSIDE, SUMMARY, TOOL
+from lo9i.core.tools.summary import OUTSIDE, PURPOSE, SUMMARY, TOOL
 
 _APPROVE, _APPROVE_SESSION, _REJECT = "a", "as", "r"
 _JOB_APPROVE, _JOB_REJECT = "ja", "jr"
@@ -32,7 +32,13 @@ def approval_text(t: Texts, request: dict[str, Any]) -> str:
 def _summary_text(t: Texts, summary: dict[str, Any]) -> str:
     action = _ACTIONS.get(str(summary.get("action")), _ACTIONS[TOOL])
     lines = [_line(t, one) for one in summary.get("lines") or []]
-    return "\n".join([t(action, subject=summary.get("subject") or ""), *lines])
+    return "\n".join([t(action, subject=summary.get("subject") or ""), *_why(t, summary), *lines])
+
+
+def _why(t: Texts, summary: dict[str, Any]) -> list[str]:
+    """What the call is for, in the model's words, and why lo9i asks, each when the summary says."""
+    purpose = [t(_PURPOSE, purpose=summary[PURPOSE])] if summary.get(PURPOSE) else []
+    return purpose + ([t(_FLAGGED, reason=summary["flagged"])] if summary.get("flagged") else [])
 
 
 def _line(t: Texts, line: dict[str, str]) -> str:
@@ -75,6 +81,8 @@ _LABELS = {
     "fact": translatable("Fact"),
     "items": translatable("Items"),
 }
+_PURPOSE = translatable("What for: {purpose}")
+_FLAGGED = translatable("Why it asks: {reason}")
 _OUTSIDE = translatable("⚠ This was written after reading output from {source}. Check it's what you asked for.")
 
 

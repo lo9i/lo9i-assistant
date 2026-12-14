@@ -57,7 +57,7 @@ async def test_held_runs_wait_in_the_order_they_came_and_each_runs_once(service,
 
 
 async def test_an_answer_to_an_approval_sent_while_runs_are_held_answers_it_later(service, script):
-    script.call("bash", command="rm -rf build").reply("Removed.")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("Removed.")
     session = Session("owner", "web", await service.new_thread("owner"))
     events = await collect(service.send(session, "clean up"))
     approval = next(e for e in events if isinstance(e, ApprovalRequired))
@@ -71,7 +71,7 @@ async def test_an_answer_to_an_approval_sent_while_runs_are_held_answers_it_late
 
 
 async def test_what_waits_is_listed_in_its_conversation_marked_until_it_runs(service, script):
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     session = Session("owner", "web", await service.new_thread("owner"))
     other = Session("owner", "web", await service.new_thread("owner"))
     events = await collect(service.send(session, "clean up"))

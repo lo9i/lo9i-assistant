@@ -29,7 +29,7 @@ def _results(request) -> list[str]:
 
 
 async def _read_then_chat(service, script, session) -> None:
-    script.call("bash", command=_LONG).reply("read it")
+    script.call("bash", purpose="For the test.", command=_LONG).reply("read it")
     await collect(service.send(session, "read the page"))
     await collect(service.send(session, "thanks"))
 
@@ -59,7 +59,7 @@ async def test_after_the_cache_expires_old_results_are_stubs_from_then_on(servic
 
 async def test_results_in_the_last_turns_are_kept(service, script):
     session = await service.session("u", "cli")
-    script.call("bash", command=_LONG).reply("read it")
+    script.call("bash", purpose="For the test.", command=_LONG).reply("read it")
     await collect(service.send(session, "read the page"))
     await _idle(service, session, CACHE_MINUTES + 1)
     await collect(service.send(session, "what did it say"))
@@ -68,7 +68,7 @@ async def test_results_in_the_last_turns_are_kept(service, script):
 
 async def test_short_results_are_never_trimmed(service, script):
     session = await service.session("u", "cli")
-    script.call("bash", command="echo hi").reply("done")
+    script.call("bash", purpose="For the test.", command="echo hi").reply("done")
     await collect(service.send(session, "say hi"))
     await collect(service.send(session, "thanks"))
     await _idle(service, session, CACHE_MINUTES + 1)

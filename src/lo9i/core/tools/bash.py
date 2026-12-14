@@ -11,15 +11,17 @@ from pathlib import Path
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
+from lo9i.core import i18n
 from lo9i.core.config import settings
 from lo9i.core.context import Context, require_store
+from lo9i.core.i18n import translatable
 from lo9i.core.sandbox import container
 from lo9i.core.sandbox import runtime as runtimes
 from lo9i.core.sandbox import setting as sandbox_setting
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.bash_guard import find_danger
 from lo9i.core.tools.registry import register
-from lo9i.core.tools.summary import SUMMARY, line, summarized, summary
+from lo9i.core.tools.summary import SUMMARY, Summary, line, summarized, summary
 
 # Commands run with a minimal environment so they can't read the app's secrets
 # (Anthropic key, database URL, Langfuse keys) from env vars.
@@ -33,15 +35,20 @@ Artifact = dict[str, int | None] | None
 
 
 @register("terminal", subagents=True)
-@summarized(lambda arguments: summary("bash", [line("command", arguments.get("command"), whole=True)]))
+@summarized(lambda arguments: _summary(arguments.get("command"), arguments.get("purpose")))
 @tool(response_format="content_and_artifact")
-async def bash(command: str, runtime: ToolRuntime[Context]) -> tuple[str, Artifact]:
+async def bash(command: str, purpose: str, runtime: ToolRuntime[Context]) -> tuple[str, Artifact]:
     """Run a bash command in the workspace directory and return exit code and output.
 
     Use it for file operations, scripts, and inspecting the environment. Each call
     is a fresh shell: `cd` and exported variables don't persist between calls.
+
+    Args:
+        command: The command to run.
+        purpose: One short sentence, in the user's language, saying what the command does and why it's needed. The
+            user reads it when the command asks for approval, and won't approve one without it.
     """
-    rejection = _request_approval(command, runtime.context)
+    rejection = await _request_approval(command, purpose, runtime)
     if rejection:
         return rejection, None
     if await sandbox_setting.enabled(require_store(runtime.store)):
@@ -49,21 +56,27 @@ async def bash(command: str, runtime: ToolRuntime[Context]) -> tuple[str, Artifa
     return await _run(command)
 
 
+def _summary(command: str | None, purpose: str | None, flagged: str = "") -> Summary:
+    return summary("bash", [line("command", command, whole=True)], purpose=purpose, flagged=flagged)
+
+
 def _approval_reason(command: str) -> str | None:
     if settings.bash_approval == "always":
-        return "all commands require approval"
+        return translatable("all commands require approval")
     if settings.bash_approval == "dangerous":
         return find_danger(command)
     return None
 
 
-def _request_approval(command: str, context: Context) -> str | None:
-    """Pause for approval when needed. Returns a message for the model if rejected."""
+async def _request_approval(command: str, purpose: str, runtime: ToolRuntime[Context]) -> str | None:
+    """Pause for approval when needed, saying what the command is for and why it asks (in the user's language).
+    Returns a message for the model if rejected."""
     reason = _approval_reason(command)
     if reason is None:
         return None
-    shown = summary("bash", [line("command", command, whole=True)])
-    return ask({"tool": "bash", "command": command, "reason": reason, SUMMARY: shown}, context)
+    t = await i18n.chosen(require_store(runtime.store))
+    shown = _summary(command, purpose, flagged=t(reason))
+    return ask({"tool": "bash", "command": command, "reason": reason, SUMMARY: shown}, runtime.context)
 
 
 async def _run(command: str) -> tuple[str, Artifact]:

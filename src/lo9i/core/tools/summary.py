@@ -1,7 +1,9 @@
 """An approval in plain words, for every app (the web app's dialog, the terminal app, the chat channels): what the
 call will do, as an action the apps title in their language (`action`, with `subject` filled into its title), and a
 few labeled lines, each with a label the apps translate (`label`) or, for a tool without a summary of its own, the
-argument's name (`name`). The call's whole arguments stay in the request's `command`, behind the summary.
+argument's name (`name`). Before the lines the apps show what the call is for (`purpose`, the model's own sentence in
+the user's language, from a tool's `purpose` argument) and why lo9i asks about it (`flagged`, already in the user's
+language), each when there is one. The call's whole arguments stay in the request's `command`, behind the summary.
 
 A tool says how its calls read with `summarized` (kept in its metadata, as `free` keeps whether a tainted run asks
 it), so the approval a tainted run asks (core/tainted.py) and the tool's own (bash, email, skills, coding tasks)
@@ -18,6 +20,10 @@ from langchain_core.tools import BaseTool
 SUMMARY = "summary"
 # In a request: the source of the outside content the run read before it (core/tainted.py).
 OUTSIDE = "outside"
+# A tool's argument saying, in the user's language, what its call does and why it's needed; shown before the lines.
+PURPOSE = "purpose"
+# In a summary: why lo9i asks about the call (bash's guard), in the user's language.
+FLAGGED = "flagged"
 # The action the apps title a tool without a summary of its own with ("Use {subject}").
 TOOL = "tool"
 
@@ -51,9 +57,17 @@ Summary = dict[str, Any]
 Summarizer = Callable[[dict[str, Any]], Summary]
 
 
-def summary(action: str, lines: list[dict[str, str]], subject: str = "") -> Summary:
-    """`lines` from `line`, an empty value left out."""
-    return {"action": action, "subject": subject, "lines": [one for one in lines if one["value"]]}
+def summary(
+    action: str, lines: list[dict[str, str]], subject: str = "", *, purpose: Any = None, flagged: str = ""
+) -> Summary:
+    """`lines` from `line`, an empty value left out; `purpose` what the call is for, `flagged` why lo9i asks, each
+    left out when empty."""
+    why = {PURPOSE: shown(purpose), FLAGGED: flagged}
+    return {"action": action, "subject": subject, **_given(why), "lines": [one for one in lines if one["value"]]}
+
+
+def _given(values: dict[str, str]) -> dict[str, str]:
+    return {key: value for key, value in values.items() if value}
 
 
 def line(label: str, value: Any, *, whole: bool = False) -> dict[str, str]:
@@ -95,17 +109,19 @@ def summary_of(tool: BaseTool | None, name: str, arguments: dict[str, Any]) -> S
     """The tool's own summary of the call, or its arguments as they are."""
     summarizer = (tool.metadata or {}).get(_SUMMARIZER) if tool is not None else None
     if callable(summarizer):
-        return cast(Summarizer, summarizer)(arguments)
+        own = cast(Summarizer, summarizer)(arguments)
+        return own | _given({PURPOSE: own.get(PURPOSE) or shown(arguments.get(PURPOSE))})
     return generic(name, arguments)
 
 
 def generic(name: str, arguments: dict[str, Any]) -> Summary:
     """A tool by its name (an MCP tool's as "tool (server)") and its arguments, each by its name: empty ones left
-    out, at most `_GENERIC_LINES`."""
-    lines = [{"name": key, "value": shown(value)} for key, value in arguments.items()]
+    out, at most `_GENERIC_LINES`; a `purpose` argument as what the call is for."""
+    lines = [{"name": key, "value": shown(value)} for key, value in arguments.items() if key != PURPOSE]
     return {
         "action": TOOL,
         "subject": readable_tool(name),
+        **_given({PURPOSE: shown(arguments.get(PURPOSE))}),
         "lines": [one for one in lines if one["value"]][:_GENERIC_LINES],
     }
 

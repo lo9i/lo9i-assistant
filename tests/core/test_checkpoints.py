@@ -23,7 +23,9 @@ async def _counts(service, thread_id):
 
 
 async def test_a_run_leaves_one_checkpoint_with_every_message(service, script):
-    script.call("bash", command="echo one").call("bash", command="echo two").reply("done").reply("again")
+    script.call("bash", purpose="For the test.", command="echo one").call(
+        "bash", purpose="For the test.", command="echo two"
+    ).reply("done").reply("again")
     session = await service.session("owner", "cli")
     await collect(service.send(session, "run two commands"))
     await collect(service.send(session, "and reply"))

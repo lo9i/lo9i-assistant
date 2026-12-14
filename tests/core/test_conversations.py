@@ -131,7 +131,7 @@ async def test_shown_messages_leave_out_turn_headers(service, script):
 
 
 async def test_a_tool_call_shows_its_start_and_loads_in_full(service, script):
-    script.call("bash", command="seq 1 100").reply("Counted.")
+    script.call("bash", purpose="For the test.", command="seq 1 100").reply("Counted.")
     await _say(service, "count to 100")
     session = await service.session("owner", "cli")
     call = next(m for m in await service.conversation_messages(session.thread_id) if m.role == "tool")
@@ -145,7 +145,7 @@ async def test_a_tool_call_shows_its_start_and_loads_in_full(service, script):
 
 
 async def test_messages_before_a_run_in_progress_stop_where_it_started(service, script):
-    script.reply("Hello.").call("bash", command="echo hi").reply("Said hi.")
+    script.reply("Hello.").call("bash", purpose="For the test.", command="echo hi").reply("Said hi.")
     await _say(service, "hello")
     session = await service.session("owner", "cli")
     run = service.send(session, "say hi")

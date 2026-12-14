@@ -17,8 +17,9 @@
   const request = $derived(approval.request);
   // An MCP tool's call comes in words (core/mcp/described.py): its title and why it asks, then what it does.
   const call = $derived(request.call);
-  // Any other call in plain words (core/tools/summary.py), titled by what it does; its reason is the daemon's, in
-  // English, so it isn't shown, and the warning of a run that read outside content is written here (`outside`).
+  // Any other call in plain words (core/tools/summary.py), titled by what it does, then what it's for and why it asks
+  // (`purpose`, `flagged`, both in the user's words already); the request's own reason is in English, so it isn't
+  // shown, and the warning of a run that read outside content is written here (`outside`).
   const summary = $derived(call ? undefined : request.summary);
   const title = $derived(approvalTitle(request));
   const why = $derived(
@@ -61,6 +62,14 @@
       {/if}
     {:else if summary}
       <dl class="summary">
+        {#if summary.purpose}
+          <dt class="text-caption">{t("approval.purpose")}</dt>
+          <dd class="purpose">{summary.purpose}</dd>
+        {/if}
+        {#if summary.flagged}
+          <dt class="text-caption">{t("approval.flagged")}</dt>
+          <dd class="flagged">{summary.flagged}</dd>
+        {/if}
         {#each summary.lines as line, i (i)}
           <dt class="text-caption">{summaryLabel(line)}</dt>
           <dd class:command={line.label === "command"}>{line.value}</dd>
@@ -117,6 +126,12 @@
   }
   .summary dd {
     margin: 0;
+  }
+  .summary dd.purpose {
+    font-weight: 600;
+  }
+  .summary dd.flagged {
+    color: var(--color-warn);
   }
   .summary dd.command {
     font-family: var(--font-mono);

@@ -19,7 +19,7 @@ def _tool_results(messages) -> list[str]:
 
 async def test_only_the_answer_reaches_the_conversation(service, script):
     script.call("delegate", task="Find the token")
-    script.call("bash", command="echo token-in-a-long-log").reply("The token is 42.")
+    script.call("bash", purpose="For the test.", command="echo token-in-a-long-log").reply("The token is 42.")
     script.reply("It's 42.")
     events = await collect(service.send(await service.session("u", "cli"), "find it"))
     assert ToolFinished("delegate", "The token is 42.") in events
@@ -29,7 +29,9 @@ async def test_only_the_answer_reaches_the_conversation(service, script):
 
 
 async def test_the_subagents_tool_calls_stream_as_the_delegate_calls_progress(service, script):
-    script.call("delegate", task="Say hi").call("bash", command="echo hi").reply("hi").reply("ok")
+    script.call("delegate", task="Say hi").call("bash", purpose="For the test.", command="echo hi").reply("hi").reply(
+        "ok"
+    )
     events = await collect(service.send(await service.session("u", "cli"), "go"))
     tools = [e for e in events if isinstance(e, ToolStarted | ToolFinished)]
     assert tools == [
@@ -61,7 +63,9 @@ async def test_its_prompt_says_it_can_reach_the_internet_only_when_it_has_the_we
 
 async def test_an_approval_inside_resumes_the_subagent_where_it_stopped(service, script):
     script.call("delegate", task="clean up")
-    script.call("bash", command="echo first").call("bash", command="rm -rf build").reply("Cleaned.")
+    script.call("bash", purpose="For the test.", command="echo first").call(
+        "bash", purpose="For the test.", command="rm -rf build"
+    ).reply("Cleaned.")
     script.reply("Done.")
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "clean up"))
@@ -82,7 +86,9 @@ async def test_parallel_subagents_pause_and_resume_separately(service, script):
             {"name": "delegate", "args": {"task": "b"}, "id": "d2"},
         ]
     )
-    script.call("bash", command="rm -rf a").call("bash", command="rm -rf a").reply("sub").reply("sub")
+    script.call("bash", purpose="For the test.", command="rm -rf a").call(
+        "bash", purpose="For the test.", command="rm -rf a"
+    ).reply("sub").reply("sub")
     script.reply("Both done.")
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "both"))
@@ -99,7 +105,9 @@ async def test_parallel_subagents_pause_and_resume_separately(service, script):
 async def test_tool_calls_past_the_step_limit_dont_run(service, script, monkeypatch):
     monkeypatch.setattr(settings, "subagent_max_steps", 2)
     script.call("delegate", task="dig")
-    script.call("bash", command="echo one").call("bash", command="echo two").reply("Found one.")
+    script.call("bash", purpose="For the test.", command="echo one").call(
+        "bash", purpose="For the test.", command="echo two"
+    ).reply("Found one.")
     script.reply("ok")
     events = await collect(service.send(await service.session("u", "cli"), "dig"))
     assert _tool_results(script.requests[3])[-1] == LIMIT_REACHED
@@ -143,7 +151,7 @@ async def test_scheduled_jobs_delegate_too(service, script):
 
 async def test_the_subagents_steps_show_again_inside_the_delegate_call_after_a_reload(service, script):
     script.call("delegate", task="Find the token")
-    script.call("bash", command="echo token-in-a-long-log").reply("The token is 42.")
+    script.call("bash", purpose="For the test.", command="echo token-in-a-long-log").reply("The token is 42.")
     script.reply("It's 42.")
     session = await service.session("u", "cli")
     await collect(service.send(session, "find it"))
@@ -159,8 +167,8 @@ async def test_the_subagents_steps_show_again_inside_the_delegate_call_after_a_r
 
 async def test_kept_steps_stop_at_a_length_and_other_tools_keep_none(service, script, monkeypatch):
     monkeypatch.setattr(subagent_steps, "_MAX_OUTPUT", 10)
-    script.call("delegate", task="read").call("bash", command="seq 100").reply("done")
-    script.call("bash", command="echo hi").reply("ok")
+    script.call("delegate", task="read").call("bash", purpose="For the test.", command="seq 100").reply("done")
+    script.call("bash", purpose="For the test.", command="echo hi").reply("ok")
     session = await service.session("u", "cli")
     await collect(service.send(session, "go"))
     delegate, bash = [m for m in await service.conversation_messages(session.thread_id) if m.role == "tool"]
@@ -179,7 +187,10 @@ async def test_the_subagent_reports_its_model_calls_and_context_and_history_keep
 
     model_windows["anthropic"] = window
     script.call("delegate", task="dig")
-    script.reply(tool_calls=[{"name": "bash", "args": {"command": "echo hi"}, "id": "b1"}], usage_metadata=_used(1200))
+    script.reply(
+        tool_calls=[{"name": "bash", "args": {"purpose": "For the test.", "command": "echo hi"}, "id": "b1"}],
+        usage_metadata=_used(1200),
+    )
     script.reply("hi", usage_metadata=_used(1500)).reply("ok")
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "go"))

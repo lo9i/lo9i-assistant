@@ -130,20 +130,20 @@ async def test_failing_skill_scripts_count_for_their_skill(service, script, skil
     store.save("backup", "Back up files", "Run scripts/run.sh", {"scripts/run.sh": "exit 1"})
     command = f"bash {skills_dir / 'backup' / 'scripts' / 'run.sh'}"
     for _ in range(FAILING_AFTER):
-        script.call("bash", command=command)
+        script.call("bash", purpose="For the test.", command=command)
     await _say(service, "back up")
     [skill] = await service.list_skills()
     assert skill.failures == FAILING_AFTER and skill.failure.startswith("exit code: 1")
     assert alerts == [{"area": "skill", "name": "backup", "error": skill.failure}]
     store.save("backup", "Back up files", "Run scripts/run.sh", {"scripts/run.sh": "exit 0"})
-    script.call("bash", command=command)
+    script.call("bash", purpose="For the test.", command=command)
     await _say(service, "again")
     assert (await service.list_skills())[0].failures == 0
 
 
 async def test_commands_outside_skill_folders_count_for_no_skill(service, script, skills_dir):
     store.save("backup", "Back up files", "Run it")
-    script.call("bash", command="exit 1")
+    script.call("bash", purpose="For the test.", command="exit 1")
     await _say(service, "fail")
     assert (await service.list_skills())[0].failures == 0
 
@@ -214,7 +214,7 @@ async def test_turned_off_servers_and_deleted_skills_have_no_alerts(service, scr
     await _fail_server(service, script)
     store.save("backup", "Back up files", "Run scripts/run.sh", {"scripts/run.sh": "exit 1"})
     for _ in range(FAILING_AFTER):
-        script.call("bash", command=f"bash {skills_dir / 'backup' / 'scripts' / 'run.sh'}")
+        script.call("bash", purpose="For the test.", command=f"bash {skills_dir / 'backup' / 'scripts' / 'run.sh'}")
     await _say(service, "back up")
     assert {a.name for a in await service.alerts()} == {"disk", "backup"}
     await service.update_mcp_server("disk", McpServerChanges(enabled=False))

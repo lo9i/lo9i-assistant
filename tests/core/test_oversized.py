@@ -63,7 +63,7 @@ async def _earlier_turns(service, script, session) -> None:
     """A screenshot, then a long tool result, then a short exchange."""
     shot = Attachment("shot.png", "image/png", _png(200, 100))
     await collect(service.send(session, "look at this", [shot]))
-    script.call("bash", command=_LONG).reply("read it")
+    script.call("bash", purpose="For the test.", command=_LONG).reply("read it")
     await collect(service.send(session, "read the page"))
 
 
@@ -93,7 +93,7 @@ async def test_a_request_refused_as_too_large_is_compacted_and_made_again(servic
 async def test_the_current_turns_files_and_long_results_are_left_out_too(service, script):
     session = await service.session("u", "cli")
     shot = Attachment("shot.png", "image/png", _png(200, 100))
-    script.call("bash", command=_LONG).refuse(_entity_too_large()).reply("done")
+    script.call("bash", purpose="For the test.", command=_LONG).refuse(_entity_too_large()).reply("done")
     await collect(service.send(session, "look and read", [shot]))
     retried = script.requests[-1]
     assert not _images(retried)
@@ -158,7 +158,9 @@ def test_small_images_and_files_pillow_cant_read_are_sent_as_they_are():
 
 async def test_a_subagent_refused_as_too_large_goes_on_with_its_results_left_out(service, script):
     script.call("delegate", task="read the page")
-    script.call("bash", command=_LONG).refuse(_entity_too_large()).call("bash", command="echo more")
+    script.call("bash", purpose="For the test.", command=_LONG).refuse(_entity_too_large()).call(
+        "bash", purpose="For the test.", command="echo more"
+    )
     script.reply("The page is all x.").reply("Done.")
     events = await collect(service.send(await service.session("u", "cli"), "go"))
     assert not any(isinstance(e, Error) for e in events)
@@ -171,7 +173,7 @@ async def test_a_subagent_refused_as_too_large_goes_on_with_its_results_left_out
 
 async def test_a_subagent_refused_again_answers_that_it_stopped(service, script):
     script.call("delegate", task="read the page")
-    script.call("bash", command=_LONG).refuse(_entity_too_large()).refuse(_entity_too_large())
+    script.call("bash", purpose="For the test.", command=_LONG).refuse(_entity_too_large()).refuse(_entity_too_large())
     script.reply("Done.")
     events = await collect(service.send(await service.session("u", "cli"), "go"))
     assert not any(isinstance(e, Error) for e in events)

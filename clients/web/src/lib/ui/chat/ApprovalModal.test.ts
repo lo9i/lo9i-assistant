@@ -136,6 +136,34 @@ describe("ApprovalModal for a call in plain words", () => {
   });
 });
 
+describe("ApprovalModal for a flagged command", () => {
+  it("says what the command is for and why it asks before the command", () => {
+    const approval = {
+      type: "ApprovalRequired" as const,
+      interrupt_id: "i1",
+      request: {
+        tool: "bash",
+        command: "sudo systemctl restart nginx",
+        reason: "sudo",
+        summary: {
+          action: "bash",
+          subject: "",
+          purpose: "Restarts the web server so the new config takes effect.",
+          flagged: "sudo",
+          lines: [{ label: "command", value: "sudo systemctl restart nginx" }],
+        },
+      },
+    };
+    const { body } = render(ApprovalModal, { props: { approval, onanswer: () => {}, onhide: () => {} } });
+    expect(body).toContain("Run a command on this computer?");
+    const purpose = body.indexOf("Restarts the web server so the new config takes effect.");
+    const why = body.indexOf("Why it asks");
+    expect(purpose).toBeGreaterThan(-1);
+    expect(why).toBeGreaterThan(purpose);
+    expect(body.indexOf("sudo systemctl restart nginx")).toBeGreaterThan(why);
+  });
+});
+
 describe("ApprovalModal hidden without an answer", () => {
   const approval = { type: "ApprovalRequired" as const, interrupt_id: "i1", request: { tool: "bash", command: "rm -r build" } };
   const question = {

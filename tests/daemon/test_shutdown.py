@@ -298,7 +298,11 @@ async def test_a_restart_asked_for_by_a_reply_in_progress_outlasts_a_new_message
 ):
     # The reply asking for the restart is itself a run it waits for; a message sent while it waits must not drop it.
     for name in ("asking", "next"):
-        script.call("bash", command=f"echo started > {name}.started; until [ -f {name} ]; do sleep 0.02; done")
+        script.call(
+            "bash",
+            purpose="For the test.",
+            command=f"echo started > {name}.started; until [ -f {name} ]; do sleep 0.02; done",
+        )
     script.reply("asked").reply("answered")
     stop = asyncio.Event()
     shutdown = Shutdown(service, stop, _Manager())

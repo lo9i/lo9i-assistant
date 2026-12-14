@@ -41,6 +41,23 @@ def test_a_tool_with_a_summary_reads_as_it_says():
         _plain.metadata = {}
 
 
+def test_what_a_call_is_for_comes_from_its_purpose_argument_before_the_lines():
+    shown = summary_of(_plain, "run_it", {"name": "x", "purpose": "Checks the disk before the backup."})
+    assert shown["purpose"] == "Checks the disk before the backup."
+    assert shown["lines"] == [{"name": "name", "value": "x"}]
+    assert "purpose" not in summary_of(_plain, "run_it", {"name": "x"})
+
+
+def test_a_command_says_what_its_for_and_why_it_asks():
+    from lo9i.core.tools.bash import bash
+
+    shown = summary_of(bash, "bash", {"command": "sudo ls", "purpose": "Lists root's files."})
+    assert shown["purpose"] == "Lists root's files."
+    assert shown["lines"] == [{"label": "command", "value": "sudo ls"}]
+    flagged = summary("bash", [line("command", "reboot", whole=True)], purpose="Applies the update.", flagged="sudo")
+    assert flagged["flagged"] == "sudo" and flagged["purpose"] == "Applies the update."
+
+
 def test_long_values_are_cut_to_a_line_but_a_command_shows_whole():
     long = "word " * 100
     [cut] = generic("t", {"text": long})["lines"]

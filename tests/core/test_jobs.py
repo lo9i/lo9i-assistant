@@ -80,7 +80,7 @@ async def test_a_job_runs_whole_reply_is_read_though_its_record_keeps_only_the_e
 @pytest.mark.usefixtures("feed_keeps_every_kind")
 async def test_denied_action_marks_the_run_as_needing_attention(service, script):
     now = await _job_due(service, script, minutes_ago=1)
-    script.call("bash", command="rm -rf build").reply("couldn't clean up")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("couldn't clean up")
     job = await _run_tick(service, now)
     assert job.runs[-1].status == "needs attention"
     [told] = await notifications.recent(service.store, "owner")

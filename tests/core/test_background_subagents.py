@@ -70,7 +70,7 @@ def _results(request) -> list[str]:
 @pytest.mark.usefixtures("feed_keeps_every_kind")
 async def test_its_answer_goes_back_to_the_conversation_that_sent_it_off(service, script):
     session, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="echo 42").reply("The answer is 42.")
+    script.call("bash", purpose="For the test.", command="echo 42").reply("The answer is 42.")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "done")
@@ -104,7 +104,9 @@ async def test_it_can_search_the_web_and_is_told_so(service, script):
 async def test_it_has_no_step_limit(service, script, monkeypatch):
     monkeypatch.setattr(settings, "subagent_max_steps", 1)
     _, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="echo 1").call("bash", command="echo 2").call("bash", command="echo 3")
+    script.call("bash", purpose="For the test.", command="echo 1").call(
+        "bash", purpose="For the test.", command="echo 2"
+    ).call("bash", purpose="For the test.", command="echo 3")
     script.reply("Three steps.")
     after = service.bus.last_id
     async with _working(service):
@@ -121,7 +123,10 @@ async def test_it_keeps_its_context_and_when_each_step_was_asked_for(service, sc
     model_windows["anthropic"] = window
     _, subagent_id = await _sent_off(service, script)
     usage = {"input_tokens": 2900, "output_tokens": 100, "total_tokens": 3000}
-    script.reply(tool_calls=[{"name": "bash", "args": {"command": "echo 1"}, "id": "b1"}], usage_metadata=usage)
+    script.reply(
+        tool_calls=[{"name": "bash", "args": {"purpose": "For the test.", "command": "echo 1"}, "id": "b1"}],
+        usage_metadata=usage,
+    )
     script.reply("One step.")
     after = service.bus.last_id
     async with _working(service):
@@ -135,7 +140,7 @@ async def test_it_keeps_its_context_and_when_each_step_was_asked_for(service, sc
 
 async def test_an_approval_pauses_only_the_subagent(service, script):
     session, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")
@@ -167,7 +172,7 @@ async def test_an_approval_goes_to_the_chat_channel_its_conversation_is_on(servi
     service.approvals.register("web", _Forwarder())
     service.approvals.register("telegram", _Forwarder())
     _, subagent_id = await _sent_off(service, script, task="clean up")
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")
@@ -179,7 +184,7 @@ async def test_an_approval_goes_to_the_chat_channel_its_conversation_is_on(servi
 
 async def test_the_user_can_stop_one_and_the_assistant_is_told_without_a_follow_up(service, script):
     session, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")
@@ -196,7 +201,9 @@ async def test_the_user_can_stop_one_and_the_assistant_is_told_without_a_follow_
 
 async def test_one_that_was_working_goes_on_when_the_daemon_starts_again(service, script):
     _, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="echo first").call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="echo first").call(
+        "bash", purpose="For the test.", command="rm -rf build"
+    )
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")
@@ -242,7 +249,7 @@ async def test_a_failure_is_told_as_a_warning(service, script):
 async def test_deleting_the_conversation_stops_and_forgets_them(service, script, titles):
     session, subagent_id = await _sent_off(service, script)
     await asyncio.gather(*service._background)
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")
@@ -279,8 +286,8 @@ async def test_two_approvals_at_once_are_each_answered_in_turn(service, script):
     _, subagent_id = await _sent_off(service, script)
     script.reply(
         tool_calls=[
-            {"name": "bash", "args": {"command": "rm -rf a"}, "id": "c-a"},
-            {"name": "bash", "args": {"command": "rm -rf b"}, "id": "c-b"},
+            {"name": "bash", "args": {"purpose": "For the test.", "command": "rm -rf a"}, "id": "c-a"},
+            {"name": "bash", "args": {"purpose": "For the test.", "command": "rm -rf b"}, "id": "c-b"},
         ]
     ).reply("Both done.")
     after = service.bus.last_id
@@ -303,7 +310,7 @@ async def _until_left(service: AssistantService, subagent_id: str, left: list[st
 
 async def test_a_deleted_conversation_gets_no_new_subagent(service, script):
     session, _ = await _sent_off(service, script)
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")

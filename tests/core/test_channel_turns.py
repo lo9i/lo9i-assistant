@@ -253,3 +253,20 @@ async def test_a_subagents_calls_go_indented_under_the_call_that_started_it():
         Done(),
     )
     assert chat.messages["1"] == ("✓ delegate(find the bug)\n    ✓ bash(ls)\n    ✓ read_file(a.py)\n✓ web_search(x)")
+
+
+def test_a_flagged_command_says_what_its_for_and_why_it_asks_in_the_language_chosen():
+    summary = {
+        "action": "bash",
+        "subject": "",
+        "purpose": "Libera espacio antes del backup.",
+        "flagged": "borrado recursivo",
+        "lines": [{"label": "command", "value": "rm -r build"}],
+    }
+    request = {"tool": "bash", "command": "rm -r build", "reason": "recursive delete", "summary": summary}
+    assert approval_text(texts("es"), request) == (
+        "¿Ejecutar un comando en esta computadora?\n"
+        "Para qué: Libera espacio antes del backup.\n"
+        "Por qué pregunta: borrado recursivo\n"
+        "• Comando: rm -r build"
+    )

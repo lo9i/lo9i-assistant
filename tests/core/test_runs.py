@@ -10,7 +10,7 @@ from tests.conftest import collect, written
 
 
 async def test_safe_bash_runs_without_approval(service, script):
-    script.call("bash", command="echo hello").reply("done")
+    script.call("bash", purpose="For the test.", command="echo hello").reply("done")
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "say hello"))
     assert [type(e) for e in events] == [ToolStarted, ToolFinished, Done]
@@ -18,7 +18,7 @@ async def test_safe_bash_runs_without_approval(service, script):
 
 
 async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model(service, script):
-    script.call("bash", command="rm -rf build").reply("ok, left it")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("ok, left it")
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "clean up"))
     approval = next(e for e in events if isinstance(e, ApprovalRequired))
@@ -38,9 +38,9 @@ async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model
 
 
 async def test_a_tool_approved_for_the_session_isnt_asked_again_in_that_conversation(service, script):
-    script.call("bash", command="rm -rf build").reply("done")
-    script.call("bash", command="rm -rf dist").reply("done again")
-    script.call("bash", command="rm -rf out").reply("elsewhere")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("done")
+    script.call("bash", purpose="For the test.", command="rm -rf dist").reply("done again")
+    script.call("bash", purpose="For the test.", command="rm -rf out").reply("elsewhere")
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "clean up"))
     approval = next(e for e in events if isinstance(e, ApprovalRequired))
@@ -54,7 +54,7 @@ async def test_a_tool_approved_for_the_session_isnt_asked_again_in_that_conversa
 
 
 async def test_a_new_message_while_an_approval_waits_rejects_it_and_is_answered(service, script):
-    script.call("bash", command="rm -rf build").reply("Hello!")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("Hello!")
     session = await service.session("u", "cli")
     await collect(service.send(session, "clean up"))
     events = await collect(service.send(session, "hello?"))
@@ -80,7 +80,7 @@ async def test_a_question_waiting_is_skipped_when_a_new_message_comes(service, s
 
 async def test_bash_runs_in_the_workspace_without_app_secrets(service, script, monkeypatch, isolated_settings):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
-    script.call("bash", command="pwd; env | grep -c ANTHROPIC_API_KEY || true").reply("ok")
+    script.call("bash", purpose="For the test.", command="pwd; env | grep -c ANTHROPIC_API_KEY || true").reply("ok")
     events = await collect(service.send(await service.session("u", "cli"), "where am I"))
     output = events[1].output
     assert str(isolated_settings / "workspace") in output and output.strip().endswith("0")
@@ -114,14 +114,16 @@ async def test_every_user_message_starts_with_a_turn_header(service, script):
 async def test_unattended_runs_deny_instead_of_asking(service, script):
     from lo9i.core.tools.approval import UNATTENDED_DENIAL
 
-    script.call("bash", command="rm -rf build").reply("could not")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("could not")
     events = await collect(service.send(await service.session("u", "worker"), "clean up"))
     assert not any(isinstance(e, ApprovalRequired) for e in events)
     assert events[1].output.startswith(UNATTENDED_DENIAL)
 
 
 async def test_runs_are_held_off_once_none_is_in_progress_until_released(service, script, tmp_path):
-    script.call("bash", command="echo up > a.started; until [ -f a ]; do sleep 0.02; done").reply("done").reply("hi")
+    script.call(
+        "bash", purpose="For the test.", command="echo up > a.started; until [ -f a ]; do sleep 0.02; done"
+    ).reply("done").reply("hi")
     session = await service.session("u", "cli")
     running = asyncio.create_task(collect(service.send(session, "wait")))
     await written(tmp_path / "workspace" / "a.started")

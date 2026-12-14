@@ -20,7 +20,7 @@ async def _gone(pid: int) -> bool:
 
 
 async def test_cancel_kills_a_running_command_and_answers_its_call(service, script, tmp_path):
-    script.call("bash", command="sleep 30 & echo $! > pid; wait").reply("fine")
+    script.call("bash", purpose="For the test.", command="sleep 30 & echo $! > pid; wait").reply("fine")
     session = await service.session("owner", "cli")
     run = asyncio.create_task(collect(service.send(session, "wait a bit")))
     sleeper = int(await written(tmp_path / "workspace" / "pid"))
@@ -36,7 +36,7 @@ async def test_cancel_kills_a_running_command_and_answers_its_call(service, scri
 async def test_every_run_in_progress_is_cancelled_at_once_so_a_restart_waiting_for_them_goes_ahead(
     service, script, tmp_path
 ):
-    script.call("bash", command="echo started > mark; sleep 30")
+    script.call("bash", purpose="For the test.", command="echo started > mark; sleep 30")
     session = await service.session("owner", "cli")
     run = asyncio.create_task(collect(service.send(session, "wait")))
     await written(tmp_path / "workspace" / "mark")
@@ -48,7 +48,7 @@ async def test_every_run_in_progress_is_cancelled_at_once_so_a_restart_waiting_f
 
 
 async def test_no_runs_means_a_cancelled_runs_cleanup_is_done_so_the_service_can_close_after(service, script, tmp_path):
-    script.call("bash", command="echo started > mark; sleep 30")
+    script.call("bash", purpose="For the test.", command="echo started > mark; sleep 30")
     session = await service.session("owner", "cli")
     run = asyncio.create_task(collect(service.send(session, "wait")))
     await written(tmp_path / "workspace" / "mark")

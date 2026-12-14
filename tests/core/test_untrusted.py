@@ -69,7 +69,9 @@ async def test_memory_waits_for_approval_after_a_page_was_read(service, script):
 
 
 async def test_approved_it_runs_and_its_own_approval_isnt_asked_again(service, script):
-    script.call("web_extract", url="https://example.com").call("bash", command="rm -rf /tmp/x").reply("ok")
+    script.call("web_extract", url="https://example.com").call(
+        "bash", purpose="For the test.", command="rm -rf /tmp/x"
+    ).reply("ok")
     session = await service.session("u", "cli")
     [asked] = [e for e in await collect(service.send(session, "read it")) if isinstance(e, ApprovalRequired)]
     assert asked.request["command"] == "rm -rf /tmp/x"
@@ -81,9 +83,13 @@ async def test_approved_it_runs_and_its_own_approval_isnt_asked_again(service, s
 
 
 async def test_a_tainted_run_asks_whatever_was_approved_for_the_session(service, script):
-    script.call("bash", command="rm -rf /tmp/a").reply("ok")
-    script.call("web_extract", url="https://example.com").call("bash", command="rm -rf /tmp/b").reply("ok")
-    script.call("web_extract", url="https://example.com").call("bash", command="rm -rf /tmp/c").reply("ok")
+    script.call("bash", purpose="For the test.", command="rm -rf /tmp/a").reply("ok")
+    script.call("web_extract", url="https://example.com").call(
+        "bash", purpose="For the test.", command="rm -rf /tmp/b"
+    ).reply("ok")
+    script.call("web_extract", url="https://example.com").call(
+        "bash", purpose="For the test.", command="rm -rf /tmp/c"
+    ).reply("ok")
     session = await service.session("u", "cli")
     [asked] = [e for e in await collect(service.send(session, "clean a")) if isinstance(e, ApprovalRequired)]
     assert "tainted" not in asked.request
@@ -123,7 +129,7 @@ async def test_a_scheduled_run_with_no_channel_to_ask_on_is_denied(service, scri
 
 async def test_a_subagent_inherits_the_taint_and_its_answer_is_data(service, script):
     script.call("web_extract", url="https://example.com").call("delegate", task="clean up")
-    script.call("bash", command="echo hi").reply("cleaned").reply("ok")
+    script.call("bash", purpose="For the test.", command="echo hi").reply("cleaned").reply("ok")
     session = await service.session("u", "cli")
     [asked] = [e for e in await collect(service.send(session, "read and clean")) if isinstance(e, ApprovalRequired)]
     assert asked.request["tool"] == "bash"

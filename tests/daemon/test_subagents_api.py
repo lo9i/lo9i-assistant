@@ -22,7 +22,7 @@ async def client(service):
 
 async def test_one_is_listed_answered_and_removed_once_it_ended(client, service, script):
     session, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="rm -rf build").reply("Removed.")
+    script.call("bash", purpose="For the test.", command="rm -rf build").reply("Removed.")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")
@@ -46,7 +46,7 @@ async def test_one_is_listed_answered_and_removed_once_it_ended(client, service,
 
 async def test_one_working_is_stopped_and_cant_be_removed_until_then(client, service, script):
     _, subagent_id = await _sent_off(service, script)
-    script.call("bash", command="rm -rf build")
+    script.call("bash", purpose="For the test.", command="rm -rf build")
     after = service.bus.last_id
     async with _working(service):
         await _status(service, after, "waiting")

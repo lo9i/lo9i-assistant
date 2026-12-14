@@ -82,7 +82,7 @@ async def test_replies_are_recorded_with_their_conversation_tools_and_skill(serv
 
 
 async def test_a_report_since_a_time_leaves_out_what_came_before(service, script):
-    script.call("bash", command="echo hi").reply("done")
+    script.call("bash", purpose="For the test.", command="echo hi").reply("done")
     await collect(service.send(await service.session("owner", "cli"), "go"))
     # Midnight somewhere west of UTC, given in its own timezone: compared in UTC as calls are recorded.
     before = (datetime.now(UTC) - timedelta(hours=1)).astimezone(timezone(timedelta(hours=-3)))

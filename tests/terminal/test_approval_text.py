@@ -37,3 +37,18 @@ def test_a_call_with_a_summary_reads_in_words_with_the_outside_warning() -> None
     assert summary_lines(request) == ["• Command: rm -r build"]
     assert outside_note(request).startswith("⚠ This was written after reading output from web_extract.")
     assert outside_note({"tool": "bash"}) == ""
+
+
+def test_a_flagged_command_says_what_its_for_and_why_it_asks_first() -> None:
+    summary = {
+        "action": "bash",
+        "subject": "",
+        "purpose": "Frees disk space before the backup.",
+        "flagged": "recursive delete",
+        "lines": [{"label": "command", "value": "rm -r build"}],
+    }
+    assert summary_lines({"tool": "bash", "summary": summary}) == [
+        "What for: Frees disk space before the backup.",
+        "Why it asks: recursive delete",
+        "• Command: rm -r build",
+    ]

@@ -122,7 +122,7 @@ async def test_a_limit_changed_is_told_again(service, script):
 async def test_a_job_run_over_its_jobs_daily_limit_is_recorded_as_over_budget(service, script):
     now = await _job_due(service, script, minutes_ago=1)
     await service.set_spending_limits(SpendingLimits(job_day=0.5))
-    call = {"name": "bash", "args": {"command": "echo hi"}, "id": "c1"}
+    call = {"name": "bash", "args": {"purpose": "For the test.", "command": "echo hi"}, "id": "c1"}
     script._replies.append(_costing(1.0, "", tool_calls=[call]))
     scheduler = Scheduler(service)
     await scheduler.tick(now)

@@ -1,7 +1,8 @@
 """An approval request in words, for the approval screen and the plain REPL. An MCP tool's call comes with what it
 does and what it's given (`call`, the daemon's core/mcp/described.py); any other call with a summary in plain words
-(`summary`, core/tools/summary.py): an action titled here and a few labeled lines. A request from a run that read
-outside content says whose (`outside`). The exact arguments stay in `command`, shown folded."""
+(`summary`, core/tools/summary.py): an action titled here, what it's for and why it asks, and a few labeled lines. A
+request from a run that read outside content says whose (`outside`). The exact arguments stay in `command`, shown
+folded."""
 
 from typing import Any, cast
 
@@ -9,6 +10,8 @@ from lo9i_terminal.i18n import t, translatable
 
 _UNTRUSTED = translatable("{server} isn't trusted, and this tool can change things.")
 _ASKS_FIRST = translatable("{server} asks before each use of this tool.")
+_PURPOSE = translatable("What for: {purpose}")
+_FLAGGED = translatable("Why it asks: {reason}")
 _OUTSIDE = translatable("⚠ This was written after reading output from {source}. Check it's what you asked for.")
 
 _TOOL = "tool"
@@ -84,7 +87,13 @@ def summary_lines(request: dict[str, Any]) -> list[str]:
     if (call := call_of(request)) is not None:
         return call_lines(call)
     summary = summary_of(request)
-    return [_line(one) for one in summary.get("lines") or []] if summary else []
+    return [*_why(summary), *(_line(one) for one in summary.get("lines") or [])] if summary else []
+
+
+def _why(summary: dict[str, Any]) -> list[str]:
+    """What the call is for, in the model's words, and why lo9i asks, each when the summary says."""
+    purpose = [t(_PURPOSE, purpose=summary["purpose"])] if summary.get("purpose") else []
+    return purpose + ([t(_FLAGGED, reason=summary["flagged"])] if summary.get("flagged") else [])
 
 
 def call_lines(call: dict[str, Any]) -> list[str]:
