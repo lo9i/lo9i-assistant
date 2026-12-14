@@ -1,9 +1,11 @@
-"""web_extract reads HTML pages in Obscura, and falls back to the plain download (and Playwright) whenever Obscura
-isn't there, fails or finds almost nothing; Obscura's install checks the release's SHA-256."""
+"""web_extract sends the link straight to Obscura, and reads it with the plain download (and Playwright) only when
+Obscura isn't there, fails, takes too long or finds almost nothing; Obscura's install checks the release's
+SHA-256."""
 
 import asyncio
 import hashlib
 import io
+import json
 import os
 import tarfile
 
@@ -12,21 +14,43 @@ import pytest
 
 from lo9i.core.config import settings
 from lo9i.core.internet import browser, obscura, service
+from lo9i.core.internet.fetch import FetchError
 from lo9i.core.internet.results import Page
 from lo9i.core.internet.service import WebService
+from lo9i.core.internet.url_safety import UnsafeUrlError
 
 _URL = "https://news.test/article"
-_DOWNLOADED = Page(_URL, "Plain", "static text " * 40, html=True)
+_DOWNLOADED = Page(_URL, "Plain", "static text " * 40)
 _RENDERED_HTML = "<html><head><title>Rendered</title></head><body><article><p>{}</p></article></body></html>"
 _RENDERED_TEXT = "Rendered by scripts. " * 40
 
 
+def _printed(text: str = _RENDERED_TEXT, kind: str = "text/html", url: str = _URL) -> bytes:
+    """What Obscura's --eval prints for a page."""
+    html = _RENDERED_HTML.format(text) if "html" in kind else ""
+    return json.dumps({"type": kind, "url": url, "html": html}).encode()
+
+
+@pytest.fixture(autouse=True)
+def public(monkeypatch):
+    """Every test link counts as public, without asking DNS."""
+
+    async def check(url):
+        if "127.0.0.1" in url:
+            raise UnsafeUrlError(f"private: {url}")
+
+    monkeypatch.setattr(service, "check_url", check)
+
+
 @pytest.fixture
 def downloaded(monkeypatch):
-    """The plain download, never the network."""
-    page = {"value": _DOWNLOADED}
+    """The plain download, never the network: the page it gives (or the error it raises) and the links it got."""
+    page = {"value": _DOWNLOADED, "urls": []}
 
     async def fetch(url):
+        page["urls"].append(url)
+        if isinstance(page["value"], Exception):
+            raise page["value"]
         return page["value"]
 
     monkeypatch.setattr(service, "fetch_page", fetch)
@@ -49,7 +73,6 @@ class _Process:
         self.stdout, self.stderr, self.returncode, self._hangs = stdout, stderr, None, hangs
         self._code = returncode
         self.pid = 4242
-        self.killed = False
 
     async def communicate(self):
         if self._hangs:
@@ -65,7 +88,7 @@ class _Process:
 @pytest.fixture
 def runs(monkeypatch):
     """Obscura's process, faked: what it prints and the commands and environments it was started with."""
-    seen = {"commands": [], "process": _Process(_RENDERED_HTML.format(_RENDERED_TEXT).encode())}
+    seen = {"commands": [], "process": _Process(_printed())}
 
     async def start(*command, env, **kwargs):
         seen["commands"].append(list(command))
@@ -77,12 +100,19 @@ def runs(monkeypatch):
     return seen
 
 
-async def test_an_html_page_is_read_in_obscura(downloaded, installed, runs):
+async def test_the_link_goes_straight_to_obscura_with_stealth(downloaded, installed, runs):
     text = await WebService().extract(_URL)
-    assert "Rendered by scripts." in text and "static text" not in text
+    assert "Rendered by scripts." in text and downloaded["urls"] == []
     command = runs["commands"][0]
-    assert command[:4] == [str(obscura.folder() / "obscura"), "fetch", _URL, "--dump"]
-    assert {"html", "networkidle0", "--timeout"} <= set(command)
+    assert command[:4] == [str(obscura.folder() / "obscura"), "--stealth", "fetch", _URL]
+    assert {"networkidle0", "--timeout", "--eval"} <= set(command)
+    assert "--allow-private-network" not in command
+
+
+async def test_the_page_is_kept_under_the_address_it_ended_at(downloaded, installed, runs, monkeypatch):
+    runs["process"] = _Process(_printed(url="https://news.test/moved"))
+    page = await WebService()._read(_URL)
+    assert (page.url, page.title) == ("https://news.test/moved", "Rendered")
 
 
 async def test_obscura_never_gets_the_variable_that_opens_private_addresses(downloaded, installed, runs, monkeypatch):
@@ -91,10 +121,10 @@ async def test_obscura_never_gets_the_variable_that_opens_private_addresses(down
     assert "OBSCURA_ALLOW_PRIVATE_NETWORK" not in runs["env"]
 
 
-async def test_a_page_that_isnt_html_is_never_rendered(downloaded, installed, runs):
-    downloaded["value"] = Page(_URL, "", '{"a": 1}')
-    assert await WebService().extract(_URL) == '{"a": 1}'
-    assert runs["commands"] == []
+async def test_an_unsafe_link_reaches_neither_engine(downloaded, installed, runs):
+    with pytest.raises(UnsafeUrlError):
+        await WebService().extract("http://127.0.0.1:8765/")
+    assert runs["commands"] == [] and downloaded["urls"] == []
 
 
 async def test_without_obscura_the_download_stands(downloaded, runs, monkeypatch):
@@ -110,15 +140,34 @@ async def test_rendering_off_leaves_obscura_out(downloaded, installed, runs, mon
     assert runs["commands"] == []
 
 
-async def test_a_blocked_domain_leaves_obscura_out(downloaded, installed, runs, monkeypatch):
-    """Obscura can't apply the blocklist to a page's own requests."""
-    monkeypatch.setattr(settings, "web_blocked_domains", ["tracker.test"])
+async def test_a_page_that_isnt_html_goes_to_the_download(downloaded, installed, runs):
+    """A PDF, JSON or plain text: Obscura wraps it in a page of its own, so the download reads it as before."""
+    runs["process"] = _Process(_printed(kind="application/pdf"))
+    downloaded["value"] = FetchError("Unsupported content type application/pdf")
+    with pytest.raises(FetchError, match="application/pdf"):
+        await WebService().extract(_URL)
+    assert downloaded["urls"] == [_URL]
+
+
+async def test_a_page_past_the_download_limit_is_cut_after_it_is_parsed(downloaded, installed, runs, monkeypatch):
+    monkeypatch.setattr(obscura, "_MAX_HTML", 600)
+    assert len(_printed()) > 600
+    page = await WebService()._read(_URL)
+    assert page.title == "Rendered" and "Rendered by scripts." in page.text and downloaded["urls"] == []
+
+
+async def test_output_past_its_ceiling_goes_to_the_download(downloaded, installed, runs, monkeypatch):
+    monkeypatch.setattr(obscura, "_MAX_OUTPUT", 100)
     assert await WebService().extract(_URL) == _DOWNLOADED.text
-    assert runs["commands"] == []
 
 
 async def test_obscura_failing_falls_back_to_the_download(downloaded, installed, runs):
     runs["process"] = _Process(stderr=b"Error: Failed to navigate\n", returncode=1)
+    assert await WebService().extract(_URL) == _DOWNLOADED.text
+
+
+async def test_obscura_printing_no_page_falls_back(downloaded, installed, runs):
+    runs["process"] = _Process(b"undefined")
     assert await WebService().extract(_URL) == _DOWNLOADED.text
 
 
@@ -130,17 +179,31 @@ async def test_obscura_taking_too_long_is_stopped_and_falls_back(downloaded, ins
 
 
 async def test_obscura_finding_almost_nothing_falls_back(downloaded, installed, runs):
-    runs["process"] = _Process(_RENDERED_HTML.format("Accept cookies").encode())
+    runs["process"] = _Process(_printed("Accept cookies"))
     assert await WebService().extract(_URL) == _DOWNLOADED.text
 
 
-async def test_obscura_finding_much_less_than_the_download_falls_back(downloaded, installed, runs):
-    downloaded["value"] = Page(_URL, "Plain", "static text " * 400, html=True)
-    assert await WebService().extract(_URL) == downloaded["value"].text
+async def test_a_thin_obscura_read_is_kept_when_the_download_finds_less(downloaded, installed, runs):
+    downloaded["value"] = Page(_URL, "Plain", "Loading…")
+    runs["process"] = _Process(_printed("A short rendered note."))
+    assert await WebService().extract(_URL) == "A short rendered note."
+
+
+async def test_a_thin_obscura_read_is_kept_when_the_download_fails(downloaded, installed, runs):
+    downloaded["value"] = FetchError("HTTP 403 for " + _URL)
+    runs["process"] = _Process(_printed("A short rendered note."))
+    assert await WebService().extract(_URL) == "A short rendered note."
+
+
+async def test_the_download_failing_after_obscura_failed_says_why(downloaded, installed, runs):
+    runs["process"] = _Process(stderr=b"Error: boom\n", returncode=1)
+    downloaded["value"] = FetchError("HTTP 404 for " + _URL)
+    with pytest.raises(FetchError, match="HTTP 404"):
+        await WebService().extract(_URL)
 
 
 async def test_a_thin_page_obscura_cant_read_goes_to_playwright(downloaded, installed, runs, monkeypatch):
-    downloaded["value"] = Page(_URL, "Plain", "Loading…", html=True)
+    downloaded["value"] = Page(_URL, "Plain", "Loading…")
     runs["process"] = _Process(stderr=b"Error: boom\n", returncode=1)
     monkeypatch.setattr(browser, "installed", lambda: True)
 
@@ -149,12 +212,6 @@ async def test_a_thin_page_obscura_cant_read_goes_to_playwright(downloaded, inst
 
     monkeypatch.setattr(browser.BrowserRenderer, "render", render)
     assert (await WebService().extract(_URL)).startswith("Rendered by Chromium.")
-
-
-async def test_a_thin_obscura_read_is_kept_when_nothing_finds_more(downloaded, installed, runs):
-    downloaded["value"] = Page(_URL, "Plain", "Loading…", html=True)
-    runs["process"] = _Process(_RENDERED_HTML.format("A short rendered note.").encode())
-    assert await WebService().extract(_URL) == "A short rendered note."
 
 
 def _archive(names=("obscura", "obscura-worker")) -> bytes:
@@ -172,7 +229,9 @@ def _archive(names=("obscura", "obscura-worker")) -> bytes:
 def release(monkeypatch):
     """GitHub, faked: the archive it serves, and the digest this system's release is pinned to."""
     served = {"body": _archive(), "urls": []}
-    monkeypatch.setattr(obscura, "archive", lambda: ("obscura-aarch64-macos-no-render.tar.gz", served["digest"]))
+    monkeypatch.setattr(
+        obscura, "archive", lambda: ("obscura-aarch64-macos-no-render-stealth.tar.gz", served["digest"])
+    )
     served["digest"] = hashlib.sha256(served["body"]).hexdigest()
 
     def handler(request):
@@ -190,9 +249,9 @@ async def test_install_puts_both_binaries_together(release):
     await obscura.install()
     assert obscura.installed()
     assert release["urls"] == [
-        f"https://github.com/h4ckf0r0day/obscura/releases/download/v{obscura.VERSION}/obscura-aarch64-macos-no-render.tar.gz"
+        f"https://github.com/h4ckf0r0day/obscura/releases/download/v{obscura.VERSION}/obscura-aarch64-macos-no-render-stealth.tar.gz"
     ]
-    assert sorted(p.name for p in obscura.folder().parent.iterdir()) == [obscura.VERSION]
+    assert sorted(p.name for p in obscura.folder().parent.iterdir()) == [obscura.folder().name]
     await obscura.install()
     assert len(release["urls"]) == 1
 
@@ -212,10 +271,10 @@ async def test_a_system_without_a_release_installs_nothing(release, monkeypatch)
 
 def test_each_supported_system_has_its_archive(monkeypatch):
     for system, machine, name in [
-        ("Darwin", "arm64", "obscura-aarch64-macos-no-render.tar.gz"),
-        ("Darwin", "x86_64", "obscura-x86_64-macos-no-render.tar.gz"),
-        ("Linux", "aarch64", "obscura-aarch64-linux-no-render.tar.gz"),
-        ("Linux", "x86_64", "obscura-x86_64-linux-no-render.tar.gz"),
+        ("Darwin", "arm64", "obscura-aarch64-macos-no-render-stealth.tar.gz"),
+        ("Darwin", "x86_64", "obscura-x86_64-macos-no-render-stealth.tar.gz"),
+        ("Linux", "aarch64", "obscura-aarch64-linux-no-render-stealth.tar.gz"),
+        ("Linux", "x86_64", "obscura-x86_64-linux-no-render-stealth.tar.gz"),
     ]:
         monkeypatch.setattr("platform.system", lambda s=system: s)
         monkeypatch.setattr("platform.machine", lambda m=machine: m)

@@ -16,7 +16,6 @@ from playwright.async_api import Error as PlaywrightError
 
 from lo9i.core.config import settings
 from lo9i.core.internet.fetch import html_to_markdown
-from lo9i.core.internet.policy import BlockedDomainError, check_allowed
 from lo9i.core.internet.results import Page
 from lo9i.core.internet.url_safety import UnsafeUrlError, check_url
 
@@ -91,9 +90,8 @@ async def _guard(route: Route) -> None:
         await route.continue_()
         return
     try:
-        check_allowed(url)
         await check_url(url)
-    except (UnsafeUrlError, BlockedDomainError):
+    except UnsafeUrlError:
         await route.abort("blockedbyclient")
         return
     await route.continue_()

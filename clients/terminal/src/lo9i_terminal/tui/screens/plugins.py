@@ -4,6 +4,7 @@ Plugins page. The list shows at once as the repositories offered it when last ch
 again in the background (Refresh checks again); a check that finds something new saves it, announced as
 `plugins`, and the list is read again then."""
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import ClassVar
@@ -18,6 +19,7 @@ from textual.widgets.option_list import Option
 from lo9i.client import DaemonUnavailableError
 from lo9i.client.daemon_client import ChannelsApi, EmailApi, McpApi, OAuthApi, RepositoriesApi, SkillsApi
 from lo9i.core.agent import (
+    ChannelStatus,
     McpServerError,
     RepositoryError,
     RepositoryPlugins,
@@ -80,6 +82,7 @@ class PluginsSection(SettingsSection):
         self._checked = ""
         # The repositories' errors told, so each is told once while it lasts.
         self._told: set[str] = set()
+        self._setup_turn = asyncio.Lock()
         # Installed plugins with fields of their own, as installed: the ones Settings opens for.
         self._with_settings: set[str] = set()
 
@@ -323,14 +326,23 @@ class PluginsSection(SettingsSection):
         await self._show_setup(self._current())
 
     async def _show_setup(self, plugin: Plugin | None) -> None:
-        """An installed chat channel's setup, under its details."""
-        box = self.query_one("#plugin-setup", Vertical)
-        await box.remove_children()
+        """An installed chat channel's setup, under its details. Several reloads may ask at once (a `channels`
+        event, the list read again), so they take turns, and a setup already shown as it is stays: drawn again,
+        a button being pressed would be gone before its press is handled."""
+        async with self._setup_turn:
+            channel = await self._channel_of(plugin)
+            box = self.query_one("#plugin-setup", Vertical)
+            shown = next(iter(box.query(ChannelSetup)), None)
+            if channel is not None and shown is not None and shown.channel == channel:
+                return
+            await box.remove_children()
+            if channel is not None:
+                await box.mount(ChannelSetup(self._channels, channel))
+
+    async def _channel_of(self, plugin: Plugin | None) -> ChannelStatus | None:
         if plugin is None or plugin.server is None or not plugin.server.channel or not plugin.installed:
-            return
-        channel = next((c for c in await self._channels.list() if c.name == plugin.name), None)
-        if channel is not None:
-            await box.mount(ChannelSetup(self._channels, channel))
+            return None
+        return next((c for c in await self._channels.list() if c.name == plugin.name), None)
 
     def _current(self) -> Plugin | None:
         return next((p for p in self._all if p.key == self._selected), None)

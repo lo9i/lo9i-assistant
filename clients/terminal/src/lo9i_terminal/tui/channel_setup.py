@@ -39,6 +39,11 @@ class ChannelSetup(Vertical):
         super().__init__(classes="channel-setup")
         self._channels, self._channel = channels, channel
 
+    @property
+    def channel(self) -> ChannelStatus:
+        """The status it shows."""
+        return self._channel
+
     def compose(self) -> ComposeResult:
         yield from _channel_widgets(self._channel)
 

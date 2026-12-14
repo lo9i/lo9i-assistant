@@ -166,12 +166,11 @@ class Settings(BaseSettings):
     # such as "yahoo,duckduckgo". With a key, they're a fallback when Brave fails. Free search services
     # (core/internet/keyless.py) come after them.
     web_search_engines: str = "auto"
-    web_blocked_domains: list[str] = []
     web_cache_minutes: int = 20
     web_extract_max_chars: int = 20_000
-    # HTML pages are read in Obscura after their scripts ran; pages it can't read, or with less text than this
-    # after download, are rendered in headless Chromium. Both are installed automatically into BROWSERS_DIR by
-    # the daemon, and WEB_RENDER=false turns both off.
+    # Pages are read in Obscura after their scripts ran. When it can't read one or finds less text than this,
+    # the page is downloaded instead, and rendered in headless Chromium when the download has less than this too.
+    # Both browsers are installed automatically into BROWSERS_DIR by the daemon; WEB_RENDER=false turns both off.
     web_render: bool = True
     web_render_min_chars: int = 300
     browsers_dir: str = "~/.lo9i/browsers"

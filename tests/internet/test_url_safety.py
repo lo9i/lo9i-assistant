@@ -1,7 +1,5 @@
 import pytest
 
-from lo9i.core.config import settings
-from lo9i.core.internet.policy import BlockedDomainError, check_allowed
 from lo9i.core.internet.url_safety import UnsafeUrlError, check_url
 
 
@@ -25,11 +23,3 @@ async def test_private_internal_and_non_http_urls_are_refused(url):
 
 async def test_public_ip_is_allowed():
     await check_url("http://1.1.1.1/")
-
-
-def test_blocklist_covers_subdomains(monkeypatch):
-    monkeypatch.setattr(settings, "web_blocked_domains", ["example.org"])
-    for url in ["https://example.org/x", "https://sub.example.org/x"]:
-        with pytest.raises(BlockedDomainError):
-            check_allowed(url)
-    check_allowed("https://notexample.org/")

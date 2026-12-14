@@ -1,8 +1,9 @@
 """Web search and extraction with caching. Searches try providers in order until one answers: the
 Brave Search API when the user set a key, the public engines, then services with free endpoints
-(core/internet/keyless.py). A page is downloaded first, which checks every redirect and says what it is; an HTML
-page is then read in Obscura, after its scripts ran (core/internet/obscura.py), and when that fails or finds
-almost nothing, the download's text stands, rendered in Playwright when it's thin (core/internet/browser.py)."""
+(core/internet/keyless.py). A page is read in Obscura, after its scripts ran (core/internet/obscura.py); when
+Obscura isn't there, fails, or finds almost nothing (a PDF or JSON among them, which it leaves out), the page is
+downloaded instead (core/internet/fetch.py) and rendered in Playwright when that's thin too
+(core/internet/browser.py)."""
 
 import asyncio
 import logging
@@ -12,17 +13,14 @@ from dataclasses import dataclass
 from lo9i.core.config import settings
 from lo9i.core.internet import browser, obscura
 from lo9i.core.internet.cache import TtlCache
-from lo9i.core.internet.fetch import fetch_page
+from lo9i.core.internet.fetch import FetchError, fetch_page
 from lo9i.core.internet.keyless import ExaProvider, KeenableProvider, ParallelProvider
 from lo9i.core.internet.providers import BraveProvider, MetasearchProvider, SearchError, SearchProvider
 from lo9i.core.internet.results import Page, SearchResult
 from lo9i.core.internet.truncate import fit
+from lo9i.core.internet.url_safety import check_url
 
 logger = logging.getLogger(__name__)
-
-# A page Obscura read with less than this share of the plain download's text lost something (a consent wall, a
-# script that failed): the download's text is kept instead.
-_DOWNLOAD_SHARE = 0.5
 
 
 @dataclass
@@ -54,7 +52,7 @@ class WebService:
         return cached
 
     async def extract(self, url: str) -> str:
-        """Page text, shortened when long. Raises FetchError, UnsafeUrlError or BlockedDomainError."""
+        """Page text, shortened when long. Raises FetchError or UnsafeUrlError."""
         cached = self._pages.get(url)
         if cached is None:
             page = await self._read(url)
@@ -63,14 +61,18 @@ class WebService:
         return cached
 
     async def _read(self, url: str) -> Page:
-        page = await fetch_page(url)
-        if not page.html:
-            return page
-        rendered = await _in_obscura(page.url)
-        if rendered is not None and _enough(rendered, page):
+        await check_url(url)
+        rendered = await _in_obscura(url)
+        if rendered is not None and len(rendered.text) >= settings.web_render_min_chars:
             return rendered
-        fallback = await self._render_if_thin(page)
-        return rendered if rendered is not None and len(rendered.text) > len(fallback.text) else fallback
+        try:
+            downloaded = await self._render_if_thin(await fetch_page(url))
+        except FetchError:
+            # What Obscura read, however little, says more than an error.
+            if rendered is None:
+                raise
+            return rendered
+        return rendered if rendered is not None and len(rendered.text) > len(downloaded.text) else downloaded
 
     async def _render_if_thin(self, page: Page) -> Page:
         """Pages built by JavaScript download with almost no text; render those in the browser."""
@@ -105,9 +107,3 @@ async def _in_obscura(url: str) -> Page | None:
     except (obscura.ObscuraError, OSError) as e:
         logger.info("Obscura couldn't read %s, reading it without: %s", url, e)
         return None
-
-
-def _enough(rendered: Page, downloaded: Page) -> bool:
-    """Not almost empty: past the rendering threshold and not much less than the download found."""
-    length = len(rendered.text)
-    return length >= settings.web_render_min_chars and length >= len(downloaded.text) * _DOWNLOAD_SHARE

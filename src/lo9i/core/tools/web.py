@@ -7,7 +7,6 @@ from lo9i.core import untrusted
 from lo9i.core.context import Context, require_secrets, require_store
 from lo9i.core.internet import brave_key
 from lo9i.core.internet.fetch import FetchError
-from lo9i.core.internet.policy import BlockedDomainError
 from lo9i.core.internet.providers import SearchError
 from lo9i.core.internet.service import SearchOutcome, WebService
 from lo9i.core.internet.url_safety import UnsafeUrlError
@@ -40,7 +39,7 @@ async def web_extract(url: str) -> str:
     """Read a web page as text. Long pages are shortened; the full text is saved in the workspace."""
     try:
         return untrusted.wrap(await _web.extract(url), f"web_extract {url}")
-    except (FetchError, UnsafeUrlError, BlockedDomainError) as e:
+    except (FetchError, UnsafeUrlError) as e:
         return f"Could not read {url}: {e}"
 
 
