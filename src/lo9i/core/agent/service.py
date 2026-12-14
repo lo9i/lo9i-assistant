@@ -40,6 +40,7 @@ from lo9i.core.agent.passkeys import PasskeysMixin
 from lo9i.core.agent.pinned import PinnedSkillsMixin
 from lo9i.core.agent.plugin_settings import PluginSettingsMixin
 from lo9i.core.agent.proactive import ProactiveMixin
+from lo9i.core.agent.processes import ProcessesMixin
 from lo9i.core.agent.prompts import PromptsMixin
 from lo9i.core.agent.repositories import RepositoriesMixin
 from lo9i.core.agent.runs import RunsMixin
@@ -117,6 +118,7 @@ from lo9i.core.proactive.reminders import Reminders
 from lo9i.core.proactive.review import Reviewer
 from lo9i.core.proactive.schedule import ProactiveRuns, ProactiveSchedule
 from lo9i.core.proactive.telling import Teller
+from lo9i.core.processes import ProcessSampler
 from lo9i.core.repositories.checker import UpdateChecker
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.session_approvals import SessionApprovals
@@ -152,6 +154,7 @@ class AssistantService(
     SecurityAuditMixin,
     MigrationMixin,
     DiskMixin,
+    ProcessesMixin,
     NotificationsMixin,
     HomeMixin,
     ProactiveMixin,
@@ -246,6 +249,7 @@ class AssistantService(
         )
         self._windows = ContextWindows(storage.store)
         self._passkey_ceremonies = Ceremonies()
+        self._process_sampler = ProcessSampler()
         self._budget = Budget(
             storage.usage, storage.store, SpendingAlerts(storage.store, self.outbox, settings.owner_id)
         )

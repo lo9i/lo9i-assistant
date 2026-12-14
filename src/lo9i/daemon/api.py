@@ -187,6 +187,7 @@ from lo9i.daemon.migration import EXPORTS, add_migration_routes
 from lo9i.daemon.page_questions import add_page_question_routes
 from lo9i.daemon.passkeys import add_passkey_routes
 from lo9i.daemon.plugin_notices import add_plugin_notice_routes
+from lo9i.daemon.processes import add_process_routes
 from lo9i.daemon.runs import Run, RunHub
 from lo9i.daemon.shutdown import Ending
 from lo9i.daemon.sign_in import add_sign_in_routes
@@ -828,6 +829,7 @@ def create_app(
     _add_setup_check_route(app, service, web_ui)
     _add_security_audit_route(app, service)
     add_disk_routes(app, service)
+    add_process_routes(app, service)
     _add_notification_routes(app, service)
     _add_home_routes(app, service)
     _add_proactive_routes(app, service)

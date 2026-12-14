@@ -5644,6 +5644,75 @@
         }
       }
     },
+    "/system/processes": {
+      "get": {
+        "summary": "Processes",
+        "description": "The daemon and every process it started, and the coding agents' workers and theirs, in the tree's order.",
+        "operationId": "processes_system_processes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessTree"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/system/processes/{pid}/kill": {
+      "post": {
+        "summary": "Kill Process",
+        "description": "SIGTERM, then SIGKILL for it and what it started after a few seconds. 403: the daemon itself; 404: not\none of lo9i's processes now.",
+        "operationId": "kill_process_system_processes__pid__kill_post",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ended"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "summary": "Notification List",
@@ -11337,6 +11406,28 @@
         ],
         "title": "EmailSignIn"
       },
+      "Ended": {
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "title": "Pid"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "terminated",
+              "killed"
+            ],
+            "title": "How"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pid",
+          "how"
+        ],
+        "title": "Ended"
+      },
       "Episode": {
         "properties": {
           "started_at": {
@@ -12597,6 +12688,20 @@
         ],
         "title": "KeptKeys",
         "description": "What a removed plugin left kept, for the user to keep or delete: its keys' names, and the\ntoken of the private repository it came from when nothing else needs that any more."
+      },
+      "KillRequest": {
+        "properties": {
+          "started_at": {
+            "type": "number",
+            "title": "Started At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started_at"
+        ],
+        "title": "KillRequest",
+        "description": "When the process started, as the tree gave it: a pid another process took since is refused."
       },
       "KnownCause": {
         "properties": {
@@ -14734,6 +14839,114 @@
         "type": "object",
         "title": "ProactiveSettings",
         "description": "On by default, at the user's times (their time zone, settings.timezone)."
+      },
+      "ProcessRow": {
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "title": "Pid"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "daemon",
+              "agent",
+              "plugin",
+              "browser",
+              "command"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "cpu_percent": {
+            "type": "number",
+            "title": "Cpu Percent"
+          },
+          "rss": {
+            "type": "integer",
+            "title": "Rss"
+          },
+          "started_at": {
+            "type": "number",
+            "title": "Started At"
+          },
+          "running_seconds": {
+            "type": "integer",
+            "title": "Running Seconds"
+          },
+          "killable": {
+            "type": "boolean",
+            "title": "Killable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pid",
+          "parent",
+          "depth",
+          "kind",
+          "label",
+          "detail",
+          "command",
+          "cpu_percent",
+          "rss",
+          "started_at",
+          "running_seconds",
+          "killable"
+        ],
+        "title": "ProcessRow"
+      },
+      "ProcessTree": {
+        "properties": {
+          "processes": {
+            "items": {
+              "$ref": "#/components/schemas/ProcessRow"
+            },
+            "type": "array",
+            "title": "Processes"
+          },
+          "cpu_percent": {
+            "type": "number",
+            "title": "Cpu Percent"
+          },
+          "rss": {
+            "type": "integer",
+            "title": "Rss"
+          }
+        },
+        "type": "object",
+        "required": [
+          "processes",
+          "cpu_percent",
+          "rss"
+        ],
+        "title": "ProcessTree"
       },
       "ProfileItems": {
         "properties": {

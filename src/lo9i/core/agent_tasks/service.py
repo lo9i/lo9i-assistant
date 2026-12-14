@@ -53,6 +53,15 @@ class FoundTask:
     state: TaskState
 
 
+@dataclass(frozen=True)
+class TaskWorker:
+    """A running task's worker, by the pid it wrote, and the task's folder, which its command names."""
+
+    pid: int
+    found: FoundTask
+    folder: Path
+
+
 class AgentTasks:
     def __init__(self, store: BaseStore, secrets: SecretBox, environments: Environments, shared: SharedLogins) -> None:
         self._store = store
@@ -148,6 +157,16 @@ class AgentTasks:
         """The latest tasks of every agent, newest first."""
         found = [task for server in self._agents.values() for task in await self._recent(server)]
         return sorted(found, key=lambda f: f.state.task.started_at, reverse=True)
+
+    async def workers(self) -> list[TaskWorker]:
+        """The workers of every agent's running tasks that wrote their pid."""
+        found: list[TaskWorker] = []
+        for server in self._agents.values():
+            tasks = _tasks(server)
+            for task in await self._recent(server):
+                if task.state.status == "running" and (pid := await asyncio.to_thread(tasks.pid, task.state.task.id)):
+                    found.append(TaskWorker(pid, task, tasks.folder(task.state.task.id)))
+        return found
 
     async def stop(self, task_id: str) -> FoundTask:
         """Stops a running task and every command it started. Raises AgentTaskError for an unknown task."""

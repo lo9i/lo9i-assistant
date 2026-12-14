@@ -2474,6 +2474,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Processes
+         * @description The daemon and every process it started, and the coding agents' workers and theirs, in the tree's order.
+         */
+        get: operations["processes_system_processes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/processes/{pid}/kill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kill Process
+         * @description SIGTERM, then SIGKILL for it and what it started after a few seconds. 403: the daemon itself; 404: not
+         *     one of lo9i's processes now.
+         */
+        post: operations["kill_process_system_processes__pid__kill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications": {
         parameters: {
             query?: never;
@@ -5220,6 +5261,16 @@ export interface components {
              */
             plugin: string;
         };
+        /** Ended */
+        Ended: {
+            /** Pid */
+            pid: number;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "terminated" | "killed";
+        };
         /** Episode */
         Episode: {
             /** Started At */
@@ -5868,6 +5919,14 @@ export interface components {
              * @default
              */
             repository_name: string;
+        };
+        /**
+         * KillRequest
+         * @description When the process started, as the tree gave it: a pid another process took since is refused.
+         */
+        KillRequest: {
+            /** Started At */
+            started_at: number;
         };
         /**
          * KnownCause
@@ -7003,6 +7062,45 @@ export interface components {
              * @default []
              */
             muted: string[];
+        };
+        /** ProcessRow */
+        ProcessRow: {
+            /** Pid */
+            pid: number;
+            /** Parent */
+            parent: number | null;
+            /** Depth */
+            depth: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daemon" | "agent" | "plugin" | "browser" | "command";
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+            /** Command */
+            command: string;
+            /** Cpu Percent */
+            cpu_percent: number;
+            /** Rss */
+            rss: number;
+            /** Started At */
+            started_at: number;
+            /** Running Seconds */
+            running_seconds: number;
+            /** Killable */
+            killable: boolean;
+        };
+        /** ProcessTree */
+        ProcessTree: {
+            /** Processes */
+            processes: components["schemas"]["ProcessRow"][];
+            /** Cpu Percent */
+            cpu_percent: number;
+            /** Rss */
+            rss: number;
         };
         /** ProfileItems */
         ProfileItems: {
@@ -12743,6 +12841,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CleanReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    processes_system_processes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessTree"];
+                };
+            };
+        };
+    };
+    kill_process_system_processes__pid__kill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ended"];
                 };
             };
             /** @description Validation Error */

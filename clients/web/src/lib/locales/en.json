@@ -515,6 +515,35 @@
       "downloads": "Plugins' finished downloads, only when you clean them here"
     }
   },
+  "processes": {
+    "title": "Processes",
+    "sub": "lo9i's daemon, everything it started and the coding agents it runs. Click a command to see it whole.",
+    "total": {
+      "one": "{count} process · {cpu} · {memory}",
+      "other": "{count} processes · {cpu} · {memory}"
+    },
+    "process": "Process",
+    "command": "Command",
+    "pid": "PID",
+    "cpu": "CPU",
+    "memory": "Memory",
+    "running": "Running",
+    "seconds": "{seconds} s",
+    "expand": "Show what it started",
+    "collapse": "Hide what it started",
+    "kill": "Kill",
+    "killing": "Killing…",
+    "confirm": "Kill it?",
+    "terminated": "{name} ({pid}) ended.",
+    "killed": "{name} ({pid}) didn't end on its own and was killed.",
+    "kinds": {
+      "daemon": "daemon",
+      "agent": "coding agent",
+      "plugin": "plugin",
+      "browser": "browser",
+      "command": "command"
+    }
+  },
   "dispatch": {
     "title": "Routing messages",
     "sub": "A message you write outside a conversation goes on in the one it's about, or starts a new one. Quick questions are answered in the inbox.",

@@ -45,6 +45,7 @@ from lo9i.core.passkeys import Ceremonies
 from lo9i.core.plugin_tools import PluginTools
 from lo9i.core.proactive.schedule import ProactiveRuns, ProactiveSchedule
 from lo9i.core.proactive.writing import ProactiveModels
+from lo9i.core.processes import ProcessSampler
 from lo9i.core.repositories.checker import UpdateChecker
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.session_approvals import SessionApprovals
@@ -186,6 +187,9 @@ class ServiceBase:
     _windows: ContextWindows
     # Holds every model call to the spending limits (core/usage/budget.py), as the token ledger's guard.
     _budget: Budget
+    # Reads lo9i's processes for Settings → System's Processes, keeping each read for the next CPU reading
+    # (core/agent/processes.py).
+    _process_sampler: ProcessSampler
 
     async def _servers_changed(self) -> None:
         """Bring MCP connections, coding agents, pages and channels in line with the saved servers. A server's skill

@@ -11,6 +11,7 @@
   import MicrophoneCard from "$lib/ui/settings/MicrophoneCard.svelte";
   import MoveCard from "$lib/ui/settings/MoveCard.svelte";
   import DiskCard from "$lib/ui/settings/DiskCard.svelte";
+  import ProcessesCard from "$lib/ui/settings/ProcessesCard.svelte";
   import BackupModelsCard from "$lib/ui/settings/BackupModelsCard.svelte";
   import DispatchCard from "$lib/ui/settings/DispatchCard.svelte";
   import ModelCard from "$lib/ui/settings/ModelCard.svelte";
@@ -93,15 +94,19 @@
       <PromptCard />
     </div>
   {:else if tab === "system"}
-    <div class="grid">
-      <div class="stack">
-        <MoveCard />
-        <KeptKeysCard />
+    <!-- The processes on the whole width under the rest: their commands need room. -->
+    <div class="stack">
+      <div class="grid">
+        <div class="stack">
+          <MoveCard />
+          <KeptKeysCard />
+        </div>
+        <div class="stack">
+          <HostCard />
+          <DiskCard />
+        </div>
       </div>
-      <div class="stack">
-        <HostCard />
-        <DiskCard />
-      </div>
+      <ProcessesCard />
     </div>
   {:else if tab === "clients"}
     <!-- The whole width: the table needs room. -->

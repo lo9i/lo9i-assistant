@@ -17,6 +17,8 @@ import type {
   DoctorPage,
   DiskReport,
   CleanReport,
+  EndedProcess,
+  ProcessTree,
   SetupReport,
   LoopStatus,
   ProactivePage,
@@ -1387,6 +1389,22 @@ export class DiskGroup {
   }
 }
 
+/** lo9i's processes: the daemon, what it started and the coding agents' workers (src/lo9i/core/processes/). */
+export class ProcessesGroup {
+  constructor(private readonly transport: Transport) {}
+
+  /** In the tree's order, each row after its parent. */
+  tree(): Promise<ProcessTree> {
+    return this.transport.request("GET", "/system/processes");
+  }
+
+  /** SIGTERM, then SIGKILL for it and what it started after a few seconds. Throws ApiError: 403 for the daemon, 404
+   * for a process that isn't lo9i's now (`startedAt`, from the tree, tells a pid reused since apart). */
+  kill(pid: number, startedAt: number): Promise<EndedProcess> {
+    return this.transport.request("POST", `/system/processes/${pid}/kill`, { started_at: startedAt });
+  }
+}
+
 export class LanguageGroup {
   constructor(private readonly transport: Transport) {}
 
@@ -1584,6 +1602,7 @@ export class DaemonClient {
   readonly usage: UsageGroup;
   readonly system: SystemGroup;
   readonly disk: DiskGroup;
+  readonly processes: ProcessesGroup;
   readonly clients: ClientsGroup;
   readonly auth: AuthGroup;
   readonly devices: DevicesGroup;
@@ -1629,6 +1648,7 @@ export class DaemonClient {
     this.usage = new UsageGroup(transport);
     this.system = new SystemGroup(transport);
     this.disk = new DiskGroup(transport);
+    this.processes = new ProcessesGroup(transport);
     this.clients = new ClientsGroup(transport);
     this.auth = new AuthGroup(transport);
     this.devices = new DevicesGroup(transport);

@@ -809,5 +809,7 @@
   "Forget a saved fact?": "¿Olvidar un dato guardado?",
   "Update your profile ({subject})?": "¿Actualizar tu perfil ({subject})?",
   "Fact": "Dato",
-  "Items": "Elementos"
+  "Items": "Elementos",
+  "The daemon isn't ended from here: restart or stop it from the Assistant card.": "El daemon no se termina desde aquí: reinícialo o detenlo desde la tarjeta Asistente.",
+  "Process {pid} isn't one of lo9i's processes now.": "El proceso {pid} ya no es uno de los procesos de lo9i."
 }

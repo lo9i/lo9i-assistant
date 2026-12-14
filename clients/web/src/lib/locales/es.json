@@ -515,6 +515,35 @@
       "downloads": "Descargas terminadas de los plugins, solo si las limpias aquí"
     }
   },
+  "processes": {
+    "title": "Procesos",
+    "sub": "El daemon de lo9i, todo lo que inició y los agentes de código que ejecuta. Haz clic en un comando para verlo completo.",
+    "total": {
+      "one": "{count} proceso · {cpu} · {memory}",
+      "other": "{count} procesos · {cpu} · {memory}"
+    },
+    "process": "Proceso",
+    "command": "Comando",
+    "pid": "PID",
+    "cpu": "CPU",
+    "memory": "Memoria",
+    "running": "En marcha",
+    "seconds": "{seconds} s",
+    "expand": "Mostrar lo que inició",
+    "collapse": "Ocultar lo que inició",
+    "kill": "Terminar",
+    "killing": "Terminando…",
+    "confirm": "¿Terminarlo?",
+    "terminated": "{name} ({pid}) terminó.",
+    "killed": "{name} ({pid}) no terminó por sí solo y se forzó su cierre.",
+    "kinds": {
+      "daemon": "daemon",
+      "agent": "agente de código",
+      "plugin": "plugin",
+      "browser": "navegador",
+      "command": "comando"
+    }
+  },
   "dispatch": {
     "title": "Encaminar mensajes",
     "sub": "Un mensaje que escribes fuera de una conversación sigue en la conversación de la que trata, o empieza una nueva. Las preguntas rápidas se responden en la bandeja de entrada.",

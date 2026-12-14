@@ -60,6 +60,10 @@ src/lo9i/
                  and a move straight to another computer over SSH (ssh.py, remote.py; `lo9i migrate`, daemon/moves.py)
     disk/        the disk lo9i takes by category (Settings → System's Disk use, `lo9i clean`) and cleaning what can go
                  without losing anything: old logs and copies, orphaned uploads, plugins' caches, the database's free space
+    processes/   lo9i's processes (Settings → System's Processes, `GET /system/processes`): the daemon's tree and the
+                 coding agents' workers (detached, so roots of their own), each labeled by what lo9i knows (a plugin by
+                 its folder, a task by its worker's pid); ending one (`POST /system/processes/<pid>/kill`: SIGTERM, then
+                 SIGKILL with what it started), only one of those, never the daemon, named by pid and start time
     mcp/         MCP servers: settings (Store), connections (hub), their tools as LangChain tools,
                  installing them from a repository (server.yaml; code under ~/.lo9i/mcp/<name>, data under
                  ~/.lo9i/data/<name>), their web pages (pages.py),

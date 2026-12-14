@@ -90,6 +90,7 @@ from lo9i.core.agent.proactive import (
     Review,
     Suggestion,
 )
+from lo9i.core.agent.processes import DaemonProcessError, Ended, NotOursError, ProcessRow, ProcessTree
 from lo9i.core.agent.prompts import PromptEditError, PromptSection, UnknownPromptError
 from lo9i.core.agent.repositories import (
     FoundServer,
@@ -162,6 +163,7 @@ __all__ = [
     "ConversationError",
     "ConversationModel",
     "ConversationStats",
+    "DaemonProcessError",
     "Decoding",
     "DeletingOffError",
     "Device",
@@ -174,6 +176,7 @@ __all__ = [
     "EmailAccountNotFoundError",
     "EmailError",
     "EmailProvider",
+    "Ended",
     "Episode",
     "Fact",
     "FileChange",
@@ -232,6 +235,7 @@ __all__ = [
     "MoveStatus",
     "MoveStep",
     "NotHandedError",
+    "NotOursError",
     "Notification",
     "OpenLoop",
     "OutsideFolderError",
@@ -245,6 +249,8 @@ __all__ = [
     "PluginUpdate",
     "ProactivePage",
     "ProactiveSettings",
+    "ProcessRow",
+    "ProcessTree",
     "PromptEditError",
     "PromptSection",
     "ProviderField",
