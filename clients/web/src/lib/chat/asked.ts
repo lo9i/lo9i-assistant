@@ -24,6 +24,7 @@ export function askTitle(request: ApprovalRequest): string {
 const ACTIONS: Record<string, Key> = {
   start_task: "approval.action.start_task",
   stop_task: "approval.action.stop_task",
+  restart_daemon: "approval.action.restart_daemon",
   bash: "approval.action.bash",
   send_email: "approval.action.send_email",
   send_message: "approval.action.send_message",
@@ -35,6 +36,10 @@ const ACTIONS: Record<string, Key> = {
   forget: "approval.action.forget",
   update_profile: "approval.action.update_profile",
   tool: "approval.action.tool",
+};
+// What an action does, for one whose title doesn't say it all.
+const ABOUT: Record<string, Key> = {
+  restart_daemon: "approval.about.restart_daemon",
 };
 const LABELS: Record<string, Key> = {
   where: "approval.label.where",
@@ -64,6 +69,12 @@ export function approvalTitle(request: ApprovalRequest): string {
     return t(action, { subject: request.summary.subject });
   }
   return request.tool ? t("chat.approveTool", { tool: String(request.tool) }) : t("chat.approveAction");
+}
+
+/** What a summary's action does, when its title doesn't say it all. */
+export function approvalAbout(request: ApprovalRequest): string | undefined {
+  const action = request.summary?.action;
+  return action && Object.hasOwn(ABOUT, action) ? t(ABOUT[action]) : undefined;
 }
 
 /** A summary line's label in words: one the app translates, else the argument's name ("follow_up_of" as "Follow up

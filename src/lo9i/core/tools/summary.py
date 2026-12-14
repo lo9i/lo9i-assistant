@@ -95,6 +95,23 @@ def first_sentence(text: str, limit: int = _VALUE_MAX) -> str:
     return shown(re.split(r"(?<=[.!?])\s", first, maxsplit=1)[0], limit)
 
 
+def carries_content(arguments: dict[str, Any]) -> bool:
+    """The call is given something to act on (an argument with a value, its `purpose` aside, which only says what
+    it's for): what a run that read outside content may have written into it, so only then is it warned about."""
+    return any(_has_value(value) for key, value in arguments.items() if key != PURPOSE)
+
+
+def details(arguments: dict[str, Any]) -> str:
+    """A call's arguments whole, for the apps' folded details: "" when it's given nothing, so they show none."""
+    if not any(_has_value(value) for value in arguments.values()):
+        return ""
+    return json.dumps(arguments, indent=2, ensure_ascii=False)
+
+
+def _has_value(value: Any) -> bool:
+    return value not in (None, "", [], {})
+
+
 def summarized(summarizer: Summarizer) -> Callable[[BaseTool], BaseTool]:
     """Gives a tool the summary its approvals show."""
 

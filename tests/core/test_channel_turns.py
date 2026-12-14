@@ -227,6 +227,15 @@ def test_a_call_with_a_summary_reads_in_words_after_the_outside_warning():
     assert approval_text(EN, {"tool": "x", "summary": unknown}) == "Use schedule job?"
 
 
+def test_a_restart_says_what_it_does_without_the_outside_warning():
+    summary = {"action": "restart_daemon", "subject": "", "lines": []}
+    request = {"tool": "restart_daemon", "command": "", "reason": "read outside", "summary": summary}
+    assert approval_text(texts("es"), request) == (
+        "¿Reiniciar lo9i para cargar los cambios?\n"
+        "Espera a que terminen las ejecuciones en curso, incluida esta respuesta."
+    )
+
+
 def test_buttons_are_told_apart_by_their_data():
     assert parse_decision("a:abc", "Telegram") == ("abc", {"approved": True, "reason": ""})
     assert parse_decision("r:abc", "Telegram") == ("abc", {"approved": False, "reason": "rejected in Telegram"})

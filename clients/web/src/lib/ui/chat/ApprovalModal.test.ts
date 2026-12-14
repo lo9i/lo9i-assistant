@@ -136,6 +136,29 @@ describe("ApprovalModal for a call in plain words", () => {
   });
 });
 
+describe("ApprovalModal for a restart", () => {
+  it("says what it does and what for, with no warning and no details when it's given nothing", () => {
+    const approval = {
+      type: "ApprovalRequired" as const,
+      interrupt_id: "i1",
+      request: {
+        tool: "restart_daemon",
+        command: "",
+        reason: "this reply read content from outside (Claude Code)",
+        tainted: true,
+        summary: { action: "restart_daemon", subject: "", purpose: "Loads the approval task changes.", lines: [] },
+      },
+    };
+    const { body } = render(ApprovalModal, { props: { approval, onanswer: () => {}, onhide: () => {} } });
+    expect(body).toContain("Restart lo9i to load the changes?");
+    expect(body).toContain("It waits for the runs in progress to end, this reply included.");
+    expect(body).toContain("Loads the approval task");
+    expect(body).not.toContain("This was written after reading");
+    expect(body).not.toContain("View full details");
+    expect(body).not.toContain("Use restart daemon");
+  });
+});
+
 describe("ApprovalModal for a flagged command", () => {
   it("says what the command is for and why it asks before the command", () => {
     const approval = {

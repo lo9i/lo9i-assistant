@@ -784,6 +784,8 @@
   "Import skills?": "¿Importar habilidades?",
   "Let {subject} write text with the model?": "¿Dejar que {subject} escriba texto con el modelo?",
   "Use {subject}?": "¿Usar {subject}?",
+  "Restart lo9i to load the changes?": "¿Reiniciar lo9i para cargar los cambios?",
+  "It waits for the runs in progress to end, this reply included.": "Espera a que terminen las ejecuciones en curso, incluida esta respuesta.",
   "Where": "Dónde",
   "Title": "Título",
   "What it'll do": "Qué hará",

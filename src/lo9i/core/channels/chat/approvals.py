@@ -32,7 +32,8 @@ def approval_text(t: Texts, request: dict[str, Any]) -> str:
 def _summary_text(t: Texts, summary: dict[str, Any]) -> str:
     action = _ACTIONS.get(str(summary.get("action")), _ACTIONS[TOOL])
     lines = [_line(t, one) for one in summary.get("lines") or []]
-    return "\n".join([t(action, subject=summary.get("subject") or ""), *_why(t, summary), *lines])
+    about = [t(_ABOUT[name])] if (name := str(summary.get("action"))) in _ABOUT else []
+    return "\n".join([t(action, subject=summary.get("subject") or ""), *about, *_why(t, summary), *lines])
 
 
 def _why(t: Texts, summary: dict[str, Any]) -> list[str]:
@@ -51,6 +52,7 @@ def _line(t: Texts, line: dict[str, str]) -> str:
 _ACTIONS = {
     "start_task": translatable("Start a {subject} task?"),
     "stop_task": translatable("Stop a coding task?"),
+    "restart_daemon": translatable("Restart lo9i to load the changes?"),
     "bash": translatable("Run a command on this computer?"),
     "send_email": translatable("Send an email?"),
     "send_message": translatable("Send a message?"),
@@ -63,6 +65,8 @@ _ACTIONS = {
     "update_profile": translatable("Update your profile ({subject})?"),
     TOOL: translatable("Use {subject}?"),
 }
+# What an action does, for one whose title doesn't say it all.
+_ABOUT = {"restart_daemon": translatable("It waits for the runs in progress to end, this reply included.")}
 _LABELS = {
     "where": translatable("Where"),
     "title": translatable("Title"),

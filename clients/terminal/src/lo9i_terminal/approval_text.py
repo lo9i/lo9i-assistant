@@ -18,6 +18,7 @@ _TOOL = "tool"
 _ACTIONS = {
     "start_task": translatable("Start a {subject} task?"),
     "stop_task": translatable("Stop a coding task?"),
+    "restart_daemon": translatable("Restart lo9i to load the changes?"),
     "bash": translatable("Run a command on this computer?"),
     "send_email": translatable("Send an email?"),
     "send_message": translatable("Send a message?"),
@@ -30,6 +31,8 @@ _ACTIONS = {
     "update_profile": translatable("Update your profile ({subject})?"),
     _TOOL: translatable("Use {subject}?"),
 }
+# What an action does, for one whose title doesn't say it all.
+_ABOUT = {"restart_daemon": translatable("It waits for the runs in progress to end, this reply included.")}
 _LABELS = {
     "where": translatable("Where"),
     "title": translatable("Title"),
@@ -70,10 +73,14 @@ def approval_title(request: dict[str, Any]) -> str:
 
 
 def approval_why(request: dict[str, Any]) -> str:
-    """Why an MCP tool's call asks; a request with a summary says nothing more, one with neither its reason."""
+    """Why an MCP tool's call asks; a request with a summary what its action does when the title doesn't say it
+    all, one with neither its reason."""
     if (call := call_of(request)) is not None:
         return t(_ASKS_FIRST if call.get("why") == "asks_first" else _UNTRUSTED, server=call.get("server"))
-    return "" if summary_of(request) is not None else str(request.get("reason") or "")
+    if (summary := summary_of(request)) is not None:
+        about = _ABOUT.get(str(summary.get("action")))
+        return t(about) if about else ""
+    return str(request.get("reason") or "")
 
 
 def outside_note(request: dict[str, Any]) -> str:

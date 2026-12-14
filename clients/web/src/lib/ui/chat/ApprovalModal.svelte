@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ApprovalRequired, Decision } from "$lib/api/types";
-  import { approvalTitle, summaryLabel } from "$lib/chat/asked";
+  import { approvalAbout, approvalTitle, summaryLabel } from "$lib/chat/asked";
   import { t } from "$lib/i18n.svelte";
   import Modal from "../Modal.svelte";
   import PluginOfferModal from "./PluginOfferModal.svelte";
@@ -19,15 +19,19 @@
   const call = $derived(request.call);
   // Any other call in plain words (core/tools/summary.py), titled by what it does, then what it's for and why it asks
   // (`purpose`, `flagged`, both in the user's words already); the request's own reason is in English, so it isn't
-  // shown, and the warning of a run that read outside content is written here (`outside`).
+  // shown, and the warning of a run that read outside content is written here (`outside`), which the daemon sets only
+  // for a call given something that content may have written. An action whose title doesn't say it all is described
+  // under it (`approvalAbout`). A call given nothing has no `command`, so no details to fold away.
   const summary = $derived(call ? undefined : request.summary);
   const title = $derived(approvalTitle(request));
   const why = $derived(
     call
       ? t(call.why === "asks_first" ? "chat.asksFirstCall" : "chat.untrustedCall", { server: call.server })
-      : request.reason && !summary && !request.outside
-        ? String(request.reason)
-        : undefined,
+      : summary
+        ? approvalAbout(request)
+        : request.reason && !request.outside
+          ? String(request.reason)
+          : undefined,
   );
   const reject = () => onanswer({ approved: false, reason: reason.trim() || null });
 </script>
@@ -60,7 +64,7 @@
       {:else}
         <p class="text-caption">{t("chat.noArguments")}</p>
       {/if}
-    {:else if summary}
+    {:else if summary && (summary.purpose || summary.flagged || summary.lines.length)}
       <dl class="summary">
         {#if summary.purpose}
           <dt class="text-caption">{t("approval.purpose")}</dt>
@@ -77,10 +81,12 @@
       </dl>
     {/if}
     {#if call || summary}
-      <details>
-        <summary class="text-caption">{t("approval.details")}</summary>
-        <pre>{request.command ?? JSON.stringify(request, null, 2)}</pre>
-      </details>
+      {#if request.command}
+        <details>
+          <summary class="text-caption">{t("approval.details")}</summary>
+          <pre>{request.command}</pre>
+        </details>
+      {/if}
     {:else}
       <pre>{request.command ?? JSON.stringify(request, null, 2)}</pre>
     {/if}

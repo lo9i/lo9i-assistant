@@ -81,6 +81,16 @@ class _Nothing(BaseModel):
     pass
 
 
+class _Restart(BaseModel):
+    purpose: Annotated[
+        str,
+        Field(
+            description="One short sentence, in the user's language, saying what the restart loads and why: the "
+            "task whose changes it applies, for example. Shown to the user when they're asked to approve it"
+        ),
+    ] = ""
+
+
 class AgentTools:
     """The task tools while an agent is installed; none otherwise."""
 
@@ -175,9 +185,9 @@ def _build(
             await reports.seen(task_id, current_origin())
         return f"Stopped task {task_id}. Check the repository for what it changed before it stopped."
 
-    async def restart_daemon() -> str:
+    async def restart_daemon(purpose: str = "") -> str:
         """Restart lo9i once no run is in progress (this reply's included), so merged code or a rebuilt web app
-        takes effect. Says how many runs it waits for."""
+        takes effect. Says how many runs it waits for. `purpose` is only shown to the user when they're asked."""
         if (asked := ending.current()) is not None:
             return await restart_note(asked, store, *_where())
         waiting = ending.restart("the assistant")
@@ -194,8 +204,13 @@ def _build(
         summarized(lambda arguments: _stop_summary(str(arguments.get("task_id") or "")))(
             StructuredTool.from_function(coroutine=stop_task, args_schema=_Stop)
         ),
-        StructuredTool.from_function(coroutine=restart_daemon, args_schema=_Nothing),
+        summarized(restart_summary)(StructuredTool.from_function(coroutine=restart_daemon, args_schema=_Restart)),
     ]
+
+
+def restart_summary(arguments: dict[str, Any]) -> Summary:
+    """A restart of lo9i, which the apps title and describe in their words, with what it's for when the model said."""
+    return summary("restart_daemon", [], purpose=arguments.get("purpose"))
 
 
 def _where() -> tuple[str, str]:

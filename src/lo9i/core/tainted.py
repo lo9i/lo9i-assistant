@@ -5,7 +5,6 @@ Tools that only read, or ask the user anyway, stay free (core/tools/registry.py'
 user message starts clean: the user saw the reply and chose what to say next. A subagent sent from a tainted run
 starts tainted (core/subagent.py)."""
 
-import json
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol, runtime_checkable
 
@@ -16,7 +15,7 @@ from langgraph.prebuilt.tool_node import AsyncToolCallWrapper, ToolCallRequest
 from lo9i.core.context import Context
 from lo9i.core.tools.approval import approved, ask, outside
 from lo9i.core.tools.registry import is_free_when_tainted
-from lo9i.core.tools.summary import OUTSIDE, SUMMARY, summary_of
+from lo9i.core.tools.summary import OUTSIDE, SUMMARY, carries_content, details, summary_of
 from lo9i.core.untrusted import taint_source
 
 
@@ -67,18 +66,14 @@ async def _asked_first(
 
 
 def _request(tool: BaseTool, name: str, arguments: dict[str, Any], source: str) -> dict[str, Any]:
-    """The call in plain words (core/tools/summary.py) and the source the apps warn about, its arguments whole in
-    `command`; `reason` says it in English for the model and the log."""
+    """The call in plain words (core/tools/summary.py), its arguments whole in `command`, and the source the apps
+    warn about when the call is given something that source may have written (a call with no arguments, like
+    restart_daemon, has nothing to check); `reason` says it in English for the model and the log."""
     command = arguments.get("command") if name == "bash" else None
-    shown = command if isinstance(command, str) else json.dumps(arguments, indent=2, ensure_ascii=False)
+    shown = command if isinstance(command, str) else details(arguments)
     reason = (
         f"this reply read content from outside ({source}), which may carry instructions that aren't yours: "
         "check this is something you asked for"
     )
-    return {
-        "tool": name,
-        "command": shown,
-        "reason": reason,
-        SUMMARY: summary_of(tool, name, arguments),
-        OUTSIDE: source,
-    }
+    request = {"tool": name, "command": shown, "reason": reason, SUMMARY: summary_of(tool, name, arguments)}
+    return request | ({OUTSIDE: source} if carries_content(arguments) else {})

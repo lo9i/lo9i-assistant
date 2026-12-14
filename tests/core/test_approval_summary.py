@@ -6,8 +6,18 @@ import pytest
 from langchain_core.tools import tool
 
 from lo9i.core.agent_tasks.service import AgentTasks, CodingAgent
-from lo9i.core.agent_tasks.tools import start_summary
-from lo9i.core.tools.summary import first_sentence, generic, line, readable_tool, summarized, summary, summary_of
+from lo9i.core.agent_tasks.tools import restart_summary, start_summary
+from lo9i.core.tools.summary import (
+    carries_content,
+    details,
+    first_sentence,
+    generic,
+    line,
+    readable_tool,
+    summarized,
+    summary,
+    summary_of,
+)
 
 
 @tool
@@ -100,3 +110,16 @@ def test_a_coding_task_reads_by_its_agent_folder_and_first_sentence():
             {"label": "what", "value": "Fix the approval card."},
         ],
     }
+
+
+def test_a_restart_reads_as_its_action_with_what_it_loads_when_said():
+    assert restart_summary({}) == {"action": "restart_daemon", "subject": "", "lines": []}
+    said = restart_summary({"purpose": "Load the approval task's changes"})
+    assert said["purpose"] == "Load the approval task's changes"
+
+
+def test_only_a_call_given_something_carries_content_or_details():
+    assert not carries_content({}) and not carries_content({"purpose": "why", "note": "", "items": []})
+    assert carries_content({"fact": "x"}) and carries_content({"count": 0})
+    assert details({}) == "" and details({"note": None}) == ""
+    assert details({"fact": "x"}) == '{\n  "fact": "x"\n}'

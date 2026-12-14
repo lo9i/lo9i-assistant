@@ -36,6 +36,7 @@ from lo9i.core.mcp.media import ToolMedia
 from lo9i.core.mcp.sampling import Sampler
 from lo9i.core.mcp.servers import McpServer
 from lo9i.core.tools.approval import ask
+from lo9i.core.tools.summary import details
 
 _RECONNECT_SECONDS = 30
 
@@ -86,7 +87,7 @@ class McpTool(BaseTool):
         server = self.connection.server.name
         request = {
             "tool": self.name,
-            "command": json.dumps(arguments, indent=2, ensure_ascii=False),
+            "command": details(arguments),
             "reason": reason,
             "call": described(self, server, self.remote_name, arguments, ASKS_FIRST if self.asks_first else UNTRUSTED),
         }

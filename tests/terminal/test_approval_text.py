@@ -52,3 +52,15 @@ def test_a_flagged_command_says_what_its_for_and_why_it_asks_first() -> None:
         "Why it asks: recursive delete",
         "• Command: rm -r build",
     ]
+
+
+def test_a_restart_says_what_it_does_and_what_its_for() -> None:
+    summary = {"action": "restart_daemon", "subject": "", "purpose": "Load the approval fix", "lines": []}
+    request = {"tool": "restart_daemon", "command": "", "reason": "read", "summary": summary, "tainted": True}
+    i18n.use("es")
+    try:
+        assert approval_title(request) == "¿Reiniciar lo9i para cargar los cambios?"
+        assert approval_why(request) == "Espera a que terminen las ejecuciones en curso, incluida esta respuesta."
+        assert summary_lines(request) == ["Para qué: Load the approval fix"] and outside_note(request) == ""
+    finally:
+        i18n.use("en")
