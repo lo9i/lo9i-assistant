@@ -84,3 +84,29 @@ async def test_a_bound_listener_serves_on_what_it_bound(service):
         await task
         socket_path.unlink(missing_ok=True)
         socket_path.parent.rmdir()
+
+
+async def test_a_request_that_never_ends_is_cut_short_so_the_stop_goes_ahead():
+    async def never_ends(scope, receive, send) -> None:
+        if scope["type"] == "http":
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"started", "more_body": True})
+            await asyncio.Event().wait()
+
+    socket_path = Path(tempfile.mkdtemp(prefix="lo9i-")) / "d.sock"
+    stop = asyncio.Event()
+    task = asyncio.create_task(HttpServer(never_ends, Listener(socket=str(socket_path)), grace=0.2).serve(stop))
+    transport = httpx.AsyncHTTPTransport(uds=str(socket_path))
+    try:
+        while not socket_path.exists():
+            await asyncio.sleep(0.01)
+        http = httpx.AsyncClient(transport=transport, base_url="http://lo9i")
+        async with http, http.stream("GET", "/hangs") as answer:
+            assert await anext(answer.aiter_bytes()) == b"started"
+            stop.set()
+            await asyncio.wait_for(task, 5)
+    finally:
+        stop.set()
+        await asyncio.gather(task, return_exceptions=True)
+        socket_path.unlink(missing_ok=True)
+        socket_path.parent.rmdir()

@@ -7,7 +7,9 @@ browser. Plain HTTP on localhost and on the Unix socket stays HTTP/1.1: browsers
 
 Signals are the daemon's own (server.py): a server stops accepting once `stop` is set, and gives the requests
 in progress `GRACEFUL_SECONDS` to end. Event streams end on their own first (server.py sets sse_starlette's
-AppStatus)."""
+AppStatus). A request still running after that is cut short (`_Requests`): Hypercorn waits for every connection to
+close (asyncio's `Server.wait_closed`) before its own graceful timeout applies, so one request that never ends would
+hold the stop, and a restart, forever."""
 
 import asyncio
 import logging
@@ -17,11 +19,13 @@ from typing import Any, cast
 
 from hypercorn.asyncio.run import worker_serve
 from hypercorn.config import Config, Sockets
-from hypercorn.typing import Framework
+from hypercorn.typing import ASGIFramework, ASGIReceiveCallable, ASGISendCallable, Framework, Scope
 from hypercorn.utils import wrap_app
 
 # Long enough for the answer to a restart or stop to go out, and for a request in progress to end.
 GRACEFUL_SECONDS = 10
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -43,8 +47,9 @@ class Listener:
 
 
 class HttpServer:
-    def __init__(self, app: Any, listener: Listener) -> None:
-        self._app = cast(Framework, app)
+    def __init__(self, app: Any, listener: Listener, grace: float = GRACEFUL_SECONDS) -> None:
+        self._requests = _Requests(cast(ASGIFramework, app))
+        self._grace = grace
         self._config = _Config(listener)
         self._listener = listener
         self._sockets: Sockets | None = None
@@ -69,15 +74,69 @@ class HttpServer:
             self._sockets = None
 
     async def serve(self, stop: asyncio.Event) -> None:
-        """Serves until `stop` is set, on the sockets `bind` bound, or binding them itself."""
-        app = wrap_app(self._app, self._config.wsgi_max_body_size, None)
-        await worker_serve(app, self._config, sockets=self._sockets, shutdown_trigger=stop.wait)
+        """Serves until `stop` is set, on the sockets `bind` bound, or binding them itself. Requests still running
+        the grace period after `stop` are cut short."""
+        app = wrap_app(cast(Framework, self._requests), self._config.wsgi_max_body_size, None)
+        cutting = asyncio.create_task(self._cut_short_after(stop))
+        try:
+            await worker_serve(app, self._config, sockets=self._sockets, shutdown_trigger=stop.wait)
+        finally:
+            cutting.cancel()
+
+    async def _cut_short_after(self, stop: asyncio.Event) -> None:
+        await stop.wait()
+        await asyncio.sleep(self._grace)
+        self._requests.cut_short(self.address)
 
     def reload_certificate(self, certfile: str, keyfile: str) -> None:
         """Loads a renewed certificate: new connections get it, open ones keep theirs. Raises OSError or
         ValueError for files that can't be loaded (yet)."""
         if self._config.context is not None:
             self._config.context.load_cert_chain(certfile, keyfile)
+
+
+class _Requests:
+    """The app, running each request in a task of its own, so the requests still in progress when the server stops
+    can be cut short. A request cut short ends as if the app had returned: Hypercorn answers 500 when nothing was
+    sent yet, else ends the response, and closes the connection, since it's stopping."""
+
+    def __init__(self, app: ASGIFramework) -> None:
+        self._app = app
+        self._running: dict[asyncio.Task, str] = {}
+
+    async def __call__(self, scope: Scope, receive: ASGIReceiveCallable, send: ASGISendCallable) -> None:
+        if scope["type"] == "lifespan":
+            await self._app(scope, receive, send)
+            return
+        task = asyncio.ensure_future(self._app(scope, receive, send))
+        self._running[task] = f"{scope.get('method', 'WEBSOCKET')} {scope['path']}"
+        task.add_done_callback(self._forget)
+        try:
+            await task
+        except asyncio.CancelledError:
+            if _ours_cancelled(task):
+                return
+            raise
+
+    def cut_short(self, address: str) -> None:
+        """Cancels the requests still running, saying which, so one that never ends can be found."""
+        if not self._running:
+            return
+        logger.warning("Cut short on %s, still running after the stop's grace period: %s", address, self._listed())
+        for task in list(self._running):
+            task.cancel()
+
+    def _listed(self) -> str:
+        return ", ".join(sorted(self._running.values()))
+
+    def _forget(self, task: asyncio.Task) -> None:
+        self._running.pop(task, None)
+
+
+def _ours_cancelled(task: asyncio.Task) -> bool:
+    """Whether the request's task was cancelled by `cut_short`, not the one awaiting it by Hypercorn."""
+    current = asyncio.current_task()
+    return task.cancelled() and (current is None or not current.cancelling())
 
 
 class _Config(Config):
