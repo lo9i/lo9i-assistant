@@ -5,6 +5,8 @@ import re
 
 import httpx
 import trafilatura
+from lxml.html import HtmlElement
+from trafilatura.utils import load_html
 
 from lo9i.core.internet.results import Page
 from lo9i.core.internet.url_safety import check_url
@@ -56,8 +58,21 @@ async def _to_page(url: str, content_type: str, body: bytes) -> Page:
 
 
 def html_to_markdown(html: str, url: str) -> str:
-    text = trafilatura.extract(html, url=url, output_format="markdown", include_links=True, include_tables=True)
+    """The page's main text, its links absolute. `url` is the address the page ended at."""
+    text = trafilatura.extract(
+        _with_absolute_links(html, url), url=url, output_format="markdown", include_links=True, include_tables=True
+    )
     return text or NO_TEXT
+
+
+def _with_absolute_links(html: str, url: str) -> HtmlElement | str:
+    """trafilatura joins relative links to the site's root (`#note` became `https://site#note`), so they're joined
+    to the page's own address first, or to its <base href>, as a browser does."""
+    tree = load_html(html) if url else None
+    if not isinstance(tree, HtmlElement):
+        return html
+    tree.make_links_absolute(url, resolve_base_href=True, handle_failures="ignore")
+    return tree
 
 
 def html_title(html: str) -> str:
