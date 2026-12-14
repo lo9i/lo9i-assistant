@@ -1703,6 +1703,7 @@
   },
   "thread": {
     "suggestMemory": "What do you remember about me?",
+    "suggestTodo": "Help me with: {todo}",
     "suggestNews": "Every weekday at 8:00, send me a short summary of the news",
     "suggestSearch": "Search the web for this week's top AI announcements",
     "howCanHelp": "How can {name} help?",

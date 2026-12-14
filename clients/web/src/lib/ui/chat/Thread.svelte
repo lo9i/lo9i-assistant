@@ -42,6 +42,8 @@
     thinking: boolean;
     name: string;
     onsuggest: (text: string) => void;
+    /** The user's open loops to suggest working on instead of the fixed suggestions, when there are any. */
+    todos?: string[];
     /** Moves a message the inbox sent on (its record's `dispatchId`) to another conversation; only in the inbox. */
     onmove?: (dispatchId: string) => void;
     /** Sends one of the last reply's answer buttons as the user's message. Given only while nothing runs, so the
@@ -71,6 +73,7 @@
     thinking,
     name,
     onsuggest,
+    todos = [],
     onmove,
     onchoose,
     loadCall,
@@ -241,9 +244,15 @@
         <h2>{t("thread.howCanHelp", { name })}</h2>
         <p class="text-label">{t("thread.askAnything")}</p>
         <div class="suggestions">
-          {#each SUGGESTIONS as suggestion (suggestion)}
-            <button onclick={() => onsuggest(t(suggestion))}>{t(suggestion)}</button>
-          {/each}
+          {#if todos.length}
+            {#each todos as todo, i (i)}
+              <button class="todo" title={todo} onclick={() => onsuggest(t("thread.suggestTodo", { todo }))}>{todo}</button>
+            {/each}
+          {:else}
+            {#each SUGGESTIONS as suggestion (suggestion)}
+              <button onclick={() => onsuggest(t(suggestion))}>{t(suggestion)}</button>
+            {/each}
+          {/if}
         </div>
       </div>
     {/if}
@@ -927,6 +936,13 @@
     transition:
       background 0.12s ease,
       border-color 0.12s ease;
+  }
+  /* An open loop's text can run long: one line, cut. */
+  .suggestions button.todo {
+    padding: 8px 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .suggestions button:hover {
     background: var(--color-bg-card-hover);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OpenLoop } from "./api/types";
-import { BILL_DUE, homeLoops } from "./homeLoops";
+import { BILL_DUE, homeLoops, suggestedLoops } from "./homeLoops";
 
 function loop(id: string, extra: Partial<OpenLoop> = {}): OpenLoop {
   return { id, text: id, source: "conversation", created_at: "2026-11-01T10:00", key: id, ...extra } as OpenLoop;
@@ -22,5 +22,16 @@ describe("Home's open loops", () => {
 
   it("lists nothing when nothing is open", () => {
     expect(homeLoops([loop("a", { status: "done" })])).toEqual([]);
+  });
+});
+
+describe("A new conversation's suggested loops", () => {
+  it("offers the open ones' texts in Home's order, at most four", () => {
+    const loops = ["a", "b", "c", "d", "e"].map((id) => loop(id)).concat(loop("due", { due: "2026-11-06" }), loop("x", { status: "done" }));
+    expect(suggestedLoops(loops)).toEqual(["due", "a", "b", "c"]);
+  });
+
+  it("offers nothing when nothing is open", () => {
+    expect(suggestedLoops([loop("a", { status: "done" })])).toEqual([]);
   });
 });

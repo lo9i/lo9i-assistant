@@ -16,6 +16,7 @@
   import { isVoice, type ChatController } from "$lib/chat/controller";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { folderPanel, homePanel, subagentsPanel, tasksPanel } from "$lib/folderPanel.svelte";
+  import { suggestedLoops } from "$lib/homeLoops";
   import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import { Player, speaksReply } from "$lib/speech";
@@ -96,6 +97,9 @@
   });
   const name = resource((c) => c.identity.name(), ["settings"]);
   const speech = resource((c) => c.speech.settings(), ["settings"]);
+  // The open loops, offered on a new conversation's empty page; a `proactive` event says they changed.
+  const loops = resource((c) => c.proactive.get(), ["proactive"]);
+  const todos = $derived(suggestedLoops(loops.data?.loops ?? []));
   const pinned = resource((c) => c.conversations.pinned(threadId), ["pinned_skills"]);
   // The checks the assistant scheduled for itself here (the follow_up tool), shown until they run.
   const followUps = resource((c) => c.conversations.followUps(threadId), ["follow_up_checks"]);
@@ -428,6 +432,7 @@
       thinking={(snapshot.current.busy || snapshot.current.mirroring) && !streaming && !toolRunning(snapshot.current.transcript)}
       name={name.data || t("chat.theAssistant")}
       onsuggest={(text) => (box.text = text)}
+      {todos}
       onchoose={snapshot.current.busy || snapshot.current.mirroring ? undefined : (choice) => send(choice, [])}
       loadCall={(callId) => client.conversations.toolCall(threadId, callId)}
       loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}

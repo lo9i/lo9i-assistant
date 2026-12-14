@@ -1703,6 +1703,7 @@
   },
   "thread": {
     "suggestMemory": "¿Qué recuerdas de mí?",
+    "suggestTodo": "Ayúdame con: {todo}",
     "suggestNews": "Todos los días hábiles a las 8:00, envíame un breve resumen de las noticias",
     "suggestSearch": "Busca en la web los anuncios de IA más importantes de esta semana",
     "howCanHelp": "¿Cómo puede ayudarte {name}?",

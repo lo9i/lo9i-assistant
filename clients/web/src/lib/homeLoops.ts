@@ -14,3 +14,14 @@ export function homeLoops(loops: readonly OpenLoop[]): OpenLoop[] {
   const dated = listed.filter((l) => l.due).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
   return [...dated, ...listed.filter((l) => !l.due)];
 }
+
+/** How many open loops a new conversation's empty page offers as suggestions. */
+export const SUGGESTED_LOOPS = 4;
+
+/** The open loops a new conversation suggests working on, as Home lists them (due first, then newest), at most
+ * `SUGGESTED_LOOPS`. */
+export function suggestedLoops(loops: readonly OpenLoop[]): string[] {
+  return homeLoops(loops)
+    .slice(0, SUGGESTED_LOOPS)
+    .map((l) => l.text);
+}
