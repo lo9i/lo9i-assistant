@@ -35,6 +35,19 @@ from lo9i.core.memory.embedder import EmbeddingError
 from lo9i.core.proactive.model import LoopSyncDraft, MailDraft, ReviewDraft
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Refuse to run the whole suite: name the test files or node ids to run (directories don't count)."""
+    if config.option.collectonly or getattr(config.option, "help", False):
+        return
+    args = [a for a in config.args if a]
+    named = [a for a in args if not Path(a.split("::")[0]).is_dir()]
+    if not args or len(named) < len(args):
+        raise pytest.UsageError(
+            "Running the full test suite (or a whole directory) is not allowed. "
+            "Name the test files or node ids to run, e.g. pytest tests/core/test_x.py::test_y"
+        )
+
+
 @pytest.fixture(autouse=True)
 def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name, value in {
