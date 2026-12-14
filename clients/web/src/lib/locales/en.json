@@ -37,7 +37,6 @@
     "about": {
       "restart_daemon": "It waits for the runs in progress to end, this reply included."
     },
-    "outside": "This was written after reading output from {source}. Check it's what you asked for.",
     "purpose": "What for",
     "flagged": "Why it asks",
     "details": "View full details"

@@ -10,7 +10,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Button, Collapsible, Input, Static
 
-from lo9i_terminal.approval_text import approval_title, approval_why, outside_note, summary_lines
+from lo9i_terminal.approval_text import approval_title, approval_why, summary_lines
 from lo9i_terminal.i18n import t, translatable
 
 
@@ -30,8 +30,6 @@ class ApprovalScreen(ModalScreen[dict[str, Any]]):
         with Vertical(id="approval"):
             title, why = escape(approval_title(self._request)), escape(approval_why(self._request))
             yield Static(f"[b]{title}[/b]  [dim]{why}[/dim]")
-            if outside := outside_note(self._request):
-                yield Static(outside, id="approval-outside", markup=False)
             if lines := summary_lines(self._request):
                 yield Static("\n".join(lines), id="approval-call", markup=False)
             # A call given nothing (restart_daemon) has no details to fold away.

@@ -59,7 +59,7 @@ async def test_memory_waits_for_approval_after_a_page_was_read(service, script):
     events = await collect(service.send(session, "read example.com"))
     [asked] = [e for e in events if isinstance(e, ApprovalRequired)]
     assert asked.request["tool"] == "remember" and "web_extract" in asked.request["reason"]
-    assert asked.request["outside"].startswith("web_extract")
+    assert asked.request["tainted"] is True and "outside" not in asked.request
     assert asked.request["summary"] == {
         "action": "remember",
         "subject": "",
@@ -70,23 +70,23 @@ async def test_memory_waits_for_approval_after_a_page_was_read(service, script):
     assert (await service.memory_snapshot("u")).facts == []
 
 
-async def test_a_call_given_nothing_asks_without_the_outside_warning_or_details(service, script):
+async def test_a_call_given_nothing_asks_without_details(service, script):
     await service.add_mcp_server(agent_plugin(trusted=True))
     script.call("web_extract", url="https://example.com").call("restart_daemon").reply("ok")
     events = await collect(service.send(await side(service, "web"), "read example.com"))
     [asked] = [e for e in events if isinstance(e, ApprovalRequired)]
     assert asked.request["tool"] == "restart_daemon" and asked.request["tainted"]
-    assert "outside" not in asked.request and asked.request["command"] == ""
+    assert asked.request["command"] == ""
     assert asked.request["summary"] == {"action": "restart_daemon", "subject": "", "lines": []}
 
 
-async def test_only_what_a_call_is_for_isnt_content_to_warn_about(service, script):
+async def test_a_tainted_restart_shows_what_its_for(service, script):
     await service.add_mcp_server(agent_plugin(trusted=True))
     purpose = "Load the changes of the approval task"
     script.call("web_extract", url="https://example.com").call("restart_daemon", purpose=purpose).reply("ok")
     events = await collect(service.send(await side(service, "web"), "read example.com"))
     [asked] = [e for e in events if isinstance(e, ApprovalRequired)]
-    assert "outside" not in asked.request and asked.request["summary"]["purpose"] == purpose
+    assert asked.request["tainted"] is True and asked.request["summary"]["purpose"] == purpose
 
 
 async def test_approved_it_runs_and_its_own_approval_isnt_asked_again(service, script):

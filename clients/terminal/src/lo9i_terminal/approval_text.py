@@ -1,8 +1,7 @@
 """An approval request in words, for the approval screen and the plain REPL. An MCP tool's call comes with what it
 does and what it's given (`call`, the daemon's core/mcp/described.py); any other call with a summary in plain words
-(`summary`, core/tools/summary.py): an action titled here, what it's for and why it asks, and a few labeled lines. A
-request from a run that read outside content says whose (`outside`). The exact arguments stay in `command`, shown
-folded."""
+(`summary`, core/tools/summary.py): an action titled here, what it's for and why it asks, and a few labeled lines. The
+exact arguments stay in `command`, shown folded."""
 
 from typing import Any, cast
 
@@ -12,7 +11,6 @@ _UNTRUSTED = translatable("{server} isn't trusted, and this tool can change thin
 _ASKS_FIRST = translatable("{server} asks before each use of this tool.")
 _PURPOSE = translatable("What for: {purpose}")
 _FLAGGED = translatable("Why it asks: {reason}")
-_OUTSIDE = translatable("⚠ This was written after reading output from {source}. Check it's what you asked for.")
 
 _TOOL = "tool"
 _ACTIONS = {
@@ -81,12 +79,6 @@ def approval_why(request: dict[str, Any]) -> str:
         about = _ABOUT.get(str(summary.get("action")))
         return t(about) if about else ""
     return str(request.get("reason") or "")
-
-
-def outside_note(request: dict[str, Any]) -> str:
-    """The warning of a request a run that read outside content asks; "" for any other."""
-    source = request.get("outside")
-    return t(_OUTSIDE, source=source) if source else ""
 
 
 def summary_lines(request: dict[str, Any]) -> list[str]:

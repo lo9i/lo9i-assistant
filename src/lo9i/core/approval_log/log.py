@@ -26,7 +26,6 @@ from lo9i.core.approval_log.records import (
 )
 from lo9i.core.bus import EventBus
 from lo9i.core.config import settings
-from lo9i.core.tools.summary import OUTSIDE
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +201,7 @@ def _approval(interrupt_id: str, request: dict[str, Any], source: Source, sent_t
         command=str(request.get("command") or "")[:_COMMAND_CHARS],
         reason=str(request.get("reason") or ""),
         sent_to=sent_to,
-        tainted=bool(request.get(TAINTED) or request.get(OUTSIDE)),
+        tainted=bool(request.get(TAINTED)),
     )
 
 

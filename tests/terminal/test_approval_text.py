@@ -1,5 +1,5 @@
 from lo9i_terminal import i18n
-from lo9i_terminal.approval_text import approval_title, approval_why, call_lines, outside_note, summary_lines
+from lo9i_terminal.approval_text import approval_title, approval_why, call_lines, summary_lines
 
 _CALL = {
     "server": "billing",
@@ -29,14 +29,12 @@ def test_it_reads_in_spanish_and_other_requests_keep_their_tool_and_reason() -> 
         i18n.use("en")
 
 
-def test_a_call_with_a_summary_reads_in_words_with_the_outside_warning() -> None:
+def test_a_call_with_a_summary_reads_in_words_without_a_warning() -> None:
     summary = {"action": "bash", "subject": "", "lines": [{"label": "command", "value": "rm -r build"}]}
-    request = {"tool": "bash", "command": "rm -r build", "reason": "read", "summary": summary, "outside": "web_extract"}
+    request = {"tool": "bash", "command": "rm -r build", "reason": "read", "summary": summary, "tainted": True}
     assert approval_title(request) == "Run a command on this computer?"
     assert approval_why(request) == ""
     assert summary_lines(request) == ["• Command: rm -r build"]
-    assert outside_note(request).startswith("⚠ This was written after reading output from web_extract.")
-    assert outside_note({"tool": "bash"}) == ""
 
 
 def test_a_flagged_command_says_what_its_for_and_why_it_asks_first() -> None:
@@ -61,6 +59,6 @@ def test_a_restart_says_what_it_does_and_what_its_for() -> None:
     try:
         assert approval_title(request) == "¿Reiniciar lo9i para cargar los cambios?"
         assert approval_why(request) == "Espera a que terminen las ejecuciones en curso, incluida esta respuesta."
-        assert summary_lines(request) == ["Para qué: Load the approval fix"] and outside_note(request) == ""
+        assert summary_lines(request) == ["Para qué: Load the approval fix"]
     finally:
         i18n.use("en")

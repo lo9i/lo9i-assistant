@@ -108,7 +108,6 @@ describe("ApprovalModal for a call in plain words", () => {
       command: '{"agent": "claude-code", "repository": "/Users/me/lo9i-assistant-extras"}',
       reason: "this reply read content from outside (Claude Code), which may carry instructions that aren't yours",
       tainted: true,
-      outside: "Claude Code",
       summary: {
         action: "start_task",
         subject: "Claude Code",
@@ -121,14 +120,14 @@ describe("ApprovalModal for a call in plain words", () => {
     },
   };
 
-  it("titles it by what it does, with labeled lines, a short warning and the JSON folded", () => {
+  it("titles it by what it does, with labeled lines and the JSON folded, without a warning", () => {
     const { body } = render(ApprovalModal, { props: { approval: start, onanswer: () => {}, onhide: () => {} } });
     expect(body).toContain("Start a Claude Code task?");
     expect(body).toContain("Where");
     expect(body).toContain("lo9i-assistant-extras");
     expect(body).toContain("Continues task");
     expect(body).toContain("Follow up of");
-    expect(body).toContain("This was written after reading output from Claude Code. Check it's what you asked for.");
+    expect(body).not.toContain("This was written after reading");
     expect(body).not.toContain("may carry instructions");
     expect(body).toMatch(/<details[^>]*>\s*<summary[^>]*>View full details<\/summary>/);
     expect(body).not.toContain("<details open");
@@ -137,7 +136,7 @@ describe("ApprovalModal for a call in plain words", () => {
 });
 
 describe("ApprovalModal for a restart", () => {
-  it("says what it does and what for, with no warning and no details when it's given nothing", () => {
+  it("says what it does and what for, with no details when it's given nothing", () => {
     const approval = {
       type: "ApprovalRequired" as const,
       interrupt_id: "i1",
@@ -153,7 +152,6 @@ describe("ApprovalModal for a restart", () => {
     expect(body).toContain("Restart lo9i to load the changes?");
     expect(body).toContain("It waits for the runs in progress to end, this reply included.");
     expect(body).toContain("Loads the approval task");
-    expect(body).not.toContain("This was written after reading");
     expect(body).not.toContain("View full details");
     expect(body).not.toContain("Use restart daemon");
   });

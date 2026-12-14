@@ -8,25 +8,22 @@ from lo9i.core.channels.chat.port import Buttons
 from lo9i.core.i18n import Texts, translatable
 from lo9i.core.mcp.described import ASKS_FIRST
 from lo9i.core.tools.approval import TAINTED
-from lo9i.core.tools.summary import OUTSIDE, PURPOSE, SUMMARY, TOOL
+from lo9i.core.tools.summary import PURPOSE, SUMMARY, TOOL
 
 _APPROVE, _APPROVE_SESSION, _REJECT = "a", "as", "r"
 _JOB_APPROVE, _JOB_REJECT = "ja", "jr"
 
 
 def approval_text(t: Texts, request: dict[str, Any]) -> str:
-    """The call in plain words: an MCP tool's (core/mcp/described.py), else its summary (core/tools/summary.py), led
-    by the outside content the run read when it did; a request with neither shows its command."""
+    """The call in plain words: an MCP tool's (core/mcp/described.py), else its summary (core/tools/summary.py); a
+    request with neither shows its command."""
     call, summary = request.get("call"), request.get(SUMMARY)
     if isinstance(call, dict):
-        shown = _call_text(t, cast(dict[str, Any], call))
-    elif isinstance(summary, dict):
-        shown = _summary_text(t, cast(dict[str, Any], summary))
-    else:
-        asked = t("Approve {tool}? ({reason})", tool=request.get("tool"), reason=request.get("reason"))
-        shown = f"{asked}\n\n{request.get('command', request)}"
-    source = request.get(OUTSIDE)
-    return f"{t(_OUTSIDE, source=source)}\n\n{shown}" if source else shown
+        return _call_text(t, cast(dict[str, Any], call))
+    if isinstance(summary, dict):
+        return _summary_text(t, cast(dict[str, Any], summary))
+    asked = t("Approve {tool}? ({reason})", tool=request.get("tool"), reason=request.get("reason"))
+    return f"{asked}\n\n{request.get('command', request)}"
 
 
 def _summary_text(t: Texts, summary: dict[str, Any]) -> str:
@@ -87,7 +84,6 @@ _LABELS = {
 }
 _PURPOSE = translatable("What for: {purpose}")
 _FLAGGED = translatable("Why it asks: {reason}")
-_OUTSIDE = translatable("⚠ This was written after reading output from {source}. Check it's what you asked for.")
 
 
 def _call_text(t: Texts, call: dict[str, Any]) -> str:

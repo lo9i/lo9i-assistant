@@ -204,7 +204,7 @@ def test_an_mcp_tools_call_is_asked_in_words_in_the_language_chosen():
     assert approval_text(EN, {**request, "call": given}).endswith("• cuit: 20-1 (The issuer's CUIT)")
 
 
-def test_a_call_with_a_summary_reads_in_words_after_the_outside_warning():
+def test_a_call_with_a_summary_reads_in_words_without_a_warning():
     summary = {
         "action": "start_task",
         "subject": "Claude Code",
@@ -215,19 +215,16 @@ def test_a_call_with_a_summary_reads_in_words_after_the_outside_warning():
         "command": "{}",
         "reason": "read outside",
         "summary": summary,
-        "outside": "Claude Code",
+        "tainted": True,
     }
     assert approval_text(texts("es"), request) == (
-        "⚠ Esto se escribió después de leer lo que devolvió Claude Code. Revisa que sea lo que pediste.\n\n"
-        "¿Iniciar una tarea de Claude Code?\n"
-        "• Dónde: extras\n"
-        "• Follow up of: 4c59"
+        "¿Iniciar una tarea de Claude Code?\n• Dónde: extras\n• Follow up of: 4c59"
     )
     unknown = {"action": "new_thing", "subject": "schedule job", "lines": []}
     assert approval_text(EN, {"tool": "x", "summary": unknown}) == "Use schedule job?"
 
 
-def test_a_restart_says_what_it_does_without_the_outside_warning():
+def test_a_restart_says_what_it_does():
     summary = {"action": "restart_daemon", "subject": "", "lines": []}
     request = {"tool": "restart_daemon", "command": "", "reason": "read outside", "summary": summary}
     assert approval_text(texts("es"), request) == (

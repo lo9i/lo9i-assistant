@@ -8,7 +8,6 @@ from langchain_core.tools import tool
 from lo9i.core.agent_tasks.service import AgentTasks, CodingAgent
 from lo9i.core.agent_tasks.tools import restart_summary, start_summary
 from lo9i.core.tools.summary import (
-    carries_content,
     details,
     first_sentence,
     generic,
@@ -118,8 +117,6 @@ def test_a_restart_reads_as_its_action_with_what_it_loads_when_said():
     assert said["purpose"] == "Load the approval task's changes"
 
 
-def test_only_a_call_given_something_carries_content_or_details():
-    assert not carries_content({}) and not carries_content({"purpose": "why", "note": "", "items": []})
-    assert carries_content({"fact": "x"}) and carries_content({"count": 0})
+def test_only_a_call_given_something_has_details():
     assert details({}) == "" and details({"note": None}) == ""
     assert details({"fact": "x"}) == '{\n  "fact": "x"\n}'

@@ -32,7 +32,7 @@ from lo9i.core.events import (
 )
 from lo9i.core.usage.limits import SpendingLimitsError
 from lo9i_terminal import i18n
-from lo9i_terminal.approval_text import approval_title, approval_why, outside_note, summary_lines
+from lo9i_terminal.approval_text import approval_title, approval_why, summary_lines
 from lo9i_terminal.channels_text import describe as describe_channel
 from lo9i_terminal.commands import GET_TO_KNOW_ME, agent_commands, help_lines
 from lo9i_terminal.conversations_text import listed_title, when
@@ -578,8 +578,7 @@ def _asked(request: dict) -> str:
     if not (lines := summary_lines(request)):
         asked = t("Approve {tool} ({reason}):", tool=request.get("tool"), reason=request.get("reason"))
         return f"{asked} {request.get('command')}"
-    outside = [note] if (note := outside_note(request)) else []
-    return "\n".join([*outside, f"{approval_title(request)} {approval_why(request)}".rstrip(), *lines])
+    return "\n".join([f"{approval_title(request)} {approval_why(request)}".rstrip(), *lines])
 
 
 async def _answer_form(request: dict) -> dict:

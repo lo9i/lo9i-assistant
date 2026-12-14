@@ -37,7 +37,6 @@
     "about": {
       "restart_daemon": "Espera a que terminen las ejecuciones en curso, incluida esta respuesta."
     },
-    "outside": "Esto se escribió después de leer lo que devolvió {source}. Revisa que sea lo que pediste.",
     "purpose": "Para qué",
     "flagged": "Por qué pregunta",
     "details": "Ver todos los detalles"

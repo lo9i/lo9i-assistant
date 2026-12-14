@@ -799,7 +799,6 @@
   "Attachments": "Adjuntos",
   "Description": "Descripción",
   "Text": "Texto",
-  "⚠ This was written after reading output from {source}. Check it's what you asked for.": "⚠ Esto se escribió después de leer lo que devolvió {source}. Revisa que sea lo que pediste.",
   "Skills to import": "Habilidades a importar",
   "its notify must be true or false": "su notify debe ser true o false",
   "sent to your chat ({count} message(s))": "enviado a tu chat ({count} mensaje(s))",

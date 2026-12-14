@@ -18,8 +18,6 @@ from langchain_core.tools import BaseTool
 
 # In a request: the call in plain words.
 SUMMARY = "summary"
-# In a request: the source of the outside content the run read before it (core/tainted.py).
-OUTSIDE = "outside"
 # A tool's argument saying, in the user's language, what its call does and why it's needed; shown before the lines.
 PURPOSE = "purpose"
 # In a summary: why lo9i asks about the call (bash's guard), in the user's language.
@@ -93,12 +91,6 @@ def first_sentence(text: str, limit: int = _VALUE_MAX) -> str:
     """What a long brief is about: its first sentence or line."""
     first = text.strip().split("\n", 1)[0]
     return shown(re.split(r"(?<=[.!?])\s", first, maxsplit=1)[0], limit)
-
-
-def carries_content(arguments: dict[str, Any]) -> bool:
-    """The call is given something to act on (an argument with a value, its `purpose` aside, which only says what
-    it's for): what a run that read outside content may have written into it, so only then is it warned about."""
-    return any(_has_value(value) for key, value in arguments.items() if key != PURPOSE)
 
 
 def details(arguments: dict[str, Any]) -> str:

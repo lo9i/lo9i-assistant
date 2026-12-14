@@ -521,12 +521,6 @@ ApprovalScreen {
     padding: 0 1;
 }
 
-#approval-outside {
-    margin: 1 0 0 0;
-    padding: 0 1;
-    color: $warning-color;
-}
-
 #approval-details {
     margin: 1 0 0 0;
     background: transparent;

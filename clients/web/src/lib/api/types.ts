@@ -196,8 +196,6 @@ export type ApprovalRequest = {
   call?: ApprovalCall;
   // Any other tool's call in plain words (core/tools/summary.py), shown before its JSON (`command`).
   summary?: ApprovalSummary;
-  // Asked after the run read outside content: whose (core/tainted.py).
-  outside?: string;
   // The tool call it's asked for (core/tools/approval.py), whose card shows it waiting.
   call_id?: string;
 } & Record<string, unknown>;

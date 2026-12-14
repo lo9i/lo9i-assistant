@@ -19,9 +19,7 @@
   const call = $derived(request.call);
   // Any other call in plain words (core/tools/summary.py), titled by what it does, then what it's for and why it asks
   // (`purpose`, `flagged`, both in the user's words already); the request's own reason is in English, so it isn't
-  // shown, and the warning of a run that read outside content is written here (`outside`), which the daemon sets only
-  // for a call given something that content may have written. An action whose title doesn't say it all is described
-  // under it (`approvalAbout`). A call given nothing has no `command`, so no details to fold away.
+  // shown. An action whose title doesn't say it all is described under it (`approvalAbout`). A call given nothing has no `command`, so no details to fold away.
   const summary = $derived(call ? undefined : request.summary);
   const title = $derived(approvalTitle(request));
   const why = $derived(
@@ -29,7 +27,7 @@
       ? t(call.why === "asks_first" ? "chat.asksFirstCall" : "chat.untrustedCall", { server: call.server })
       : summary
         ? approvalAbout(request)
-        : request.reason && !request.outside
+        : request.reason
           ? String(request.reason)
           : undefined,
   );
@@ -46,9 +44,6 @@
   <PluginSetupModal server={request.server} settings ondone={() => onanswer({ done: true })} {onhide} {hidden} />
 {:else}
   <Modal {title} description={why} onclose={onhide} closeLabel={t("pending.hide")} {hidden} width={620}>
-    {#if request.outside}
-      <p class="outside">⚠ {t("approval.outside", { source: request.outside })}</p>
-    {/if}
     {#if call}
       {#if call.does}<p>{call.does}</p>{/if}
       {#if call.arguments.length}
@@ -115,10 +110,6 @@
 <style>
   p {
     margin: 0;
-  }
-  .outside {
-    color: var(--color-warn);
-    font-size: var(--font-size-sm);
   }
   dl {
     display: grid;
