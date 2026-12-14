@@ -1186,5 +1186,9 @@
   "Forget a saved fact?": "¿Olvidar un dato guardado?",
   "Update your profile ({subject})?": "¿Actualizar tu perfil ({subject})?",
   "Fact": "Dato",
-  "Items": "Elementos"
+  "Items": "Elementos",
+  "This computer's browser": "Navegador de esta computadora",
+  "Not this computer's browser": "No es el navegador de esta computadora",
+  "This computer's browser: on this computer's localhost address it's you, so installing plugins from it doesn't ask on a chat channel.": "Navegador de esta computadora: en la dirección localhost de esta computadora eres tú, así que instalar plugins desde él no pide aprobación en un canal de chat.",
+  "Installing plugins that run code from it asks you on a chat channel first.": "Instalar desde él plugins que ejecutan código te pide aprobación primero en un canal de chat."
 }

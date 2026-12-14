@@ -22,6 +22,11 @@ class DevicesApi:
         """A one-time code to enter on the new device, replacing any earlier one."""
         return PairingCode(**await self._transport.request("POST", "/devices/pairing"))
 
+    async def mark_this_computer(self, device_id: str, on: bool) -> None:
+        """Marks a device as this computer's own browser, whose requests on the localhost port count as the owner's,
+        or takes the mark away. Only on the Unix socket. Raises DeviceError for an unknown device."""
+        await self._transport.request("PUT", f"/devices/{device_id}/this-computer", json={"on": on}, errors=_NOT_FOUND)
+
     async def revoke(self, device_id: str) -> None:
         """Raises DeviceError for an unknown device."""
         await self._transport.request("DELETE", f"/devices/{device_id}", errors=_NOT_FOUND)

@@ -444,6 +444,9 @@
     "lastUsed": "Último uso",
     "from": "Desde",
     "paired": "Vinculado",
+    "runningCode": "Instalar plugins",
+    "thisComputer": "Navegador de esta computadora: en su dirección localhost eres tú, así que no se pide nada más.",
+    "asksOnChat": "Los plugins que ejecutan código te piden aprobación primero en un canal de chat. /devices en la app de terminal marca el navegador de esta computadora.",
     "thisBrowser": "Este navegador",
     "code": "Código de vinculación",
     "codeHint": "En el otro dispositivo, abre la dirección de esta página e ingresa:",
@@ -2075,10 +2078,7 @@
     }
   },
   "replyNotices": {
-    "failed": "La respuesta se detuvo por un problema",
-    "onChat": "Respóndela en tu canal de chat.",
-    "job": "Tarea programada {name}",
-    "device": "El dispositivo {device}"
+    "failed": "La respuesta se detuvo por un problema"
   },
   "notificationsBar": {
     "text": "Recibe una notificación cuando el asistente responde mientras lo9i está detrás.",

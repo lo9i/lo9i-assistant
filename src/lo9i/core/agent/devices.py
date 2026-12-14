@@ -50,6 +50,12 @@ class DevicesMixin(ServiceBase):
     async def list_devices(self) -> list[Device]:
         return await devices.list_all(self._storage.store)
 
+    async def mark_this_computer(self, device_id: str, on: bool) -> None:
+        """Marks a device as this computer's own browser, or takes the mark away. Only trusted clients may. Raises
+        DeviceError for an unknown device."""
+        if not await devices.mark_this_computer(self._storage.store, device_id, on):
+            raise DeviceError(said("No device {device_id}.", device_id=device_id))
+
     async def revoke_device(self, device_id: str) -> None:
         """Raises DeviceError for an unknown device. Its passkeys go too, so they can't sign it in again."""
         if not await devices.revoke(self._storage.store, device_id):

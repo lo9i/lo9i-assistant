@@ -10,6 +10,10 @@ first device), signing in with a passkey (daemon/passkeys.py) or an emailed link
 UI's files (its login page). Revoking a device ends its open event
 streams.
 
+A device the owner marked from the Unix socket as this computer's own browser (`Device.this_computer`) counts as
+the owner too, but only on the localhost port from a loopback address (`on_this_computer`): the mark can't be set
+over the network, and its token used anywhere else (over HTTPS, from another host) is an ordinary device's.
+
 A channel plugin's process (core/channels/) sends the token the daemon gave it when it started
 instead. That token reaches only its own channel's routes, `/channels/<name>/...`. A plugin that sends notices
 (core/mcp/notices.py) sends its own, which reaches only `POST /plugins/<name>/notices`.
@@ -17,6 +21,7 @@ instead. That token reaches only its own channel's routes, `/channels/<name>/...
 
 import asyncio
 import contextlib
+import ipaddress
 import logging
 import time
 from collections import defaultdict, deque
@@ -31,6 +36,7 @@ from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from lo9i.core.agent import AssistantService, Device, DeviceError, PairingCode
+from lo9i.core.config import settings
 from lo9i.core.devices import UNUSED_LIFETIME
 from lo9i.core.i18n import message, said
 from lo9i.core.mcp import notices
@@ -55,6 +61,14 @@ _OPEN_PATHS = {
     "/auth/link",
     "/auth/link/finish",
 }
+
+
+class ThisComputer(BaseModel):
+    on: bool
+
+
+class Marked(BaseModel):
+    ok: bool = True
 
 
 class PairRequest(BaseModel):
@@ -106,6 +120,27 @@ def plugin_of(request: Request) -> str | None:
 def device_of(request: Request) -> Device | None:
     """The paired device making a network request; None on the Unix socket."""
     return getattr(request.state, "device", None)
+
+
+def on_this_computer(request: Request) -> bool:
+    """Whether the request is the owner's browser on this computer: a device the owner marked as such, on the
+    localhost port (plain HTTP, never the HTTPS listener) from a loopback address."""
+    device = device_of(request)
+    server = request.scope.get("server") or ("", 0)
+    return (
+        device is not None
+        and device.this_computer
+        and request.url.scheme == "http"
+        and server[1] == settings.daemon_port
+        and _loopback(ip_of(request))
+    )
+
+
+def _loopback(ip: str) -> bool:
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
 
 
 class PairingLimiter:
@@ -293,6 +328,19 @@ def _add_device_list_routes(app: FastAPI, service: AssistantService, streams: De
     async def open_pairing() -> PairingCode:
         """A one-time code for pairing another device."""
         return await service.open_device_pairing()
+
+    @app.put("/devices/{device_id}/this-computer")
+    async def mark_this_computer(device_id: str, body: ThisComputer, request: Request) -> Marked:
+        """Marks a device as this computer's own browser, or takes the mark away. Only on the Unix socket: a device
+        can't vouch for itself."""
+        if not is_trusted(request):
+            raise HTTPException(403, said("Only the app on this computer can mark a device as this computer's."))
+        try:
+            await service.mark_this_computer(device_id, body.on)
+        except DeviceError as e:
+            raise HTTPException(404, message(e)) from e
+        logger.info("Device %s %s this computer's browser", device_id, "marked as" if body.on else "no longer")
+        return Marked()
 
     @app.delete("/devices/{device_id}")
     async def revoke(device_id: str) -> Revoked:

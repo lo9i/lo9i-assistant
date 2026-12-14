@@ -811,5 +811,6 @@
   "Fact": "Dato",
   "Items": "Elementos",
   "The daemon isn't ended from here: restart or stop it from the Assistant card.": "El daemon no se termina desde aquí: reinícialo o detenlo desde la tarjeta Asistente.",
-  "Process {pid} isn't one of lo9i's processes now.": "El proceso {pid} ya no es uno de los procesos de lo9i."
+  "Process {pid} isn't one of lo9i's processes now.": "El proceso {pid} ya no es uno de los procesos de lo9i.",
+  "Only the app on this computer can mark a device as this computer's.": "Solo la app en esta computadora puede marcar un dispositivo como el de esta computadora."
 }

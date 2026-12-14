@@ -16,7 +16,16 @@ def describe(device: Device, passkeys: list[Passkey]) -> str:
         address=device.last_ip or t("an unknown address"),
     )
     paired = t("Paired {when}", when=_local(device.created_at))
-    return f"### {device.name}\n\n{used}\n\n{paired}\n\n{_passkeys(passkeys)}"
+    return f"### {device.name}\n\n{used}\n\n{paired}\n\n{_this_computer(device)}\n\n{_passkeys(passkeys)}"
+
+
+def _this_computer(device: Device) -> str:
+    if device.this_computer:
+        return t(
+            "This computer's browser: on this computer's localhost address it's you, so installing plugins from it "
+            "doesn't ask on a chat channel."
+        )
+    return t("Installing plugins that run code from it asks you on a chat channel first.")
 
 
 def _passkeys(passkeys: list[Passkey]) -> str:

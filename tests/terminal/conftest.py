@@ -1194,6 +1194,9 @@ class FakeDevices:
         self.codes += 1
         return PairingCode("K7QM-2XPD", "2030-01-01T09:10:00+00:00")
 
+    async def mark_this_computer(self, device_id, on):
+        self.items = [replace(d, this_computer=on) if d.id == device_id else d for d in self.items]
+
     async def revoke(self, device_id):
         if device_id not in {d.id for d in self.items}:
             raise DeviceError(f"No device {device_id}.")

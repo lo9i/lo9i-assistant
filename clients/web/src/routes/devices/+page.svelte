@@ -181,6 +181,8 @@
           <dd>{device.last_ip || t("devices.unknownAddress")}</dd>
           <dt class="micro-label">{t("devices.paired")}</dt>
           <dd>{when(device.created_at)}</dd>
+          <dt class="micro-label">{t("devices.runningCode")}</dt>
+          <dd>{device.this_computer ? t("devices.thisComputer") : t("devices.asksOnChat")}</dd>
         </dl>
         <div class="sessions">
           <h3 class="micro-label">{t("devices.openSessions")}</h3>

@@ -1,6 +1,7 @@
 """Devices allowed to use the assistant over the network: pair a new browser with a one-time code,
-see where each one was last used and its passkeys, remove those, and revoke it. Refreshes when a
-device or passkey changes."""
+see where each one was last used and its passkeys, remove those, and revoke it. A device is marked as this computer's
+own browser here, which only this app can do, so installing plugins from it doesn't ask on a chat channel. Refreshes
+when a device or passkey changes."""
 
 from typing import ClassVar
 
@@ -48,6 +49,7 @@ class DevicesScreen(PageScreen[None]):
             with Horizontal(id="devices-buttons"):
                 yield Button(t("Pair a browser"), variant="success", id="pair")
                 yield Button(t("Copy code"), id="copy")
+                yield Button(t("This computer's browser"), id="this-computer")
                 yield Button(t("Remove passkeys"), variant="warning", id="remove-passkeys")
                 yield Button(t("Revoke"), variant="error", id="revoke")
                 yield Button(t("Close"), id="close")
@@ -66,6 +68,7 @@ class DevicesScreen(PageScreen[None]):
         options.clear_options()
         options.add_options([Option(d.name, id=d.id) for d in devices])
         self.query_one("#revoke").display = bool(devices)
+        self.query_one("#this-computer").display = bool(devices)
         if self._selected not in self._shown:
             self._selected = devices[0].id if devices else None
         if self._selected is None:
@@ -82,8 +85,11 @@ class DevicesScreen(PageScreen[None]):
 
     async def _show(self, device_id: str) -> None:
         passkeys = self._passkeys_of(device_id)
-        await self._body(describe(self._shown[device_id], passkeys))
+        device = self._shown[device_id]
+        await self._body(describe(device, passkeys))
         self.query_one("#remove-passkeys").display = bool(passkeys)
+        label = t("Not this computer's browser") if device.this_computer else t("This computer's browser")
+        self.query_one("#this-computer", Button).label = label
 
     def _passkeys_of(self, device_id: str) -> list[Passkey]:
         return [p for p in self._passkeys if p.device_id == device_id]
@@ -108,6 +114,18 @@ class DevicesScreen(PageScreen[None]):
         self.notify(
             t("Copied {name}.", name=code) if copied else t("Sent {code} to your terminal's clipboard.", code=code)
         )
+
+    @on(Button.Pressed, "#this-computer")
+    @reports_daemon_unavailable
+    async def _toggle_this_computer(self) -> None:
+        device = self._shown.get(self._selected or "")
+        if device is None:
+            return
+        try:
+            await self._devices.mark_this_computer(device.id, not device.this_computer)
+        except DeviceError as e:
+            self.notify(str(e), severity="error")
+        await self.reload()
 
     @on(Button.Pressed, "#remove-passkeys")
     def _remove_passkeys(self) -> None:

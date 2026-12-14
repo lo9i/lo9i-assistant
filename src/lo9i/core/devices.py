@@ -36,6 +36,9 @@ class Device:
     created_at: str
     last_used_at: str
     last_ip: str
+    # The owner marked it, from the Unix socket, as this computer's own browser: its requests on the localhost port
+    # count as the owner's (daemon/auth.py `on_this_computer`), so running code here doesn't ask on a chat channel.
+    this_computer: bool = False
 
 
 @dataclass
@@ -119,6 +122,14 @@ async def list_all(store: BaseStore) -> list[Device]:
         if device.id not in latest or device.last_used_at > latest[device.id].last_used_at:
             latest[device.id] = device
     return sorted(latest.values(), key=lambda d: d.last_used_at, reverse=True)
+
+
+async def mark_this_computer(store: BaseStore, device_id: str, on: bool) -> bool:
+    """Whether a device with that id existed. Every token it holds carries the mark."""
+    tokens = [item for item in await store.asearch(_DEVICES, limit=1000) if item.value["id"] == device_id]
+    for item in tokens:
+        await store.aput(_DEVICES, item.key, {**item.value, "this_computer": on})
+    return bool(tokens)
 
 
 async def revoke(store: BaseStore, device_id: str) -> bool:

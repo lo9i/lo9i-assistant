@@ -444,6 +444,9 @@
     "lastUsed": "Last used",
     "from": "From",
     "paired": "Paired",
+    "runningCode": "Installing plugins",
+    "thisComputer": "This computer's browser: on its localhost address it's you, so nothing more is asked.",
+    "asksOnChat": "Plugins that run code ask you on a chat channel first. The terminal app's /devices marks this computer's own browser.",
     "thisBrowser": "This browser",
     "code": "Pairing code",
     "codeHint": "On the other device, open this page's address and enter:",
@@ -2075,10 +2078,7 @@
     }
   },
   "replyNotices": {
-    "failed": "The reply stopped with a problem",
-    "onChat": "Answer it on your chat channel.",
-    "job": "Job {name}",
-    "device": "The device {device}"
+    "failed": "The reply stopped with a problem"
   },
   "notificationsBar": {
     "text": "Get a notification when the assistant replies while lo9i is behind.",

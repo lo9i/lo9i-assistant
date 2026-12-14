@@ -161,6 +161,56 @@
         }
       }
     },
+    "/devices/{device_id}/this-computer": {
+      "put": {
+        "summary": "Mark This Computer",
+        "description": "Marks a device as this computer's own browser, or takes the mark away. Only on the Unix socket: a device\ncan't vouch for itself.",
+        "operationId": "mark_this_computer_devices__device_id__this_computer_put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThisComputer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Marked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/devices/{device_id}": {
       "delete": {
         "summary": "Revoke",
@@ -10895,6 +10945,11 @@
           "last_ip": {
             "type": "string",
             "title": "Last Ip"
+          },
+          "this_computer": {
+            "type": "boolean",
+            "title": "This Computer",
+            "default": false
           }
         },
         "type": "object",
@@ -13066,6 +13121,17 @@
           "status"
         ],
         "title": "LoopClosing"
+      },
+      "Marked": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "Marked"
       },
       "McpProbe": {
         "properties": {
@@ -17042,6 +17108,19 @@
         ],
         "title": "TaskTurn",
         "description": "One task of a session."
+      },
+      "ThisComputer": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "ThisComputer"
       },
       "ThreadCreated": {
         "properties": {

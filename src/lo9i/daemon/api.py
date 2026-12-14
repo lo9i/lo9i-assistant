@@ -176,6 +176,7 @@ from lo9i.daemon.auth import (
     channel_of,
     device_of,
     is_trusted,
+    on_this_computer,
     require_device,
 )
 from lo9i.daemon.channel_runs import ChannelRuns
@@ -2185,8 +2186,8 @@ def _add_mcp_routes(app: FastAPI, service: AssistantService) -> None:
 
 def _asked_by(request: Request) -> str | None:
     """The paired device a request comes from, by name, for the owner's approval of what it runs on this computer;
-    None on the Unix socket, where the owner is."""
-    if is_trusted(request):
+    None for the owner: the Unix socket, and the browser on this computer the owner marked as theirs."""
+    if is_trusted(request) or on_this_computer(request):
         return None
     device = device_of(request)
     return device.name if device else "unknown"

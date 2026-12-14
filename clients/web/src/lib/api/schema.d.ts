@@ -119,6 +119,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devices/{device_id}/this-computer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark This Computer
+         * @description Marks a device as this computer's own browser, or takes the mark away. Only on the Unix socket: a device
+         *     can't vouch for itself.
+         */
+        put: operations["mark_this_computer_devices__device_id__this_computer_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices/{device_id}": {
         parameters: {
             query?: never;
@@ -4987,6 +5008,11 @@ export interface components {
             last_used_at: string;
             /** Last Ip */
             last_ip: string;
+            /**
+             * This Computer
+             * @default false
+             */
+            this_computer: boolean;
         };
         /** DiskCategory */
         DiskCategory: {
@@ -6084,6 +6110,14 @@ export interface components {
              * @default false
              */
             stop_suggesting: boolean;
+        };
+        /** Marked */
+        Marked: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
         };
         /** McpProbe */
         McpProbe: {
@@ -8223,6 +8257,11 @@ export interface components {
             /** Files */
             files?: string[];
         };
+        /** ThisComputer */
+        ThisComputer: {
+            /** On */
+            on: boolean;
+        };
         /** ThreadCreated */
         ThreadCreated: {
             /** Thread Id */
@@ -8617,6 +8656,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PairingCode"];
+                };
+            };
+        };
+    };
+    mark_this_computer_devices__device_id__this_computer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThisComputer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Marked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
