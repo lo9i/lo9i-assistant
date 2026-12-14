@@ -3,6 +3,7 @@
 - providers: SearchProvider interface; metasearch (public engines via ddgs) and the Brave API.
 - keyless: search services with free endpoints (Exa, Parallel, Keenable), the last fallback.
 - fetch: downloads a page and turns it into text.
+- obscura, browser: read pages after their scripts ran (Obscura first, Playwright's Chromium after).
 - url_safety / policy: which URLs may be fetched.
 - cache, truncate: result caching and long-page handling.
 - service: ties them together.

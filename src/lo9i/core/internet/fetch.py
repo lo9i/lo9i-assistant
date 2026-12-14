@@ -50,7 +50,7 @@ async def _read(response: httpx.Response) -> bytes:
 async def _to_page(url: str, content_type: str, body: bytes) -> Page:
     text = body.decode(errors="replace")
     if "html" in content_type:
-        return Page(url, _title(text), await asyncio.to_thread(html_to_markdown, text, url))
+        return Page(url, html_title(text), await asyncio.to_thread(html_to_markdown, text, url), html=True)
     if content_type.startswith(_TEXT_TYPES):
         return Page(url, "", text)
     raise FetchError(f"Unsupported content type {content_type or 'unknown'} for {url}")
@@ -61,6 +61,6 @@ def html_to_markdown(html: str, url: str) -> str:
     return text or "(no readable text found on the page)"
 
 
-def _title(html: str) -> str:
+def html_title(html: str) -> str:
     match = re.search(r"<title[^>]*>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
     return " ".join(match.group(1).split()) if match else ""

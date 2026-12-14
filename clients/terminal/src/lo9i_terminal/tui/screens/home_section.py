@@ -75,10 +75,15 @@ class HomeSectionScreen(ModalScreen[str | None]):
         yield SelectionList[str](
             *[(self._label(p), p, p in self._picked) for p in self._choices], id="home-section-plugins"
         )
-        with Horizontal(id="home-section-model"):
+        # Hidden from the start when it doesn't apply, so it never shows before on_mount settles it.
+        listed = self._listed_in(self._picked) is not None
+        with Horizontal(id="home-section-model") as row:
+            row.display = listed
             yield Switch(self._section.use_model if self._section else False, id="home-section-use-model")
             yield Label(t("Use the model"))
-        yield Static(id="home-section-model-note")
+        note = Static(id="home-section-model-note")
+        note.display = listed
+        yield note
 
     def on_mount(self) -> None:
         self._show_model()
@@ -97,7 +102,9 @@ class HomeSectionScreen(ModalScreen[str | None]):
         note.update(t(_MODEL_NOTE) if on else t(_LISTED_NOTE, plugin=listed or ""))
 
     def _listed(self) -> str | None:
-        picked = list(self.query_one("#home-section-plugins", SelectionList).selected)
+        return self._listed_in(list(self.query_one("#home-section-plugins", SelectionList).selected))
+
+    def _listed_in(self, picked: list[str]) -> str | None:
         return picked[0] if len(picked) == 1 and picked[0] in self._listing else None
 
     def _label(self, plugin: str) -> str:

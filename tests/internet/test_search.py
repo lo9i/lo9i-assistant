@@ -84,8 +84,7 @@ async def test_live_keyless_provider_returns_results(provider):
 async def test_live_render_of_a_javascript_page(monkeypatch):
     from lo9i.core.internet import browser
 
-    if not browser.installed():
-        pytest.skip("headless browser not installed")
     monkeypatch.setattr(settings, "web_render", True)
+    await browser.install_browser()
     text = await WebService().extract("https://quotes.toscrape.com/js/")
     assert "Einstein" in text

@@ -52,6 +52,7 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "restart_pending_path": tmp_path / "restart-pending.json",
         "secrets_key_path": tmp_path / "keys" / "secrets.key",
         "setup_code_path": tmp_path / "setup-code",
+        "browsers_dir": tmp_path / "browsers",
     }.items():
         monkeypatch.setattr(settings, name, str(value))
     # Defaults, whatever the developer's .env says.

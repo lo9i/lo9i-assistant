@@ -20,7 +20,7 @@ from lo9i.core.agent import AssistantService
 from lo9i.core.channels.chat.conversations import ChannelChats
 from lo9i.core.config import settings
 from lo9i.core.conversation import held
-from lo9i.core.internet import browser
+from lo9i.core.internet import browser, obscura
 from lo9i.core.logs import LogSource, LogWriter, configure, log_sources, output_path, process_output
 from lo9i.core.migration import MigrationError, applying
 from lo9i.core.migration.home import home as migration_home
@@ -132,7 +132,7 @@ async def serve(logs: Mapping[str, LogSource]) -> Ending | None:
         tasks.append(_supervised(WebBuildWatcher(service.bus), stop))
         tasks.append(_supervised(calls, stop))
         # Downloads once in the background; until then pages are read without rendering.
-        install = asyncio.create_task(browser.install_browser()) if settings.web_render else None
+        install = asyncio.create_task(_install_renderers()) if settings.web_render else None
         logger.info("Daemon ready on %s and http://127.0.0.1:%s", socket_path, settings.daemon_port)
         if https.enabled():
             logger.info("Serving HTTPS for %s on %s:%s", settings.https_host, settings.https_bind, settings.https_port)
@@ -150,6 +150,10 @@ async def serve(logs: Mapping[str, LogSource]) -> Ending | None:
         await until_done(tasks)
     socket_path.unlink(missing_ok=True)
     return shutdown.ending or Ending.STOP
+
+
+async def _install_renderers() -> None:
+    await asyncio.gather(obscura.install(), browser.install_browser())
 
 
 async def _apply_import() -> bool:

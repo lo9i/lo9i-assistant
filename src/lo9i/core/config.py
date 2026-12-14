@@ -169,8 +169,9 @@ class Settings(BaseSettings):
     web_blocked_domains: list[str] = []
     web_cache_minutes: int = 20
     web_extract_max_chars: int = 20_000
-    # Pages with less text than this after download are rendered in a headless browser,
-    # installed automatically into BROWSERS_DIR by the daemon.
+    # HTML pages are read in Obscura after their scripts ran; pages it can't read, or with less text than this
+    # after download, are rendered in headless Chromium. Both are installed automatically into BROWSERS_DIR by
+    # the daemon, and WEB_RENDER=false turns both off.
     web_render: bool = True
     web_render_min_chars: int = 300
     browsers_dir: str = "~/.lo9i/browsers"
