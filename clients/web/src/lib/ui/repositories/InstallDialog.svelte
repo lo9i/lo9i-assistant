@@ -1,9 +1,10 @@
 <script lang="ts">
   import SecretInput from "../SecretInput.svelte";
-  import { untrack } from "svelte";
-  import type { FoundServer, FoundSkill, Offered } from "$lib/api/types";
+  import { onDestroy, untrack } from "svelte";
+  import type { Asking, FoundServer, FoundSkill, Offered } from "$lib/api/types";
   import { useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
+  import { asksOwnerToInstall } from "$lib/installApproval";
   import { describe } from "$lib/notices";
   import { emptyHint, loginSessionNote, missingField, optional, pluginLabel, sharedLogin, sshAgentNote } from "$lib/plugins";
   import Modal from "../Modal.svelte";
@@ -12,7 +13,10 @@
   // `skill`: just this plugin, already read from the extras (the Plugins page, or one the agent offers
   // in the chat). `url`: the repository it's from, the extras when absent. What's installed already isn't offered.
   // `onhide`: one the agent offers waits for the user's answer, so Esc, the scrim and × only hide it (`hidden`); its
-  // Cancel says it isn't installed.
+  // Cancel says it isn't installed. An install from another device than the computer lo9i runs on may wait for the
+  // owner's approval on a chat channel, which it says (`approving`); one still waiting when the dialog goes (the run
+  // stopped waiting for it, a new message declined the offer) tells how it ended in a notice instead, since nothing
+  // else would show it.
   type Props = {
     onclose: (installed?: string[]) => void;
     onhide?: () => void;
@@ -24,7 +28,7 @@
   };
   let { onclose, onhide, hidden = false, kind: shownKind, server: onlyServer, skill: onlySkill, url }: Props = $props();
   const only = $derived(onlyServer ?? onlySkill);
-  const { client } = useDaemon();
+  const { client, hub, notices } = useDaemon();
 
   let found = $state<Offered | null>(null);
   let skills = $state(new Set<string>());
@@ -33,14 +37,26 @@
   let values = $state<Record<string, Record<string, string>>>({});
   let busy = $state(false);
   let error = $state("");
+  // Names being installed while the owner is asked to approve it on a chat channel.
+  let installing = $state<string[]>([]);
+  let approving = $state(false);
+  let gone = false;
+  onDestroy(() => (gone = true));
 
-  async function run(action: () => Promise<void>): Promise<void> {
+  $effect(() =>
+    hub.on(["asking"], (data) => {
+      if (installing.length && asksOwnerToInstall(data as Asking, installing)) approving = true;
+    }),
+  );
+
+  async function run(action: () => Promise<void>, failed: (e: unknown) => void = () => {}): Promise<void> {
     busy = true;
     try {
       await action();
       error = "";
     } catch (e) {
       error = describe(e);
+      failed(e);
     } finally {
       busy = false;
     }
@@ -81,11 +97,22 @@
   const install = () => {
     error = missing();
     if (error) return;
-    return run(async () => {
-      const chosen = [...servers].map((name) => ({ name, values: values[name] }));
-      await client.repositories.install([...skills], chosen, url);
-      onclose([...skills, ...servers]);
-    });
+    const names = [...skills, ...servers];
+    const labels = names.map(pluginLabel).join(", ");
+    installing = names;
+    const done = () => {
+      installing = [];
+      approving = false;
+    };
+    return run(
+      async () => {
+        const chosen = [...servers].map((name) => ({ name, values: values[name] }));
+        await client.repositories.install([...skills], chosen, url).finally(done);
+        if (gone) notices.notify(t("install.installedLater", { names: labels }));
+        else onclose(names);
+      },
+      (e) => gone && notices.notify(t("install.failedLater", { names: labels, error: describe(e) }), "error"),
+    );
   };
 
   // A plugin given already is offered before the first render, which reads its values; otherwise
@@ -209,12 +236,19 @@
       {/each}
     </ul>
   {/if}
+  {#if approving}<p class="text-label flush" role="status">{t("install.approveOnChat")}</p>{/if}
   {#if error}<p class="error-text">{error}</p>{/if}
   {#snippet footer()}
     <button class="btn btn--ghost" onclick={() => onclose()}>{onhide ? t("pending.dontInstall") : t("common.cancel")}</button>
     {#if found}
       <button class="btn btn--primary" disabled={busy || skills.size + servers.size === 0} onclick={install}
-        >{busy ? (checking ? t("install.checking") : t("install.installing")) : t("install.install")}</button
+        >{approving
+          ? t("install.waitingApproval")
+          : busy
+            ? checking
+              ? t("install.checking")
+              : t("install.installing")
+            : t("install.install")}</button
       >
     {:else if error}
       <button class="btn btn--primary" disabled={busy} onclick={look}>{t("app.tryAgain")}</button>

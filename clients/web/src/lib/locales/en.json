@@ -885,7 +885,11 @@
     "installing": "Installing…",
     "checking": "Installing and checking…",
     "checks": "It checks what you enter before it's installed, and says here if something doesn't work.",
-    "install": "Install"
+    "install": "Install",
+    "approveOnChat": "This runs code on the computer lo9i runs on, so lo9i asked you to approve it on your chat channel. It installs once you approve it there (within an hour).",
+    "waitingApproval": "Waiting for your approval…",
+    "installedLater": "Installed {names}.",
+    "failedLater": "{names} wasn't installed: {error}"
   },
   "jobs": {
     "onEachEmail": "On each new email",

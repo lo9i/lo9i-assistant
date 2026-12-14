@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { FoundServer } from "$lib/api/types";
 import InstallDialog from "./InstallDialog.svelte";
 
-vi.mock("$lib/daemon.svelte", () => ({ useDaemon: () => ({ client: {} }) }));
+vi.mock("$lib/daemon.svelte", () => ({ useDaemon: () => ({ client: {}, hub: { on: () => () => {} }, notices: {} }) }));
 
 const telegram: FoundServer = {
   name: "telegram",

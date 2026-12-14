@@ -73,3 +73,23 @@ async def _asking(service, after: int) -> dict[str, Any]:
             if event.kind == "asking":
                 return event.data
     raise AssertionError("the bus stopped")
+
+
+async def test_the_wait_for_the_owner_is_logged(service, remote, caplog):
+    # The install request waits quietly for the owner's answer: the log says what it waits for, and how it ended.
+    service.approvals.register("telegram", _Owner(service, approved=False))
+    caplog.set_level("INFO", logger="lo9i.core.mcp.owner_approval")
+    with pytest.raises(NotApprovedError):
+        await service.install_from_repository(URL, [], [HELLO], asked_by="Laptop")
+    said = [r.getMessage() for r in caplog.records]
+    assert f"Asking the owner on a chat channel to approve plugins from {URL} for the device Laptop." in said
+    assert f"The owner rejected plugins from {URL} for the device Laptop." in said
+
+
+async def test_each_plugin_asked_for_is_a_line_starting_with_its_name(service, remote):
+    # The web app's install dialog finds the approval its install waits for by these lines (lib/installApproval.ts).
+    service.approvals.register("telegram", _Owner(service, approved=True))
+    after = service.bus.last_id
+    await service.install_from_repository(URL, ["expenses"], [HELLO], asked_by="Laptop")
+    lines = (await _asking(service, after))["request"]["command"].split("\n")
+    assert sorted(line.split(":")[0] for line in lines) == ["expenses", "hello"]

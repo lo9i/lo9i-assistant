@@ -8,6 +8,7 @@ The Unix socket (the terminal app on this computer) is the owner and isn't asked
 """
 
 import fnmatch
+import logging
 import shlex
 import uuid
 from collections.abc import Mapping
@@ -58,6 +59,8 @@ CODE_VARIABLES = (
 
 Request = dict[str, str]
 
+logger = logging.getLogger(__name__)
+
 
 class NotApprovedError(McpServerError):
     """The owner didn't approve the code a device asked to run: they rejected it, nobody answered, or no chat channel
@@ -76,11 +79,16 @@ async def ask(approvals: RemoteApprovals, bus: EventBus, request: Request, devic
         )
     interrupt_id = uuid.uuid4().hex
     asking.publish(bus, "", interrupt_id, dict(request), device=device, chat_only=True)
+    # Logged, since the request that asks waits quietly until the owner answers, up to `minutes`.
+    logger.info("Asking the owner on a chat channel to approve %s for the device %s.", request["tool"], device)
     decision = await approvals.ask(interrupt_id, f"The device {device}", request, minutes * 60)
     if decision is None:
+        logger.info("Nobody approved %s for the device %s within %d minutes.", request["tool"], device, minutes)
         raise NotApprovedError(said("Nobody approved it within {minutes} minutes.", minutes=minutes))
     if not decision.get("approved"):
+        logger.info("The owner rejected %s for the device %s.", request["tool"], device)
         raise NotApprovedError(said("It was rejected."))
+    logger.info("The owner approved %s for the device %s.", request["tool"], device)
 
 
 def runs_code(server: McpServer) -> bool:

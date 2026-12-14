@@ -6,7 +6,7 @@
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
   import Trash2 from "@lucide/svelte/icons/trash-2";
-  import type { FoundServer } from "$lib/api/types";
+  import type { Asking, FoundServer } from "$lib/api/types";
   import { useUpdates } from "$lib/availableUpdates.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { formatList, t } from "$lib/i18n.svelte";
@@ -38,12 +38,13 @@
   import PluginSetup from "$lib/ui/plugins/PluginSetup.svelte";
   import PluginUpdates from "$lib/ui/plugins/PluginUpdates.svelte";
   import RepositoryCheck from "$lib/ui/plugins/RepositoryCheck.svelte";
+  import { asksOwnerToInstall } from "$lib/installApproval";
   import { describe as describeError } from "$lib/notices";
   import { type AskingValues, type CheckState, type UpdateStep, checkRepositories, needsValues, updateEach } from "$lib/pluginUpdates";
   import UpdateValuesDialog from "$lib/ui/plugins/UpdateValuesDialog.svelte";
   import RepositoriesDialog from "$lib/ui/repositories/RepositoriesDialog.svelte";
 
-  const { client, notices } = useDaemon();
+  const { client, hub, notices } = useDaemon();
   // Shown at once as the repositories offered it when last checked; installed or not is read fresh. Each visit
   // checks them again in the background: a check that finds something new saves it, announced as `plugins`.
   const listing = resource(async (c) => fromRepositories(await c.repositories.plugins(true)), ["plugins"]);
@@ -101,6 +102,15 @@
     listing.reload();
   }
 
+  // The plugin installed at once, while it may wait for the owner's approval on a chat channel (a paired device's
+  // install of code that runs here), which a notice says instead of the page only looking busy.
+  let installingNow = $state("");
+  $effect(() =>
+    hub.on(["asking"], (data) => {
+      if (installingNow && asksOwnerToInstall(data as Asking, [installingNow])) notices.notify(t("install.approveOnChat"));
+    }),
+  );
+
   /** At once when it asks for nothing; otherwise a dialog for its values. */
   function install(p: Plugin): void {
     const url = p.repository.url || undefined;
@@ -108,11 +118,13 @@
       asking = { server: p.server, url: p.repository.url };
       return;
     }
+    installingNow = p.name;
     void act(
       () =>
-        p.kind === "server"
+        (p.kind === "server"
           ? client.repositories.install([], [{ name: p.name, values: {} }], url)
-          : client.repositories.install([p.name], [], url),
+          : client.repositories.install([p.name], [], url)
+        ).finally(() => (installingNow = "")),
       t("pluginsPage.installed", { names: p.name }),
     );
   }
