@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { HAND_TO_AGENT, handToAgentAsked, pageHref, pageUrl, themeMessage } from "./pages";
+import {
+  FOLDER_PICKED,
+  folderPickAsked,
+  folderPicked,
+  HAND_TO_AGENT,
+  handToAgentAsked,
+  pageHref,
+  PICK_FOLDER,
+  pageUrl,
+  themeMessage,
+} from "./pages";
 
 describe("pageUrl", () => {
   it("opens the page at a place on it, never outside it", () => {
@@ -54,5 +64,35 @@ describe("handToAgentAsked", () => {
     expect(asked({ ...ok, folder: 3 })).toBeNull();
     expect(asked({ ...ok, command: "../x" })).toBeNull();
     expect(asked(null)).toBeNull();
+  });
+});
+
+describe("folderPickAsked", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const asked = (data: unknown, from = { origin, source: frame }) => folderPickAsked({ ...from, data }, frame, origin);
+
+  it("takes an id and a folder to start at from the page's own frame", () => {
+    expect(asked({ type: PICK_FOLDER, id: "pick-1", start: "~/projects" })).toEqual({ id: "pick-1", start: "~/projects" });
+    expect(asked({ type: PICK_FOLDER, id: "pick-2", start: "/Users/me" })).toEqual({ id: "pick-2", start: "/Users/me" });
+    expect(asked({ type: PICK_FOLDER, id: "pick-3" })).toEqual({ id: "pick-3", start: null });
+  });
+
+  it("ignores other windows, origins, messages and values", () => {
+    const ok = { type: PICK_FOLDER, id: "pick-1", start: "~/projects" };
+    expect(asked(ok, { origin, source: {} as MessageEventSource })).toBeNull();
+    expect(asked(ok, { origin: "http://evil.example", source: frame })).toBeNull();
+    expect(folderPickAsked({ origin, source: frame, data: ok }, null, origin)).toBeNull();
+    expect(asked({ ...ok, type: HAND_TO_AGENT })).toBeNull();
+    expect(asked({ ...ok, id: 3 })).toBeNull();
+    expect(asked({ ...ok, id: "a b" })).toBeNull();
+    expect(asked({ ...ok, start: "projects" })).toBeNull();
+    expect(asked({ ...ok, start: 3 })).toBeNull();
+    expect(asked(null)).toBeNull();
+  });
+
+  it("answers with the request's id and the folder, or null when cancelled", () => {
+    expect(folderPicked("pick-1", "/Users/me/app")).toEqual({ type: FOLDER_PICKED, id: "pick-1", folder: "/Users/me/app" });
+    expect(folderPicked("pick-1", null)).toEqual({ type: FOLDER_PICKED, id: "pick-1", folder: null });
   });
 });

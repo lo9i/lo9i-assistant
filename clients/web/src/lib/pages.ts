@@ -61,3 +61,33 @@ export function handToAgentAsked(
   if (typeof folder !== "string" || folder.length > 4096 || !/^(\/|~\/|~$)/.test(folder)) return null;
   return { command, folder };
 }
+
+/** Page → the web app around it: let the user pick a folder on the daemon's computer in the app's own folder picker
+ * (ui/chat/AgentFolderModal.svelte), opening at `start` when given (`~/projects`). The app answers the frame alone
+ * with FOLDER_PICKED: the same `id` and the folder's full path, or null when the user cancelled. */
+export const PICK_FOLDER = "lo9i:pick-folder";
+export const FOLDER_PICKED = "lo9i:folder-picked";
+
+export type FolderPick = { id: string; start: string | null };
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) asks for with PICK_FOLDER: its id and the
+ * folder to start at (a full path or one from ~), null when it gives none; null for anything else or from anywhere
+ * else. */
+export function folderPickAsked(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): FolderPick | null {
+  const data = event.data as { type?: string; id?: unknown; start?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin || data?.type !== PICK_FOLDER) return null;
+  const { id, start } = data;
+  if (typeof id !== "string" || !/^[\w-]{1,100}$/.test(id)) return null;
+  if (start === undefined || start === null || start === "") return { id, start: null };
+  if (typeof start !== "string" || start.length > 4096 || !/^(\/|~\/|~$)/.test(start)) return null;
+  return { id, start };
+}
+
+/** What the frame is sent back: the folder picked for the request `id`, or null. */
+export function folderPicked(id: string, folder: string | null): { type: typeof FOLDER_PICKED; id: string; folder: string | null } {
+  return { type: FOLDER_PICKED, id, folder };
+}

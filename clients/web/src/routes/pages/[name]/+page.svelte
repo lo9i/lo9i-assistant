@@ -7,10 +7,11 @@
   import { conversationToOpen } from "$lib/askCard";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
-  import { handToAgentAsked, pagesOrigin, pageUrl, themeMessage } from "$lib/pages";
+  import { folderPickAsked, folderPicked, handToAgentAsked, pagesOrigin, pageUrl, themeMessage, type FolderPick } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
+  import AgentFolderModal from "$lib/ui/chat/AgentFolderModal.svelte";
   import { openConversation } from "$lib/ui/openConversation";
 
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
@@ -41,7 +42,27 @@
     const threadId = conversationToOpen(event, window.location.origin);
     if (threadId) return void openConversation(chats, notices, threadId);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
-    if (asked) void handToAgent(asked.command, asked.folder);
+    if (asked) return void handToAgent(asked.command, asked.folder);
+    const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (pick) pickFolder(pick);
+  }
+
+  // The page asks for a folder (a project's "Add"): the app's own folder picker opens over it, and only its frame,
+  // at the pages' origin, is told what the user picked. One asked while another is open is answered as cancelled.
+  let picking = $state<FolderPick | null>(null);
+  function pickFolder(asked: FolderPick): void {
+    if (picking) return answerPick(asked.id, null);
+    picking = asked;
+  }
+
+  function picked(folder: string | null): void {
+    if (!picking) return;
+    answerPick(picking.id, folder);
+    picking = null;
+  }
+
+  function answerPick(id: string, folder: string | null): void {
+    frame?.contentWindow?.postMessage(folderPicked(id, folder), pagesOrigin(window.location));
   }
 
   // The page asks for a new conversation handed to a coding agent in a folder (a project's "Work on it"): it opens
@@ -86,6 +107,10 @@
     <iframe bind:this={frame} title={pluginLabel(name)} {src}></iframe>
   {/if}
 </div>
+
+{#if picking}
+  <AgentFolderModal title={t("folders.pickFor", { page: pluginLabel(name) })} start={picking.start} onpick={picked} />
+{/if}
 
 <style>
   /* The page fills the space beside the sidebar and lays itself out, like the app's own pages. */

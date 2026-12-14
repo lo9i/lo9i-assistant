@@ -735,6 +735,7 @@
     "counter": "{current} of {count}"
   },
   "folders": {
+    "pickFor": "Pick a folder for {page}",
     "starting": "The workspace, a folder used before, or browse to one.",
     "workspace": "Workspace",
     "browse": "Browse…",

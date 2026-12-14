@@ -735,6 +735,7 @@
     "counter": "{current} de {count}"
   },
   "folders": {
+    "pickFor": "Elige una carpeta para {page}",
     "starting": "El espacio de trabajo, una carpeta usada antes, o busca una.",
     "workspace": "Espacio de trabajo",
     "browse": "Explorar…",
