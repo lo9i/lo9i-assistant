@@ -143,17 +143,21 @@
 {/if}
 
 <style>
+  /* One grid for the header and every row: each row takes its columns from the table (subgrid), so the last
+     column, as wide as the widest Kill or confirmation in it, is the same width on every row and each header sits
+     over its values, the daemon's row without a Kill included. */
   .table {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
+    column-gap: 16px;
     margin-top: -12px;
     font-size: var(--font-size-sm);
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 4.5em 4em 5.5em 6em minmax(4.5rem, auto);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 10px;
     padding: 3px 8px;
     border-radius: var(--radius-sm);
   }
@@ -193,10 +197,17 @@
     align-items: baseline;
     gap: 6px;
     min-width: 0;
+    overflow: hidden;
   }
+  /* A deep row's name is cut short in its own column instead of running over the numbers beside it, after the
+     detail, which takes only the room left and gives it up first. */
   .name strong {
+    flex: 0 1 auto;
+    min-width: 0;
     font-weight: 600;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .kind {
     flex: none;
@@ -204,6 +215,8 @@
     font-size: var(--font-size-xs);
   }
   .detail {
+    flex: 1 1 0;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -248,8 +261,8 @@
     white-space: nowrap;
   }
   @media (max-width: 760px) {
-    .row {
-      grid-template-columns: minmax(0, 1fr) 4em 5.5em minmax(4.5rem, auto);
+    .table {
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
     }
     .row > :nth-child(2),
     .row > :nth-child(5) {
