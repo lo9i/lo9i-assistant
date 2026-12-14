@@ -161,6 +161,9 @@
     "nameHint": "The Telegram bot's display name follows it."
   },
   "banner": {
+    "notResponding": "{name} isn't responding.",
+    "notRespondingHint": "It may have failed to restart. Start it on its computer with:",
+    "logsAt": "Its logs are in",
     "stopped": "{name} was stopped.",
     "stoppedHint": "Start it again on the computer it runs on; this page reconnects then.",
     "restarting": "{name} is restarting.",

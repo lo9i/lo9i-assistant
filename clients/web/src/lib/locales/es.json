@@ -161,6 +161,9 @@
     "nameHint": "El nombre visible del bot de Telegram lo sigue."
   },
   "banner": {
+    "notResponding": "{name} no responde.",
+    "notRespondingHint": "Puede que no haya podido reiniciarse. Inícialo en su computadora con:",
+    "logsAt": "Sus registros están en",
     "stopped": "{name} se detuvo.",
     "stoppedHint": "Vuelve a iniciarlo en la computadora donde corre; entonces esta página se reconecta.",
     "restarting": "{name} se está reiniciando.",
