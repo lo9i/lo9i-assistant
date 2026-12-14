@@ -520,13 +520,12 @@
   },
   "processes": {
     "title": "Procesos",
-    "sub": "El daemon de lo9i, todo lo que inició y los agentes de código que ejecuta. Haz clic en un comando para verlo completo.",
+    "sub": "El daemon de lo9i, todo lo que inició y los agentes de código que ejecuta. Señala un nombre para ver su comando.",
     "total": {
       "one": "{count} proceso · {cpu} · {memory}",
       "other": "{count} procesos · {cpu} · {memory}"
     },
     "process": "Proceso",
-    "command": "Comando",
     "pid": "PID",
     "cpu": "CPU",
     "memory": "Memoria",

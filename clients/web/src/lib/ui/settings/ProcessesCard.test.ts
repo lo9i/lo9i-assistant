@@ -38,10 +38,16 @@ vi.mock("$lib/daemon.svelte", () => ({
 describe("ProcessesCard", () => {
   it("lists the daemon, what it started and the coding agents with what lo9i knows of each", () => {
     const { body } = render(ProcessesCard);
-    for (const text of ["lo9i daemon", "weather", "plugin", "Claude Code", "t1 · Fix the tests", "uv run server.py", "1 h"]) {
+    for (const text of ["lo9i daemon", "weather", "plugin", "Claude Code", "t1 · Fix the tests", "1 h"]) {
       expect(body).toContain(text);
     }
     expect(body).toContain("3 processes");
+  });
+
+  it("has no command column: a command shows only when its name is pointed at", () => {
+    const { body } = render(ProcessesCard);
+    expect(body).not.toContain("uv run server.py");
+    expect(body).not.toContain(">Command<");
   });
 
   it("offers Kill on every row but the daemon's, without asking yet", () => {

@@ -14,8 +14,9 @@
   const { client, notices } = useDaemon();
   const tree = resource((c) => c.processes.tree(), []);
   let collapsed = $state(new Set<number>());
-  // The command shown whole, and the row whose Kill waits for the user to confirm.
-  let expanded = $state<number | null>(null);
+  // The command of the row whose name is pointed at or focused, shown whole beside it; the row whose Kill waits for
+  // the user to confirm.
+  let tip = $state<{ pid: number; command: string; x: number; y: number } | null>(null);
   let confirming = $state<number | null>(null);
   let killing = $state<number | null>(null);
   const rows = $derived(tree.data ? visible(tree.data.processes, collapsed) : []);
@@ -27,6 +28,12 @@
     }, REFRESH_MS);
     return () => clearInterval(timer);
   });
+
+  function showCommand(row: ProcessRow, target: EventTarget | null): void {
+    if (!(target instanceof HTMLElement)) return;
+    const r = target.getBoundingClientRect();
+    tip = { pid: row.pid, command: row.command, x: r.left, y: r.bottom + 6 };
+  }
 
   function fold(pid: number): void {
     const next = new Set(collapsed);
@@ -67,7 +74,6 @@
     <div class="table" role="table" aria-label={t("processes.title")}>
       <div class="row head" role="row">
         <span role="columnheader">{t("processes.process")}</span>
-        <span role="columnheader">{t("processes.command")}</span>
         <span role="columnheader" class="num">{t("processes.pid")}</span>
         <span role="columnheader" class="num">{t("processes.cpu")}</span>
         <span role="columnheader" class="num">{t("processes.memory")}</span>
@@ -88,19 +94,22 @@
             {:else}
               <span class="fold"></span>
             {/if}
-            <span class="name">
+            <!-- The name is focusable so the keyboard reaches its command too. -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+            <span
+              class="name"
+              tabindex="0"
+              aria-describedby={tip?.pid === row.pid ? "process-command" : undefined}
+              onmouseenter={(e) => showCommand(row, e.currentTarget)}
+              onmouseleave={() => (tip = null)}
+              onfocus={(e) => showCommand(row, e.currentTarget)}
+              onblur={() => (tip = null)}
+            >
               <strong>{row.label}</strong>
               {#if row.kind !== "command"}<span class="kind">{kindName(row.kind)}</span>{/if}
-              {#if row.detail}<span class="text-meta detail" title={row.detail}>{row.detail}</span>{/if}
+              {#if row.detail}<span class="text-meta detail">{row.detail}</span>{/if}
             </span>
           </span>
-          <button
-            class="command"
-            class:whole={expanded === row.pid}
-            role="cell"
-            title={row.command}
-            onclick={() => (expanded = expanded === row.pid ? null : row.pid)}>{row.command}</button
-          >
           <span class="num meta" role="cell">{row.pid}</span>
           <span class="num" role="cell">{cpu(row.cpu_percent)}</span>
           <span class="num" role="cell">{diskSize(row.rss)}</span>
@@ -124,6 +133,10 @@
   {/if}
 </SettingsCard>
 
+{#if tip}
+  <div id="process-command" class="command-tip" role="tooltip" style="left: {tip.x}px; top: {tip.y}px">{tip.command}</div>
+{/if}
+
 <style>
   .table {
     display: flex;
@@ -133,7 +146,7 @@
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(10rem, 1.1fr) minmax(0, 2fr) 4.5em 4em 5.5em 6em minmax(4.5rem, auto);
+    grid-template-columns: minmax(0, 1fr) 4.5em 4em 5.5em 6em minmax(4.5rem, auto);
     align-items: center;
     gap: 10px;
     padding: 3px 8px;
@@ -190,23 +203,27 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .command {
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-text-muted);
+  .name:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-text-primary) 40%, transparent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .command-tip {
+    position: fixed;
+    z-index: 100;
+    max-width: min(640px, calc(100vw - 32px));
+    padding: 6px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg-page);
+    box-shadow: var(--shadow-popover);
+    color: var(--color-text-primary);
     font-family: var(--font-mono);
     font-size: var(--font-size-xs);
-    text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .command.whole {
+    line-height: 1.4;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    pointer-events: none;
   }
   .num {
     font-variant-numeric: tabular-nums;
@@ -229,9 +246,8 @@
     .row {
       grid-template-columns: minmax(0, 1fr) 4em 5.5em minmax(4.5rem, auto);
     }
-    .command,
-    .row > :nth-child(3),
-    .row > :nth-child(6) {
+    .row > :nth-child(2),
+    .row > :nth-child(5) {
       display: none;
     }
   }
