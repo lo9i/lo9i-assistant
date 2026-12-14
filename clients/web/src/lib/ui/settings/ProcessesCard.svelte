@@ -14,7 +14,7 @@
   const { client, notices } = useDaemon();
   const tree = resource((c) => c.processes.tree(), []);
   let collapsed = $state(new Set<number>());
-  // The command of the row whose name is pointed at or focused, shown whole beside it; the row whose Kill waits for
+  // The command of the row pointed at, or whose name has the keyboard's focus, shown whole under it; the row whose Kill waits for
   // the user to confirm.
   let tip = $state<{ pid: number; command: string; x: number; y: number } | null>(null);
   let confirming = $state<number | null>(null);
@@ -81,7 +81,15 @@
         <span role="columnheader"></span>
       </div>
       {#each rows as row (row.pid)}
-        <div class="row" role="row" class:confirming={confirming === row.pid}>
+        <!-- The whole row shows its command when pointed at; the keyboard reaches it through the name. -->
+        <!-- svelte-ignore a11y_no_static_element_interactions, a11y_interactive_supports_focus -->
+        <div
+          class="row"
+          role="row"
+          class:confirming={confirming === row.pid}
+          onmouseenter={(e) => showCommand(row, e.currentTarget)}
+          onmouseleave={() => (tip = null)}
+        >
           <span class="what" role="cell" style="padding-left: {row.depth * 14}px">
             {#if folding.has(row.pid)}
               <button
@@ -94,14 +102,11 @@
             {:else}
               <span class="fold"></span>
             {/if}
-            <!-- The name is focusable so the keyboard reaches its command too. -->
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
             <span
               class="name"
               tabindex="0"
               aria-describedby={tip?.pid === row.pid ? "process-command" : undefined}
-              onmouseenter={(e) => showCommand(row, e.currentTarget)}
-              onmouseleave={() => (tip = null)}
               onfocus={(e) => showCommand(row, e.currentTarget)}
               onblur={() => (tip = null)}
             >

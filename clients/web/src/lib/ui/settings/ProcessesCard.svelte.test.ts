@@ -40,23 +40,30 @@ function tooltip(): HTMLElement | null {
 }
 
 describe("ProcessesCard's command tooltip", () => {
-  it("shows the whole command while the name is pointed at or focused, and goes away after", () => {
+  it("shows the whole command while the row is pointed at, anywhere on it, and goes away after", () => {
     card = mount(ProcessesCard, { target: document.body });
-    const name = document.querySelector<HTMLElement>(".name")!;
+    const row = document.querySelector<HTMLElement>(".row:not(.head)")!;
     expect(tooltip()).toBeNull();
 
-    name.dispatchEvent(new MouseEvent("mouseenter"));
+    row.dispatchEvent(new MouseEvent("mouseenter"));
     flushSync();
     expect(tooltip()?.textContent).toBe(tree.processes[0].command);
-    expect(name.getAttribute("aria-describedby")).toBe(tooltip()?.id);
 
-    name.dispatchEvent(new MouseEvent("mouseleave"));
+    row.dispatchEvent(new MouseEvent("mouseleave"));
     flushSync();
     expect(tooltip()).toBeNull();
+  });
+
+  it("shows it to the keyboard when the row's name has the focus", () => {
+    card = mount(ProcessesCard, { target: document.body });
+    const name = document.querySelector<HTMLElement>(".name")!;
+    expect(name.tabIndex).toBe(0);
 
     name.dispatchEvent(new FocusEvent("focus"));
     flushSync();
     expect(tooltip()?.textContent).toBe(tree.processes[0].command);
+    expect(name.getAttribute("aria-describedby")).toBe(tooltip()?.id);
+
     name.dispatchEvent(new FocusEvent("blur"));
     flushSync();
     expect(tooltip()).toBeNull();

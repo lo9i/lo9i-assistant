@@ -520,7 +520,7 @@
   },
   "processes": {
     "title": "Processes",
-    "sub": "lo9i's daemon, everything it started and the coding agents it runs. Point at a name to see its command.",
+    "sub": "lo9i's daemon, everything it started and the coding agents it runs. Point at a row to see its command.",
     "total": {
       "one": "{count} process · {cpu} · {memory}",
       "other": "{count} processes · {cpu} · {memory}"
