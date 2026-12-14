@@ -182,7 +182,10 @@
           <dt class="micro-label">{t("devices.paired")}</dt>
           <dd>{when(device.created_at)}</dd>
           <dt class="micro-label">{t("devices.runningCode")}</dt>
-          <dd>{device.this_computer ? t("devices.thisComputer") : t("devices.asksOnChat")}</dd>
+          <dd>{device.this_computer ? t("devices.withoutApproval") : t("devices.approvalOnChat")}</dd>
+          <dd class="note text-caption">
+            {device.this_computer ? t("devices.thisComputer") : t("devices.asksOnChat")}
+          </dd>
         </dl>
         <div class="sessions">
           <h3 class="micro-label">{t("devices.openSessions")}</h3>
@@ -365,6 +368,12 @@
   dd {
     margin: 0;
     text-align: right;
+  }
+  /* A row's explanation, under it across the card. */
+  dd.note {
+    grid-column: 1 / -1;
+    margin-top: -4px;
+    text-align: left;
   }
   .sessions {
     display: flex;

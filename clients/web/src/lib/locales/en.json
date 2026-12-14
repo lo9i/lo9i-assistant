@@ -451,6 +451,8 @@
     "from": "From",
     "paired": "Paired",
     "runningCode": "Installing plugins",
+    "withoutApproval": "Without approval",
+    "approvalOnChat": "Approval on your chat",
     "thisComputer": "This computer's browser: on its localhost address it's you, so nothing more is asked.",
     "asksOnChat": "Plugins that run code ask you on a chat channel first. The terminal app's /devices marks this computer's own browser.",
     "thisBrowser": "This browser",

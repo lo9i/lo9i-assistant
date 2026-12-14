@@ -451,6 +451,8 @@
     "from": "Desde",
     "paired": "Vinculado",
     "runningCode": "Instalar plugins",
+    "withoutApproval": "Sin aprobación",
+    "approvalOnChat": "Con aprobación en tu chat",
     "thisComputer": "Navegador de esta computadora: en su dirección localhost eres tú, así que no se pide nada más.",
     "asksOnChat": "Los plugins que ejecutan código te piden aprobación primero en un canal de chat. /devices en la app de terminal marca el navegador de esta computadora.",
     "thisBrowser": "Este navegador",
