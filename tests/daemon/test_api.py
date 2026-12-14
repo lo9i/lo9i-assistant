@@ -1258,7 +1258,7 @@ async def test_a_tool_calls_preview_loads_in_full_through_the_client(client, ser
     session = await service.session("owner", "cli")
     await collect(service.send(session, "count"))
     call = next(m for m in await client.conversations.messages(session.thread_id) if m.role == "tool")
-    assert call.partial and call.detail == "purpose: For the test., command: seq 1 100"
+    assert call.partial and call.detail == "seq 1 100"
     whole = await client.conversations.tool_call(session.thread_id, call.call_id)
     assert whole.args == {"purpose": "For the test.", "command": "seq 1 100"} and "\n100\n" in whole.output
     with pytest.raises(ConversationError):

@@ -30,7 +30,9 @@ from lo9i.core.agent_tasks.steps import (
 from lo9i.core.conversation import briefs, called_at, carried, ended, failed, own_model, resent
 from lo9i.core.conversation.dispatched import DISPATCH_ID, REPLACES_LINE
 from lo9i.core.conversation.turn_header import channel_of, is_header, written_at
+from lo9i.core.events import REJECTED
 from lo9i.core.subagent_steps import SubagentStatus
+from lo9i.core.tools.summary import PURPOSE
 from lo9i.core.voice import spoken
 
 # The most of a call's arguments and of its output history sends: enough to tell what the call was, without
@@ -98,6 +100,8 @@ class ShownMessage:
     message_id: str = ""
     # A delegate call: how its subagent did (its status line); None for any other call, or one kept before.
     subagent: SubagentStatus | None = None
+    # A tool call the user rejected when it asked for approval.
+    denied: bool = False
 
 
 @dataclass
@@ -262,11 +266,18 @@ def _preview(call: ToolCall, result: ToolMessage | None) -> ShownMessage:
     """A call with its arguments on one line, as live cards show a lone one (a command, a file), and the start
     of its output."""
     output = untrusted.shown(result.text) if result is not None else ""
-    detail, start = _start(_one_line(call["args"]), _DETAIL), _start(output, _OUTPUT)
+    detail, start = _start(_one_line(_shown_inline(call["args"])), _DETAIL), _start(output, _OUTPUT)
     # Cards show `detail` as the arguments themselves only when they're one text or number on one line.
     exact = _alone(call["args"]) if call["args"] else ""
     whole = detail == exact and start == output
-    return ShownMessage("tool", call["name"], detail, start, call_id=call["id"] or "", partial=not whole)
+    denied = output.startswith(REJECTED)
+    return ShownMessage("tool", call["name"], detail, start, call_id=call["id"] or "", partial=not whole, denied=denied)
+
+
+def _shown_inline(args: dict[str, Any]) -> dict[str, Any]:
+    """The arguments a card shows by its name: a call's `purpose` says what it's for, not what it does, so a bash
+    call shows its command alone, as before it had one. Opened, the call shows them all."""
+    return {name: value for name, value in args.items() if name != PURPOSE}
 
 
 def _one_line(args: dict[str, Any]) -> str:

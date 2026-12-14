@@ -198,6 +198,8 @@ export type ApprovalRequest = {
   summary?: ApprovalSummary;
   // Asked after the run read outside content: whose (core/tainted.py).
   outside?: string;
+  // The tool call it's asked for (core/tools/approval.py), whose card shows it waiting.
+  call_id?: string;
 } & Record<string, unknown>;
 /** A call in plain words: an action the app titles (`subject` filled into its title), what it's for in the model's
  *  words (`purpose`) and why lo9i asks, in the user's language (`flagged`), then lines, each with a label the app

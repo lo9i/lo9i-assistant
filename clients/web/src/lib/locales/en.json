@@ -1732,7 +1732,10 @@
     "held": "An update is being installed. This runs once it's done.",
     "modelChanged": "Model changed to {model}. It doesn't see earlier messages; it got a summary of them.",
     "goToMessage": "Go to your message",
-    "goToBottom": "Go to bottom"
+    "goToBottom": "Go to bottom",
+    "awaitingApproval": "Waiting for your approval",
+    "deny": "Deny",
+    "denied": "denied"
   },
   "tokens": {
     "model": "Model",

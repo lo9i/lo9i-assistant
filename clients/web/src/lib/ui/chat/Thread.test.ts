@@ -13,7 +13,32 @@ const reply: ChatItem = { kind: "assistant", id: 1, text: "Done." };
 const routed: ChatItem = { kind: "assistant", id: 2, text: "→ Continued in “Trip”.", dispatchId: "d1" };
 const props = { thinking: false, name: "lo9i", onsuggest: () => {} };
 
+const push: ChatItem = { kind: "tool", id: 4, name: "bash", args: { command: "git push" }, callId: "c1", state: "running" };
+const waiting = (tainted = false) => ({ callId: "c1", tainted, answer: () => {} });
+
 describe("Thread", () => {
+  it("shows a call waiting for approval as waiting, with its answers in place, instead of running", () => {
+    const { body } = render(Thread, { props: { ...props, items: [push], waiting: waiting() } });
+    expect(body).toContain("Waiting for your approval");
+    expect(body).not.toContain('class="dots');
+    for (const label of [">Deny<", ">Approve for session<", ">Approve<"]) expect(body).toContain(label);
+    expect(body).not.toContain("btn--danger");
+  });
+
+  it("offers no Approve for session for a tainted run's approval, and no answers on another call", () => {
+    const tainted = render(Thread, { props: { ...props, items: [push], waiting: waiting(true) } }).body;
+    expect(tainted).toContain(">Approve<");
+    expect(tainted).not.toContain("Approve for session");
+    const other = render(Thread, { props: { ...props, items: [{ ...push, callId: "c2" }], waiting: waiting() } }).body;
+    expect(other).not.toContain("Waiting for your approval");
+    expect(other).toContain('class="dots');
+  });
+
+  it("marks a call the user rejected as denied, in red", () => {
+    const { body } = render(Thread, { props: { ...props, items: [{ ...push, state: "done", denied: true }] } });
+    expect(body).toMatch(/class="denied[^"]*">denied</);
+  });
+
   it("copies a reply from its corner, with no row of buttons under it", () => {
     const { body } = render(Thread, { props: { ...props, items: [reply] } });
     const bubble = body.slice(body.indexOf("assistant-bubble"), body.indexOf("Done."));

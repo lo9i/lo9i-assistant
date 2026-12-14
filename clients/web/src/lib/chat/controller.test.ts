@@ -45,6 +45,7 @@ class FakeDaemon implements ChatClient {
           held: "",
           untaken: false,
           resent: false,
+          denied: false,
           message_id: "",
           voice: "",
           at: "",
@@ -232,8 +233,8 @@ describe("ChatController", () => {
     const daemon = new FakeDaemon();
     daemon.runs = [
       [
-        { type: "ToolStarted", name: "bash", args: { command: "rm -rf build" } },
-        { type: "ApprovalRequired", interrupt_id: "i1", request: { tool: "bash" } },
+        { type: "ToolStarted", name: "bash", args: { command: "rm -rf build" }, id: "c1" },
+        { type: "ApprovalRequired", interrupt_id: "i1", request: { tool: "bash", call_id: "c1" } },
       ],
       [
         { type: "ToolFinished", name: "bash", output: "The user rejected this (no)." },
@@ -248,7 +249,8 @@ describe("ChatController", () => {
     await sent;
     expect(daemon.decisions).toEqual([{ i1: { approved: false, reason: "no" } }]);
     expect(texts(chat)).toEqual(["earlier", "clean up", "tool", "left it"]);
-    expect(chat.getSnapshot().transcript.items[2]).toMatchObject({ state: "done", output: "The user rejected this (no)." });
+    // The call it asked for shows as denied.
+    expect(chat.getSnapshot().transcript.items[2]).toMatchObject({ state: "done", output: "The user rejected this (no).", denied: true });
     expect(chat.getSnapshot().busy).toBe(false);
   });
 
@@ -437,6 +439,7 @@ describe("ChatController", () => {
       agent: "",
       untaken: false,
       resent: false,
+      denied: false,
       message_id: "",
       voice: "",
       at: "",
@@ -463,6 +466,7 @@ describe("ChatController", () => {
       held,
       untaken: false,
       resent: false,
+      denied: false,
       message_id: "",
       voice: "",
       at: "",

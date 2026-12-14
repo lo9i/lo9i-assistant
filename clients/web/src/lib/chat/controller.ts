@@ -23,6 +23,7 @@ import {
   addNotice,
   addUser,
   apply,
+  denied,
   empty,
   endRun,
   endText,
@@ -376,7 +377,13 @@ export class ChatController {
     await this.guarded(() => this.client.cancel(this.live.session));
   }
 
+  /** Answers what the run waits for, from its dialog or the waiting call's own card. A rejected call shows as
+   * denied on its card. */
   answer(decision: Decision): void {
+    const callId = this.state.approval?.request.call_id;
+    if (callId && "approved" in decision && !decision.approved) {
+      this.set({ transcript: denied(this.state.transcript, callId) });
+    }
     this.decide?.(decision);
   }
 

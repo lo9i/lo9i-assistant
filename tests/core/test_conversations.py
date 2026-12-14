@@ -138,7 +138,7 @@ async def test_a_tool_call_shows_its_start_and_loads_in_full(service, script):
     assert call.detail == "seq 1 100" and call.partial and call.call_id
     assert len(call.output) <= 201 and call.output.endswith("…")
     whole = await service.conversation_tool_call(session.thread_id, call.call_id)
-    assert whole.name == "bash" and whole.args == {"command": "seq 1 100"}
+    assert whole.name == "bash" and whole.args == {"purpose": "For the test.", "command": "seq 1 100"}
     assert whole.output.startswith(call.output[:-1]) and "\n100\n" in whole.output
     with pytest.raises(ConversationError):
         await service.conversation_tool_call(session.thread_id, "nope")

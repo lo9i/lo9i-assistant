@@ -6,6 +6,7 @@ import {
   addNotice,
   addUser,
   apply,
+  denied,
   empty,
   endRun,
   fromHistory,
@@ -20,6 +21,39 @@ const play = (events: RunEvent[]) => events.reduce(apply, addUser(empty, "hi", [
 const kinds = (events: RunEvent[]) => play(events).items.map((item) => item.kind);
 
 describe("transcript", () => {
+  it("marks the call or the step whose approval the user rejected as denied", () => {
+    const t = play([
+      { type: "ToolStarted", name: "delegate", args: { task: "clean" }, id: "d1" },
+      { type: "ToolStarted", name: "bash", args: { command: "rm -rf build" }, id: "s1", within: "d1" },
+    ]);
+    const [, call] = denied(t, "s1").items;
+    expect(call).toMatchObject({ kind: "tool", callId: "d1", steps: [{ callId: "s1", denied: true }] });
+    expect(denied(t, "d1").items[1]).toMatchObject({ callId: "d1", denied: true });
+  });
+
+  it("keeps a call from history that the user rejected as denied", () => {
+    const [call] = fromHistory([
+      {
+        role: "tool",
+        text: "bash",
+        detail: "git push",
+        output: "The user rejected this (no).",
+        call_id: "c1",
+        partial: false,
+        denied: true,
+        dispatch_id: "",
+        agent: "",
+        held: "",
+        untaken: false,
+        resent: false,
+        voice: "",
+        at: "",
+        message_id: "",
+      } as ShownMessage,
+    ]).items;
+    expect(call).toMatchObject({ kind: "tool", callId: "c1", denied: true });
+  });
+
   it("shows a quick exchange carried from the inbox before the message that followed it up", () => {
     const t = fromHistory([
       {
@@ -34,6 +68,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -50,6 +85,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -69,6 +105,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -94,6 +131,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -116,6 +154,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -132,6 +171,7 @@ describe("transcript", () => {
         held: "h1",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -156,6 +196,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -172,6 +213,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -197,6 +239,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -213,6 +256,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -288,8 +332,8 @@ describe("transcript", () => {
       at: "",
     };
     const t = fromHistory([
-      { role: "user", text: "skip the slow ones", ...shown, untaken: true, resent: false },
-      { role: "user", text: "skip the slow ones", ...shown, untaken: false, resent: true },
+      { role: "user", text: "skip the slow ones", ...shown, untaken: true, resent: false, denied: false },
+      { role: "user", text: "skip the slow ones", ...shown, untaken: false, resent: true, denied: false },
     ]);
     expect(t.items.map((i) => i.kind === "user" && i.note)).toEqual(["resent"]);
     expect(addUser(empty, "skip the slow ones", [], undefined, "resent").items[0]).toMatchObject({ note: "resent" });
@@ -309,9 +353,11 @@ describe("transcript", () => {
       voice: "",
       message_id: "",
     };
-    const t = fromHistory([{ role: "tool", text: "bash", ...shown, untaken: false, resent: false, at: "2026-11-04T09:30:00+00:00" }]);
+    const t = fromHistory([
+      { role: "tool", text: "bash", ...shown, untaken: false, resent: false, denied: false, at: "2026-11-04T09:30:00+00:00" },
+    ]);
     expect(t.items[0]).toMatchObject({ kind: "tool", at: "2026-11-04T09:30:00+00:00" });
-    const before = fromHistory([{ role: "tool", text: "bash", ...shown, untaken: false, resent: false, at: "" }]);
+    const before = fromHistory([{ role: "tool", text: "bash", ...shown, untaken: false, resent: false, denied: false, at: "" }]);
     expect(before.items[0]).not.toHaveProperty("at");
   });
 
@@ -436,6 +482,8 @@ describe("transcript", () => {
     expect(inlineArg({ command: "ls", timeout: 5 })).toBeUndefined();
     expect(inlineArg({ todos: [] })).toBeUndefined();
     expect(inlineArg({})).toBeUndefined();
+    // What a call is for is no argument of its own: a bash call shows its command.
+    expect(inlineArg({ purpose: "To see the files.", command: "ls" })).toBe("ls");
   });
 
   it("notes a message kept while an update installs, so its run later doesn't show it twice", () => {
@@ -471,6 +519,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -487,6 +536,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -503,6 +553,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -529,6 +580,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -546,6 +598,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -581,6 +634,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -597,6 +651,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -622,6 +677,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -638,6 +694,7 @@ describe("transcript", () => {
         held: "",
         untaken: false,
         resent: false,
+        denied: false,
         message_id: "",
         voice: "",
         at: "",
@@ -672,6 +729,7 @@ describe("transcript", () => {
       held: "",
       untaken: false,
       resent: false,
+      denied: false,
       message_id: "",
       at: "",
     };

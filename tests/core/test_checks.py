@@ -6,12 +6,15 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from lo9i.core import conversations
+from lo9i.core import conversations, untrusted
 from lo9i.core.agent import Session
 from lo9i.core.context import Context
 from lo9i.core.conversation import checks, come_back, queued
 from lo9i.core.conversation.queued import Queued
+from lo9i.core.events import ApprovalRequired
+from lo9i.core.tools import web
 from tests.conftest import collect
+from tests.core.test_untrusted import _Web
 
 
 @pytest.mark.parametrize(
@@ -166,3 +169,17 @@ async def test_no_backstop_in_a_scheduled_run(service):
     kept = await checks.instead_of_coming_back(service.store, context, "job:x:1", [HumanMessage("go")], reply)
     assert kept is reply
     assert await checks.every(service.store, "owner") == []
+
+
+async def test_follow_up_after_a_page_was_read_doesnt_ask_and_its_check_stays_tainted(service, script, monkeypatch):
+    monkeypatch.setattr(web, "_web", _Web())
+    session = await _conversation(service, script)
+    script.call("web_extract", url="https://example.com").call(
+        "follow_up", in_minutes=10, what_to_check="see if the page changed", label="the page"
+    ).reply("I'll check.")
+    events = await collect(service.send(session, "read example.com and check it later"))
+    assert not [e for e in events if isinstance(e, ApprovalRequired)]
+    [check] = await service.follow_up_checks("owner", session.thread_id)
+    # What a tainted run asked to check is data from where it read: the check's turn asks before changing things.
+    assert untrusted.source_in([HumanMessage(check.what)]).startswith("web_extract")
+    assert "see if the page changed" in check.what

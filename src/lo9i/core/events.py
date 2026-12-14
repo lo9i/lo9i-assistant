@@ -136,6 +136,9 @@ def is_form(request: dict[str, Any]) -> bool:
 
 # Why an approval was rejected when the user wrote again instead of answering it.
 MOVED_ON = "the user sent a new message instead of answering"
+# Starts the tool result of every call the user rejected (core/tools/approval.py); history marks the call denied by
+# it (core/conversation/display.py).
+REJECTED = "The user rejected this"
 
 
 def declined(request: dict[str, Any]) -> dict[str, Any]:

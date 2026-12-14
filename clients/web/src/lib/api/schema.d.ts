@@ -7783,6 +7783,11 @@ export interface components {
              */
             message_id: string;
             subagent?: components["schemas"]["SubagentStatus"] | null;
+            /**
+             * Denied
+             * @default false
+             */
+            denied: boolean;
         };
         /**
          * ShownStep

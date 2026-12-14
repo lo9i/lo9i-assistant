@@ -47,7 +47,7 @@ from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.storage import Storage
 from lo9i.core.tainted import guarded
-from lo9i.core.tools import tools_for
+from lo9i.core.tools import approval, tools_for
 from lo9i.core.tools.registry import offered_tools
 from lo9i.core.usage.meter import TokenMeter
 from lo9i.core.voice.spoken import without_spoken
@@ -137,7 +137,7 @@ def build_graph(
     models = _reply_models(choice, meter)
     backups = BackupModels(storage.store, secrets, choice, meter) if secrets else None
     builder.add_node("agent", _agent_node(models, offered, choice, backups))
-    builder.add_node("tools", ToolNode(tools, awrap_tool_call=guarded(mcp_calls(mcp))))
+    builder.add_node("tools", ToolNode(tools, awrap_tool_call=asking_for_calls(guarded(mcp_calls(mcp)))))
     builder.add_node("installed", _loaded_node(mcp))
     builder.add_node("shrink", _shrink_node(summarizer, mcp))
     dispatch = dispatch_nodes(build_classifier(choice, storage.usage), then="epoch")
@@ -343,6 +343,17 @@ def _shrink_node(summarizer: Summarizer, mcp: McpTools) -> Node:
         return {**update, "request_too_large": False, "shrunk_at": len(state["messages"])}
 
     return _shrink
+
+
+def asking_for_calls(execute_call: AsyncToolCallWrapper) -> AsyncToolCallWrapper:
+    """Wraps a tool node's calls so each approval asked while one runs names it (core/tools/approval.py): the apps
+    show the call's own card waiting for the answer."""
+
+    async def _wrap(request: ToolCallRequest, execute: Callable[[ToolCallRequest], Awaitable[Any]]) -> Any:
+        with approval.for_call(request.tool_call["id"] or ""):
+            return await execute_call(request, execute)
+
+    return _wrap
 
 
 def mcp_calls(mcp: McpTools) -> AsyncToolCallWrapper:

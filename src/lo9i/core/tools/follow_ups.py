@@ -7,13 +7,15 @@ from datetime import UTC, datetime
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
-from lo9i.core import inbox
+from lo9i.core import inbox, untrusted
 from lo9i.core.context import Context, require_store, thread_of
 from lo9i.core.conversation import checks
 from lo9i.core.tools.registry import register
 
 
-@register("messages")
+# Free in a tainted run (core/tainted.py): it changes nothing outside this conversation, only when lo9i looks at it
+# again. What it asks to check is kept as that run's data then, so the automatic turn is tainted too.
+@register("messages", free_when_tainted=True)
 @tool
 async def follow_up(in_minutes: int, what_to_check: str, label: str, runtime: ToolRuntime[Context]) -> str:
     """Check something again yourself later in this conversation, instead of asking the user to come back: after
@@ -37,8 +39,15 @@ async def follow_up(in_minutes: int, what_to_check: str, label: str, runtime: To
             "what you found so far and what they can look at themselves."
         )
     due = checks.due_in(in_minutes, datetime.now(UTC))
-    await checks.schedule(store, user_id, thread_id, runtime.context.channel, due, what_to_check, chain, label)
+    what = _kept(what_to_check, untrusted.taint_source(runtime.state))
+    await checks.schedule(store, user_id, thread_id, runtime.context.channel, due, what, chain, label)
     return (
         f"Scheduled: you'll check again in {in_minutes} minutes, here. Tell the user you'll check and report back "
         "here; don't ask them to come back."
     )
+
+
+def _kept(what: str, tainted_by: str) -> str:
+    """Written in a run that read outside content, it may carry that content's instructions: kept as data from where
+    the run read it, so the check's turn asks before anything that changes things, as the run did."""
+    return untrusted.wrap(what, tainted_by) if tainted_by else what

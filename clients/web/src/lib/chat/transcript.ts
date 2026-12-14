@@ -64,8 +64,18 @@ export type ToolItem = ToolStep & {
 };
 
 /** One from history that's `partial` shows the start of its arguments and output: it loads whole by its call's
- * `callId` and its place when opened. `at`: when it started (ISO 8601), when known. */
-export type ToolStep = { name: string; args?: Record<string, unknown>; output?: string; state: ToolState; partial?: boolean; at?: string };
+ * `callId` and its place when opened. `at`: when it started (ISO 8601), when known. `callId`: live, the call's own id,
+ * which an approval it waits for names (`request.call_id`). `denied`: the user rejected it when it asked. */
+export type ToolStep = {
+  name: string;
+  args?: Record<string, unknown>;
+  output?: string;
+  state: ToolState;
+  partial?: boolean;
+  at?: string;
+  callId?: string;
+  denied?: boolean;
+};
 
 export type Transcript = {
   items: ChatItem[];
@@ -151,7 +161,14 @@ export function apply(t: Transcript, event: RunEvent): Transcript {
   const ended = { ...t, streaming: null };
   switch (event.type) {
     case "ToolStarted":
-      if (event.within) return stepStarted(ended, event.within, { name: event.name, args: event.args, state: "running", ...at(event.at) });
+      if (event.within)
+        return stepStarted(ended, event.within, {
+          name: event.name,
+          args: event.args,
+          state: "running",
+          ...(event.id ? { callId: event.id } : {}),
+          ...at(event.at),
+        });
       return toolStarted(ended, event.name, event.args, event.id, event.at);
     case "ToolFinished":
       if (event.within) return stepFinished(ended, event.within, event.name, event.output);
@@ -185,9 +202,12 @@ export function apply(t: Transcript, event: RunEvent): Transcript {
   }
 }
 
-/** A call's one argument when it's text or a number (a command, a file), shown next to its name. */
+/** A call's one argument when it's text or a number (a command, a file), shown next to its name. Its `purpose` says
+ * what it's for, not what it does, so a bash call shows its command alone (src/lo9i/core/conversation/display.py). */
 export function inlineArg(args?: Record<string, unknown>): string | undefined {
-  const values = Object.values(args ?? {});
+  const values = Object.entries(args ?? {})
+    .filter(([name]) => name !== "purpose")
+    .map(([, value]) => value);
   const [value] = values;
   return values.length === 1 && (typeof value === "string" || typeof value === "number") ? String(value) : undefined;
 }
@@ -265,8 +285,18 @@ function shownTool(message: ShownMessage): Omit<ToolItem, "id"> {
     ...(message.partial ? { partial: true } : {}),
     ...at(message.at),
     ...(message.subagent ? { subagent: message.subagent } : {}),
+    ...(message.denied ? { denied: true } : {}),
   };
   return steps?.length ? { ...call, steps } : call;
+}
+
+/** The user rejected the approval the call `callId` asked for (a call of the reply's, or a step inside one). */
+export function denied(t: Transcript, callId: string): Transcript {
+  const mark = <S extends ToolStep>(step: S): S => (step.callId === callId ? { ...step, denied: true } : step);
+  const items = t.items.map((item) =>
+    item.kind === "tool" ? { ...mark(item), ...(item.steps ? { steps: item.steps.map(mark) } : {}) } : item,
+  );
+  return { ...t, items };
 }
 
 /** When a call started, for the thread to show it with; nothing when that isn't known. */

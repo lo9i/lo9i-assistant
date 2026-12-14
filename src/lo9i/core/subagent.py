@@ -43,7 +43,7 @@ from lo9i.core.conversation import called_at, prompts
 from lo9i.core.conversation.epochs import usage_anchor
 from lo9i.core.conversation.oversized import within_size
 from lo9i.core.events import SubagentProgress, ToolFinished, ToolStarted
-from lo9i.core.graph import McpTools, Node, each_tool_call, mcp_calls
+from lo9i.core.graph import McpTools, Node, asking_for_calls, each_tool_call, mcp_calls
 from lo9i.core.i18n import said
 from lo9i.core.llm import build_llm, metered
 from lo9i.core.llm.choice import ModelChoice
@@ -257,7 +257,7 @@ def _compiled(
     builder = StateGraph(SubagentState, context_schema=Context)
     images = choice.provider in IMAGES_IN_TOOL_RESULTS
     builder.add_node(_AGENT, _agent_node(llm, tools, images, system_prompt(tools, own)))
-    calls = _offered_mcp(guarded(mcp_calls(mcp)))
+    calls = _offered_mcp(asking_for_calls(guarded(mcp_calls(mcp))))
     route = each_tool_call(_TOOLS)
     if saved is None:
         calls, route = _limited(calls), _until_limit(route)

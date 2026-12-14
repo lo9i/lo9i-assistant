@@ -22,11 +22,20 @@ async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model
     session = await service.session("u", "cli")
     events = await collect(service.send(session, "clean up"))
     approval = next(e for e in events if isinstance(e, ApprovalRequired))
+    started = next(e for e in events if isinstance(e, ToolStarted))
+    # It names the call it's asked for, whose card the apps show waiting for it.
     assert approval.request == {
+        "call_id": started.id,
         "tool": "bash",
         "command": "rm -rf build",
         "reason": "recursive delete",
-        "summary": {"action": "bash", "subject": "", "lines": [{"label": "command", "value": "rm -rf build"}]},
+        "summary": {
+            "action": "bash",
+            "subject": "",
+            "purpose": "For the test.",
+            "flagged": "recursive delete",
+            "lines": [{"label": "command", "value": "rm -rf build"}],
+        },
     }
 
     events = await collect(service.resume(session, {approval.interrupt_id: {"approved": False, "reason": "no"}}))
@@ -35,6 +44,9 @@ async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model
     assert isinstance(rejected, ToolFinished) and rejected.output.startswith("The user rejected this (no). Stop")
     assert "Ask the user how they want to go on" in rejected.output
     assert isinstance(events[-1], Done)
+    # History marks the call denied.
+    [call] = [m for m in await service.conversation_messages(session.thread_id) if m.role == "tool"]
+    assert call.denied and call.call_id == started.id
 
 
 async def test_a_tool_approved_for_the_session_isnt_asked_again_in_that_conversation(service, script):

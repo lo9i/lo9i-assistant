@@ -15,12 +15,21 @@
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import Wrench from "@lucide/svelte/icons/wrench";
   import { tick, type Snippet } from "svelte";
-  import type { ShownCall } from "$lib/api/types";
+  import type { Decision, ShownCall } from "$lib/api/types";
   import { callTime, messageTime } from "$lib/chat/callTime";
   import { wasReceived } from "$lib/chat/received";
   import { answerable } from "$lib/chat/choices";
   import { isFindKey, onMac } from "$lib/chat/find";
-  import { inlineArg, pinnable, withWhole, withWholeStep, type CallPart, type ChatItem, type UserNote } from "$lib/chat/transcript";
+  import {
+    inlineArg,
+    pinnable,
+    withWhole,
+    withWholeStep,
+    type CallPart,
+    type ChatItem,
+    type ToolStep,
+    type UserNote,
+  } from "$lib/chat/transcript";
   import { WholeCalls } from "$lib/chat/wholeCalls.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
   import { markdown } from "$lib/markdown";
@@ -53,6 +62,9 @@
     findable?: boolean;
     /** A tool call to open and scroll to, by its `callId`, once it's there; each new `seq` does it again. */
     reveal?: { callId: string; seq: number };
+    /** The call whose approval the run waits for (`callId`, the request's `call_id`): its card says so and answers it
+     * in place, as the approval's dialog does; `tainted` leaves out Approve for session, as the dialog does. */
+    waiting?: { callId: string; tainted: boolean; answer: (decision: Decision) => void };
   };
   let {
     items,
@@ -68,6 +80,7 @@
     follow = true,
     findable = false,
     reveal,
+    waiting,
   }: Props = $props();
   const wholes = new WholeCalls();
 
@@ -88,6 +101,10 @@
     return time ? JSON.stringify(time.shown) : undefined;
   }
   const VOICE_CHANNEL = "voice";
+
+  function awaits(step: ToolStep): boolean {
+    return !!waiting && !!step.callId && step.callId === waiting.callId;
+  }
 
   let scroller = $state<HTMLElement>();
   let height = $state(0);
@@ -186,6 +203,33 @@
     setTimeout(() => (copied = copied === id ? null : copied), 1500);
   }
 </script>
+
+<!-- A call waiting for the user's approval says so instead of running; one the user rejected says so, in red. -->
+{#snippet callState(step: ToolStep)}
+  {#if step.state === "running" && awaits(step)}
+    <span class="awaiting">{t("thread.awaitingApproval")}</span>
+  {:else if step.state === "running"}
+    <span class="dots"><i></i><i></i><i></i></span>
+  {/if}
+  {#if step.state === "cancelled"}<span class="stopped">{t("thread.stoppedTag")}</span>{/if}
+  {#if step.denied}<span class="denied">{t("thread.denied")}</span>{/if}
+{/snippet}
+
+<!-- Answers the approval the call waits for in place, through the same answer as its dialog. -->
+{#snippet approveHere(step: ToolStep)}
+  {#if waiting && step.state === "running" && awaits(step)}
+    {@const answer = waiting.answer}
+    <div class="approve-here" role="group" aria-label={t("thread.awaitingApproval")}>
+      <button class="btn btn--ghost btn--sm" onclick={() => answer({ approved: false, reason: null })}>{t("thread.deny")}</button>
+      {#if !waiting.tainted}
+        <button class="btn btn--neutral btn--sm" onclick={() => answer({ approved: true, reason: null, session: true })}
+          >{t("chat.approveSession")}</button
+        >
+      {/if}
+      <button class="btn btn--primary btn--sm" onclick={() => answer({ approved: true, reason: null })}>{t("chat.approve")}</button>
+    </div>
+  {/if}
+{/snippet}
 
 <svelte:window onkeydown={keydown} />
 
@@ -309,8 +353,7 @@
             <Wrench size={12} />
             <span>{call.name}</span>
             {#if arg}<span class="detail" title={arg}>{arg}</span>{/if}
-            {#if call.state === "running"}<span class="dots"><i></i><i></i><i></i></span>{/if}
-            {#if call.state === "cancelled"}<span class="stopped">{t("thread.stoppedTag")}</span>{/if}
+            {@render callState(call)}
             {#if call.steps?.length}<span class="steps-count">{t("thread.steps", { count: call.steps.length })}</span>{/if}
             {#if started}<time class="started" datetime={call.at} title={started.whole}>{started.shown}</time>{/if}
           </summary>
@@ -331,8 +374,7 @@
                     <Wrench size={12} />
                     <span>{step.name}</span>
                     {#if stepArg}<span class="detail" title={stepArg}>{stepArg}</span>{/if}
-                    {#if step.state === "running"}<span class="dots"><i></i><i></i><i></i></span>{/if}
-                    {#if step.state === "cancelled"}<span class="stopped">{t("thread.stoppedTag")}</span>{/if}
+                    {@render callState(step)}
                     {#if stepStarted}<time class="started" datetime={step.at} title={stepStarted.whole}>{stepStarted.shown}</time>{/if}
                   </summary>
                   <!-- A note a handed-off agent reports is a line of text, with no arguments. -->
@@ -342,6 +384,7 @@
                   {#if wholeStep?.state === "loading"}<p class="text-caption whole-note">{t("thread.loadingStep")}</p>{/if}
                   {#if wholeStep?.state === "failed"}<p class="text-caption whole-note">{t("thread.stepFailed")}</p>{/if}
                 </details>
+                {@render approveHere(step)}
               {/each}
             </div>
           {/if}
@@ -350,6 +393,7 @@
           {#if whole?.state === "loading"}<p class="text-caption whole-note">{t("thread.loadingCall")}</p>{/if}
           {#if whole?.state === "failed"}<p class="text-caption whole-note">{t("thread.callFailed")}</p>{/if}
         </details>
+        {@render approveHere(call)}
       {:else if item.kind === "notice"}
         <p class="text-caption notice" data-findable><Bell size={12} />{item.text}</p>
       {:else if item.kind === "model"}
@@ -669,6 +713,22 @@
   /* A long command must not squeeze the icon, name or time out of the row: only the glimpse shrinks. */
   .tool summary > :global(:not(.detail)) {
     flex-shrink: 0;
+  }
+  /* Waiting for the user is no fault: the accent, as what waits elsewhere; only a rejection is red. */
+  .awaiting {
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+  .denied {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+  .approve-here {
+    align-self: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: -2px;
   }
   .tool summary::-webkit-details-marker {
     display: none;

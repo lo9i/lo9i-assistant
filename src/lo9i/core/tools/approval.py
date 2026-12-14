@@ -16,10 +16,15 @@ from langgraph.types import interrupt
 from lo9i.core.approval_log.records import BY_SESSION, DENIED, Status
 from lo9i.core.approval_log.records import TAINTED as TAINTED
 from lo9i.core.context import Context, thread_of
-from lo9i.core.events import MOVED_ON
+from lo9i.core.events import MOVED_ON, REJECTED
 
 # Appears in the tool result of every automatic denial; the scheduler looks for it.
 UNATTENDED_DENIAL = "[denied: unattended run]"
+# In a request: the tool call it's asked for, so the apps show it waiting on that call's card.
+CALL_ID = "call_id"
+
+# The tool call running, set around each call of the tool nodes (core/graph.py::asking_for_calls).
+_call: ContextVar[str] = ContextVar("call", default="")
 
 # Set while a tool runs whose call the user already approved (core/untrusted.py): its own first ask passes.
 _approved: ContextVar[bool] = ContextVar("approved", default=False)
@@ -37,6 +42,16 @@ def outside() -> Iterator[None]:
         yield
     finally:
         _outside.reset(token)
+
+
+@contextmanager
+def for_call(call_id: str) -> Iterator[None]:
+    """What `ask` asks inside is asked for the tool call `call_id`."""
+    token = _call.set(call_id)
+    try:
+        yield
+    finally:
+        _call.reset(token)
 
 
 @contextmanager
@@ -61,6 +76,8 @@ def ask(request: dict[str, Any], context: Context) -> str | None:
             f"{UNATTENDED_DENIAL} Nobody is watching this scheduled run and no chat channel is connected, "
             f"so actions that need approval are denied: {request.get('reason')}."
         )
+    if call_id := _call.get():
+        request = request | {CALL_ID: call_id}
     if _outside.get():
         request = request | {TAINTED: True}
     elif _granted(request, context):
@@ -95,10 +112,10 @@ def _rejected(reason: str) -> str:
     """What the model reads when the user said no: left at that, it went on with another way of doing the same."""
     if reason == MOVED_ON:
         return (
-            f"The user rejected this ({reason}). Don't do it or anything else toward that request: answer their "
+            f"{REJECTED} ({reason}). Don't do it or anything else toward that request: answer their "
             "new message, and ask before doing more for the request."
         )
     return (
-        f"The user rejected this ({reason}). Stop: don't try it another way or take any other action toward this "
+        f"{REJECTED} ({reason}). Stop: don't try it another way or take any other action toward this "
         "request. Ask the user how they want to go on, and wait for their answer."
     )

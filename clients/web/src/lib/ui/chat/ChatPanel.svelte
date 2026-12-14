@@ -78,6 +78,17 @@
   const threadId = $derived(snapshot.current.threadId);
   // What the conversation's run waits for, else what the inbox asks while /move runs there. Hidden without an answer,
   // it shows as a card above the message box, and the rest of the conversation can be used meanwhile.
+  // The call whose approval this conversation's run waits for: its card answers it in place, as the dialog does.
+  const waiting = $derived.by(() => {
+    const approval = snapshot.current.approval;
+    const callId = approval?.request.call_id;
+    if (!approval || !callId) return undefined;
+    const answer = (decision: Decision) => {
+      hiddenAsks.show(approval.interrupt_id);
+      shown().answer(decision);
+    };
+    return { callId, tainted: !!approval.request.tainted, answer };
+  });
   const asked = $derived.by((): { approval: ApprovalRequired; answer: (d: Decision) => void } | null => {
     if (snapshot.current.approval) return { approval: snapshot.current.approval, answer: (d) => shown().answer(d) };
     if (asksMoves && open.current.moving) return { approval: open.current.moving, answer: (d) => chats.answerMove(d) };
@@ -422,6 +433,7 @@
       loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}
       onreceived={(item) => (receiving = item)}
       {findable}
+      {waiting}
     />
     {#if receiving}
       {@const item = receiving}

@@ -77,7 +77,7 @@ async def test_its_answer_goes_back_to_the_conversation_that_sent_it_off(service
     details = await service.subagent_details(subagent_id)
     assert (details.subagent.status, details.subagent.result) == ("done", "The answer is 42.")
     assert [(s.name, s.args, s.output, s.done) for s in details.steps] == [
-        ("bash", {"command": "echo 42"}, "exit code: 0\n42\n", True)
+        ("bash", {"purpose": "For the test.", "command": "echo 42"}, "exit code: 0\n42\n", True)
     ]
     # The assistant follows it up at once, with its whole answer in the turn header note.
     assert await queued.threads(service.store, "owner") == [session.thread_id]

@@ -1732,7 +1732,10 @@
     "held": "Se está instalando una actualización. Esto se ejecuta cuando termine.",
     "modelChanged": "Modelo cambiado a {model}. No ve los mensajes anteriores; recibió un resumen de ellos.",
     "goToMessage": "Ir a tu mensaje",
-    "goToBottom": "Ir al final"
+    "goToBottom": "Ir al final",
+    "awaitingApproval": "Esperando tu aprobación",
+    "deny": "Denegar",
+    "denied": "denegado"
   },
   "tokens": {
     "model": "Modelo",

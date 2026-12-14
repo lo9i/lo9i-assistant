@@ -36,7 +36,7 @@ async def test_the_subagents_tool_calls_stream_as_the_delegate_calls_progress(se
     tools = [e for e in events if isinstance(e, ToolStarted | ToolFinished)]
     assert tools == [
         ToolStarted("delegate", {"task": "Say hi"}),
-        ToolStarted("bash", {"command": "echo hi"}, within="call-0"),
+        ToolStarted("bash", {"purpose": "For the test.", "command": "echo hi"}, within="call-0"),
         ToolFinished("bash", "exit code: 0\nhi\n", within="call-0"),
         ToolFinished("delegate", "hi"),
     ]
@@ -71,6 +71,9 @@ async def test_an_approval_inside_resumes_the_subagent_where_it_stopped(service,
     events = await collect(service.send(session, "clean up"))
     approval = next(e for e in events if isinstance(e, ApprovalRequired))
     assert approval.request["command"] == "rm -rf build"
+    # It names the subagent's call, whose step the apps show waiting for it.
+    inner = [e for e in events if isinstance(e, ToolStarted) and e.within and e.args.get("command") == "rm -rf build"]
+    assert approval.request["call_id"] == inner[0].id
     asked = len(script.requests)
     events = await collect(service.resume(session, {approval.interrupt_id: {"approved": False, "reason": "no"}}))
     # One more subagent call and the main agent's: nothing before the approval ran again.
@@ -159,7 +162,11 @@ async def test_the_subagents_steps_show_again_inside_the_delegate_call_after_a_r
     call = next(m for m in shown if m.role == "tool")
     assert (call.text, call.detail, call.output) == ("delegate", "Find the token", "The token is 42.")
     assert call.steps == [
-        ShownStep("bash", {"command": "echo token-in-a-long-log"}, "exit code: 0\ntoken-in-a-long-log\n")
+        ShownStep(
+            "bash",
+            {"purpose": "For the test.", "command": "echo token-in-a-long-log"},
+            "exit code: 0\ntoken-in-a-long-log\n",
+        )
     ]
     # The main agent still reads only the answer.
     assert _tool_results(script.requests[-1]) == ["The token is 42."]
@@ -174,7 +181,8 @@ async def test_kept_steps_stop_at_a_length_and_other_tools_keep_none(service, sc
     delegate, bash = [m for m in await service.conversation_messages(session.thread_id) if m.role == "tool"]
     assert delegate.steps[0].output == "exit code:\n…"
     assert (bash.text, bash.detail, bash.output, bash.steps) == ("bash", "echo hi", "exit code: 0\nhi\n", [])
-    assert not bash.partial
+    # Its card shows the command alone: opened, it loads whole for what the call was for (`purpose`).
+    assert bash.partial
 
 
 def _used(tokens: int) -> dict[str, int]:
