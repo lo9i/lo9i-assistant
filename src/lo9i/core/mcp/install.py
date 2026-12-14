@@ -39,7 +39,10 @@ code from it. In its commands, arguments and env values:
                                    # it's told the app's theme: ?theme=light|dark on its first address, and a
                                    # {"type": "lo9i:theme", "theme"} message from its frame's parent on a change;
                                    # and the app's language, ?lang=en|es, loaded again when it changes; it may
-                                   # show lo9i's Ask card, /_lo9i/ask-card.js (docs/ask-card.md)
+                                   # show lo9i's Ask card, /_lo9i/ask-card.js (docs/ask-card.md); and it may ask
+                                   # its frame's parent for a new conversation handed to a coding agent in a
+                                   # folder, as /claude <folder> does, with a {"type": "lo9i:hand-to-agent",
+                                   # "command": "claude", "folder": "/abs/path"} message (clients/web lib/pages.ts)
       command: "{bin}/my-page"
       args: [--socket, "{socket}"]
       shown: without_screen        # optional: only on a computer without a screen, where it stands in for a

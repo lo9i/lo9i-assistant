@@ -1,11 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
   import { conversationToOpen } from "$lib/askCard";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
-  import { pagesOrigin, pageUrl, themeMessage } from "$lib/pages";
+  import { handToAgentAsked, pagesOrigin, pageUrl, themeMessage } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
@@ -34,10 +36,38 @@
   });
 
   // The page's Ask card (routes/ask-card), the app's own page framed inside it, opens its conversation here.
-  const { chats, notices } = useDaemon();
+  const { chats, client, notices } = useDaemon();
   function heard(event: MessageEvent): void {
     const threadId = conversationToOpen(event, window.location.origin);
-    if (threadId) void openConversation(chats, notices, threadId);
+    if (threadId) return void openConversation(chats, notices, threadId);
+    const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (asked) void handToAgent(asked.command, asked.folder);
+  }
+
+  // The page asks for a new conversation handed to a coding agent in a folder (a project's "Work on it"): it opens
+  // here, empty, and the agent answers from the user's first message in it.
+  let handing = false;
+  async function handToAgent(command: string, folder: string): Promise<void> {
+    if (handing) return;
+    handing = true;
+    // One the agent can't be handed (not installed, no such folder) is closed and deleted again, empty.
+    try {
+      const started = await chats.startNew();
+      const threadId = started.getSnapshot().threadId;
+      try {
+        const to = await client.conversations.handTo(threadId, command, folder);
+        notices.notify(t("chat.handedTo", { agent: to.name, folder: to.folder, command }));
+      } catch (e) {
+        await chats.closeChat(started);
+        await client.conversations.delete(threadId);
+        throw e;
+      }
+      await goto(resolve("/conversations/open"));
+    } catch (e) {
+      notices.report(e);
+    } finally {
+      handing = false;
+    }
   }
 </script>
 

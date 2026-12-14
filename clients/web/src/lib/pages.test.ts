@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageHref, pageUrl, themeMessage } from "./pages";
+import { HAND_TO_AGENT, handToAgentAsked, pageHref, pageUrl, themeMessage } from "./pages";
 
 describe("pageUrl", () => {
   it("opens the page at a place on it, never outside it", () => {
@@ -28,5 +28,31 @@ describe("pageUrl", () => {
     const local = { protocol: "http:", hostname: "127.0.0.1", port: "8765" };
     expect(pageUrl("wifi-radar", local, "dark", "", "es")).toBe("http://127.0.0.1:8766/wifi-radar/?theme=dark&lang=es");
     expect(pageUrl("wifi-radar", local, undefined, "", "en")).toBe("http://127.0.0.1:8766/wifi-radar/?lang=en");
+  });
+});
+
+describe("handToAgentAsked", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const asked = (data: unknown, from = { origin, source: frame }) => handToAgentAsked({ ...from, data }, frame, origin);
+
+  it("takes an agent's command and an absolute folder from the page's own frame", () => {
+    expect(asked({ type: HAND_TO_AGENT, command: "claude", folder: "/Users/me/app" })).toEqual({
+      command: "claude",
+      folder: "/Users/me/app",
+    });
+    expect(asked({ type: HAND_TO_AGENT, command: "claude", folder: "~/app" })).toEqual({ command: "claude", folder: "~/app" });
+  });
+
+  it("ignores other windows, origins, messages and values", () => {
+    const ok = { type: HAND_TO_AGENT, command: "claude", folder: "/app" };
+    expect(asked(ok, { origin, source: {} as MessageEventSource })).toBeNull();
+    expect(asked(ok, { origin: "http://evil.example", source: frame })).toBeNull();
+    expect(handToAgentAsked({ origin, source: frame, data: ok }, null, origin)).toBeNull();
+    expect(asked({ ...ok, type: "lo9i:theme" })).toBeNull();
+    expect(asked({ ...ok, folder: "app" })).toBeNull();
+    expect(asked({ ...ok, folder: 3 })).toBeNull();
+    expect(asked({ ...ok, command: "../x" })).toBeNull();
+    expect(asked(null)).toBeNull();
   });
 });

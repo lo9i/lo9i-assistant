@@ -39,3 +39,25 @@ export function pageHref(base: string, path = ""): string {
 export function themeMessage(theme: ResolvedTheme): { type: "lo9i:theme"; theme: ResolvedTheme } {
   return { type: "lo9i:theme", theme };
 }
+
+/** Page → the web app around it: open a new conversation handed to a coding agent (its `command`, like claude) in
+ * `folder`, as `/claude <folder>` would. Nothing runs until the user writes there, so a page's scripts can only open
+ * one, never ask the agent anything. */
+export const HAND_TO_AGENT = "lo9i:hand-to-agent";
+
+export type HandToAgent = { command: string; folder: string };
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) asks for with HAND_TO_AGENT: an agent's
+ * command and an absolute folder; null for anything else or from anywhere else. */
+export function handToAgentAsked(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): HandToAgent | null {
+  const data = event.data as { type?: string; command?: unknown; folder?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin || data?.type !== HAND_TO_AGENT) return null;
+  const { command, folder } = data;
+  if (typeof command !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(command)) return null;
+  if (typeof folder !== "string" || folder.length > 4096 || !/^(\/|~\/|~$)/.test(folder)) return null;
+  return { command, folder };
+}
