@@ -35,6 +35,9 @@ class Check:
     what: str
     # Its place in its chain: 1 when the user's turn scheduled it.
     chain: int
+    # For the user, in their language: the few words the apps show for its turn ("checking the update after the
+    # restart"). "" for one lo9i scheduled itself, which shows only as an automatic check: `what` is never shown.
+    label: str = ""
 
 
 def _namespace(user_id: str) -> tuple[str, ...]:
@@ -54,9 +57,16 @@ def last_human(messages: Sequence[BaseMessage]) -> HumanMessage | None:
 
 
 async def schedule(
-    store: BaseStore, user_id: str, thread_id: str, channel: str, due: datetime, what: str, chain: int
+    store: BaseStore,
+    user_id: str,
+    thread_id: str,
+    channel: str,
+    due: datetime,
+    what: str,
+    chain: int,
+    label: str = "",
 ) -> Check:
-    check = Check(uuid4().hex[:12], thread_id, channel, due.astimezone(UTC).isoformat(), what, chain)
+    check = Check(uuid4().hex[:12], thread_id, channel, due.astimezone(UTC).isoformat(), what, chain, label.strip())
     await store.aput(_namespace(user_id), check.id, asdict(check))
     return check
 

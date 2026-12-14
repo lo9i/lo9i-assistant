@@ -126,14 +126,14 @@ async def test_a_due_check_is_queued_by_the_daemon_and_announced_as_its_notice(s
     from lo9i.daemon.checks import FollowUpChecks
 
     past = datetime.now(UTC) - timedelta(minutes=1)
-    await checks.schedule(service.store, "owner", "owner:memtest", "web", past, "read ~/memtest.log", 1)
+    await checks.schedule(service.store, "owner", "owner:memtest", "web", past, "read ~/memtest.log", 1, "memory test")
     script.reply("memtester passed.")
     stop = asyncio.Event()
     after = service.bus.last_id
     sending = asyncio.create_task(QueuedMessages(service, RunHub(service.bus), NOT_ENDING, NO_MIRRORS).run(stop))
     checking = asyncio.create_task(FollowUpChecks(service).run(stop))
     run = await _announced(service, after, "owner:memtest")
-    assert (run["text"], run["notice"]) == ("", "Automatic check: read ~/memtest.log")
+    assert (run["text"], run["notice"]) == ("", "Automatic check: memory test")
     assert await checks.every(service.store, "owner") == []
     stop.set()
     await sending

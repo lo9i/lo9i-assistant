@@ -21,7 +21,9 @@ from lo9i.core.conversation.turn_header import header_block, note_block
 from lo9i.core.events import Event
 from lo9i.core.i18n import translatable
 
-_NOTICE = translatable("Automatic check: {what}")
+# Only the check's label, written for the user: what it checks is the assistant's note to itself, never shown.
+_NOTICE = translatable("Automatic check: {label}")
+_UNLABELED = translatable("Automatic check")
 _NOTICE_CHARS = 160
 
 
@@ -45,7 +47,10 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
         due = await checks.due(store, user_id, now)
         for check in due:
             await queued.add(
-                store, user_id, check.thread_id, Queued(check.channel, check.what, check_chain=check.chain)
+                store,
+                user_id,
+                check.thread_id,
+                Queued(check.channel, check.what, check_chain=check.chain, check_label=check.label),
             )
             await checks.remove(store, user_id, check.id)
         if due:
@@ -56,18 +61,22 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
         async with self._conversations_lock:
             await conversations.mark_unread(self._storage.store, user_id, thread_id, False)
 
-    async def check_notice(self, what: str) -> str:
-        """What the apps show for a check's turn, in the language chosen."""
+    async def check_notice(self, label: str) -> str:
+        """What the apps show for a check's turn, in the language chosen: its label for the user, never what it
+        checks."""
         texts = await i18n.chosen(self._storage.store)
-        return texts(_NOTICE, what=short(what, _NOTICE_CHARS))
+        label = short(label.strip(), _NOTICE_CHARS)
+        return texts(_NOTICE, label=label) if label else texts(_UNLABELED)
 
-    async def check_back(self, session: Session, what: str, chain: int) -> AsyncIterator[Event]:
+    async def check_back(self, session: Session, what: str, chain: int, label: str = "") -> AsyncIterator[Event]:
         store = self._storage.store
-        notice = await self.check_notice(what)
+        notice = await self.check_notice(label)
         if await handoffs.current(store, session.user_id, session.thread_id) or await self.pending_approvals(
             session.thread_id
         ):
-            await ended.record(store, session.user_id, session.thread_id, f"check:{chain}", notice)
+            # A turn header note, for the model only: it says what to check.
+            note = f"{notice}. What you wanted to check: {what}"
+            await ended.record(store, session.user_id, session.thread_id, f"check:{chain}", note)
             return
         await self._note_activity(session, notice)
         message = _message(session, what, chain, notice)

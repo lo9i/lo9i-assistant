@@ -22,7 +22,7 @@
 </script>
 
 {#each checks as check (check.id)}
-  <p class="follow-up" title={check.what}>
+  <p class="follow-up" title={check.label || undefined}>
     <Clock size={12} aria-hidden="true" />
     <span>{t("followUp.at", { time: checkTime(check.due_at) })}</span>
     <span aria-hidden="true">·</span>

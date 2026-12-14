@@ -15,10 +15,14 @@ from lo9i.core.tools.registry import register
 
 @register("messages")
 @tool
-async def follow_up(in_minutes: int, what_to_check: str, runtime: ToolRuntime[Context]) -> str:
+async def follow_up(in_minutes: int, what_to_check: str, label: str, runtime: ToolRuntime[Context]) -> str:
     """Check something again yourself later in this conversation, instead of asking the user to come back: after
     `in_minutes`, lo9i runs an automatic turn here with its whole history. `what_to_check`: for yourself then,
-    what to look at and what to do with it (where the log is, what to restart, what to tell the user)."""
+    what to look at and what to do with it (where the log is, what to restart, what to tell the user); never shown
+    to the user. `label`: a few plain words for the user, in the user's language, that the apps show for that turn
+    (e.g. "checking the update after the restart"); no commands, paths or technical detail."""
+    if not label.strip():
+        return "Not scheduled: label must say in a few plain words, for the user, what you'll check."
     if runtime.context.unattended:
         return "Not scheduled: a scheduled run has no conversation to come back to."
     if not 1 <= in_minutes <= checks.MAX_MINUTES:
@@ -33,7 +37,7 @@ async def follow_up(in_minutes: int, what_to_check: str, runtime: ToolRuntime[Co
             "what you found so far and what they can look at themselves."
         )
     due = checks.due_in(in_minutes, datetime.now(UTC))
-    await checks.schedule(store, user_id, thread_id, runtime.context.channel, due, what_to_check, chain)
+    await checks.schedule(store, user_id, thread_id, runtime.context.channel, due, what_to_check, chain, label)
     return (
         f"Scheduled: you'll check again in {in_minutes} minutes, here. Tell the user you'll check and report back "
         "here; don't ask them to come back."

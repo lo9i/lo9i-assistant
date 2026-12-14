@@ -10348,6 +10348,11 @@
           "chain": {
             "type": "integer",
             "title": "Chain"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
           }
         },
         "type": "object",

@@ -26,6 +26,8 @@ class Queued:
     # An automatic check the assistant scheduled (core/conversation/checks.py): its place in its chain; `text` is
     # what to check.
     check_chain: int = 0
+    # The check's words for the user (core/conversation/checks.py's `label`).
+    check_label: str = ""
 
 
 def _namespace(user_id: str) -> tuple[str, ...]:
@@ -42,6 +44,7 @@ async def add(store: BaseStore, user_id: str, thread_id: str, queued: Queued) ->
         "files": queued.files,
         "resent": queued.resent,
         "check_chain": queued.check_chain,
+        "check_label": queued.check_label,
     }
     waiting = [*(item.value["messages"] if item else []), added]
     await store.aput(_namespace(user_id), thread_id, {"messages": waiting})
@@ -69,8 +72,8 @@ async def take(store: BaseStore, user_id: str, thread_id: str) -> Queued | None:
 def _queued(kept: dict) -> Queued:
     brief, files = str(kept.get("brief") or ""), list(kept.get("files") or [])
     follow_up, resent = bool(kept.get("follow_up")), bool(kept.get("resent"))
-    check_chain = int(kept.get("check_chain") or 0)
-    return Queued(kept["channel"], kept["text"], follow_up, brief, files, resent, check_chain)
+    check_chain, check_label = int(kept.get("check_chain") or 0), str(kept.get("check_label") or "")
+    return Queued(kept["channel"], kept["text"], follow_up, brief, files, resent, check_chain, check_label)
 
 
 async def threads(store: BaseStore, user_id: str) -> list[str]:

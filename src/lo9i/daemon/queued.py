@@ -68,8 +68,8 @@ class QueuedMessages:
             return
         session = Session(settings.owner_id, waiting.channel, thread_id)
         if waiting.check_chain:
-            notice = await self._service.check_notice(waiting.text)
-            check = self._service.check_back(session, waiting.text, waiting.check_chain)
+            notice = await self._service.check_notice(waiting.check_label)
+            check = self._service.check_back(session, waiting.text, waiting.check_chain, waiting.check_label)
             self._mirrors.mirror(self._hub.start(thread_id, check, waiting.channel, notice=notice))
             return
         if waiting.follow_up:

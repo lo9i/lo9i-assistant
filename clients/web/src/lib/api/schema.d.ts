@@ -4716,6 +4716,11 @@ export interface components {
             what: string;
             /** Chain */
             chain: number;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
         };
         /** CleanFailure */
         CleanFailure: {

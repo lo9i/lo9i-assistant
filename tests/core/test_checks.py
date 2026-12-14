@@ -62,10 +62,13 @@ async def _conversation(service, script) -> Session:
 
 async def test_follow_up_schedules_a_check_in_its_conversation(service, script):
     session = await _conversation(service, script)
-    script.call("follow_up", in_minutes=60, what_to_check="read ~/memtest.log, start Strata again").reply("Started.")
+    script.call(
+        "follow_up", in_minutes=60, what_to_check="read ~/memtest.log, start Strata again", label="memory test"
+    ).reply("Started.")
     await collect(service.send(session, "go"))
     [check] = await service.follow_up_checks("owner", session.thread_id)
     assert (check.what, check.chain, check.channel) == ("read ~/memtest.log, start Strata again", 1, "web")
+    assert check.label == "memory test"
     due = datetime.fromisoformat(check.due_at) - datetime.now(UTC)
     assert timedelta(minutes=59) < due <= timedelta(minutes=60)
 
@@ -73,20 +76,22 @@ async def test_follow_up_schedules_a_check_in_its_conversation(service, script):
 async def test_a_due_check_runs_as_a_turn_of_the_same_conversation_and_leaves_it_unread(service, script):
     session = await _conversation(service, script)
     past = datetime.now(UTC) - timedelta(minutes=5)  # due while the daemon was down
-    await checks.schedule(service.store, "owner", session.thread_id, "web", past, "read ~/memtest.log", 1)
+    await checks.schedule(
+        service.store, "owner", session.thread_id, "web", past, "read ~/memtest.log", 1, "memory test"
+    )
     [_due] = await service.queue_due_checks("owner", datetime.now(UTC))
     assert await service.follow_up_checks("owner", session.thread_id) == []
     waiting = await queued.take(service.store, "owner", session.thread_id)
-    assert waiting == Queued("web", "read ~/memtest.log", check_chain=1)
+    assert waiting == Queued("web", "read ~/memtest.log", check_chain=1, check_label="memory test")
     assert waiting is not None
     script.reply(_PASSED)
-    await collect(service.check_back(session, waiting.text, waiting.check_chain))
+    await collect(service.check_back(session, waiting.text, waiting.check_chain, waiting.check_label))
     request = script.requests[-1]
     asked = next(m for m in reversed(request) if isinstance(m, HumanMessage))
     assert "automatic check" in str(asked.content) and "read ~/memtest.log" in str(asked.content)
     assert "run memtester on lo9i-nd" in str(request)  # with the conversation's history
     shown = [(m.role, m.text) for m in await service.conversation_messages(session.thread_id)][-2:]
-    assert shown == [("notice", "Automatic check: read ~/memtest.log"), ("assistant", _PASSED)]
+    assert shown == [("notice", "Automatic check: memory test"), ("assistant", _PASSED)]
     listed = await conversations.load(service.store, "owner", session.thread_id)
     assert listed is not None and listed.unread
     await service.mark_read("owner", session.thread_id)
@@ -97,14 +102,29 @@ async def test_a_due_check_runs_as_a_turn_of_the_same_conversation_and_leaves_it
 _PASSED = "memtester passed: no errors. Strata is running again."
 
 
+async def test_a_check_without_a_label_never_shows_what_it_checks(service, script):
+    session = await _conversation(service, script)
+    script.reply(_PASSED)
+    await collect(service.check_back(session, "curl --unix-socket ~/.lo9i/daemon.sock", 1))
+    notice = [m.text for m in await service.conversation_messages(session.thread_id) if m.role == "notice"][-1]
+    assert notice == "Automatic check"
+
+
+async def test_follow_up_without_a_label_isnt_scheduled(service, script):
+    session = await _conversation(service, script)
+    script.call("follow_up", in_minutes=60, what_to_check="the log", label=" ").reply("Hm.")
+    await collect(service.send(session, "go"))
+    assert await service.follow_up_checks("owner", session.thread_id) == []
+
+
 async def test_a_check_scheduled_from_a_check_goes_on_the_chain_until_its_end(service, script):
     session = await _conversation(service, script)
-    script.call("follow_up", in_minutes=30, what_to_check="again").reply("Not done yet.")
+    script.call("follow_up", in_minutes=30, what_to_check="again", label="the log").reply("Not done yet.")
     await collect(service.check_back(session, "the log", 2))
     [check] = await service.follow_up_checks("owner", session.thread_id)
     assert check.chain == 3
     await service.cancel_follow_up_check("owner", session.thread_id, check.id)
-    script.call("follow_up", in_minutes=30, what_to_check="again").reply("I stopped checking.")
+    script.call("follow_up", in_minutes=30, what_to_check="again", label="the log").reply("I stopped checking.")
     await collect(service.check_back(session, "the log", checks.MAX_CHAIN))
     assert await service.follow_up_checks("owner", session.thread_id) == []
     answered = next(m for m in reversed(script.requests[-1]) if isinstance(m, ToolMessage))
@@ -134,7 +154,7 @@ async def test_a_reply_asking_the_user_to_come_back_schedules_a_check_and_loses_
 
 async def test_no_backstop_check_when_the_turn_scheduled_one(service, script):
     session = await _conversation(service, script)
-    script.call("follow_up", in_minutes=60, what_to_check="the log")
+    script.call("follow_up", in_minutes=60, what_to_check="the log", label="the log")
     script.reply("Started; write to me in an hour.")
     await collect(service.send(session, "start it"))
     assert len(await service.follow_up_checks("owner", session.thread_id)) == 1
