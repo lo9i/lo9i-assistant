@@ -17,7 +17,8 @@
   // through: a deleted file opens on what it had, a deleted folder on the files deleted with it. A folder picker
   // (FolderPicker.svelte) shows only some entries (`shows`: folders, not hidden ones) and picks folders too
   // (`pickFolders`: a click opens or closes one and picks it). Given `oncopy`, each entry has a button that copies its
-  // full path, marked done while `copied` is that path.
+  // full path, marked done while `copied` is that path. Given `cursor` (null for none yet), the panel moves through the
+  // rows from the keyboard (lib/chat/treeKeys.ts): only the cursor's row is in the tab order, the first one before any.
   type Props = {
     path: string;
     listings: Record<string, Listing>;
@@ -31,6 +32,7 @@
     pickFolders?: boolean;
     oncopy?: (path: string) => void;
     copied?: string | null;
+    cursor?: string | null;
   };
   let {
     path,
@@ -45,9 +47,16 @@
     pickFolders = false,
     oncopy,
     copied = null,
+    cursor,
   }: Props = $props();
   const listing = $derived(listings[path]);
   const entries = $derived(listing && "contents" in listing ? listing.contents.entries.filter((e) => !shows || shows(e)) : []);
+
+  /** In the tab order: the cursor's row, or the first row while there's no cursor; every row without a cursor kept. */
+  function tabIndex(entry: FolderEntry, index: number): number | undefined {
+    if (cursor === undefined) return undefined;
+    return entry.path === cursor || (cursor === null && depth === 0 && index === 0) ? 0 : -1;
+  }
 
   function clicked(entry: FolderEntry): void {
     if (!entry.folder) return onpick(entry.path);
@@ -64,7 +73,7 @@
   <p class="note text-caption" style:--depth={depth}>{t("handedFolder.empty")}</p>
 {:else}
   <ul role={depth ? "group" : "tree"} aria-label={depth ? undefined : t("handedFolder.title")}>
-    {#each entries as entry (entry.path)}
+    {#each entries as entry, index (entry.path)}
       {@const mark = marks.of(entry.path, entry.folder)}
       {@const open = !!opened[entry.path]}
       <li role="treeitem" aria-expanded={entry.folder ? open : undefined} aria-selected={entry.path === picked}>
@@ -73,6 +82,9 @@
             class="row"
             class:picked={entry.path === picked}
             class:gone={entry.deleted}
+            class:cursor={cursor !== undefined && entry.path === cursor}
+            data-path={entry.path}
+            tabindex={tabIndex(entry, index)}
             style:--depth={depth}
             title={entry.path}
             onclick={() => clicked(entry)}
@@ -108,6 +120,7 @@
             {pickFolders}
             {oncopy}
             {copied}
+            {cursor}
           />
         {/if}
       </li>
@@ -168,6 +181,11 @@
   }
   .row:hover {
     color: var(--color-text-primary);
+  }
+  .row:focus-visible,
+  .row.cursor:focus {
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
+    outline-offset: -2px;
   }
   .row.gone .name {
     text-decoration: line-through;

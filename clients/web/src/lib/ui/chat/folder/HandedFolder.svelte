@@ -6,11 +6,12 @@
   import FolderIcon from "@lucide/svelte/icons/folder";
   import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { DaemonUnavailableError } from "$lib/api/errors";
   import type { FileDiff, FilePreview, FolderChanges, Handoff } from "$lib/api/types";
   import { ChangeMarks, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
   import { FolderTree, fullPath, type Listing } from "$lib/chat/folderTree.svelte";
+  import { TypeAhead, arrowMove, shownEntries, typedKey, type TreeMove } from "$lib/chat/treeKeys";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
@@ -30,6 +31,7 @@
   // to the system's trash, once the user confirms, while Settings → General allows it (off until turned on).
   const REFRESH_MS = 1000;
   const COPIED_MS = 1500;
+  const MOVE_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter"]);
 
   type Props = { threadId: string; handoff: Handoff | null; onclose: () => void };
   let { threadId, handoff, onclose }: Props = $props();
@@ -54,6 +56,10 @@
     return top && "contents" in top ? top.contents.root : "";
   });
   let copied = $state<string | null>(null);
+  // The row the keyboard is on (lib/chat/treeKeys.ts), apart from the file opened; null until one is reached.
+  let cursor = $state<string | null>(null);
+  let treeElement = $state<HTMLElement>();
+  const typeAhead = new TypeAhead();
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   const rootCopyLabel = $derived(copied === "" ? t("handedFolder.copiedPath") : t("handedFolder.copyFolderPath"));
   const deletable = resource((c) => c.folders.deleting(), ["settings"]);
@@ -82,6 +88,7 @@
     void tree;
     untrack(() => {
       picked = null;
+      cursor = null;
       void refresh();
     });
   });
@@ -136,6 +143,50 @@
     copied = path;
     clearTimeout(copiedTimer);
     copiedTimer = setTimeout(() => (copied = null), COPIED_MS);
+  }
+
+  /** Arrow keys, Home, End and Enter move through the tree; letters typed jump to a name starting with them. */
+  function keyed(event: KeyboardEvent): void {
+    if (!(event.target instanceof HTMLElement) || !event.target.closest("[data-path]")) return;
+    const entries = shownEntries(tree.listings, tree.opened);
+    if (typedKey(event)) {
+      event.preventDefault();
+      const found = typeAhead.next(event.key, entries, cursor);
+      if (found !== null) void focusRow(found);
+    } else if (MOVE_KEYS.has(event.key)) {
+      // Taken even when it moves nothing, so Enter doesn't also press the row.
+      event.preventDefault();
+      const move = arrowMove(event.key, entries, cursor, tree.opened);
+      if (move) void apply(move);
+    }
+  }
+
+  async function apply(move: TreeMove): Promise<void> {
+    if (move.kind === "file") return pick(move.path);
+    if (move.kind === "cursor") return focusRow(move.path);
+    if (!!tree.opened[move.path] !== (move.kind === "open")) await tree.toggle(move.path);
+  }
+
+  /** Puts the cursor on `path`, its row focused and scrolled into view. */
+  async function focusRow(path: string | null): Promise<void> {
+    cursor = path;
+    await tick();
+    if (path === null || !treeElement) return;
+    const row = [...treeElement.querySelectorAll<HTMLElement>("[data-path]")].find((r) => r.dataset.path === path);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** A row clicked or tabbed to takes the cursor. */
+  function reached(event: Event): void {
+    const row = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-path]") : null;
+    if (row?.dataset.path !== undefined) cursor = row.dataset.path;
+  }
+
+  /** Back from a file to the tree, the keyboard where it was. */
+  function backToTree(): void {
+    picked = null;
+    void focusRow(cursor);
   }
 
   function toggleHidden(): void {
@@ -244,12 +295,13 @@
       {diff}
       error={previewError}
       onview={show}
-      onback={() => (picked = null)}
+      onback={backToTree}
       ondelete={deletable.data ? (path) => (deleting = path) : undefined}
     />
   {:else}
     {#if handoff}<ChangedFiles {changes} error={changesError} {picked} onpick={pick} />{/if}
-    <div class="tree">
+    <!-- svelte-ignore a11y_no_static_element_interactions: the keys reach it from the tree's focused row -->
+    <div class="tree" bind:this={treeElement} onkeydown={keyed} onfocusin={reached} onclick={reached}>
       <FolderLevel
         path=""
         listings={tree.listings}
@@ -260,6 +312,7 @@
         onpick={pick}
         oncopy={root ? (path) => void copyPath(path) : undefined}
         {copied}
+        {cursor}
       />
     </div>
   {/if}

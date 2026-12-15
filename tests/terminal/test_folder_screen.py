@@ -118,3 +118,36 @@ async def test_copy_full_path_copies_the_entry_under_the_cursor_or_the_folder(ap
         tree.move_cursor(tree.root.children[0])
         screen.action_copy_path()
         assert copied == ["/home/me", "/home/me/todo.md"]
+
+
+async def test_the_tree_moves_by_keys_and_typed_letters_without_the_screens_letter_keys(app, client, monkeypatch):
+    copied: list[str] = []
+    monkeypatch.setattr(app, "copy_to_clipboard", copied.append)
+    client.conversations.handoffs["owner:abc"] = Handoff("claude-code", "claude", "Claude Code", "/repo")
+    async with app.run_test(size=(160, 48)) as pilot:
+        screen = await _open(app, pilot)
+        tree = screen.query_one("#folder-tree", Tree)
+        await wait_for(pilot, lambda: len(tree.root.children) == 3)
+        tree.focus()
+        tree.move_cursor(tree.root)
+
+        def at() -> str:
+            node = tree.cursor_node
+            return node.data.path if node is not None and node.data is not None else ""
+
+        await pilot.press("n")
+        assert at() == "notes.txt"
+        await pilot.pause(1.1)  # what was typed is forgotten
+        await pilot.press("s", "right")  # src, opened
+        await wait_for(pilot, lambda: tree.root.children[0].is_expanded and bool(tree.root.children[0].children))
+        await pilot.press("right")  # into it
+        assert at() == "src/app.py"
+        await pilot.press("left")  # to its parent
+        assert at() == "src"
+        await pilot.press("left")  # closed
+        assert not tree.root.children[0].is_expanded
+        await pilot.pause(1.1)
+        await pilot.press("c")  # a letter typed, not Copy full path
+        assert copied == []
+        await pilot.press("ctrl+y")
+        assert copied == ["/repo/src"]

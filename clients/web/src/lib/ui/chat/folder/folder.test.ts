@@ -74,6 +74,17 @@ describe("FolderLevel", () => {
     expect(body).toMatch(/class="[^"]*copy[^"]*done[^"]*"[^>]*title="Copied the full path"/);
   });
 
+  it("keeps only the keyboard's row in the tab order, the first before there is one", () => {
+    const props = { path: "", listings, opened: { src: true }, marks, picked: null, ontoggle: nothing, onpick: nothing };
+    const none = render(FolderLevel, { props: { ...props, cursor: null } }).body;
+    expect(none.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(none).toMatch(/data-path="src" tabindex="0"/);
+    const on = render(FolderLevel, { props: { ...props, cursor: "src/app.py" } }).body;
+    expect(on).toMatch(/class="row[^"]*cursor[^"]*"[^>]*data-path="src\/app.py" tabindex="0"/);
+    expect(on).toMatch(/data-path="src" tabindex="-1"/);
+    expect(render(FolderLevel, { props }).body).not.toContain("tabindex");
+  });
+
   it("leaves a closed folder's inside out", () => {
     const props = { path: "", listings, opened: {}, marks, picked: null, ontoggle: nothing, onpick: nothing };
     expect(render(FolderLevel, { props }).body).not.toContain("app.py");

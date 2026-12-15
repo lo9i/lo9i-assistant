@@ -32,6 +32,7 @@ from lo9i.core.agent import (
 from lo9i_terminal.folder_text import CHANGES, WHOLE_FILE, ChangeMarks, change_label, entry_label
 from lo9i_terminal.i18n import t, translatable
 from lo9i_terminal.tui.daemon_errors import reports_daemon_unavailable
+from lo9i_terminal.tui.folder_tree import KeyedTree
 from lo9i_terminal.tui.page import PageScreen
 from lo9i_terminal.tui.screens.confirm import ConfirmScreen
 
@@ -45,9 +46,9 @@ _THEME = "ansi_dark"
 class FolderScreen(PageScreen[None]):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("escape", "dismiss", translatable("Close")),
-        Binding("r", "reload", translatable("Refresh")),
+        Binding("ctrl+r", "reload", translatable("Refresh")),
         Binding(".", "toggle_hidden", translatable("Hidden files")),
-        Binding("c", "copy_path", translatable("Copy full path")),
+        Binding("ctrl+y", "copy_path", translatable("Copy full path")),
     ]
     RELOADS_ON: ClassVar[frozenset[str]] = frozenset({"agent_task_progress", "agent_finished", "settings"})
 
@@ -75,7 +76,7 @@ class FolderScreen(PageScreen[None]):
                     if self._folder.has_changes:
                         yield Static(t("Changed"), id="folder-changed-title")
                         yield OptionList(id="folder-changes")
-                    yield Tree[FolderEntry | None](self._title, data=None, id="folder-tree")
+                    yield KeyedTree(self._title, id="folder-tree")
                 with VerticalScroll(id="folder-view"):
                     yield Static(id="folder-file-title", markup=False)
                     yield Static(t(_PICK), id="folder-file")
