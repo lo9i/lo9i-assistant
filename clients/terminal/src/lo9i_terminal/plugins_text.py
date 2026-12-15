@@ -193,6 +193,7 @@ _CATEGORY_PARTS = {
     "factory": translatable("Factory"),
     "finance": translatable("Finance"),
     "general": translatable("General"),
+    "issues": translatable("Issues"),
     "maps": translatable("Maps"),
     "media": translatable("Media"),
     "modes": translatable("Modes"),

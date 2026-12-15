@@ -38,6 +38,7 @@ CATEGORY_ICONS = {
     "other/general": "puzzle",
     "productivity/calendar": "calendar",
     "productivity/documents": "file-text",
+    "productivity/issues": "ticket",
     "productivity/maps": "map",
     "software/factory": "factory",
     "web/browser": "globe",

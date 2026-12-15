@@ -25,6 +25,7 @@ CATEGORIES = (
     "other/general",
     "productivity/calendar",
     "productivity/documents",
+    "productivity/issues",
     "productivity/maps",
     "software/factory",
     "web/browser",
