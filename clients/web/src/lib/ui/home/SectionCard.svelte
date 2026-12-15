@@ -246,13 +246,6 @@
     display: inline-flex;
     color: var(--color-text-muted);
   }
-  /* The page places it (`place`). Home's columns are at least 320px with 16px between them, so there are two from
-   656px; on a narrower page every card is one column, and there's nothing to resize. */
-  @container home-grid (min-width: 656px) {
-    .resize {
-      display: block;
-    }
-  }
   .card {
     position: relative;
     display: flex;
@@ -324,6 +317,14 @@
     width: 10px;
     cursor: ew-resize;
     touch-action: none;
+  }
+  /* The page places it (`place`). Home's columns are at least 320px with 16px between them, so there are two from
+   656px; on a narrower page every card is one column, and there's nothing to resize. After the rule that hides it,
+   which would win otherwise. */
+  @container home-grid (min-width: 656px) {
+    .resize {
+      display: block;
+    }
   }
   .resize::after {
     content: "";

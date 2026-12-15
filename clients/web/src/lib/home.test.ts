@@ -105,8 +105,7 @@ describe("a card's width", () => {
 describe("a card dropped on the masonry grid", () => {
   // Two columns 16px apart: a tall in the first, b and c short in the second.
   const ids = ["a", "b", "c"];
-  const drop = (dragged: string, column: number, row: number) =>
-    droppedAt(ids, [1, 1, 1], [300, 100, 80], 2, 16, dragged, { column, row });
+  const drop = (dragged: string, column: number, row: number) => droppedAt(ids, [1, 1, 1], [300, 100, 80], 2, 16, dragged, { column, row });
 
   it("goes where masonry lays it closest to the drop, under a short column's last card or at a column's top", () => {
     // b dropped under c: after it, the end.
