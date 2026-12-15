@@ -47,6 +47,7 @@ class FolderScreen(PageScreen[None]):
         Binding("escape", "dismiss", translatable("Close")),
         Binding("r", "reload", translatable("Refresh")),
         Binding(".", "toggle_hidden", translatable("Hidden files")),
+        Binding("c", "copy_path", translatable("Copy full path")),
     ]
     RELOADS_ON: ClassVar[frozenset[str]] = frozenset({"agent_task_progress", "agent_finished", "settings"})
 
@@ -63,6 +64,8 @@ class FolderScreen(PageScreen[None]):
         self._deleting = False
         # Hidden files and folders (named with a dot) are left out until the user asks for them.
         self._hidden = False
+        # The folder's full path as the daemon read it, which the entries' paths are relative to.
+        self._root = ""
 
     def compose_page(self) -> ComposeResult:
         with Vertical(id="folder"):
@@ -82,6 +85,7 @@ class FolderScreen(PageScreen[None]):
                 yield Button(t("Move to trash"), variant="error", id="trash")
                 yield Checkbox(t("Show hidden files"), id="show-hidden")
                 yield Checkbox(t("Allow deleting files"), id="allow-deleting")
+                yield Button(t("Copy full path"), id="copy-path")
                 yield Button(t("Refresh"), id="refresh")
                 yield Button(t("Close"), id="close")
 
@@ -107,6 +111,17 @@ class FolderScreen(PageScreen[None]):
 
     async def action_reload(self) -> None:
         await self.reload()
+
+    @on(Button.Pressed, "#copy-path")
+    def action_copy_path(self) -> None:
+        """Copies the full path of the entry under the tree's cursor, or of the folder itself."""
+        if not self._root:
+            return
+        node = self.query_one("#folder-tree", Tree).cursor_node
+        entry = node.data if node is not None else None
+        copied = full_path(self._root, entry.path if isinstance(entry, FolderEntry) else "")
+        self.app.copy_to_clipboard(copied)
+        self.notify(t("Copied {path}", path=copied))
 
     def action_toggle_hidden(self) -> None:
         self.query_one("#show-hidden", Checkbox).toggle()
@@ -151,6 +166,8 @@ class FolderScreen(PageScreen[None]):
         except HandedFolderError as e:
             node.add_leaf(Text(str(e), style="red"))
             return
+        if not path:
+            self._root = listing.root
         for entry in listing.entries:
             label = entry_label(entry, self._marks.of(entry.path, entry.folder))
             if not entry.folder:
@@ -292,3 +309,10 @@ def _nodes(node: TreeNode[FolderEntry | None]) -> list[TreeNode[FolderEntry | No
 
 def _with_note(body: Syntax, truncated: bool) -> RenderableType:
     return Group(Text(t(_TRUNCATED), style="dim"), body) if truncated else body
+
+
+def full_path(root: str, path: str) -> str:
+    """The full path of `path`, relative to the folder at `root` ("" for the folder itself)."""
+    if not path:
+        return root
+    return f"{root}{path}" if root.endswith("/") else f"{root}/{path}"

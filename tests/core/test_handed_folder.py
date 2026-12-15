@@ -61,6 +61,11 @@ async def test_hidden_files_and_folders_are_left_out_unless_asked_for(project):
     assert _names(await contents.contents(project, ".github")) == []
 
 
+async def test_a_listing_says_the_folders_full_path(project):
+    assert (await contents.contents(project, "src")).root == str(project)
+    assert (await tree.listed(project, "")).root == str(project)
+
+
 async def test_outside_a_repository_only_the_always_hidden_folders_are_left_out(tmp_path):
     where = tmp_path / "plain"
     (where / "node_modules").mkdir(parents=True)

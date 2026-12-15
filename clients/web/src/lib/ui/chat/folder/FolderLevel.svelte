@@ -1,5 +1,7 @@
 <script lang="ts">
+  import Check from "@lucide/svelte/icons/check";
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import Copy from "@lucide/svelte/icons/copy";
   import FileIcon from "@lucide/svelte/icons/file";
   import Folder from "@lucide/svelte/icons/folder";
   import FolderOpen from "@lucide/svelte/icons/folder-open";
@@ -14,7 +16,8 @@
   // click, listed the first time; a file opens its preview. What git says was deleted shows where it was, struck
   // through: a deleted file opens on what it had, a deleted folder on the files deleted with it. A folder picker
   // (FolderPicker.svelte) shows only some entries (`shows`: folders, not hidden ones) and picks folders too
-  // (`pickFolders`: a click opens or closes one and picks it).
+  // (`pickFolders`: a click opens or closes one and picks it). Given `oncopy`, each entry has a button that copies its
+  // full path, marked done while `copied` is that path.
   type Props = {
     path: string;
     listings: Record<string, Listing>;
@@ -26,8 +29,23 @@
     depth?: number;
     shows?: (entry: FolderEntry) => boolean;
     pickFolders?: boolean;
+    oncopy?: (path: string) => void;
+    copied?: string | null;
   };
-  let { path, listings, opened, marks, picked, ontoggle, onpick, depth = 0, shows, pickFolders = false }: Props = $props();
+  let {
+    path,
+    listings,
+    opened,
+    marks,
+    picked,
+    ontoggle,
+    onpick,
+    depth = 0,
+    shows,
+    pickFolders = false,
+    oncopy,
+    copied = null,
+  }: Props = $props();
   const listing = $derived(listings[path]);
   const entries = $derived(listing && "contents" in listing ? listing.contents.entries.filter((e) => !shows || shows(e)) : []);
 
@@ -50,25 +68,47 @@
       {@const mark = marks.of(entry.path, entry.folder)}
       {@const open = !!opened[entry.path]}
       <li role="treeitem" aria-expanded={entry.folder ? open : undefined} aria-selected={entry.path === picked}>
-        <button
-          class="row"
-          class:picked={entry.path === picked}
-          class:gone={entry.deleted}
-          style:--depth={depth}
-          title={entry.path}
-          onclick={() => clicked(entry)}
-        >
-          {#if entry.folder}
-            <span class="chevron" class:open><ChevronRight size={12} /></span>
-            {#if open}<FolderOpen size={14} />{:else}<Folder size={14} />{/if}
-          {:else}
-            <span class="chevron"></span><FileIcon size={14} />
+        <div class="line">
+          <button
+            class="row"
+            class:picked={entry.path === picked}
+            class:gone={entry.deleted}
+            style:--depth={depth}
+            title={entry.path}
+            onclick={() => clicked(entry)}
+          >
+            {#if entry.folder}
+              <span class="chevron" class:open><ChevronRight size={12} /></span>
+              {#if open}<FolderOpen size={14} />{:else}<Folder size={14} />{/if}
+            {:else}
+              <span class="chevron"></span><FileIcon size={14} />
+            {/if}
+            <span class="name">{entry.name}</span>
+            {#if mark}<ChangeMark {mark} />{/if}
+          </button>
+          {#if oncopy}
+            {@const done = copied === entry.path}
+            {@const label = done ? t("handedFolder.copiedPath") : t("handedFolder.copyPath")}
+            <button class="btn btn--ghost btn--icon copy" class:done title={label} aria-label={label} onclick={() => oncopy(entry.path)}
+              >{#if done}<Check size={12} />{:else}<Copy size={12} />{/if}</button
+            >
           {/if}
-          <span class="name">{entry.name}</span>
-          {#if mark}<ChangeMark {mark} />{/if}
-        </button>
+        </div>
         {#if entry.folder && open}
-          <Self path={entry.path} {listings} {opened} {marks} {picked} {ontoggle} {onpick} depth={depth + 1} {shows} {pickFolders} />
+          <Self
+            path={entry.path}
+            {listings}
+            {opened}
+            {marks}
+            {picked}
+            {ontoggle}
+            {onpick}
+            depth={depth + 1}
+            {shows}
+            {pickFolders}
+            {oncopy}
+            {copied}
+          />
         {/if}
       </li>
     {/each}
@@ -82,11 +122,40 @@
     margin: 0;
     padding: 0;
   }
+  .line {
+    display: flex;
+    align-items: center;
+    border-radius: var(--radius-sm);
+  }
+  .line:hover {
+    background: var(--color-bg-hover-ghost);
+  }
+  /* Shown on the entry pointed at or focused, and always where nothing points (a touch screen). */
+  .copy {
+    --btn-icon-size: 22px;
+    flex: none;
+    margin-right: 4px;
+    opacity: 0;
+  }
+  .line:hover .copy,
+  .line:focus-within .copy,
+  .copy.done {
+    opacity: 1;
+  }
+  .copy.done {
+    color: var(--color-accent);
+  }
+  @media (hover: none) {
+    .copy {
+      opacity: 1;
+    }
+  }
   .row {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 6px;
-    width: 100%;
     padding: 3px 8px 3px calc(8px + var(--depth) * 14px);
     border: 0;
     border-radius: var(--radius-sm);
@@ -98,7 +167,6 @@
     cursor: pointer;
   }
   .row:hover {
-    background: var(--color-bg-hover-ghost);
     color: var(--color-text-primary);
   }
   .row.gone .name {

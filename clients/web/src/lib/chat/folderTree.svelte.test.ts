@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { FolderContents } from "$lib/api/types";
-import { FolderTree } from "./folderTree.svelte";
+import { FolderTree, fullPath } from "./folderTree.svelte";
 
 function folder(path: string, names: string[]): FolderContents {
   const entries = names.map((name) => {
     const isFolder = !name.includes(".");
     return { name, path: path ? `${path}/${name}` : name, folder: isFolder, size: 0, deleted: false };
   });
-  return { path, entries, truncated: false };
+  return { path, entries, truncated: false, root: "/repo" };
 }
 
 /** A daemon listing `disk`, counting what it was asked for. */
@@ -76,5 +76,13 @@ describe("FolderTree", () => {
       throw new Error("The folder is gone.");
     });
     expect(tree.listings.src).toEqual({ error: expect.stringContaining("The folder is gone.") });
+  });
+});
+
+describe("fullPath", () => {
+  it("joins an entry's path to the folder's, the folder itself for none", () => {
+    expect(fullPath("/Users/me/project", "src/app.py")).toBe("/Users/me/project/src/app.py");
+    expect(fullPath("/Users/me/project", "")).toBe("/Users/me/project");
+    expect(fullPath("/", "etc")).toBe("/etc");
   });
 });

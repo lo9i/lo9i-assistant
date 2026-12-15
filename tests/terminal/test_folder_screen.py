@@ -104,3 +104,17 @@ async def test_hidden_files_show_only_once_asked_for(app, client):
         await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == [".bashrc", "todo.md"])
         screen.query_one("#show-hidden", Checkbox).value = False
         await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == ["todo.md"])
+
+
+async def test_copy_full_path_copies_the_entry_under_the_cursor_or_the_folder(app, client, monkeypatch):
+    copied: list[str] = []
+    monkeypatch.setattr(app, "copy_to_clipboard", copied.append)
+    async with app.run_test(size=(160, 48)) as pilot:
+        screen = await _open(app, pilot)
+        tree = screen.query_one("#folder-tree", Tree)
+        await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == ["todo.md"])
+        tree.move_cursor(tree.root)
+        screen.action_copy_path()
+        tree.move_cursor(tree.root.children[0])
+        screen.action_copy_path()
+        assert copied == ["/home/me", "/home/me/todo.md"]

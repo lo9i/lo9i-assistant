@@ -61,7 +61,7 @@ async def _listed(root: Path, path: str, found: FolderChanges, hidden: bool) -> 
     except MissingPathError:
         if not _below(gone, where):
             raise
-        on_disk = FolderContents(where, [])
+        on_disk = FolderContents(where, [], root=str(root))
     below = _below(gone, where)
     return _with_gone(on_disk, below if hidden else [p for p in below if not paths.is_hidden(p.partition("/")[0])])
 
@@ -83,4 +83,4 @@ def _with_gone(on_disk: FolderContents, gone: list[str]) -> FolderContents:
             path = f"{on_disk.path}/{name}" if on_disk.path else name
             added[name] = FolderEntry(name, path, folder=bool(rest), size=0, deleted=True)
     entries = sorted([*on_disk.entries, *added.values()], key=lambda e: (not e.folder, e.name.lower()))
-    return FolderContents(on_disk.path, entries, on_disk.truncated)
+    return FolderContents(on_disk.path, entries, on_disk.truncated, on_disk.root)

@@ -5505,6 +5505,11 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+            /**
+             * Root
+             * @default
+             */
+            root: string;
         };
         /** FolderDeleting */
         FolderDeleting: {

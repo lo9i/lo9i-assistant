@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Check from "@lucide/svelte/icons/check";
+  import Copy from "@lucide/svelte/icons/copy";
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
   import FolderIcon from "@lucide/svelte/icons/folder";
@@ -8,7 +10,7 @@
   import { DaemonUnavailableError } from "$lib/api/errors";
   import type { FileDiff, FilePreview, FolderChanges, Handoff } from "$lib/api/types";
   import { ChangeMarks, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
-  import { FolderTree, type Listing } from "$lib/chat/folderTree.svelte";
+  import { FolderTree, fullPath, type Listing } from "$lib/chat/folderTree.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
@@ -27,6 +29,7 @@
   // user's home folder, the same way but without changes, read again only when asked. A file shown can be deleted,
   // to the system's trash, once the user confirms, while Settings → General allows it (off until turned on).
   const REFRESH_MS = 1000;
+  const COPIED_MS = 1500;
 
   type Props = { threadId: string; handoff: Handoff | null; onclose: () => void };
   let { threadId, handoff, onclose }: Props = $props();
@@ -44,6 +47,15 @@
     void handoff.folder;
     return new FolderTree((path) => client.conversations.agentFolder(thread, path, showHidden));
   });
+  // The folder's full path as the daemon read it (links followed), which every entry's path is relative to; the path
+  // copied last, marked done for a moment.
+  const root = $derived.by(() => {
+    const top = tree.listings[""];
+    return top && "contents" in top ? top.contents.root : "";
+  });
+  let copied = $state<string | null>(null);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  const rootCopyLabel = $derived(copied === "" ? t("handedFolder.copiedPath") : t("handedFolder.copyFolderPath"));
   const deletable = resource((c) => c.folders.deleting(), ["settings"]);
   // What git says changed, read with the folders; the error, when reading them failed (not for a daemon away, which
   // the app says everywhere).
@@ -111,6 +123,19 @@
       if (!(e instanceof DaemonUnavailableError)) changesError = describe(e);
       throw e;
     }
+  }
+
+  /** Copies the full path of `path` ("" for the folder itself) to the clipboard, marking it copied for a moment. */
+  async function copyPath(path: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(fullPath(root, path));
+    } catch (e) {
+      notices.report(e);
+      return;
+    }
+    copied = path;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copied = null), COPIED_MS);
   }
 
   function toggleHidden(): void {
@@ -189,6 +214,15 @@
     {/if}
     <button
       class="btn btn--ghost btn--icon"
+      class:copied={copied === ""}
+      title={rootCopyLabel}
+      aria-label={rootCopyLabel}
+      disabled={!root}
+      onclick={() => void copyPath("")}
+      >{#if copied === ""}<Check size={14} />{:else}<Copy size={14} />{/if}</button
+    >
+    <button
+      class="btn btn--ghost btn--icon"
       class:spinning={refreshing}
       title={t("common.refresh")}
       aria-label={t("common.refresh")}
@@ -224,6 +258,8 @@
         {picked}
         ontoggle={(path) => void tree.toggle(path)}
         onpick={pick}
+        oncopy={root ? (path) => void copyPath(path) : undefined}
+        {copied}
       />
     </div>
   {/if}
@@ -289,6 +325,9 @@
     overflow-y: auto;
     border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
     padding-top: 6px;
+  }
+  .copied {
+    color: var(--color-accent);
   }
   .spinning :global(svg) {
     animation: spin 0.8s linear infinite;

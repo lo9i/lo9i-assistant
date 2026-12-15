@@ -12,6 +12,7 @@ describe("FolderLevel", () => {
     "": {
       contents: {
         path: "",
+        root: "/repo",
         truncated: false,
         entries: [
           { name: "src", path: "src", folder: true, size: 0, deleted: false },
@@ -21,7 +22,12 @@ describe("FolderLevel", () => {
       },
     },
     src: {
-      contents: { path: "src", truncated: true, entries: [{ name: "app.py", path: "src/app.py", folder: false, size: 5, deleted: false }] },
+      contents: {
+        path: "src",
+        root: "/repo",
+        truncated: true,
+        entries: [{ name: "app.py", path: "src/app.py", folder: false, size: 5, deleted: false }],
+      },
     },
   };
   const marks = new ChangeMarks([
@@ -58,6 +64,14 @@ describe("FolderLevel", () => {
     expect(body).toMatch(/class="row[^"]*gone[^"]*"[^>]*title="old.py"/);
     expect(body).toContain('title="Deleted"');
     expect(body).not.toMatch(/class="row[^"]*gone[^"]*"[^>]*title="README.md"/);
+  });
+
+  it("offers to copy each entry's full path only when asked to, marking the one copied", () => {
+    const props = { path: "", listings, opened: { src: true }, marks, picked: null, ontoggle: nothing, onpick: nothing };
+    expect(render(FolderLevel, { props }).body).not.toContain("Copy full path");
+    const { body } = render(FolderLevel, { props: { ...props, oncopy: nothing, copied: "src/app.py" } });
+    expect(body.match(/aria-label="Copy full path"/g)).toHaveLength(3);
+    expect(body).toMatch(/class="[^"]*copy[^"]*done[^"]*"[^>]*title="Copied the full path"/);
   });
 
   it("leaves a closed folder's inside out", () => {

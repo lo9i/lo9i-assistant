@@ -19,7 +19,8 @@
   type Props = { title: string; start: string | null; quick?: boolean; onpick: (folder: string | null) => void };
   let { title, start, quick = false, onpick }: Props = $props();
   const { client, notices } = useDaemon();
-  const tree = new FolderTree((path) => client.folders.home(path));
+  // Hidden folders too: `shows` leaves them out itself but for the way down to the folder it starts on.
+  const tree = new FolderTree((path) => client.folders.home(path, true));
   const marks = new ChangeMarks([]);
   // The workspace, the folders used before and the home folder's full path, which the tree's paths are relative to.
   let folders = $state<AgentFolders | null>(null);

@@ -34,6 +34,9 @@ class FolderContents:
     entries: list[FolderEntry]
     # Only the first MAX_ENTRIES are listed.
     truncated: bool = False
+    # The shown folder's full path, its links followed, which `path` and the entries' paths are relative to: the apps
+    # copy an entry's full path from it.
+    root: str = ""
 
 
 async def contents(root: Path, path: str, hidden: bool = False) -> FolderContents:
@@ -45,7 +48,7 @@ async def contents(root: Path, path: str, hidden: bool = False) -> FolderContent
     found = await asyncio.to_thread(_entries, root, target, where, hidden)
     ignored = await git.ignored(root, [e.path for e in found])
     kept = [e for e in found if e.path not in ignored]
-    return FolderContents(where, kept[:MAX_ENTRIES], len(kept) > MAX_ENTRIES)
+    return FolderContents(where, kept[:MAX_ENTRIES], len(kept) > MAX_ENTRIES, str(root))
 
 
 def _entries(root: Path, target: Path, path: str, hidden: bool) -> list[FolderEntry]:

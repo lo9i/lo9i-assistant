@@ -1265,8 +1265,9 @@ class FakeFiles:
 class FakeShownFolder:
     """A folder the panel shows, from `files` (path → text, None for a deleted one git lists) and `changes`."""
 
-    def __init__(self, files: dict[str, str | None], changes: list[FileChange] | None) -> None:
+    def __init__(self, files: dict[str, str | None], changes: list[FileChange] | None, root: str) -> None:
         self.files = files
+        self.root = root
         self.listed = changes
         self.has_changes = changes is not None
         self.deleted: list[str] = []
@@ -1294,7 +1295,7 @@ class FakeShownFolder:
                 continue
             names.setdefault(name, FolderEntry(name, prefix + name, bool(rest), 0, text is None and not rest))
         entries = sorted(names.values(), key=lambda e: (not e.folder, e.name))
-        return FolderContents(path, entries, False)
+        return FolderContents(path, entries, False, self.root)
 
     async def file(self, path):
         text = self.files.get(path)
@@ -1319,8 +1320,9 @@ class FakeFolders:
         self.handed_folder = FakeShownFolder(
             {"src/app.py": "print('hi')\n", "README.md": None, "notes.txt": "milk\n"},
             [FileChange("src/app.py", "modified"), FileChange("README.md", "deleted")],
+            "/repo",
         )
-        self.home_folder = FakeShownFolder({"todo.md": "buy milk\n"}, None)
+        self.home_folder = FakeShownFolder({"todo.md": "buy milk\n"}, None, "/home/me")
 
     def handed(self, thread_id):
         return self.handed_folder

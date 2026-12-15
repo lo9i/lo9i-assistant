@@ -59,3 +59,9 @@ export class FolderTree {
     return !!listing && "contents" in listing && listing.contents.entries.some((e) => e.path === path);
   }
 }
+
+/** The full path of `path`, relative to the folder at `root` ("" for the folder itself). */
+export function fullPath(root: string, path: string): string {
+  if (!path) return root;
+  return root.endsWith("/") ? `${root}${path}` : `${root}/${path}`;
+}

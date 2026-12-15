@@ -11994,6 +11994,11 @@
             "type": "boolean",
             "title": "Truncated",
             "default": false
+          },
+          "root": {
+            "type": "string",
+            "title": "Root",
+            "default": ""
           }
         },
         "type": "object",

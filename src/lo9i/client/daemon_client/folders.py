@@ -61,7 +61,7 @@ class ShownFolder:
 
 def _contents(found: dict) -> FolderContents:
     entries = [FolderEntry(**entry) for entry in found["entries"]]
-    return FolderContents(found["path"], entries, found["truncated"])
+    return FolderContents(found["path"], entries, found["truncated"], found.get("root", ""))
 
 
 def _changes(found: dict) -> FolderChanges:
