@@ -841,5 +841,12 @@
   "database client": "cliente de base de datos",
   "git force push": "git push forzado",
   "git reset --hard": "git reset --hard",
-  "git clean": "git clean"
+  "git clean": "git clean",
+  "its calls must map plugin names to lists of tool names": "su sección calls debe asignar nombres de plugins a listas de nombres de herramientas",
+  "{caller} doesn't declare it calls {plugin}'s {tool}.": "{caller} no declara que llama a {tool} de {plugin}.",
+  "{plugin} isn't installed, or is off.": "{plugin} no está instalado, o está apagado.",
+  "{plugin}'s {tool} doesn't only read, or isn't known yet.": "{tool} de {plugin} no solo lee, o todavía no se conoce.",
+  "it calls other plugins' tools (calls:), which needs format: 9": "llama a herramientas de otros plugins (calls:), lo que necesita format: 9",
+  "A plugin's token calls only as its own plugin.": "El token de un plugin solo llama como su propio plugin.",
+  "{plugin} didn't answer in time.": "{plugin} no respondió a tiempo."
 }

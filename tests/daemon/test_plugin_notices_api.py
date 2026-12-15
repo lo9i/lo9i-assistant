@@ -8,7 +8,7 @@ from lo9i.core.config import settings
 from lo9i.core.conversation import sent
 from lo9i.core.integrations.email import smtp
 from lo9i.core.integrations.email.errors import EmailError
-from lo9i.core.mcp import notices, servers, user
+from lo9i.core.mcp import notices, plugin_token, servers, user
 from lo9i.core.mcp.servers import McpServer
 from lo9i.core.outbox import DeliveryError
 from lo9i.daemon.api import create_app
@@ -62,7 +62,7 @@ async def test_each_channel_goes_on_its_own_and_says_how_it_went(app, service, m
     service.outbox.register("telegram", telegram)
     service.outbox.register("slack", _Chat("Slack is offline."))
     notice = {"text": "web is down\nHTTP 500", "channels": ["telegram", "slack", "email", "whatsapp"]}
-    async with _client(app, notices.token("hosts")) as http:
+    async with _client(app, plugin_token.token("hosts")) as http:
         answer = await http.post("/plugins/hosts/notices", json=notice)
     assert answer.status_code == 200
     got = {d["channel"]: d["ok"] for d in answer.json()["deliveries"]}
@@ -75,7 +75,7 @@ async def test_each_channel_goes_on_its_own_and_says_how_it_went(app, service, m
 
 async def test_email_goes_only_to_the_users_own_addresses(app, mail):
     notice = {"text": "Hi", "channels": ["email"], "email_to": "someone@else.com"}
-    async with _client(app, notices.token("hosts")) as http:
+    async with _client(app, plugin_token.token("hosts")) as http:
         answer = (await http.post("/plugins/hosts/notices", json=notice)).json()
     assert answer["deliveries"][0]["ok"] is False and "someone@else.com" in answer["deliveries"][0]["detail"]
     assert mail == []
@@ -86,13 +86,13 @@ async def test_an_email_that_fails_says_why(app, mail, monkeypatch):
         raise EmailError("The server said no.")
 
     monkeypatch.setattr(smtp, "send", fails)
-    async with _client(app, notices.token("hosts")) as http:
+    async with _client(app, plugin_token.token("hosts")) as http:
         answer = (await http.post("/plugins/hosts/notices", json={"text": "Hi", "channels": ["email"]})).json()
     assert answer["deliveries"] == [{"channel": "email", "ok": False, "detail": "The server said no."}]
 
 
 async def test_a_plugins_token_reaches_only_its_own_notices(app):
-    async with _client(app, notices.token("hosts")) as http:
+    async with _client(app, plugin_token.token("hosts")) as http:
         assert (await http.post("/plugins/quiet/notices", json={"text": "x", "channels": ["email"]})).status_code == 403
         assert (await http.get("/memory")).status_code == 403
         assert (await http.get("/plugins/hosts/notices")).status_code == 403
@@ -112,9 +112,9 @@ async def test_only_a_plugin_that_declares_it_sends_notices(service, app):
 
 def test_its_processes_get_the_address_and_their_token():
     env = user.with_user(McpServer("hosts", command="uv", notify=True)).env
-    assert notices.plugin_for(env[notices.TOKEN_ENV]) == "hosts" and env[notices.PLUGIN_ENV] == "hosts"
-    assert env[notices.URL_ENV] == f"http://127.0.0.1:{settings.daemon_port}"
-    assert notices.TOKEN_ENV not in user.with_user(McpServer("quiet", command="uv")).env
+    assert plugin_token.plugin_for(env[plugin_token.TOKEN_ENV]) == "hosts" and env[plugin_token.PLUGIN_ENV] == "hosts"
+    assert env[plugin_token.URL_ENV] == f"http://127.0.0.1:{settings.daemon_port}"
+    assert plugin_token.TOKEN_ENV not in user.with_user(McpServer("quiet", command="uv")).env
 
 
 def test_notify_must_be_true_or_false():

@@ -41,25 +41,76 @@ export function themeMessage(theme: ResolvedTheme): { type: "lo9i:theme"; theme:
 }
 
 /** Page → the web app around it: open a new conversation handed to a coding agent (its `command`, like claude) in
- * `folder`, as `/claude <folder>` would. Nothing runs until the user writes there, so a page's scripts can only open
- * one, never ask the agent anything. */
+ * `folder`, as `/claude <folder>` would. Without a `ticket` nothing runs until the user writes there, so a page's
+ * scripts can only open one, never ask the agent anything. With one (the projects page's ticket), the app asks the
+ * user first in its own dialog (ui/pages/WorkOnTicket.svelte), which a page can't draw or press, and only then sends
+ * the agent the brief it writes itself (`ticketBrief`): the ticket's fields as background, never the page's words
+ * as instructions. */
 export const HAND_TO_AGENT = "lo9i:hand-to-agent";
 
-export type HandToAgent = { command: string; folder: string };
+/** A tracker's ticket a page asks the agent to work on: its key (#12, APP-7), title, link and text, written by
+ * others, so data. */
+export type Ticket = { tracker: string; key: string; title: string; url: string; text: string };
+
+export type HandToAgent = { command: string; folder: string; ticket?: Ticket };
+
+// The most of a ticket's text the brief carries; a page cuts it there.
+export const TICKET_TEXT_MAX = 20000;
 
 /** What a message from the page's frame (`frame`, its window, at `origin`) asks for with HAND_TO_AGENT: an agent's
- * command and an absolute folder; null for anything else or from anywhere else. */
+ * command, an absolute folder and maybe a ticket; null for anything else or from anywhere else, a ticket that
+ * isn't one included. */
 export function handToAgentAsked(
   event: Pick<MessageEvent, "origin" | "source" | "data">,
   frame: MessageEventSource | null | undefined,
   origin: string,
 ): HandToAgent | null {
-  const data = event.data as { type?: string; command?: unknown; folder?: unknown } | null;
+  const data = event.data as { type?: string; command?: unknown; folder?: unknown; ticket?: unknown } | null;
   if (!frame || event.source !== frame || event.origin !== origin || data?.type !== HAND_TO_AGENT) return null;
   const { command, folder } = data;
   if (typeof command !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(command)) return null;
   if (typeof folder !== "string" || folder.length > 4096 || !/^(\/|~\/|~$)/.test(folder)) return null;
-  return { command, folder };
+  if (data.ticket === undefined) return { command, folder };
+  const ticket = ticketOf(data.ticket);
+  return ticket ? { command, folder, ticket } : null;
+}
+
+function ticketOf(value: unknown): Ticket | null {
+  const given = (value ?? {}) as Record<string, unknown>;
+  // One line each but the text, so a title can't start a paragraph of its own in the brief.
+  const text = (key: string, most: number, required = true, lines = false): string | null => {
+    const found = given[key];
+    if (typeof found !== "string" || found.length > most || (required && !found.trim())) return null;
+    return lines ? found.trim() : found.replace(/\s+/g, " ").trim();
+  };
+  const [tracker, key, title, url, body] = [
+    text("tracker", 40),
+    text("key", 100),
+    text("title", 500),
+    text("url", 2000, false),
+    text("text", TICKET_TEXT_MAX, false, true),
+  ];
+  if (tracker === null || key === null || title === null || url === null || body === null) return null;
+  if (url && !/^https:\/\/[^\s]+$/.test(url)) return null;
+  return { tracker, key, title, url, text: body };
+}
+
+/** The first lines of a ticket's text, for the dialog: at most `lines` of them and `most` characters. */
+export function ticketPreview(text: string, lines = 6, most = 600): string {
+  const first = text.split("\n").slice(0, lines).join("\n").trim();
+  return first.length > most ? `${first.slice(0, most).trimEnd()}…` : first;
+}
+
+type Words = (key: "pagesPage.ticketBrief" | "pagesPage.ticketBackground", values: Record<string, string>) => string;
+
+/** What the agent is sent for a ticket, in the app's words (`words`, i18n's t): what to do, and the ticket below it
+ * as background written by others, fenced so its text can't end the block. */
+export function ticketBrief(ticket: Ticket, words: Words): string {
+  const head = words("pagesPage.ticketBrief", { tracker: ticket.tracker, key: ticket.key, title: ticket.title });
+  const fence = "`".repeat(Math.max(3, ...[...ticket.text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+  const parts = [head, ticket.url, words("pagesPage.ticketBackground", { tracker: ticket.tracker })];
+  if (ticket.text) parts.push(`${fence}text\n${ticket.text}\n${fence}`);
+  return parts.filter(Boolean).join("\n\n");
 }
 
 /** Page → the web app around it: let the user pick a folder in the daemon's computer's home folder, in the tree the

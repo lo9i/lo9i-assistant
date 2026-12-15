@@ -1,7 +1,7 @@
 """Plugins telling the user something themselves (docs/plugin-notices.md): an alert from work they do on their own,
 like the hosts plugin's health checks, with no conversation to tell it in. A plugin that declares `notify: true` in its
 server.yaml has its processes (its MCP server, its page, its channel) get the daemon's address and a token of its own
-(`with_notices`), which reaches only `POST /plugins/<name>/notices` (daemon/auth.py, daemon/api.py). Each notice goes
+(plugin_token.py), which reaches only `POST /plugins/<name>/notices` (daemon/auth.py, daemon/api.py). Each notice goes
 to the channels it names, each on its own, and says how each went:
 
 - a chat channel (telegram, slack, whatsapp...): to the user's own chat on it, as the assistant's `send_message` does
@@ -9,14 +9,10 @@ to the channels it names, each on its own, and says how each went:
 - `email`: from the user's default email account, to one of the user's own addresses (that account's, by default).
   Nobody else: a plugin never writes to others this way.
 
-A channel that fails doesn't keep the others from going; its delivery says why. The token is an HMAC of the plugin's
-name with a key made when the daemon starts, so the processes the daemon starts get a working one, and every earlier
-one stops working with a restart."""
+A channel that fails doesn't keep the others from going; its delivery says why. The token is the plugin's own
+(plugin_token.py)."""
 
-import hashlib
-import hmac
-import secrets
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from langgraph.store.base import BaseStore
@@ -26,18 +22,12 @@ from lo9i.core.conversation import sent
 from lo9i.core.i18n import said
 from lo9i.core.integrations.email import accounts, smtp
 from lo9i.core.integrations.email.errors import EmailError
-from lo9i.core.mcp.servers import McpServer
 from lo9i.core.outbox import DeliveryError, Outbox
 from lo9i.core.secret_store import SecretBox
 
-URL_ENV = "LO9I_URL"
-PLUGIN_ENV = "LO9I_PLUGIN"
-TOKEN_ENV = "LO9I_PLUGIN_TOKEN"
 EMAIL = "email"
 # The longest notice: an alert, not a report.
 MOST_CHARS = 4000
-
-_KEY = secrets.token_bytes(32)
 
 
 def parse(value: object) -> bool:
@@ -47,30 +37,6 @@ def parse(value: object) -> bool:
     if not isinstance(value, bool):
         raise ValueError(said("its notify must be true or false"))
     return value
-
-
-def token(plugin: str) -> str:
-    return f"{plugin}.{_mac(plugin)}"
-
-
-def plugin_for(given: str) -> str | None:
-    """The plugin a token was made for; None for anything else."""
-    plugin, dot, mac = given.rpartition(".")
-    if not dot or not plugin or not hmac.compare_digest(mac, _mac(plugin)):
-        return None
-    return plugin
-
-
-def _mac(plugin: str) -> str:
-    return hmac.new(_KEY, plugin.encode(), hashlib.sha256).hexdigest()
-
-
-def with_notices(server: McpServer) -> McpServer:
-    """The server with the daemon's address and its token in its env, when it declares `notify: true`."""
-    if not server.notify:
-        return server
-    env = {URL_ENV: f"http://127.0.0.1:{settings.daemon_port}", PLUGIN_ENV: server.name, TOKEN_ENV: token(server.name)}
-    return replace(server, env={**server.env, **env})
 
 
 @dataclass(frozen=True)

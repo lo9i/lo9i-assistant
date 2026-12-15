@@ -7,11 +7,23 @@
   import { conversationToOpen } from "$lib/askCard";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
-  import { folderPickAsked, folderPicked, handToAgentAsked, pagesOrigin, pageUrl, themeMessage, type FolderPick } from "$lib/pages";
+  import {
+    folderPickAsked,
+    folderPicked,
+    handToAgentAsked,
+    pagesOrigin,
+    pageUrl,
+    themeMessage,
+    ticketBrief,
+    type FolderPick,
+    type HandToAgent,
+    type Ticket,
+  } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
+  import WorkOnTicket from "$lib/ui/pages/WorkOnTicket.svelte";
   import { openConversation } from "$lib/ui/openConversation";
 
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
@@ -42,7 +54,7 @@
     const threadId = conversationToOpen(event, window.location.origin);
     if (threadId) return void openConversation(chats, notices, threadId);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
-    if (asked) return void handToAgent(asked.command, asked.folder);
+    if (asked) return void (asked.ticket ? askTicket(asked) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (pick) pickFolder(pick);
   }
@@ -66,10 +78,25 @@
     frame?.contentWindow?.postMessage(folderPicked(id, folder), pagesOrigin(window.location));
   }
 
+  // The page asks to work on a ticket (the projects page's tickets): the app asks the user itself, and only a yes
+  // hands a new conversation to the agent with the brief it writes from the ticket (lib/pages.ts, ticketBrief).
+  const agents = resource((c) => c.conversations.agents(), ["mcp"]);
+  let ticketAsked = $state<(HandToAgent & { ticket: Ticket }) | null>(null);
+  function askTicket(asked: HandToAgent): void {
+    if (!ticketAsked && asked.ticket) ticketAsked = { ...asked, ticket: asked.ticket };
+  }
+
+  function ticketAnswered(yes: boolean): void {
+    const asked = ticketAsked;
+    ticketAsked = null;
+    if (yes && asked) void handToAgent(asked.command, asked.folder, ticketBrief(asked.ticket, t));
+  }
+
   // The page asks for a new conversation handed to a coding agent in a folder (a project's "Work on it"): it opens
-  // here, empty, and the agent answers from the user's first message in it.
+  // here, empty, and the agent answers from the user's first message in it; or from `brief`, sent as that message
+  // once the user said yes to a ticket.
   let handing = false;
-  async function handToAgent(command: string, folder: string): Promise<void> {
+  async function handToAgent(command: string, folder: string, brief = ""): Promise<void> {
     if (handing) return;
     handing = true;
     // One the agent can't be handed (not installed, no such folder) is closed and deleted again, empty.
@@ -78,12 +105,13 @@
       const threadId = started.getSnapshot().threadId;
       try {
         const to = await client.conversations.handTo(threadId, command, folder);
-        notices.notify(t("chat.handedTo", { agent: to.name, folder: to.folder, command }));
+        if (!brief) notices.notify(t("chat.handedTo", { agent: to.name, folder: to.folder, command }));
       } catch (e) {
         await chats.closeChat(started);
         await client.conversations.delete(threadId);
         throw e;
       }
+      if (brief) void started.send(brief, []).catch((e: unknown) => notices.report(e));
       await goto(resolve("/conversations/open"));
     } catch (e) {
       notices.report(e);
@@ -108,6 +136,15 @@
     <iframe bind:this={frame} title={pluginLabel(name)} {src}></iframe>
   {/if}
 </div>
+
+{#if ticketAsked}
+  <WorkOnTicket
+    ticket={ticketAsked.ticket}
+    agent={agents.data?.find((a) => a.command === ticketAsked?.command)?.name ?? ticketAsked.command}
+    folder={ticketAsked.folder}
+    onanswer={ticketAnswered}
+  />
+{/if}
 
 {#if picking}
   <FolderPicker title={t("folders.pickFor", { page: pluginLabel(name) })} start={picking.start} onpick={picked} />

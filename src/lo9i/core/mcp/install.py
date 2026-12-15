@@ -42,7 +42,9 @@ code from it. In its commands, arguments and env values:
                                    # show lo9i's Ask card, /_lo9i/ask-card.js (docs/ask-card.md); and it may ask
                                    # its frame's parent for a new conversation handed to a coding agent in a
                                    # folder, as /claude <folder> does, with a {"type": "lo9i:hand-to-agent",
-                                   # "command": "claude", "folder": "/abs/path"} message (clients/web lib/pages.ts)
+                                   # "command": "claude", "folder": "/abs/path"} message (clients/web lib/pages.ts),
+                                   # with a "ticket" ({tracker, key, title, url, text}) for the agent to work on,
+                                   # which the app asks the user about first and briefs the agent with as background
       command: "{bin}/my-page"
       args: [--socket, "{socket}"]
       shown: without_screen        # optional: only on a computer without a screen, where it stands in for a
@@ -74,6 +76,8 @@ code from it. In its commands, arguments and env values:
       tool: badge                  # calls itself (badges.py, docs/plugin-badges.md)
     ssh_hosts:                     # optional, format 8: the SSH hosts it keeps, a read-only tool lo9i calls itself to
       tool: ssh_hosts              # move to one of them (ssh_hosts.py), never the agent
+    calls:                         # optional, format 9: other plugins' read-only tools its processes may call through
+      github: [my_issues, get_issue]   # lo9i, by plugin (calls.py, docs/plugin-calls.md)
     check:                         # optional: checks the values it was given before they're saved, so a wrong key
       command: "{bin}/my-check"    # shows in the install dialog (checks.py); or `tool: check_account`, a tool of
                                    # its MCP server that the agent never gets
@@ -120,6 +124,7 @@ from lo9i.core.i18n import message, said
 from lo9i.core.integrations.email import providers as email_providers
 from lo9i.core.mcp import (
     badges,
+    calls,
     checks,
     data_key,
     environment,
@@ -554,6 +559,8 @@ def _parse(data: dict[str, Any], name: str, root: Path, folder: Path) -> Candida
         raise ValueError(said("it gives SSH hosts (ssh_hosts:), which needs format: 8"))
     if template.ssh_hosts_tool and not template.is_mcp:
         raise ValueError(said("its SSH hosts are a tool, which needs an MCP server (command or url)"))
+    if version < 9 and template.calls:
+        raise ValueError(said("it calls other plugins' tools (calls:), which needs format: 9"))
     return Candidate(found, template, folder, folder.relative_to(root).as_posix(), systems, version)
 
 
@@ -589,6 +596,7 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
         **today.parse(data.get("today")),
         **badges.parse(data.get("badge")),
         **ssh_hosts.parse(data.get("ssh_hosts")),
+        **calls.parse(data.get("calls")),
     )
 
 

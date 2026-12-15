@@ -192,6 +192,21 @@ class McpHub(McpStarts):
             raise NotConnectedError(said("{server} isn't running. Turn it on in Plugins.", server=server))
         return await running.connection.call(tool, arguments, progress)
 
+    def reads_only(self, server: str, tool: str, arguments: dict[str, Any]) -> bool:
+        """Whether a call of a server's tool with `arguments` only reads, as of its last connection: the tool says it
+        does (or does with those arguments, `read_only_with`) and doesn't ask first. False for a tool it doesn't have
+        and for one only lo9i calls (its check, list for the day, badge, SSH hosts)."""
+        running = self._running.get(server)
+        if running is None or running.connection.server.only_lo9i_calls(tool):
+            return False
+        found = next((t for t in running.connection.state.tools if t.name == tool), None)
+        if found is None or listings.kind(found) is not None:
+            return False
+        if _read_only(running.connection.server, found):
+            return True
+        allowed = read_only_with(running.connection.server, found)
+        return allowed is not None and {k for k, v in arguments.items() if v is not None} <= allowed
+
     def unavailable(self, name: str) -> str:
         """Why a tool this epoch offers can't run now, for the model."""
         for running in self._running.values():

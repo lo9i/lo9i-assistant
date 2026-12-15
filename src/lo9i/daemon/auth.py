@@ -16,7 +16,8 @@ over the network, and its token used anywhere else (over HTTPS, from another hos
 
 A channel plugin's process (core/channels/) sends the token the daemon gave it when it started
 instead. That token reaches only its own channel's routes, `/channels/<name>/...`. A plugin that sends notices
-(core/mcp/notices.py) sends its own, which reaches only `POST /plugins/<name>/notices`.
+(core/mcp/notices.py) or calls other plugins' tools (core/mcp/calls.py) sends its own (core/mcp/plugin_token.py),
+which reaches only `POST /plugins/<name>/notices` and `POST /plugins/<name>/calls`.
 """
 
 import asyncio
@@ -39,7 +40,7 @@ from lo9i.core.agent import AssistantService, Device, DeviceError, PairingCode
 from lo9i.core.config import settings
 from lo9i.core.devices import UNUSED_LIFETIME
 from lo9i.core.i18n import message, said
-from lo9i.core.mcp import notices
+from lo9i.core.mcp import plugin_token
 from lo9i.daemon.web_ui import is_web_ui
 
 logger = logging.getLogger(__name__)
@@ -113,7 +114,7 @@ def channel_of(request: Request) -> str | None:
 
 
 def plugin_of(request: Request) -> str | None:
-    """The plugin making the request, when it carries a plugin's notices token."""
+    """The plugin making the request, when it carries a plugin's token (core/mcp/plugin_token.py)."""
     return getattr(request.state, "plugin", None)
 
 
@@ -248,7 +249,7 @@ def require_device(app: FastAPI, service: AssistantService, cookie: DeviceCookie
         token = token_of(request, cookie)
         if token and (channel := service.channels_hub.channel_for(token)) is not None:
             return await _as_channel(request, call_next, channel)
-        if token and (plugin := notices.plugin_for(token)) is not None:
+        if token and (plugin := plugin_token.plugin_for(token)) is not None:
             return await _as_plugin(request, call_next, plugin)
         device = await service.device_for_token(token, ip_of(request)) if token else None
         if device is None:
@@ -267,8 +268,9 @@ async def _as_channel(request: Request, call_next, channel: str):
 
 
 async def _as_plugin(request: Request, call_next, plugin: str):
-    if request.method != "POST" or request.url.path != f"/plugins/{plugin}/notices":
-        return JSONResponse({"detail": "A plugin's token reaches only its own notices."}, status_code=403)
+    own = {f"/plugins/{plugin}/notices", f"/plugins/{plugin}/calls"}
+    if request.method != "POST" or request.url.path not in own:
+        return JSONResponse({"detail": "A plugin's token reaches only its own notices and calls."}, status_code=403)
     request.state.plugin = plugin
     return await call_next(request)
 

@@ -9,6 +9,8 @@ import {
   PICK_FOLDER,
   pageUrl,
   themeMessage,
+  ticketBrief,
+  ticketPreview,
 } from "./pages";
 
 describe("pageUrl", () => {
@@ -64,6 +66,46 @@ describe("handToAgentAsked", () => {
     expect(asked({ ...ok, folder: 3 })).toBeNull();
     expect(asked({ ...ok, command: "../x" })).toBeNull();
     expect(asked(null)).toBeNull();
+  });
+
+  const ticket = {
+    tracker: "GitHub",
+    key: "#12",
+    title: "Fix\n\nthe  login",
+    url: "https://github.com/me/app/issues/12",
+    text: "Steps\n1. go",
+  };
+
+  it("takes a ticket, its one-line fields on one line", () => {
+    const got = asked({ type: HAND_TO_AGENT, command: "claude", folder: "/app", ticket });
+    expect(got?.ticket).toEqual({ ...ticket, title: "Fix the login" });
+  });
+
+  it("refuses the whole ask for a ticket that isn't one", () => {
+    const ok = { type: HAND_TO_AGENT, command: "claude", folder: "/app" };
+    expect(asked({ ...ok, ticket: { ...ticket, url: "javascript:alert(1)" } })).toBeNull();
+    expect(asked({ ...ok, ticket: { ...ticket, title: " " } })).toBeNull();
+    expect(asked({ ...ok, ticket: { ...ticket, text: "x".repeat(20001) } })).toBeNull();
+    expect(asked({ ...ok, ticket: "#12" })).toBeNull();
+  });
+});
+
+describe("ticketBrief", () => {
+  const words = (key: string, values: Record<string, string>) => `${key}:${Object.values(values).join("|")}`;
+  const ticket = { tracker: "Jira", key: "APP-7", title: "Crash", url: "https://x.atlassian.net/browse/APP-7", text: "Do ```this```" };
+
+  it("says what to do, then the ticket as background, fenced past any fence in its text", () => {
+    expect(ticketBrief(ticket, words)).toBe(
+      "pagesPage.ticketBrief:Jira|APP-7|Crash\n\nhttps://x.atlassian.net/browse/APP-7\n\npagesPage.ticketBackground:Jira\n\n````text\nDo ```this```\n````",
+    );
+    expect(ticketBrief({ ...ticket, url: "", text: "" }, words)).toBe(
+      "pagesPage.ticketBrief:Jira|APP-7|Crash\n\npagesPage.ticketBackground:Jira",
+    );
+  });
+
+  it("previews the first lines", () => {
+    expect(ticketPreview("a\nb\nc", 2)).toBe("a\nb");
+    expect(ticketPreview("abcdef", 6, 3)).toBe("abc…");
   });
 });
 

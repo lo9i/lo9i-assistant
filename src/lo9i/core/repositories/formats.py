@@ -14,7 +14,9 @@ from lo9i.core.i18n import said
 #    daemon that didn't know it would run them without asking.
 # 8: `ssh_hosts`, a tool only lo9i calls (core/mcp/ssh_hosts.py): a daemon that didn't know it would give the agent
 #    the hosts' passwords.
-CURRENT = 8
+# 9: `calls`, other plugins' read-only tools its processes call through lo9i (core/mcp/calls.py): a daemon that didn't
+#    know it would run the plugin without them.
+CURRENT = 9
 
 
 def parse(value: object) -> int:

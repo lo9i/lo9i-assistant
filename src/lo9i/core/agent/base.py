@@ -31,6 +31,7 @@ from lo9i.core.housekeeping import Housekeeping
 from lo9i.core.llm.choice import ModelChoice
 from lo9i.core.llm.windows import ContextWindows
 from lo9i.core.mcp.badges import Badges
+from lo9i.core.mcp.calls import PluginCalls
 from lo9i.core.mcp.checks import PluginChecks
 from lo9i.core.mcp.environment import Environments
 from lo9i.core.mcp.hub import McpHub
@@ -131,6 +132,8 @@ class ServiceBase:
     ssh_hosts: SshHosts
     # The plugins' counts beside their pages in the web app's sidebar (core/mcp/badges.py).
     badges: Badges
+    # Plugins calling other plugins' read-only tools through lo9i (core/mcp/calls.py).
+    plugin_calls: PluginCalls
     # Builds Home's sections in the background (core/home/), with the builder of the model in use. Requests start
     # its refreshes; the daemon doesn't run it as a task.
     home_refresh: HomeRefresh

@@ -1,0 +1,54 @@
+# Plugin calls
+
+A plugin can call another plugin's read-only tools through lo9i: the projects page lists a project's GitHub issues and
+Jira tickets with the github and jira plugins' tools. The other plugin keeps its keys: the caller never sees them, only
+what the tool answers. lo9i reads it in `core/mcp/calls.py`; the route is `daemon/plugin_calls.py`.
+
+## Declaring it
+
+It's `calls:` in the plugin's `server.yaml`, the tools it calls by plugin, and it needs `format: 9`:
+
+```yaml
+format: 9
+calls:
+  github: [my_issues, search, get_issue]
+  jira: [search_issues, get_issue]
+```
+
+A daemon from before `calls:` would run the plugin without them, so its calls would fail; `format: 9` keeps it from
+being listed or installed there until lo9i is updated.
+
+## Calling
+
+Every process lo9i runs for the plugin (its MCP server, its page, its channel) gets three variables, as a plugin that
+sends notices does (`docs/plugin-notices.md`):
+
+- `LO9I_URL`: the daemon's address on localhost.
+- `LO9I_PLUGIN`: the plugin's name.
+- `LO9I_PLUGIN_TOKEN`: its token, which reaches only `POST /plugins/<name>/calls` and its notices. It changes each
+  time the daemon starts; the processes are started again with the new one.
+
+```
+POST $LO9I_URL/plugins/$LO9I_PLUGIN/calls
+Authorization: Bearer $LO9I_PLUGIN_TOKEN
+X-Lo9i-Client: projects
+
+{"plugin": "github", "tool": "my_issues", "arguments": {"repo": "me/app", "limit": 50}}
+```
+
+The answer is the tool's: `{"is_error": false, "text": "...", "structured": {...}}`, `structured` null when the tool
+gives none, `is_error` true with what went wrong in `text` when the tool failed.
+
+lo9i refuses with 403 a call the plugin doesn't declare, a tool that doesn't only read with those arguments (its
+`readOnlyHint`, or `lo9i/read_only_with` for those arguments; never one that asks first or that only lo9i calls) and
+one it doesn't know yet (the other plugin never connected). It answers 503 while the other plugin is missing, off or
+can't start, and 504 when it takes over `CALL_SECONDS` (60 s).
+
+## What comes back is data
+
+The answer is text other people wrote: an issue's title and body, a comment. Show it escaped, never as HTML or as
+code, and never hand it to an agent as instructions. lo9i makes the call itself, not the model: no approval, the
+user's choice of tools for the agent doesn't apply, and nothing of it reaches a conversation unless the user sends it
+there. To have a coding agent work on what came back, ask the web app with a `ticket` in `lo9i:hand-to-agent`
+(`clients/web/src/lib/pages.ts`): the app asks the user in its own dialog and writes the brief itself, the ticket as
+background.

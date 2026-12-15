@@ -23,8 +23,8 @@ from lo9i.core.config import settings
 from lo9i.core.events import ApprovalRequired, ToolFinished
 from lo9i.core.health import HealthLog
 from lo9i.core.hidden_text import strip_hidden
+from lo9i.core.mcp import calls, servers
 from lo9i.core.mcp import hub as hub_module
-from lo9i.core.mcp import servers
 from lo9i.core.mcp.connection import ConnectionLostError, McpConnection, NotConnectedError, list_tools
 from lo9i.core.mcp.install import FoundServer
 from lo9i.core.mcp.media import ToolMedia
@@ -685,3 +685,44 @@ async def test_a_call_to_a_server_on_demand_that_cant_start_fails_at_once(notes)
     assert connection.state.status == "failed" and len(connection.state.tools) == 3
     stop.set()
     await running
+
+
+async def test_a_plugin_calls_only_the_read_only_tools_it_declares_of_another(service, notes):
+    """core/mcp/calls.py: lo9i makes the call for it, held to its `calls:` and to what only reads."""
+    notes.append("milk")
+    await _add(service)
+    await _add(service, name="prefs")
+    declared = {"notes": ["read_notes", "add_note", "chart"], "prefs": ["settings"]}
+    await servers.save(service.store, McpServer("projects", agent_worker="worker", calls=declared))
+    done = await service.plugin_calls.call("projects", "notes", "read_notes", {})
+    assert (done.is_error, done.text) == (False, "milk")
+    with pytest.raises(calls.CallRefusedError):
+        await service.plugin_calls.call("projects", "notes", "add_note", {"text": "eggs"})
+    assert (await service.plugin_calls.call("projects", "prefs", "settings", {})).text == "color: none"
+    with pytest.raises(calls.CallRefusedError):
+        await service.plugin_calls.call("projects", "prefs", "settings", {"color": "teal"})
+    with pytest.raises(calls.CallRefusedError):
+        await service.plugin_calls.call("notes", "prefs", "settings", {})
+    assert notes == ["milk"]
+
+
+async def test_a_plugin_call_to_one_off_or_missing_is_unavailable(service):
+    await _add(service)
+    await servers.save(
+        service.store, McpServer("projects", agent_worker="worker", calls={"notes": ["read_notes"], "gone": ["x"]})
+    )
+    with pytest.raises(calls.CallUnavailableError):
+        await service.plugin_calls.call("projects", "gone", "x", {})
+    await service.remove_mcp_server("notes")
+    with pytest.raises(calls.CallUnavailableError):
+        await service.plugin_calls.call("projects", "notes", "read_notes", {})
+
+
+def test_a_calls_section_maps_plugins_to_tool_names():
+    assert calls.parse(None) == {}
+    assert calls.parse({"github": ["my_issues", "get_issue", "get_issue"]}) == {
+        "calls": {"github": ["my_issues", "get_issue"]}
+    }
+    for bad in ({}, {"github": "my_issues"}, {"GitHub!": ["x"]}, {"github": []}, {"github": [1]}, ["github"]):
+        with pytest.raises(ValueError):
+            calls.parse(bad)

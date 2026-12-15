@@ -96,6 +96,7 @@ from lo9i.core.mcp import folders, logins
 from lo9i.core.mcp import install as plugin_install
 from lo9i.core.mcp import keys as plugin_keys
 from lo9i.core.mcp.badges import Badges
+from lo9i.core.mcp.calls import PluginCalls
 from lo9i.core.mcp.checks import PluginChecks
 from lo9i.core.mcp.environment import Environments
 from lo9i.core.mcp.hub import McpHub
@@ -238,6 +239,7 @@ class AssistantService(
         self.today_lists = TodayLists(storage.store, self.mcp)
         self.ssh_hosts = SshHosts(storage.store, self.mcp)
         self.badges = Badges(storage.store, self.mcp)
+        self.plugin_calls = PluginCalls(storage.store, self.mcp)
         self.home_refresh = HomeRefresh(
             storage.store, bus, lambda: self._home_builder, self._plugin_tools, coded, self.today_lists
         )
