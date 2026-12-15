@@ -5,6 +5,7 @@ import {
   CONVERSATIONS,
   cardColumns,
   dayOf,
+  droppedAt,
   isWide,
   itemWhen,
   linked,
@@ -98,6 +99,25 @@ describe("a card's width", () => {
       { column: 1, span: 1, row: 28, rows: 1 },
     ]);
     expect(masonry([], [], 3, 16)).toEqual([]);
+  });
+});
+
+describe("a card dropped on the masonry grid", () => {
+  // Two columns 16px apart: a tall in the first, b and c short in the second.
+  const ids = ["a", "b", "c"];
+  const drop = (dragged: string, column: number, row: number) =>
+    droppedAt(ids, [1, 1, 1], [300, 100, 80], 2, 16, dragged, { column, row });
+
+  it("goes where masonry lays it closest to the drop, under a short column's last card or at a column's top", () => {
+    // b dropped under c: after it, the end.
+    expect(drop("b", 2, 90)).toEqual({ before: null, mark: { id: "c", after: true } });
+    // b dropped at the top of the first column: first, a moving to the second.
+    expect(drop("b", 1, 1)).toEqual({ before: "a", mark: { id: "c", after: false } });
+  });
+
+  it("stays where it is when it's dropped where it is", () => {
+    expect(drop("b", 2, 1)).toEqual({ before: "c", mark: { id: "c", after: false } });
+    expect(drop("c", 2, 117)).toEqual({ before: null, mark: { id: "b", after: true } });
   });
 });
 

@@ -23,6 +23,9 @@ describe("Thread", () => {
     expect(todos).not.toContain("What do you remember about me?");
     const none = render(Thread, { props: { ...props, items: [], todos: [] } }).body;
     expect(none).toContain("What do you remember about me?");
+    const cards = render(Thread, { props: { ...props, items: [], cards: [{ card: "Expenses", text: "Edenor — $55.498" }] } }).body;
+    expect(cards).toContain("Edenor — $55.498");
+    expect(cards).not.toContain("What do you remember about me?");
   });
 
   it("shows a call waiting for approval as waiting, with its answers in place, instead of running", () => {

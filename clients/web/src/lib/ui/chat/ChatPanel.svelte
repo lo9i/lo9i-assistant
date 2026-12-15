@@ -16,7 +16,7 @@
   import { isVoice, type ChatController } from "$lib/chat/controller";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { folderPanel, homePanel, subagentsPanel, tasksPanel } from "$lib/folderPanel.svelte";
-  import { suggestedLoops } from "$lib/homeLoops";
+  import { suggestedCards, suggestedLoops } from "$lib/homeLoops";
   import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import { Player, speaksReply } from "$lib/speech";
@@ -100,6 +100,9 @@
   // The open loops, offered on a new conversation's empty page; a `proactive` event says they changed.
   const loops = resource((c) => c.proactive.get(), ["proactive"]);
   const todos = $derived(suggestedLoops(loops.data?.loops ?? []));
+  // Home's other cards as last built (reading them starts no refresh); a `home` event says one changed.
+  const home = resource((c) => c.home.get(), ["home"]);
+  const cards = $derived(suggestedCards(home.data));
   const pinned = resource((c) => c.conversations.pinned(threadId), ["pinned_skills"]);
   // The checks the assistant scheduled for itself here (the follow_up tool), shown until they run.
   const followUps = resource((c) => c.conversations.followUps(threadId), ["follow_up_checks"]);
@@ -433,6 +436,7 @@
       name={name.data || t("chat.theAssistant")}
       onsuggest={(text) => (box.text = text)}
       {todos}
+      {cards}
       ontododone={(id) => client.proactive.closeLoop(id, "done").catch(notices.report)}
       onchoose={snapshot.current.busy || snapshot.current.mirroring ? undefined : (choice) => send(choice, [])}
       loadCall={(callId) => client.conversations.toolCall(threadId, callId)}

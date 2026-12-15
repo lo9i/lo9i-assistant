@@ -38,11 +38,9 @@
     /** Shown full screen: over the page, without the tools that place it. */
     maximized?: boolean;
     onmaximize: () => void;
-    /** Dragging its header moves it; a drop on it says where by `drop`. */
+    /** Dragging its header moves it; the page takes the drop anywhere on its grid. */
     ondragstart?: (e: DragEvent) => void;
-    ondragover?: (e: DragEvent) => void;
-    ondrop?: (e: DragEvent) => void;
-    /** Where a card dragged over it would go: before it, after it, or nowhere. */
+    /** Where a card being dragged would go: right above it, right under it, or elsewhere. */
     drop?: "before" | "after" | null;
     /** What it shows instead of its result's items (the Conversations and Open loops cards, drawn live). */
     children?: Snippet;
@@ -64,8 +62,6 @@
     maximized = false,
     onmaximize,
     ondragstart,
-    ondragover,
-    ondrop,
     drop = null,
     children,
   }: Props = $props();
@@ -138,8 +134,6 @@
   bind:this={element}
   bind:offsetHeight={height}
   aria-label={card.section.title}
-  {ondragover}
-  {ondrop}
 >
   <!-- Dragging is the mouse's way to move it; its arrows do the same from the keyboard and on a phone. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -292,22 +286,22 @@
     display: inline-flex;
     color: var(--color-text-faint);
   }
-  /* Where a card dragged over it goes: a bar before or after it. */
+  /* Where a card being dragged goes: a bar right above or under it, in the gap between cards. */
   .card.drop-before::before,
   .card.drop-after::after {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 3px;
+    left: 0;
+    right: 0;
+    height: 3px;
     border-radius: 2px;
     background: color-mix(in srgb, var(--glow) 90%, transparent);
   }
   .card.drop-before::before {
-    left: -10px;
+    top: -10px;
   }
   .card.drop-after::after {
-    right: -10px;
+    bottom: -10px;
   }
   header {
     display: flex;

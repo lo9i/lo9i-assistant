@@ -1,6 +1,6 @@
 // Home's Open loops card (core/home/loops.py): what's still to do or waiting, but bills due, which the Expenses card
 // shows.
-import type { OpenLoop } from "./api/types";
+import type { HomePage, OpenLoop } from "./api/types";
 
 /** The Open loops card's id (LOOPS in core/home/sections.py): the app draws it live from the loops instead of from
  * its result. */
@@ -24,4 +24,15 @@ export function suggestedLoops(loops: readonly OpenLoop[]): { id: string; text: 
   return homeLoops(loops)
     .slice(0, SUGGESTED_LOOPS)
     .map((l) => ({ id: l.id, text: l.text }));
+}
+
+/** What a new conversation suggests from Home's other cards (those the assistant builds from the plugins: Calendar,
+ * Expenses, Watchlist...): each one's first item from its last result, with the card's title. */
+export function suggestedCards(home: HomePage | undefined): { card: string; text: string }[] {
+  return (home?.cards ?? [])
+    .filter((c) => !c.section.coded && c.result?.status === "ok" && c.result.items.length)
+    .map((c) => {
+      const item = c.result!.items[0];
+      return { card: c.section.title, text: item.subtitle ? `${item.title} — ${item.subtitle}` : item.title };
+    });
 }

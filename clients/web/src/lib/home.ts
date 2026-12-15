@@ -86,6 +86,57 @@ export function masonry(spans: number[], heights: number[], available: number, g
   });
 }
 
+/** Where a card goes in Home's order when it's dragged to `at` on the masonry grid (the column and row of its top-left
+ * corner): before the id that lays it closest to there (its column first, then its row; null for the end), its place
+ * now winning a tie, and the card it then sits right under (`after`) or above, for the page to mark. */
+export function droppedAt(
+  ids: string[],
+  spans: number[],
+  heights: number[],
+  available: number,
+  gap: number,
+  dragged: string,
+  at: { column: number; row: number },
+): { before: string | null; mark: { id: string; after: boolean } | null } {
+  const from = ids.indexOf(dragged);
+  const others = ids.map((_, i) => i).filter((i) => i !== from);
+  const column = Math.max(1, Math.min(at.column, available - Math.min(spans[from] ?? 1, available) + 1));
+  const tries = [from, ...others.map((_, k) => k).filter((k) => k !== from), others.length];
+  let best = { k: from, placed: [] as Placed[], score: Infinity };
+  for (const k of tries) {
+    const order = [...others.slice(0, k), from, ...others.slice(k)];
+    const placed = masonry(
+      order.map((i) => spans[i]),
+      order.map((i) => heights[i] ?? 0),
+      available,
+      gap,
+    );
+    const score = Math.abs(placed[k].column - column) * 1e6 + Math.abs(placed[k].row - at.row);
+    if (score < best.score) best = { k, placed, score };
+  }
+  const order = [...others.slice(0, best.k), from, ...others.slice(best.k)];
+  return {
+    before: ids[others[best.k]] ?? null,
+    mark: neighbour(
+      order.map((i) => ids[i]),
+      best.placed,
+      best.k,
+    ),
+  };
+}
+
+/** The card right above the `k`th in its columns, or else right below it. */
+function neighbour(ids: string[], placed: Placed[], k: number): { id: string; after: boolean } | null {
+  const card = placed[k];
+  const beside = placed
+    .map((p, j) => ({ p, id: ids[j] }))
+    .filter(({ p }, j) => j !== k && p.column < card.column + card.span && card.column < p.column + p.span);
+  const above = beside.filter(({ p }) => p.row < card.row).sort((a, b) => b.p.row - a.p.row)[0];
+  if (above) return { id: above.id, after: true };
+  const below = beside.filter(({ p }) => p.row > card.row).sort((a, b) => a.p.row - b.p.row)[0];
+  return below ? { id: below.id, after: false } : null;
+}
+
 /** The first of the `span` columns where the cards placed end highest, the leftmost of those. */
 function highest(ends: number[], span: number): number {
   let best = 0;

@@ -7,13 +7,13 @@
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import { DaemonUnavailableError } from "$lib/api/errors";
   import type { HomeCard, HomePage, HomeSection } from "$lib/api/types";
-  import { beforeOf } from "$lib/chat/cardLayout";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { restoresOnEscape, toggled } from "$lib/fullScreen";
   import {
     CONVERSATIONS,
     cardColumns,
     dayOf,
+    droppedAt,
     masonry,
     moved,
     movedBefore,
@@ -203,35 +203,39 @@
     mark = null;
   }
 
-  /** Past the middle of the card dragged over: the drop goes after it. */
-  function past(e: DragEvent): boolean {
-    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    return e.clientX > box.left + box.width / 2;
+  /** Where the dragged card would go if dropped where the pointer is: anywhere on the grid, a card or the space
+   * below one, since masonry leaves room under short columns. The card is held by its header 16px from its corner
+   * (`setDragImage`), so its corner lands that far up and left of the pointer, and it goes in the order where
+   * masonry lays it closest to there. */
+  function dropAt(e: DragEvent, card: string): ReturnType<typeof droppedAt> | null {
+    if (!grid || !home.data) return null;
+    const box = grid.getBoundingClientRect();
+    const track = parseFloat(getComputedStyle(grid).gridTemplateColumns.split(" ")[0]) || box.width;
+    const cards = home.data.cards;
+    return droppedAt(
+      cards.map((c) => c.section.id ?? ""),
+      cards.map(asked),
+      cards.map((c) => heights[c.section.id ?? ""] ?? 0),
+      available,
+      GAP,
+      card,
+      { column: Math.floor(Math.max(0, e.clientX - 16 - box.left) / (track + GAP)) + 1, row: Math.round(e.clientY - 16 - box.top) + 1 },
+    );
   }
 
-  function dragOver(e: DragEvent, id: string): void {
+  function dragOver(e: DragEvent): void {
     if (dragged === null) return;
     e.preventDefault();
-    mark = { id, after: past(e) };
+    mark = dropAt(e, dragged)?.mark ?? null;
   }
 
-  function dropOn(e: DragEvent, id: string): void {
+  function drop(e: DragEvent): void {
     const card = dragged;
     if (card === null) return;
     e.preventDefault();
-    const after = past(e);
+    const at = dropAt(e, card);
     dragEnd();
-    void change((latest) =>
-      movedBefore(
-        latest,
-        card,
-        beforeOf(
-          latest.map((s) => s.id ?? ""),
-          id,
-          after,
-        ),
-      ),
-    );
+    if (at) void change((latest) => movedBefore(latest, card, at.before));
   }
 
   function dropMark(id: string): "before" | "after" | null {
@@ -260,8 +264,6 @@
     maximized={full}
     onmaximize={() => (maximized = toggled(maximized, id))}
     ondragstart={(e) => dragStart(e, id)}
-    ondragover={(e) => dragOver(e, id)}
-    ondrop={(e) => dropOn(e, id)}
     drop={full ? null : dropMark(id)}
     children={id === CONVERSATIONS ? conversations : id === LOOPS ? openLoops : undefined}
   />
@@ -300,7 +302,8 @@
       <EmptyState icon={House} title={t("homePage.none")} text={t("homePage.noneHint")} />
     </section>
   {:else}
-    <div class="grid" bind:this={grid} bind:clientWidth={gridWidth}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="grid" bind:this={grid} bind:clientWidth={gridWidth} ondragover={dragOver} ondrop={drop}>
       {#each home.data.cards as card, i (card.section.id)}
         {@render sectionCard(card, i, false)}
       {/each}

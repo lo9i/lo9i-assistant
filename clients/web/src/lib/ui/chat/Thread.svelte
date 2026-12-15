@@ -47,6 +47,8 @@
     todos?: { id: string; text: string }[];
     /** Marks one of `todos` done, by its id. */
     ontododone?: (id: string) => void;
+    /** The first item of each of Home's other cards (Calendar, Expenses...), suggested after the todos. */
+    cards?: { card: string; text: string }[];
     /** Moves a message the inbox sent on (its record's `dispatchId`) to another conversation; only in the inbox. */
     onmove?: (dispatchId: string) => void;
     /** Sends one of the last reply's answer buttons as the user's message. Given only while nothing runs, so the
@@ -78,6 +80,7 @@
     onsuggest,
     todos = [],
     ontododone,
+    cards = [],
     onmove,
     onchoose,
     loadCall,
@@ -248,7 +251,7 @@
         <h2>{t("thread.howCanHelp", { name })}</h2>
         <p class="text-label">{t("thread.askAnything")}</p>
         <div class="suggestions">
-          {#if todos.length}
+          {#if todos.length || cards.length}
             {#each todos as todo (todo.id)}
               <div class="todo-row">
                 <button class="todo" title={todo.text} onclick={() => onsuggest(t("thread.suggestTodo", { todo: todo.text }))}
@@ -263,6 +266,11 @@
                   >
                 {/if}
               </div>
+            {/each}
+            {#each cards as item (item.card)}
+              <button class="todo" title={item.text} onclick={() => onsuggest(t("thread.suggestTodo", { todo: item.text }))}
+                ><span class="card-name">{item.card}</span> {item.text}</button
+              >
             {/each}
           {:else}
             {#each SUGGESTIONS as suggestion (suggestion)}
@@ -941,6 +949,11 @@
     gap: 8px;
     width: min(460px, 100%);
     margin-top: 8px;
+  }
+  .card-name {
+    color: var(--color-text-muted);
+    font-size: 0.85em;
+    margin-right: 4px;
   }
   .todo-row {
     display: flex;
