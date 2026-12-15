@@ -10,7 +10,7 @@ import {
   linked,
   moved,
   movedBefore,
-  packed,
+  masonry,
   snappedColumns,
   updatedLabel,
   whileVisible,
@@ -76,15 +76,28 @@ describe("a card's width", () => {
     expect(withColumns([section("a"), section("b")], "b", 2).map((s) => s.columns)).toEqual([0, 2]);
   });
 
-  it("keeps the saved order: a card that doesn't fit starts the next row, and the one before it fills its row", () => {
-    // Three columns: a and b fill the first row; d (two) doesn't fit after c, so c widens to the whole row.
-    expect(packed([1, 2, 2, 2, 1], 3)).toEqual([1, 2, 3, 2, 1]);
-    expect(packed([2, 2, 1], 3)).toEqual([3, 2, 1]);
-    // The last row keeps its widths; a card never asks for more than the page has.
-    expect(packed([1, 1], 4)).toEqual([1, 1]);
-    expect(packed([4, 3, 1], 2)).toEqual([2, 2, 1]);
-    expect(packed([2, 1, 2], 1)).toEqual([1, 1, 1]);
-    expect(packed([], 3)).toEqual([]);
+  it("sits right under the card above it in its columns, not below its row's tallest card", () => {
+    // Two columns, 16px apart: a is tall, b short; c goes under b, d under c while that still ends above a.
+    expect(masonry([1, 1, 1, 1], [300, 100, 80, 50], 2, 16)).toEqual([
+      { column: 1, span: 1, row: 1, rows: 300 },
+      { column: 2, span: 1, row: 1, rows: 100 },
+      { column: 2, span: 1, row: 117, rows: 80 },
+      { column: 2, span: 1, row: 213, rows: 50 },
+    ]);
+  });
+
+  it("keeps a wide card's columns, under the lowest of them, and never wider than the page", () => {
+    expect(masonry([2, 1, 1], [200, 100, 40], 3, 10)).toEqual([
+      { column: 1, span: 2, row: 1, rows: 200 },
+      { column: 3, span: 1, row: 1, rows: 100 },
+      { column: 3, span: 1, row: 111, rows: 40 },
+    ]);
+    expect(masonry([1, 2], [100, 50], 3, 10)[1]).toEqual({ column: 2, span: 2, row: 1, rows: 50 });
+    expect(masonry([4, 1], [10.2, 0], 1, 16)).toEqual([
+      { column: 1, span: 1, row: 1, rows: 11 },
+      { column: 1, span: 1, row: 28, rows: 1 },
+    ]);
+    expect(masonry([], [], 3, 16)).toEqual([]);
   });
 });
 

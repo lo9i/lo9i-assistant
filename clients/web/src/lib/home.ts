@@ -65,24 +65,36 @@ export function snappedColumns(width: number, column: number, gap: number, avail
   return Math.max(1, Math.min(columns, available, MAX_COLUMNS));
 }
 
-/** The columns each card takes on a page `available` columns wide, the cards in their saved order: each as many as
- * it asks for (`spans`) that the page has, row after row in order. A card that doesn't fit in what its row has left
- * starts the next row, and the card before it widens to fill its row, so no card moves up into a hole and the page
- * shows them in the order Move up and Move down change. The last row keeps its cards' widths. */
-export function packed(spans: number[], available: number): number[] {
+/** Where a card goes in Home's masonry grid: its first column and how many it takes, its first row and how many it
+ * takes (rows of one pixel, so a card's rows are its height). */
+export type Placed = { column: number; span: number; row: number; rows: number };
+
+/** Each card's place on a page `available` columns wide, `gap` pixels between cards, the cards in their saved order:
+ * as many columns as it asks for (`spans`) that the page has, laid where its columns' cards end highest (the leftmost
+ * of those), so it sits right under the card above it and no row is as tall as its tallest card. Cards follow the
+ * saved order left to right as they fit; `heights` are their measured heights, 0 before they're measured. */
+export function masonry(spans: number[], heights: number[], available: number, gap: number): Placed[] {
   const columns = Math.max(1, available);
-  const placed: number[] = [];
-  let used = 0;
-  for (const span of spans) {
-    const wide = Math.max(1, Math.min(span, columns));
-    if (used + wide > columns) {
-      placed[placed.length - 1] += columns - used;
-      used = 0;
-    }
-    placed.push(wide);
-    used += wide;
+  const ends: number[] = Array(columns).fill(0);
+  return spans.map((asked, i) => {
+    const span = Math.max(1, Math.min(asked, columns));
+    const column = highest(ends, span);
+    const top = Math.max(...ends.slice(column, column + span));
+    const rows = Math.max(1, Math.ceil(heights[i] ?? 0));
+    ends.fill(top + rows + gap, column, column + span);
+    return { column: column + 1, span, row: top + 1, rows };
+  });
+}
+
+/** The first of the `span` columns where the cards placed end highest, the leftmost of those. */
+function highest(ends: number[], span: number): number {
+  let best = 0;
+  let bestTop = Infinity;
+  for (let column = 0; column + span <= ends.length; column++) {
+    const top = Math.max(...ends.slice(column, column + span));
+    if (top < bestTop) [best, bestTop] = [column, top];
   }
-  return placed;
+  return best;
 }
 
 /** "Updated 10:32" today, "Updated Wed 21 Oct 18:05" before; "" before the first refresh. */

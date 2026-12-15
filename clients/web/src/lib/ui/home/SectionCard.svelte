@@ -10,7 +10,7 @@
   import Trash from "@lucide/svelte/icons/trash-2";
   import type { Snippet } from "svelte";
   import type { HomeCard, PluginIcon as Icon } from "$lib/api/types";
-  import { MAX_COLUMNS as MAX, cardColumns, itemWhen, linked, snappedColumns } from "$lib/home";
+  import { MAX_COLUMNS as MAX, type Placed, cardColumns, itemWhen, linked, snappedColumns } from "$lib/home";
   import { t } from "$lib/i18n.svelte";
   import { pageHref } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
@@ -20,8 +20,10 @@
     card: HomeCard;
     // The width saved for it (0 for automatic), the one last asked for while a save is on its way.
     columns: number;
-    // The columns it takes on the page now: as many as it asks for that the page has, or more to fill its row.
-    placed: number;
+    // Where it is on the page now (`masonry`); null full screen.
+    place: Placed | null;
+    // Its height as drawn, which the page places it by.
+    height?: number;
     // The icon of the plugin it reads first; none when that isn't installed.
     icon?: Icon | null;
     // YYYY-MM-DD, to say when each item is.
@@ -48,7 +50,8 @@
   let {
     card,
     columns,
-    placed,
+    place,
+    height = $bindable(0),
     icon = null,
     today,
     refreshing,
@@ -75,6 +78,11 @@
   let dragged = $state<number | null>(null);
   const settled = $derived(cardColumns({ columns }, items));
   const span = $derived(dragged ?? settled);
+  // The page's columns when its edge started being dragged, so a card dragged wider moves left rather than past them.
+  let columnsWhileDragged = 1;
+  const column = $derived(
+    place && dragged !== null ? Math.max(1, Math.min(place.column, columnsWhileDragged - dragged + 1)) : place?.column,
+  );
 
   // The page's columns as laid out now, which the card snaps to.
   function grid(): { column: number; gap: number; available: number } | null {
@@ -90,6 +98,7 @@
     if (e.button !== 0 || !page) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    columnsWhileDragged = page.available;
     dragged = Math.min(span, page.available);
   }
 
@@ -124,8 +133,10 @@
   class:maximized
   class:drop-before={drop === "before"}
   class:drop-after={drop === "after"}
-  style:grid-column={maximized ? undefined : `span ${dragged ?? placed}`}
+  style:grid-column={place ? `${column} / span ${dragged ?? place.span}` : undefined}
+  style:grid-row={place ? `${place.row} / span ${place.rows}` : undefined}
   bind:this={element}
+  bind:offsetHeight={height}
   aria-label={card.section.title}
   {ondragover}
   {ondrop}
@@ -241,7 +252,7 @@
     display: inline-flex;
     color: var(--color-text-muted);
   }
-  /* The page places it (`placed`). Home's columns are at least 320px with 16px between them, so there are two from
+  /* The page places it (`place`). Home's columns are at least 320px with 16px between them, so there are two from
    656px; on a narrower page every card is one column, and there's nothing to resize. */
   @container home-grid (min-width: 656px) {
     .resize {
