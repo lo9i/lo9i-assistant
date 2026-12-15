@@ -849,7 +849,12 @@
   "it calls other plugins' tools (calls:), which needs format: 9": "llama a herramientas de otros plugins (calls:), lo que necesita format: 9",
   "A plugin's token calls only as its own plugin.": "El token de un plugin solo llama como su propio plugin.",
   "{plugin} didn't answer in time.": "{plugin} no respondió a tiempo.",
-  "Copying files to the clipboard works only on a Mac.": "Copiar archivos al portapapeles solo funciona en una Mac.",
+  "The clipboard's files work only on a Mac.": "Los archivos del portapapeles solo funcionan en una Mac.",
+  "Couldn't read the clipboard: {error}": "No se pudo leer el portapapeles: {error}",
   "Couldn't copy it to the clipboard: {error}": "No se pudo copiar al portapapeles: {error}",
-  "Copying to the clipboard needs someone logged in on the Mac ({error}).": "Copiar al portapapeles necesita que alguien haya iniciado sesión en la Mac ({error})."
+  "The clipboard needs someone logged in on the Mac ({error}).": "El portapapeles necesita que alguien haya iniciado sesión en la Mac ({error}).",
+  "{path} isn't there any more.": "{path} ya no está.",
+  "{name} can't be pasted inside itself.": "{name} no se puede pegar dentro de sí mismo.",
+  "Couldn't paste {name}: {error}": "No se pudo pegar {name}: {error}",
+  "{name} has too many copies there already.": "{name} ya tiene demasiadas copias ahí."
 }

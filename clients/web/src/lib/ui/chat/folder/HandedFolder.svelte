@@ -8,10 +8,10 @@
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import { tick, untrack } from "svelte";
   import { DaemonUnavailableError } from "$lib/api/errors";
-  import type { FileDiff, FilePreview, FolderChanges, Handoff } from "$lib/api/types";
+  import type { FileDiff, FilePreview, FolderChanges, Handoff, Pasted } from "$lib/api/types";
   import { ChangeMarks, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
   import { FolderTree, fullPath, type Listing } from "$lib/chat/folderTree.svelte";
-  import { TypeAhead, arrowMove, copyShortcut, shownEntries, typedKey, type TreeMove } from "$lib/chat/treeKeys";
+  import { TypeAhead, arrowMove, clipboardShortcut, shownEntries, typedKey, type TreeMove } from "$lib/chat/treeKeys";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
@@ -149,10 +149,11 @@
   function keyed(event: KeyboardEvent): void {
     if (!(event.target instanceof HTMLElement) || !event.target.closest("[data-path]")) return;
     const entries = shownEntries(tree.listings, tree.opened);
-    const copy = copyShortcut(event);
-    if (copy) {
+    const shortcut = clipboardShortcut(event);
+    if (shortcut) {
       event.preventDefault();
-      if (cursor !== null) void (copy === "path" ? copyPath(cursor) : copyFile(cursor));
+      if (shortcut === "paste") void pasteInto(cursor ?? "");
+      else if (cursor !== null) void (shortcut === "copyPath" ? copyPath(cursor) : copyFile(cursor));
     } else if (typedKey(event)) {
       event.preventDefault();
       const found = typeAhead.next(event.key, entries, cursor);
@@ -202,6 +203,28 @@
       return;
     }
     notices.notify(t("handedFolder.copiedFile", { name: lastPart(path) }));
+  }
+
+  /** Copies the files on the Mac's clipboard into the folder at `path`, or the one holding the file there, as
+   * Finder's Paste does; then shows them, the first one picked by the keyboard. */
+  async function pasteInto(path: string): Promise<void> {
+    let pasted: Pasted;
+    try {
+      pasted = await (handoff ? client.conversations.pasteIntoAgentFolder(threadId, path) : client.folders.pasteIntoHome(path));
+    } catch (e) {
+      notices.report(e);
+      return;
+    }
+    if (!pasted.paths.length) return notices.notify(t("handedFolder.nothingToPaste"));
+    await refresh();
+    if (pasted.folder && !tree.opened[pasted.folder]) await tree.toggle(pasted.folder);
+    await focusRow(pasted.paths[0]);
+    const many = pasted.paths.length > 1;
+    notices.notify(
+      many
+        ? t("handedFolder.pastedMany", { count: pasted.paths.length })
+        : t("handedFolder.pastedOne", { name: lastPart(pasted.paths[0]) }),
+    );
   }
 
   function toggleHidden(): void {

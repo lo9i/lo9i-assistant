@@ -3120,6 +3120,56 @@
         }
       }
     },
+    "/conversations/{thread_id}/agent/folder/paste": {
+      "post": {
+        "summary": "Paste Into Handed",
+        "description": "Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at\n`path` (\"\" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken\ngets \" copy\". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it\ncan't be read (not a Mac, nobody logged in).",
+        "operationId": "paste_into_handed_conversations__thread_id__agent_folder_paste_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pasted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{thread_id}/agent/folder/changes": {
       "get": {
         "summary": "Handed Folder Changes",
@@ -3374,6 +3424,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/home/paste": {
+      "post": {
+        "summary": "Paste Into Home",
+        "description": "Copies the files on the Mac's clipboard into the home folder at `path`, as the handed folder's.",
+        "operationId": "paste_into_home_folders_home_paste_post",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pasted"
                 }
               }
             }
@@ -14836,6 +14927,27 @@
         },
         "type": "object",
         "title": "PasskeyRemoved"
+      },
+      "Pasted": {
+        "properties": {
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paths"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paths",
+          "folder"
+        ],
+        "title": "Pasted"
       },
       "PendingEnding": {
         "properties": {

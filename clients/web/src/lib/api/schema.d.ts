@@ -1414,6 +1414,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{thread_id}/agent/folder/paste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paste Into Handed
+         * @description Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
+         *     `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
+         *     gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
+         *     can't be read (not a Mac, nobody logged in).
+         */
+        post: operations["paste_into_handed_conversations__thread_id__agent_folder_paste_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{thread_id}/agent/folder/changes": {
         parameters: {
             query?: never;
@@ -1515,6 +1538,26 @@ export interface paths {
          * @description Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's.
          */
         post: operations["copy_home_file_folders_home_clipboard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/home/paste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paste Into Home
+         * @description Copies the files on the Mac's clipboard into the home folder at `path`, as the handed folder's.
+         */
+        post: operations["paste_into_home_folders_home_paste_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6978,6 +7021,13 @@ export interface components {
              */
             ok: boolean;
         };
+        /** Pasted */
+        Pasted: {
+            /** Paths */
+            paths: string[];
+            /** Folder */
+            folder: string;
+        };
         /**
          * PendingEnding
          * @description The restart or stop waiting for runs to end, and for an update being installed; `ending` is "" when none
@@ -11104,6 +11154,39 @@ export interface operations {
             };
         };
     };
+    paste_into_handed_conversations__thread_id__agent_folder_paste_post: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pasted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     handed_folder_changes_conversations__thread_id__agent_folder_changes_get: {
         parameters: {
             query?: never;
@@ -11281,6 +11364,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paste_into_home_folders_home_paste_post: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pasted"];
                 };
             };
             /** @description Validation Error */

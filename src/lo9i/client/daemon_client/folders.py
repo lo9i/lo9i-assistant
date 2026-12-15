@@ -14,6 +14,7 @@ from lo9i.core.agent import (
     HandedFolderError,
     ListedFolder,
     MissingPathError,
+    Pasted,
 )
 
 _ERRORS = {400: HandedFolderError, 403: DeletingOffError, 404: MissingPathError}
@@ -57,6 +58,13 @@ class ShownFolder:
         ClipboardError when it can't (not a Mac, nobody logged in to take it)."""
         errors = {**_ERRORS, 503: ClipboardError}
         await self._transport.request("POST", f"{self._base}/clipboard", params={"path": path}, errors=errors)
+
+    async def paste(self, path: str) -> Pasted:
+        """Copies the files on the Mac's clipboard into the folder at `path` ("" for itself), or the one holding the
+        file there, as Finder's Paste does; none when it held no files. Raises ClipboardError when it can't be read."""
+        errors = {**_ERRORS, 503: ClipboardError}
+        found = await self._transport.request("POST", f"{self._base}/paste", params={"path": path}, errors=errors)
+        return Pasted(found["paths"], found["folder"])
 
     async def delete(self, path: str) -> None:
         """Moves a file to the system's trash. Raises DeletingOffError while deleting is turned off."""

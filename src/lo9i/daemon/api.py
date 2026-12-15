@@ -86,6 +86,7 @@ from lo9i.core.agent import (
     ModelStatus,
     NotHandedError,
     Notification,
+    Pasted,
     PluginSettings,
     PluginUpdate,
     ProactivePage,
@@ -1469,6 +1470,14 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
         await _handed_folder(service.copy_handed_file(settings.owner_id, thread_id, path))
         return Ok()
 
+    @app.post("/conversations/{thread_id}/agent/folder/paste")
+    async def paste_into_handed(thread_id: str, path: str = "") -> Pasted:
+        """Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
+        `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
+        gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
+        can't be read (not a Mac, nobody logged in)."""
+        return await _handed_folder(service.paste_into_handed(settings.owner_id, thread_id, path))
+
     @app.get("/conversations/{thread_id}/agent/folder/changes")
     async def handed_folder_changes(thread_id: str) -> FolderChanges:
         """What git says changed in the folder; nothing outside a repository."""
@@ -1507,6 +1516,11 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
         """Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's."""
         await _handed_folder(service.copy_home_file(path))
         return Ok()
+
+    @app.post("/folders/home/paste")
+    async def paste_into_home(path: str = "") -> Pasted:
+        """Copies the files on the Mac's clipboard into the home folder at `path`, as the handed folder's."""
+        return await _handed_folder(service.paste_into_home(path))
 
     @app.get("/settings/folder-deleting")
     async def folder_deleting() -> FolderDeleting:

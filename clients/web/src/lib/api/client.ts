@@ -49,6 +49,7 @@ import type {
   FilePreview,
   FolderContents,
   FolderRefresh,
+  Pasted,
   Handoff,
   HostStatus,
   ImportReport,
@@ -360,6 +361,13 @@ export class ConversationsGroup {
     await this.transport.request("POST", `${this.agentPath(threadId)}/folder/clipboard?path=${encodeURIComponent(path)}`);
   }
 
+  /** Copies the files on the Mac's clipboard (copied by Finder or the panel) into the folder at `path` ("" for
+   * itself), or the one holding the file there, as Finder's Paste does: a name taken gets " copy". None when the
+   * clipboard held no files. Throws ApiError as agentFolder, and 503 when it can't be read. */
+  pasteIntoAgentFolder(threadId: string, path: string): Promise<Pasted> {
+    return this.transport.request("POST", `${this.agentPath(threadId)}/folder/paste?path=${encodeURIComponent(path)}`);
+  }
+
   private agentPath(threadId: string): string {
     return `/conversations/${encodeURIComponent(threadId)}/agent`;
   }
@@ -414,6 +422,11 @@ export class FoldersGroup {
   /** Puts a file or folder of the home folder on the Mac's clipboard, as ConversationsGroup.copyAgentFile. */
   async copyHomeFile(path: string): Promise<void> {
     await this.transport.request("POST", `/folders/home/clipboard?path=${encodeURIComponent(path)}`);
+  }
+
+  /** Copies the files on the Mac's clipboard into the home folder at `path`, as ConversationsGroup.pasteIntoAgentFolder. */
+  pasteIntoHome(path: string): Promise<Pasted> {
+    return this.transport.request("POST", `/folders/home/paste?path=${encodeURIComponent(path)}`);
   }
 
   /** Moves a file of the home folder to the trash, never a folder. Throws ApiError as home, and 403 while deleting is

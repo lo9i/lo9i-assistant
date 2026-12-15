@@ -73,6 +73,7 @@ from lo9i.core.agent import (
     PairingCode,
     Passkey,
     PasskeyError,
+    Pasted,
     PluginFieldValue,
     PluginSettings,
     PluginUpdate,
@@ -1272,6 +1273,8 @@ class FakeShownFolder:
         self.has_changes = changes is not None
         self.deleted: list[str] = []
         self.copied: list[str] = []
+        self.pasted_into: list[str] = []
+        self.clipboard: list[str] = []
         # The folders listed one at a time, and each refresh's.
         self.listed_alone: list[str] = []
         self.refreshes: list[list[str]] = []
@@ -1316,6 +1319,14 @@ class FakeShownFolder:
 
     async def copy_to_clipboard(self, path):
         self.copied.append(path)
+
+    async def paste(self, path):
+        """Pastes `clipboard` into the folder at `path`, or the one holding the file there."""
+        self.pasted_into.append(path)
+        folder = path if any(f.startswith(f"{path}/") for f in self.files) else path.rpartition("/")[0]
+        added = [f"{folder}/{name}" if folder else name for name in self.clipboard]
+        self.files.update({p: "pasted\n" for p in added})
+        return Pasted(added, folder)
 
 
 class FakeFolders:

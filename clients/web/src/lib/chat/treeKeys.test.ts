@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FolderEntry } from "$lib/api/types";
 import type { Listing } from "./folderTree.svelte";
-import { TYPED_RESET_MS, TypeAhead, arrowMove, copyShortcut, shownEntries } from "./treeKeys";
+import { TYPED_RESET_MS, TypeAhead, arrowMove, clipboardShortcut, shownEntries } from "./treeKeys";
 
 function entry(path: string, folder = false): FolderEntry {
   return { name: path.split("/").pop() ?? path, path, folder, size: 0, deleted: false };
@@ -91,20 +91,21 @@ describe("TypeAhead", () => {
   });
 });
 
-describe("copyShortcut", () => {
+describe("clipboardShortcut", () => {
   const key = (init: KeyboardEventInit) =>
     ({ code: "KeyC", key: "c", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...init }) as KeyboardEvent;
 
-  it("copies the file with Ctrl+C or Cmd+C, and its path with Shift too", () => {
-    expect(copyShortcut(key({ ctrlKey: true }))).toBe("file");
-    expect(copyShortcut(key({ metaKey: true }))).toBe("file");
-    expect(copyShortcut(key({ ctrlKey: true, shiftKey: true, key: "C" }))).toBe("path");
-    expect(copyShortcut(key({ metaKey: true, shiftKey: true }))).toBe("path");
+  it("copies the entry with Cmd+C, its path with Cmd+Shift+C, and pastes with Cmd+V", () => {
+    expect(clipboardShortcut(key({ metaKey: true }))).toBe("copy");
+    expect(clipboardShortcut(key({ metaKey: true, shiftKey: true, key: "C" }))).toBe("copyPath");
+    expect(clipboardShortcut(key({ metaKey: true, code: "KeyV", key: "v" }))).toBe("paste");
   });
 
-  it("leaves C alone, with Alt, and other keys", () => {
-    expect(copyShortcut(key({}))).toBeNull();
-    expect(copyShortcut(key({ ctrlKey: true, altKey: true }))).toBeNull();
-    expect(copyShortcut(key({ ctrlKey: true, code: "KeyV", key: "v" }))).toBeNull();
+  it("leaves Ctrl, Alt, the bare keys and other keys alone", () => {
+    expect(clipboardShortcut(key({ ctrlKey: true }))).toBeNull();
+    expect(clipboardShortcut(key({ ctrlKey: true, code: "KeyV" }))).toBeNull();
+    expect(clipboardShortcut(key({ metaKey: true, altKey: true }))).toBeNull();
+    expect(clipboardShortcut(key({}))).toBeNull();
+    expect(clipboardShortcut(key({ metaKey: true, code: "KeyX", key: "x" }))).toBeNull();
   });
 });

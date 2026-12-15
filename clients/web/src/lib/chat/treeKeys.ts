@@ -97,9 +97,10 @@ export function typedKey(event: KeyboardEvent): boolean {
   return event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey;
 }
 
-/** The copy shortcuts on the entry the keyboard is on, with Ctrl or, on a Mac, Cmd: C copies the file or folder itself
- * (to paste in Finder), Shift+C its full path as text. */
-export function copyShortcut(event: KeyboardEvent): "file" | "path" | null {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.code !== "KeyC") return null;
-  return event.shiftKey ? "path" : "file";
+/** The clipboard shortcuts on the entry the keyboard is on, with Cmd as in Finder: C copies the file or folder itself
+ * (to paste in Finder), Shift+C its full path as text, V pastes the files on the clipboard into it (or its folder). */
+export function clipboardShortcut(event: KeyboardEvent): "copy" | "copyPath" | "paste" | null {
+  if (!event.metaKey || event.ctrlKey || event.altKey) return null;
+  if (event.code === "KeyC") return event.shiftKey ? "copyPath" : "copy";
+  return event.code === "KeyV" && !event.shiftKey ? "paste" : null;
 }

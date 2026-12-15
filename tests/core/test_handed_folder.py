@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lo9i.core.handed_folder import changes, clipboard, contents, deleting, diff, paths, preview, tree
+from lo9i.core.handed_folder import changes, clipboard, contents, deleting, diff, pasting, paths, preview, tree
 from lo9i.core.handed_folder.changes import FileChange, parse_status
 from lo9i.core.handed_folder.paths import HandedFolderError, MissingPathError, OutsideFolderError
 
@@ -132,6 +132,54 @@ async def test_a_file_or_folder_shown_is_copied_by_its_full_path_but_nothing_the
     with pytest.raises(MissingPathError):
         await clipboard.copy(project, "gone.md", copier)
     assert len(copied) == 3
+
+
+def _clipboard(*paths: Path):
+    async def reader() -> list[str]:
+        return [str(p) for p in paths]
+
+    return reader
+
+
+async def test_pasting_copies_the_clipboards_files_into_a_folder_or_the_one_holding_a_file(project, tmp_path):
+    (tmp_path / "copied").mkdir()
+    note = tmp_path / "copied" / "note.md"
+    note.write_text("hi")
+    (tmp_path / "copied" / "pics").mkdir()
+    (tmp_path / "copied" / "pics" / "a.png").write_bytes(b"x")
+    pasted = await pasting.paste(project, "src", _clipboard(note, tmp_path / "copied" / "pics"))
+    assert pasted == pasting.Pasted(["src/note.md", "src/pics"], "src")
+    assert (project / "src" / "note.md").read_text() == "hi" and (project / "src" / "pics" / "a.png").exists()
+    pasted = await pasting.paste(project, "src/app.py", _clipboard(note))  # a file: into its folder
+    assert pasted == pasting.Pasted(["src/note copy.md"], "src")
+    assert (await pasting.paste(project, "", _clipboard(note))).paths == ["note.md"]
+    assert (await pasting.paste(project, "", _clipboard())).paths == []
+
+
+async def test_pasting_never_overwrites_and_refuses_what_it_cant_paste(project, tmp_path):
+    readme = project / "README.md"
+    names = [(await pasting.paste(project, "", _clipboard(readme))).paths[0] for _ in range(2)]
+    assert names == ["README copy.md", "README copy 2.md"]
+    assert readme.read_text() == "# Project\n"
+    with pytest.raises(HandedFolderError, match="inside itself"):
+        await pasting.paste(project, "src", _clipboard(project))
+    with pytest.raises(HandedFolderError, match="isn't there any more"):
+        await pasting.paste(project, "", _clipboard(tmp_path / "gone.txt"))
+    for path in ["../outside", "node_modules", ".git"]:
+        with pytest.raises(OutsideFolderError):
+            await pasting.paste(project, path, _clipboard(readme))
+
+
+def test_a_copys_name_is_finders(tmp_path):
+    (tmp_path / "a.txt").write_text("x")
+    (tmp_path / ".env").write_text("x")
+    (tmp_path / "src").mkdir()
+    assert pasting.free_name(tmp_path, "b.txt") == "b.txt"
+    assert pasting.free_name(tmp_path, "a.txt") == "a copy.txt"
+    assert pasting.free_name(tmp_path, ".env") == ".env copy"
+    assert pasting.free_name(tmp_path, "src") == "src copy"
+    (tmp_path / "a copy.txt").write_text("x")
+    assert pasting.free_name(tmp_path, "a.txt") == "a copy 2.txt"
 
 
 async def test_a_file_is_deleted_to_the_trash_but_never_a_folder_or_what_the_tree_hides(project, trashed):

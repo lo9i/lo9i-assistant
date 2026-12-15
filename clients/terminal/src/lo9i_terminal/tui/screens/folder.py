@@ -29,6 +29,7 @@ from lo9i.core.agent import (
     FolderRefresh,
     HandedFolderError,
     ListedFolder,
+    Pasted,
 )
 from lo9i_terminal.folder_text import CHANGES, WHOLE_FILE, ChangeMarks, change_label, entry_label
 from lo9i_terminal.i18n import t, translatable
@@ -52,6 +53,7 @@ class FolderScreen(PageScreen[None]):
         Binding("ctrl+y", "copy_path", translatable("Copy full path")),
         # Where the terminal tells it from Ctrl+C (the kitty keyboard protocol); Ctrl+Y everywhere.
         Binding("ctrl+shift+c", "copy_path", show=False),
+        Binding("super+shift+c", "copy_path", show=False),
     ]
     RELOADS_ON: ClassVar[frozenset[str]] = frozenset({"agent_task_progress", "agent_finished", "settings"})
 
@@ -138,6 +140,37 @@ class FolderScreen(PageScreen[None]):
             return
         name = event.path.rsplit("/", 1)[-1] or self._title
         self.notify(t("Copied {name}: paste it in Finder to copy it there.", name=name))
+
+    @on(KeyedTree.PasteRequested)
+    @reports_daemon_unavailable
+    async def _paste_here(self, event: KeyedTree.PasteRequested) -> None:
+        """Copies the files on the Mac's clipboard into the folder under the cursor, or the one holding the file there,
+        through the daemon; then shows them, the cursor on the first."""
+        try:
+            pasted = await self._folder.paste(event.path)
+        except (ClipboardError, HandedFolderError) as e:
+            self.notify(str(e), severity="error")
+            return
+        if not pasted.paths:
+            self.notify(t("Nothing to paste: the clipboard holds no files."))
+            return
+        await self.reload()
+        await self._show_pasted(pasted)
+        many = len(pasted.paths) > 1
+        name = pasted.paths[0].rsplit("/", 1)[-1]
+        self.notify(t("Pasted {count} items.", count=len(pasted.paths)) if many else t("Pasted {name}.", name=name))
+
+    async def _show_pasted(self, pasted: Pasted) -> None:
+        """Opens the folder they went into and puts the cursor on the first one."""
+        tree = self.query_one("#folder-tree", Tree)
+        holder = next((n for n in _nodes(tree.root) if n.data is not None and n.data.path == pasted.folder), None)
+        if holder is not None and not holder.is_expanded:
+            await self._fill(holder, pasted.folder, set(), {})
+            holder.expand()
+        first = next((n for n in _nodes(tree.root) if n.data is not None and n.data.path == pasted.paths[0]), None)
+        if first is not None:
+            # Its line is known only once the tree has drawn the folder just opened.
+            tree.call_after_refresh(tree.move_cursor, first)
 
     def action_toggle_hidden(self) -> None:
         self.query_one("#show-hidden", Checkbox).toggle()

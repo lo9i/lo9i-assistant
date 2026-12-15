@@ -61,6 +61,7 @@ export type FilePreview = Schemas["FilePreview"];
 export type FileDiff = Schemas["FileDiff"];
 export type FolderChanges = Schemas["FolderChanges"];
 export type FolderRefresh = Schemas["FolderRefresh"];
+export type Pasted = Schemas["Pasted"];
 export type ListedFolder = Schemas["ListedFolder"];
 export type FileChange = Schemas["FileChange"];
 export type Episode = Schemas["Episode"];

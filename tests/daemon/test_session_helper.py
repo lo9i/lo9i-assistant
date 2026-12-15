@@ -45,6 +45,10 @@ class Copied:
         self.paths.append(path)
         return self.failure
 
+    async def read(self) -> tuple[list[str], str]:
+        """The clipboard's files: those copied so far."""
+        return list(self.paths), self.failure
+
 
 @pytest.fixture
 def copied() -> Copied:
@@ -54,7 +58,9 @@ def copied() -> Copied:
 @pytest.fixture
 async def helper(folder, copied) -> AsyncIterator[tuple[Path, Opened, asyncio.Task]]:
     opened, stop = Opened(), asyncio.Event()
-    serving = SessionHelper(folder / "s.sock", folder / "agent.sock", "/tmp/launchd-agent/Listeners", opened, copied)
+    serving = SessionHelper(
+        folder / "s.sock", folder / "agent.sock", "/tmp/launchd-agent/Listeners", opened, copied, copied.read
+    )
     task = asyncio.create_task(serving.serve(stop))
     while not (folder / "s.sock").exists():
         await asyncio.sleep(0.01)
@@ -98,6 +104,19 @@ async def test_it_puts_a_file_on_the_clipboard_for_a_daemon_started_at_boot(help
     copied.failure = "The clipboard didn't take it."
     with pytest.raises(clipboard.ClipboardError, match="didn't take it"):
         await clipboard.copy_file("/Users/me/notes.md")
+
+
+async def test_it_reads_the_files_on_the_clipboard_for_a_daemon_started_at_boot(helper, copied, monkeypatch):
+    socket, _, _ = helper
+    monkeypatch.setattr(clipboard.sys, "platform", "darwin")
+    monkeypatch.setattr(login_session, "from_boot", lambda: True)
+    monkeypatch.setattr(login_session, "socket_path", lambda: socket)
+    assert await clipboard.files() == []
+    copied.paths.extend(["/Users/me/a.md", "/Users/me/pics"])
+    assert await clipboard.files() == ["/Users/me/a.md", "/Users/me/pics"]
+    copied.failure = "No pasteboard."
+    with pytest.raises(clipboard.ClipboardError, match="Couldn't read the clipboard"):
+        await clipboard.files()
 
 
 async def test_without_a_helper_copying_says_someone_must_be_logged_in(folder, monkeypatch):

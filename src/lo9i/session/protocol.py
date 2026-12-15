@@ -5,6 +5,8 @@ request per connection, answered with one object (docs/login-session.md).
   opens it on the screen. `{"ok": true}`, or `{"error": "..."}` saying why it didn't.
 - `{"op": "copy_file", "path": "/Users/me/notes.md"}`: puts that file or folder on the clipboard as Finder's Copy
   does, for the daemon's folder panel (core/clipboard.py), which checked the path first. `{"ok": true}` or an error.
+- `{"op": "file_paths"}`: `{"paths": [...]}`, the full paths of the files and folders on the clipboard (none when it
+  holds no files), for the panel's Paste; or an error.
 - `{"op": "version"}`: `{"version": "<digest>"}`, of the helper's code when it started (`code_digest`), so the daemon
   can tell when an update changed it.
 - `{"op": "quit"}`: `{"ok": true}`, and the helper exits; launchd starts it again, with the code installed now."""

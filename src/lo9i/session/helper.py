@@ -1,8 +1,8 @@
-"""The session helper (`python -m lo9i.session`): a small process of lo9i's that runs in the user's login session
-on macOS, started by launchd as a LaunchAgent while the user is logged in (daemon/session_agent.py). A daemon started at
+"""The session helper (`python -m lo9i.session`): a small process of lo9i's that runs in the user's login session on
+macOS, started by launchd as a LaunchAgent while the user is logged in (daemon/session_agent.py). A daemon started at
 boot runs outside it, with no screen, clipboard or ssh agent; the helper opens links and apps on the screen for the
-plugins that ask (protocol.py), puts a file the folder panel copies on the clipboard (pasteboard.py), and links the
-session's ssh agent where they get it (core/login_session.py)."""
+plugins that ask (protocol.py), puts a file the folder panel copies on the clipboard and reads the files on it to
+paste (pasteboard.py), and links the session's ssh agent where they get it (core/login_session.py)."""
 
 import asyncio
 import contextlib
@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from lo9i.session.pasteboard import copy_file
+from lo9i.session.pasteboard import copy_file, file_paths
 from lo9i.session.protocol import OpenRefusedError, code_digest, open_arguments
 
 logger = logging.getLogger(__name__)
@@ -25,6 +25,8 @@ _MAX_REQUEST = 8192
 Opener = Callable[[list[str]], Awaitable[str]]
 # Puts the file or folder at a full path on the clipboard; returns why it failed, or "".
 Copier = Callable[[str], Awaitable[str]]
+# The full paths of the files on the clipboard, and why they couldn't be read, or "".
+Reader = Callable[[], Awaitable[tuple[list[str], str]]]
 
 
 async def run_open(arguments: list[str]) -> str:
@@ -41,10 +43,16 @@ async def run_open(arguments: list[str]) -> str:
 
 class SessionHelper:
     def __init__(
-        self, socket: Path, agent_link: Path, ssh_auth_sock: str, opener: Opener = run_open, copier: Copier = copy_file
+        self,
+        socket: Path,
+        agent_link: Path,
+        ssh_auth_sock: str,
+        opener: Opener = run_open,
+        copier: Copier = copy_file,
+        reader: Reader = file_paths,
     ) -> None:
         self._socket, self._link, self._agent, self._opener = socket, agent_link, ssh_auth_sock, opener
-        self._copier = copier
+        self._copier, self._reader = copier, reader
         self._version = code_digest()
         self._quit = asyncio.Event()
 
@@ -83,13 +91,15 @@ class SessionHelper:
                 return await self._open(str(request.get("url") or ""), str(request.get("app") or ""))
             case "copy_file":
                 return await self._copy(str(request.get("path") or ""))
+            case "file_paths":
+                return await self._file_paths()
             case "version":
                 return {"version": self._version}
             case "quit":
                 self._quit.set()
                 return {"ok": True}
             case _:
-                return {"error": "Unknown request: op is open, copy_file, version or quit."}
+                return {"error": "Unknown request: op is open, copy_file, file_paths, version or quit."}
 
     async def _open(self, url: str, app: str) -> dict[str, Any]:
         try:
@@ -106,6 +116,10 @@ class SessionHelper:
             logger.warning("Couldn't copy %s to the clipboard: %s", path, failed)
             return {"error": failed}
         return {"ok": True}
+
+    async def _file_paths(self) -> dict[str, Any]:
+        paths, failed = await self._reader()
+        return {"error": failed} if failed else {"paths": paths}
 
     def _link_agent(self) -> None:
         """Points the link at this session's ssh agent; with none, a link from an earlier session goes."""

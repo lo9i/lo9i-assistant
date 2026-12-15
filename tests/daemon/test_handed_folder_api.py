@@ -219,3 +219,28 @@ async def test_a_file_of_either_folder_goes_to_the_clipboard_by_its_full_path(
     monkeypatch.setenv("HOME", str(home))
     await client.folders.home().copy_to_clipboard("notes")
     assert copied == [str((tmp_path / "project" / "a.py").resolve()), str((home / "notes").resolve())]
+
+
+async def test_the_clipboards_files_are_pasted_into_either_folder(http, client, service, tmp_path, monkeypatch):
+    copied = tmp_path / "copied.md"
+    copied.write_text("hi")
+    on_clipboard: list[str] = [str(copied)]
+
+    async def files() -> list[str]:
+        return list(on_clipboard)
+
+    monkeypatch.setattr(clipboard, "files", files)
+    (tmp_path / "project" / "src").mkdir(parents=True)
+    (tmp_path / "project" / "src" / "a.py").write_text("x")
+    thread = await _handed(service, tmp_path / "project")
+    base = f"/conversations/{thread}/agent/folder/paste"
+    assert (await http.post(base, params={"path": "src/a.py"})).json() == {"paths": ["src/copied.md"], "folder": "src"}
+    assert (await http.post(base, params={"path": "../x"})).status_code == 400
+    pasted = await client.folders.handed(thread).paste("src")
+    assert pasted.paths == ["src/copied copy.md"] and pasted.folder == "src"
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    on_clipboard.clear()
+    assert (await client.folders.home().paste("")).paths == []
+    assert not list(home.iterdir())

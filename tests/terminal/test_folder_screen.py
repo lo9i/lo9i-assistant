@@ -167,3 +167,25 @@ async def test_ctrl_c_on_the_tree_copies_the_entry_itself_and_ctrl_y_its_path(ap
         assert app.is_running
         await pilot.press("ctrl+y")
         assert copied == ["/home/me/todo.md"]
+
+
+async def test_ctrl_v_on_the_tree_pastes_the_clipboards_files_and_puts_the_cursor_on_them(app, client):
+    client.conversations.handoffs["owner:abc"] = Handoff("claude-code", "claude", "Claude Code", "/repo")
+    folder = client.folders.handed_folder
+    async with app.run_test(size=(160, 48)) as pilot:
+        screen = await _open(app, pilot)
+        tree = screen.query_one("#folder-tree", Tree)
+        await wait_for(pilot, lambda: len(tree.root.children) == 3)
+        tree.focus()
+        tree.move_cursor(tree.root.children[0])  # src, closed
+        await pilot.press("ctrl+v")  # nothing on the clipboard
+        await wait_for(pilot, lambda: folder.pasted_into == ["src"])
+        folder.clipboard = ["copied.md"]
+        await pilot.press("ctrl+v")
+        await wait_for(pilot, lambda: _cursor_path(tree) == "src/copied.md")
+        assert tree.root.children[0].is_expanded
+
+
+def _cursor_path(tree: Tree) -> str:
+    node = tree.cursor_node
+    return node.data.path if node is not None and node.data is not None else ""

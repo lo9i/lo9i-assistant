@@ -51,16 +51,27 @@ def _cycled(names: list[str], letter: str, at: int) -> int | None:
 
 
 class KeyedTree(Tree[FolderEntry | None]):
-    """Ctrl+C (CopiesItself) asks the screen to copy the entry under the cursor itself, to paste in Finder."""
+    """Ctrl+C (CopiesItself) asks the screen to copy the entry under the cursor itself, to paste in Finder, and Ctrl+V
+    to paste the clipboard's files into it, or into the folder holding it (the app's own Ctrl+V works only in the
+    message box); Cmd+C and Cmd+V too, where
+    the terminal tells the app about Cmd (the kitty keyboard protocol, with Cmd not kept for the terminal's own)."""
 
     @dataclass
     class CopyRequested(Message):
         # Relative to the folder shown; "" for the folder itself.
         path: str
 
+    @dataclass
+    class PasteRequested(Message):
+        # Relative to the folder shown; "" for the folder itself.
+        path: str
+
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("right", "into_folder", show=False),
         Binding("left", "out_of_folder", show=False),
+        Binding("super+c", "copy_itself", show=False),
+        Binding("ctrl+v", "paste_itself", show=False),
+        Binding("super+v", "paste_itself", show=False),
     ]
 
     def __init__(self, label: str, *, id: str | None = None) -> None:
@@ -71,8 +82,15 @@ class KeyedTree(Tree[FolderEntry | None]):
         node = self.cursor_node
         if node is None:
             return False
-        self.post_message(self.CopyRequested(node.data.path if isinstance(node.data, FolderEntry) else ""))
+        self.post_message(self.CopyRequested(_path(node)))
         return True
+
+    def action_copy_itself(self) -> None:
+        self.copy_itself()
+
+    def action_paste_itself(self) -> None:
+        node = self.cursor_node
+        self.post_message(self.PasteRequested(_path(node) if node is not None else ""))
 
     def action_into_folder(self) -> None:
         node = self.cursor_node
@@ -112,6 +130,11 @@ def _shown(node: TreeNode[FolderEntry | None]) -> Iterator[TreeNode[FolderEntry 
             yield child
             if child.is_expanded:
                 yield from _shown(child)
+
+
+def _path(node: TreeNode[FolderEntry | None]) -> str:
+    """The entry's path, relative to the folder shown; "" for the folder itself (the tree's root)."""
+    return node.data.path if isinstance(node.data, FolderEntry) else ""
 
 
 def _name(node: TreeNode[FolderEntry | None]) -> str:

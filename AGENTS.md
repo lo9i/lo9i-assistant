@@ -17,7 +17,7 @@ src/lo9i/
     handed_folder/ the folder a conversation is handed to, for the web app's side panel: a folder's files, a file's
                  text, what git says changed; only inside that folder and only what the tree shows, hidden files and folders
                  (named with a dot) only once the user asks for them; an entry put on the Mac's clipboard as
-                 Finder's Copy does (clipboard.py, core/clipboard.py; through the session helper for a daemon started at boot). Beside a
+                 Finder's Copy does (clipboard.py, core/clipboard.py; through the session helper for a daemon started at boot), and the clipboard's files pasted into a folder there, never overwriting (pasting.py). Beside a
                  conversation not handed over, the panel shows the home folder the same way, without changes
     conversation/  system prompt, epochs (compaction), digest, transcript, turn header
       prompts/   prompt texts, one .md file per prompt

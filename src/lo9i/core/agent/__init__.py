@@ -44,6 +44,7 @@ from lo9i.core.agent.handed_folder import (
     MissingPathError,
     NotHandedError,
     OutsideFolderError,
+    Pasted,
 )
 from lo9i.core.agent.handoffs import Agent, AgentFolders, FolderError, FolderListing, Handoff, HandoffError
 from lo9i.core.agent.home import (
@@ -250,6 +251,7 @@ __all__ = [
     "PairingCode",
     "Passkey",
     "PasskeyError",
+    "Pasted",
     "PluginFieldValue",
     "PluginIcon",
     "PluginSettings",

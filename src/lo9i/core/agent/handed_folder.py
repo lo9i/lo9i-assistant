@@ -11,11 +11,12 @@ from lo9i.core import clipboard
 from lo9i.core.agent.base import ServiceBase
 from lo9i.core.clipboard import ClipboardError
 from lo9i.core.conversation import handoffs
-from lo9i.core.handed_folder import changes, contents, deleting, deleting_setting, diff, paths, preview, tree
+from lo9i.core.handed_folder import changes, contents, deleting, deleting_setting, diff, pasting, paths, preview, tree
 from lo9i.core.handed_folder import clipboard as handed_clipboard
 from lo9i.core.handed_folder.changes import FileChange, FolderChanges
 from lo9i.core.handed_folder.contents import FolderContents, FolderEntry
 from lo9i.core.handed_folder.diff import FileDiff
+from lo9i.core.handed_folder.pasting import Pasted
 from lo9i.core.handed_folder.paths import HandedFolderError, MissingPathError, OutsideFolderError
 from lo9i.core.handed_folder.preview import FilePreview
 from lo9i.core.handed_folder.tree import FolderRefresh, ListedFolder
@@ -37,6 +38,7 @@ __all__ = [
     "MissingPathError",
     "NotHandedError",
     "OutsideFolderError",
+    "Pasted",
 ]
 
 
@@ -91,6 +93,16 @@ class HandedFolderMixin(ServiceBase):
     async def copy_home_file(self, path: str) -> None:
         """Puts a file or folder of the home folder on the clipboard, as copy_handed_file."""
         await handed_clipboard.copy(await _home_root(), path, clipboard.copy_file)
+
+    async def paste_into_handed(self, user_id: str, thread_id: str, path: str) -> Pasted:
+        """Copies the files on the Mac's clipboard into `path` of the handed folder, or the folder holding it, as
+        Finder's Paste does (pasting.paste). Raises ClipboardError, and otherwise as handed_folder_contents."""
+        root = await self._handed_root(user_id, thread_id)
+        return await pasting.paste(root, path, clipboard.files)
+
+    async def paste_into_home(self, path: str) -> Pasted:
+        """Copies the files on the clipboard into `path` of the home folder, as paste_into_handed."""
+        return await pasting.paste(await _home_root(), path, clipboard.files)
 
     async def home_folder_contents(self, path: str, hidden: bool = False) -> FolderContents:
         """The files and folders in `path` of the user's home folder, read as handed_folder_contents reads the
