@@ -937,12 +937,14 @@
       background 0.12s ease,
       border-color 0.12s ease;
   }
-  /* An open loop's text can run long: one line, cut. */
+  /* An open loop's text can run long: up to three lines, cut. */
   .suggestions button.todo {
-    padding: 8px 14px;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.4;
   }
   .suggestions button:hover {
     background: var(--color-bg-card-hover);
