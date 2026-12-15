@@ -1,7 +1,8 @@
 """The session helper (`python -m lo9i.session`): a small process of lo9i's that runs in the user's login session
 on macOS, started by launchd as a LaunchAgent while the user is logged in (daemon/session_agent.py). A daemon started at
-boot runs outside it, with no screen and no ssh agent; the helper opens links and apps on the screen for the plugins
-that ask (protocol.py), and links the session's ssh agent where they get it (core/login_session.py)."""
+boot runs outside it, with no screen, clipboard or ssh agent; the helper opens links and apps on the screen for the
+plugins that ask (protocol.py), puts a file the folder panel copies on the clipboard (pasteboard.py), and links the
+session's ssh agent where they get it (core/login_session.py)."""
 
 import asyncio
 import contextlib
@@ -12,6 +13,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+from lo9i.session.pasteboard import copy_file
 from lo9i.session.protocol import OpenRefusedError, code_digest, open_arguments
 
 logger = logging.getLogger(__name__)
@@ -21,6 +23,8 @@ _MAX_REQUEST = 8192
 
 # Runs `open` with these arguments; returns why it failed, or "".
 Opener = Callable[[list[str]], Awaitable[str]]
+# Puts the file or folder at a full path on the clipboard; returns why it failed, or "".
+Copier = Callable[[str], Awaitable[str]]
 
 
 async def run_open(arguments: list[str]) -> str:
@@ -36,8 +40,11 @@ async def run_open(arguments: list[str]) -> str:
 
 
 class SessionHelper:
-    def __init__(self, socket: Path, agent_link: Path, ssh_auth_sock: str, opener: Opener = run_open) -> None:
+    def __init__(
+        self, socket: Path, agent_link: Path, ssh_auth_sock: str, opener: Opener = run_open, copier: Copier = copy_file
+    ) -> None:
         self._socket, self._link, self._agent, self._opener = socket, agent_link, ssh_auth_sock, opener
+        self._copier = copier
         self._version = code_digest()
         self._quit = asyncio.Event()
 
@@ -74,13 +81,15 @@ class SessionHelper:
         match request.get("op") if isinstance(request, dict) else None:
             case "open":
                 return await self._open(str(request.get("url") or ""), str(request.get("app") or ""))
+            case "copy_file":
+                return await self._copy(str(request.get("path") or ""))
             case "version":
                 return {"version": self._version}
             case "quit":
                 self._quit.set()
                 return {"ok": True}
             case _:
-                return {"error": "Unknown request: op is open, version or quit."}
+                return {"error": "Unknown request: op is open, copy_file, version or quit."}
 
     async def _open(self, url: str, app: str) -> dict[str, Any]:
         try:
@@ -89,6 +98,12 @@ class SessionHelper:
             return {"error": str(e)}
         if failed := await self._opener(arguments):
             logger.warning("Couldn't open %s: %s", arguments, failed)
+            return {"error": failed}
+        return {"ok": True}
+
+    async def _copy(self, path: str) -> dict[str, Any]:
+        if failed := await self._copier(path):
+            logger.warning("Couldn't copy %s to the clipboard: %s", path, failed)
             return {"error": failed}
         return {"ok": True}
 

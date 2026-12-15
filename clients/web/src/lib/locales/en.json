@@ -785,6 +785,7 @@
     "copyPath": "Copy full path",
     "copyFolderPath": "Copy the folder's full path",
     "copiedPath": "Copied the full path",
+    "copiedFile": "Copied {name}: paste it in Finder to copy it there.",
     "delete": "Move this file to the trash",
     "deleteTitle": "Move {name} to the trash?",
     "deleteText": "{path} goes to the system's trash, where you can take it back.",

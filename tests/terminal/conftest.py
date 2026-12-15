@@ -1271,6 +1271,7 @@ class FakeShownFolder:
         self.listed = changes
         self.has_changes = changes is not None
         self.deleted: list[str] = []
+        self.copied: list[str] = []
         # The folders listed one at a time, and each refresh's.
         self.listed_alone: list[str] = []
         self.refreshes: list[list[str]] = []
@@ -1312,6 +1313,9 @@ class FakeShownFolder:
     async def delete(self, path):
         self.deleted.append(path)
         self.files.pop(path, None)
+
+    async def copy_to_clipboard(self, path):
+        self.copied.append(path)
 
 
 class FakeFolders:

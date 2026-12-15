@@ -21,6 +21,7 @@ from textual.widgets.tree import TreeNode
 
 from lo9i.client.daemon_client import FoldersApi, ShownFolder
 from lo9i.core.agent import (
+    ClipboardError,
     FileChange,
     FolderChanges,
     FolderContents,
@@ -49,6 +50,8 @@ class FolderScreen(PageScreen[None]):
         Binding("ctrl+r", "reload", translatable("Refresh")),
         Binding(".", "toggle_hidden", translatable("Hidden files")),
         Binding("ctrl+y", "copy_path", translatable("Copy full path")),
+        # Where the terminal tells it from Ctrl+C (the kitty keyboard protocol); Ctrl+Y everywhere.
+        Binding("ctrl+shift+c", "copy_path", show=False),
     ]
     RELOADS_ON: ClassVar[frozenset[str]] = frozenset({"agent_task_progress", "agent_finished", "settings"})
 
@@ -123,6 +126,18 @@ class FolderScreen(PageScreen[None]):
         copied = full_path(self._root, entry.path if isinstance(entry, FolderEntry) else "")
         self.app.copy_to_clipboard(copied)
         self.notify(t("Copied {path}", path=copied))
+
+    @on(KeyedTree.CopyRequested)
+    @reports_daemon_unavailable
+    async def _copy_itself(self, event: KeyedTree.CopyRequested) -> None:
+        """Puts the entry itself on the Mac's clipboard through the daemon, to paste in Finder."""
+        try:
+            await self._folder.copy_to_clipboard(event.path)
+        except (ClipboardError, HandedFolderError) as e:
+            self.notify(str(e), severity="error")
+            return
+        name = event.path.rsplit("/", 1)[-1] or self._title
+        self.notify(t("Copied {name}: paste it in Finder to copy it there.", name=name))
 
     def action_toggle_hidden(self) -> None:
         self.query_one("#show-hidden", Checkbox).toggle()

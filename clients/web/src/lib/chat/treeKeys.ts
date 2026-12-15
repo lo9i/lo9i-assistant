@@ -96,3 +96,10 @@ function cycled(names: string[], entries: FolderEntry[], letter: string, cursor:
 export function typedKey(event: KeyboardEvent): boolean {
   return event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey;
 }
+
+/** The copy shortcuts on the entry the keyboard is on, with Ctrl or, on a Mac, Cmd: C copies the file or folder itself
+ * (to paste in Finder), Shift+C its full path as text. */
+export function copyShortcut(event: KeyboardEvent): "file" | "path" | null {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.code !== "KeyC") return null;
+  return event.shiftKey ? "path" : "file";
+}

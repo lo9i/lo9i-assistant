@@ -1393,6 +1393,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{thread_id}/agent/folder/clipboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Handed File
+         * @description Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
+         *     does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).
+         */
+        post: operations["copy_handed_file_conversations__thread_id__agent_folder_clipboard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{thread_id}/agent/folder/changes": {
         parameters: {
             query?: never;
@@ -1475,6 +1496,26 @@ export interface paths {
          * @description Moves a file of the home folder to the trash, as the handed folder's.
          */
         delete: operations["delete_home_file_folders_home_file_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/home/clipboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Home File
+         * @description Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's.
+         */
+        post: operations["copy_home_file_folders_home_clipboard_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11030,6 +11071,39 @@ export interface operations {
             };
         };
     };
+    copy_handed_file_conversations__thread_id__agent_folder_clipboard_post: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     handed_folder_changes_conversations__thread_id__agent_folder_changes_get: {
         parameters: {
             query?: never;
@@ -11159,6 +11233,37 @@ export interface operations {
         };
     };
     delete_home_file_folders_home_file_delete: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_home_file_folders_home_clipboard_post: {
         parameters: {
             query: {
                 path: string;

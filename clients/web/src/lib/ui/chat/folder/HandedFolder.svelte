@@ -11,7 +11,7 @@
   import type { FileDiff, FilePreview, FolderChanges, Handoff } from "$lib/api/types";
   import { ChangeMarks, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
   import { FolderTree, fullPath, type Listing } from "$lib/chat/folderTree.svelte";
-  import { TypeAhead, arrowMove, shownEntries, typedKey, type TreeMove } from "$lib/chat/treeKeys";
+  import { TypeAhead, arrowMove, copyShortcut, shownEntries, typedKey, type TreeMove } from "$lib/chat/treeKeys";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
@@ -149,7 +149,11 @@
   function keyed(event: KeyboardEvent): void {
     if (!(event.target instanceof HTMLElement) || !event.target.closest("[data-path]")) return;
     const entries = shownEntries(tree.listings, tree.opened);
-    if (typedKey(event)) {
+    const copy = copyShortcut(event);
+    if (copy) {
+      event.preventDefault();
+      if (cursor !== null) void (copy === "path" ? copyPath(cursor) : copyFile(cursor));
+    } else if (typedKey(event)) {
       event.preventDefault();
       const found = typeAhead.next(event.key, entries, cursor);
       if (found !== null) void focusRow(found);
@@ -187,6 +191,17 @@
   function backToTree(): void {
     picked = null;
     void focusRow(cursor);
+  }
+
+  /** Puts the file or folder itself on the Mac's clipboard, as Finder's Copy does, to paste in Finder. */
+  async function copyFile(path: string): Promise<void> {
+    try {
+      await (handoff ? client.conversations.copyAgentFile(threadId, path) : client.folders.copyHomeFile(path));
+    } catch (e) {
+      notices.report(e);
+      return;
+    }
+    notices.notify(t("handedFolder.copiedFile", { name: lastPart(path) }));
   }
 
   function toggleHidden(): void {

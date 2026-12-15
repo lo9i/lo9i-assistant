@@ -151,3 +151,19 @@ async def test_the_tree_moves_by_keys_and_typed_letters_without_the_screens_lett
         assert copied == []
         await pilot.press("ctrl+y")
         assert copied == ["/repo/src"]
+
+
+async def test_ctrl_c_on_the_tree_copies_the_entry_itself_and_ctrl_y_its_path(app, client, monkeypatch):
+    copied: list[str] = []
+    monkeypatch.setattr(app, "copy_to_clipboard", copied.append)
+    async with app.run_test(size=(160, 48)) as pilot:
+        screen = await _open(app, pilot)
+        tree = screen.query_one("#folder-tree", Tree)
+        await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == ["todo.md"])
+        tree.focus()
+        tree.move_cursor(tree.root.children[0])
+        await pilot.press("ctrl+c")
+        await wait_for(pilot, lambda: client.folders.home_folder.copied == ["todo.md"])
+        assert app.is_running
+        await pilot.press("ctrl+y")
+        assert copied == ["/home/me/todo.md"]

@@ -30,6 +30,7 @@ from lo9i.core.agent.doctor import (
 from lo9i.core.agent.email import EmailAccount, EmailAccountNotFoundError, EmailError, EmailProvider
 from lo9i.core.agent.files import FileUnavailableError, UploadedFile
 from lo9i.core.agent.handed_folder import (
+    ClipboardError,
     DeletingOffError,
     FileChange,
     FileDiff,
@@ -160,6 +161,7 @@ __all__ = [
     "CleanFailure",
     "CleanItem",
     "CleanReport",
+    "ClipboardError",
     "ContextItem",
     "ContextPart",
     "Conversation",

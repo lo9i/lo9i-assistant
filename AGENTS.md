@@ -16,7 +16,8 @@ src/lo9i/
                  daemon task that runs them (resumed after a restart), telling their end to the conversation
     handed_folder/ the folder a conversation is handed to, for the web app's side panel: a folder's files, a file's
                  text, what git says changed; only inside that folder and only what the tree shows, hidden files and folders
-                 (named with a dot) only once the user asks for them. Beside a
+                 (named with a dot) only once the user asks for them; an entry put on the Mac's clipboard as
+                 Finder's Copy does (clipboard.py, core/clipboard.py; through the session helper for a daemon started at boot). Beside a
                  conversation not handed over, the panel shows the home folder the same way, without changes
     conversation/  system prompt, epochs (compaction), digest, transcript, turn header
       prompts/   prompt texts, one .md file per prompt
@@ -83,7 +84,8 @@ src/lo9i/
                  among them, and Playwright's Chromium for a thin download), URL safety, caching
   daemon/        HTTP API (Unix socket, localhost, HTTPS), device auth, run hub (SSE events), task supervisor, channel routes, scheduler, mail watcher, launchd
   session/       the session helper: a small process of lo9i's in the user's macOS login session (a LaunchAgent), for a
-                 daemon started at boot outside it: opens links and apps on the screen for plugins, links the session's ssh agent
+                 daemon started at boot outside it: opens links and apps on the screen for plugins, puts a file on the clipboard for the folder panel, links
+                 the session's ssh agent
   client/        connection.py (connect, auto-starts the daemon), sse.py, errors.py (DaemonUnavailableError),
                  live.py (LiveConversation), files.py (attach by path), recorder.py (microphone)
     daemon_client/ DaemonClient: the conversation as mixins; every other area as a group (`client.channels`, `client.email`, ...);

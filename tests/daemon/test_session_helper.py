@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from lo9i.core import login_session
+from lo9i.core import clipboard, login_session
 from lo9i.daemon import session_agent
 from lo9i.daemon.session_agent import SessionAgent
 from lo9i.session.helper import SessionHelper
@@ -36,10 +36,25 @@ class Opened:
         return self.failure
 
 
+class Copied:
+    def __init__(self) -> None:
+        self.paths: list[str] = []
+        self.failure = ""
+
+    async def __call__(self, path: str) -> str:
+        self.paths.append(path)
+        return self.failure
+
+
 @pytest.fixture
-async def helper(folder) -> AsyncIterator[tuple[Path, Opened, asyncio.Task]]:
+def copied() -> Copied:
+    return Copied()
+
+
+@pytest.fixture
+async def helper(folder, copied) -> AsyncIterator[tuple[Path, Opened, asyncio.Task]]:
     opened, stop = Opened(), asyncio.Event()
-    serving = SessionHelper(folder / "s.sock", folder / "agent.sock", "/tmp/launchd-agent/Listeners", opened)
+    serving = SessionHelper(folder / "s.sock", folder / "agent.sock", "/tmp/launchd-agent/Listeners", opened, copied)
     task = asyncio.create_task(serving.serve(stop))
     while not (folder / "s.sock").exists():
         await asyncio.sleep(0.01)
@@ -71,6 +86,32 @@ async def test_what_it_refuses_comes_back_as_an_error(helper):
     assert "isn't a link" in (await ask(socket, {"op": "open", "url": "file:///etc/passwd"}))["error"]
     assert "Unknown request" in (await ask(socket, {"op": "rm"}))["error"]
     assert opened.calls == []
+
+
+async def test_it_puts_a_file_on_the_clipboard_for_a_daemon_started_at_boot(helper, copied, monkeypatch):
+    socket, _, _ = helper
+    monkeypatch.setattr(clipboard.sys, "platform", "darwin")
+    monkeypatch.setattr(login_session, "from_boot", lambda: True)
+    monkeypatch.setattr(login_session, "socket_path", lambda: socket)
+    await clipboard.copy_file("/Users/me/notes.md")
+    assert copied.paths == ["/Users/me/notes.md"]
+    copied.failure = "The clipboard didn't take it."
+    with pytest.raises(clipboard.ClipboardError, match="didn't take it"):
+        await clipboard.copy_file("/Users/me/notes.md")
+
+
+async def test_without_a_helper_copying_says_someone_must_be_logged_in(folder, monkeypatch):
+    monkeypatch.setattr(clipboard.sys, "platform", "darwin")
+    monkeypatch.setattr(login_session, "from_boot", lambda: True)
+    monkeypatch.setattr(login_session, "socket_path", lambda: folder / "none.sock")
+    with pytest.raises(clipboard.ClipboardError, match="logged in"):
+        await clipboard.copy_file("/Users/me/notes.md")
+
+
+async def test_copying_is_refused_off_a_mac(monkeypatch):
+    monkeypatch.setattr(clipboard.sys, "platform", "linux")
+    with pytest.raises(clipboard.ClipboardError, match="only on a Mac"):
+        await clipboard.copy_file("/home/me/notes.md")
 
 
 async def test_it_links_the_sessions_ssh_agent_while_it_runs(helper, folder):

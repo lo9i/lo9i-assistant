@@ -28,6 +28,7 @@ from lo9i.core.agent import (
     BackupModelStatus,
     ChannelNotConnectedError,
     ChannelStatus,
+    ClipboardError,
     Conversation,
     ConversationBusyError,
     ConversationContext,
@@ -1461,6 +1462,13 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
         await _handed_folder(service.delete_handed_file(settings.owner_id, thread_id, path))
         return Ok()
 
+    @app.post("/conversations/{thread_id}/agent/folder/clipboard")
+    async def copy_handed_file(thread_id: str, path: str) -> Ok:
+        """Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
+        does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it)."""
+        await _handed_folder(service.copy_handed_file(settings.owner_id, thread_id, path))
+        return Ok()
+
     @app.get("/conversations/{thread_id}/agent/folder/changes")
     async def handed_folder_changes(thread_id: str) -> FolderChanges:
         """What git says changed in the folder; nothing outside a repository."""
@@ -1494,6 +1502,12 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
         await _handed_folder(service.delete_home_file(path))
         return Ok()
 
+    @app.post("/folders/home/clipboard")
+    async def copy_home_file(path: str) -> Ok:
+        """Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's."""
+        await _handed_folder(service.copy_home_file(path))
+        return Ok()
+
     @app.get("/settings/folder-deleting")
     async def folder_deleting() -> FolderDeleting:
         """Whether the panel may delete files; off until the user turns it on."""
@@ -1511,6 +1525,8 @@ async def _handed_folder[T](reading: Awaitable[T]) -> T:
         raise HTTPException(404, message(e)) from e
     except DeletingOffError as e:
         raise HTTPException(403, message(e)) from e
+    except ClipboardError as e:
+        raise HTTPException(503, message(e)) from e
     except HandedFolderError as e:
         raise HTTPException(400, message(e)) from e
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lo9i.core.handed_folder import changes, contents, deleting, diff, paths, preview, tree
+from lo9i.core.handed_folder import changes, clipboard, contents, deleting, diff, paths, preview, tree
 from lo9i.core.handed_folder.changes import FileChange, parse_status
 from lo9i.core.handed_folder.paths import HandedFolderError, MissingPathError, OutsideFolderError
 
@@ -113,6 +113,25 @@ async def test_a_file_is_previewed_as_text_its_start_when_big_and_none_when_bina
         await preview.preview(project, "src")
     with pytest.raises(MissingPathError):
         await preview.preview(project, "gone.txt")
+
+
+async def test_a_file_or_folder_shown_is_copied_by_its_full_path_but_nothing_the_tree_hides(project):
+    copied: list[str] = []
+
+    async def copier(path: str) -> None:
+        copied.append(path)
+
+    assert await clipboard.copy(project, "src/app.py", copier) == str(project / "src" / "app.py")
+    await clipboard.copy(project, "", copier)
+    os.symlink(project / "README.md", project / "readme-link")
+    await clipboard.copy(project, "readme-link", copier)  # the link itself, as Finder copies one
+    assert copied == [str(project / "src" / "app.py"), str(project), str(project / "readme-link")]
+    for path in [".env", "node_modules/x.txt", "../outside.txt", "/etc/passwd"]:
+        with pytest.raises(OutsideFolderError):
+            await clipboard.copy(project, path, copier)
+    with pytest.raises(MissingPathError):
+        await clipboard.copy(project, "gone.md", copier)
+    assert len(copied) == 3
 
 
 async def test_a_file_is_deleted_to_the_trash_but_never_a_folder_or_what_the_tree_hides(project, trashed):

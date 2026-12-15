@@ -5,10 +5,12 @@ typed again to the next one."""
 
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from typing import ClassVar
 
 from textual import events
 from textual.binding import Binding, BindingType
+from textual.message import Message
 from textual.widgets import Tree
 from textual.widgets.tree import TreeNode
 
@@ -49,6 +51,13 @@ def _cycled(names: list[str], letter: str, at: int) -> int | None:
 
 
 class KeyedTree(Tree[FolderEntry | None]):
+    """Ctrl+C (CopiesItself) asks the screen to copy the entry under the cursor itself, to paste in Finder."""
+
+    @dataclass
+    class CopyRequested(Message):
+        # Relative to the folder shown; "" for the folder itself.
+        path: str
+
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("right", "into_folder", show=False),
         Binding("left", "out_of_folder", show=False),
@@ -57,6 +66,13 @@ class KeyedTree(Tree[FolderEntry | None]):
     def __init__(self, label: str, *, id: str | None = None) -> None:
         super().__init__(label, data=None, id=id)
         self._type_ahead = TypeAhead()
+
+    def copy_itself(self) -> bool:
+        node = self.cursor_node
+        if node is None:
+            return False
+        self.post_message(self.CopyRequested(node.data.path if isinstance(node.data, FolderEntry) else ""))
+        return True
 
     def action_into_folder(self) -> None:
         node = self.cursor_node

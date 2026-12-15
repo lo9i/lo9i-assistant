@@ -56,6 +56,7 @@ from lo9i_terminal.subagents_text import running_line
 from lo9i_terminal.tasks_text import task_line
 from lo9i_terminal.tui.attachments import AttachmentBar
 from lo9i_terminal.tui.command_menu import CommandMenu
+from lo9i_terminal.tui.copying import CopiesItself
 from lo9i_terminal.tui.daemon_errors import reports_daemon_unavailable
 from lo9i_terminal.tui.followed import FollowedRuns
 from lo9i_terminal.tui.footer import ShownFooter
@@ -531,12 +532,13 @@ class AssistantApp(App):
         await self._service.cancel(self._live.session)
 
     def action_copy_or_quit(self) -> None:
-        """Ctrl+C copies what's selected, in the focused field or on the screen, and with nothing selected quits,
-        on any screen (Textual's own only says to press Ctrl+Q, and not over a dialog)."""
+        """Ctrl+C copies what's selected, in the focused field or on the screen, else what the focused widget has to
+        copy (CopiesItself: the folder tree's entry), and with nothing to copy quits, on any screen (Textual's own only
+        says to press Ctrl+Q, and not over a dialog)."""
         selected = getattr(self.focused, "selected_text", "") or self.screen.get_selected_text()
         if selected:
             self.copy_to_clipboard(selected)
-        else:
+        elif not (isinstance(self.focused, CopiesItself) and self.focused.copy_itself()):
             self.exit()
 
     def _menu_active(self) -> bool:

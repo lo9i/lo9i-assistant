@@ -6,7 +6,8 @@ import httpx
 import pytest
 
 from lo9i.client.daemon_client import DaemonClient
-from lo9i.core.agent import DeletingOffError, HandedFolderError, MissingPathError, Session
+from lo9i.core import clipboard
+from lo9i.core.agent import ClipboardError, DeletingOffError, HandedFolderError, MissingPathError, Session
 from lo9i.daemon.api import create_app
 from lo9i.daemon.auth import trusted
 from lo9i.daemon.runs import RunHub
@@ -189,3 +190,32 @@ async def test_a_refresh_reads_the_open_folders_and_the_changes_together(http, c
     assert [e.name for e in read.folders[1].contents.entries] == ["a.py"] and not read.changes.repository
     other = await service.new_thread("owner")
     assert (await http.get(f"/conversations/{other}/agent/folder/refresh", params={"path": ""})).status_code == 404
+
+
+async def test_a_file_of_either_folder_goes_to_the_clipboard_by_its_full_path(
+    http, client, service, tmp_path, monkeypatch
+):
+    copied: list[str] = []
+
+    async def copy_file(path: str) -> None:
+        if path.endswith("refused.md"):
+            raise ClipboardError("Couldn't copy it to the clipboard: no.")
+        copied.append(path)
+
+    monkeypatch.setattr(clipboard, "copy_file", copy_file)
+    (tmp_path / "project").mkdir()
+    (tmp_path / "project" / "a.py").write_text("x")
+    (tmp_path / "project" / "refused.md").write_text("x")
+    thread = await _handed(service, tmp_path / "project")
+    base = f"/conversations/{thread}/agent/folder/clipboard"
+    assert (await http.post(base, params={"path": "a.py"})).status_code == 200
+    assert (await http.post(base, params={"path": "../x"})).status_code == 400
+    assert (await http.post(base, params={"path": "gone.py"})).status_code == 404
+    assert (await http.post(base, params={"path": "refused.md"})).status_code == 503
+    with pytest.raises(ClipboardError):
+        await client.folders.handed(thread).copy_to_clipboard("refused.md")
+    home = tmp_path / "home"
+    (home / "notes").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    await client.folders.home().copy_to_clipboard("notes")
+    assert copied == [str((tmp_path / "project" / "a.py").resolve()), str((home / "notes").resolve())]

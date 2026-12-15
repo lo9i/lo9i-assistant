@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FolderEntry } from "$lib/api/types";
 import type { Listing } from "./folderTree.svelte";
-import { TYPED_RESET_MS, TypeAhead, arrowMove, shownEntries } from "./treeKeys";
+import { TYPED_RESET_MS, TypeAhead, arrowMove, copyShortcut, shownEntries } from "./treeKeys";
 
 function entry(path: string, folder = false): FolderEntry {
   return { name: path.split("/").pop() ?? path, path, folder, size: 0, deleted: false };
@@ -88,5 +88,23 @@ describe("TypeAhead", () => {
     expect(ahead.next("r", entries, "README.md")).toBe("run.sh");
     wait(100);
     expect(ahead.next("r", entries, "run.sh")).toBe("README.md");
+  });
+});
+
+describe("copyShortcut", () => {
+  const key = (init: KeyboardEventInit) =>
+    ({ code: "KeyC", key: "c", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...init }) as KeyboardEvent;
+
+  it("copies the file with Ctrl+C or Cmd+C, and its path with Shift too", () => {
+    expect(copyShortcut(key({ ctrlKey: true }))).toBe("file");
+    expect(copyShortcut(key({ metaKey: true }))).toBe("file");
+    expect(copyShortcut(key({ ctrlKey: true, shiftKey: true, key: "C" }))).toBe("path");
+    expect(copyShortcut(key({ metaKey: true, shiftKey: true }))).toBe("path");
+  });
+
+  it("leaves C alone, with Alt, and other keys", () => {
+    expect(copyShortcut(key({}))).toBeNull();
+    expect(copyShortcut(key({ ctrlKey: true, altKey: true }))).toBeNull();
+    expect(copyShortcut(key({ ctrlKey: true, code: "KeyV", key: "v" }))).toBeNull();
   });
 });

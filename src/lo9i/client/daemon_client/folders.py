@@ -2,6 +2,7 @@ from urllib.parse import quote
 
 from lo9i.client.daemon_client.transport import Transport
 from lo9i.core.agent import (
+    ClipboardError,
     DeletingOffError,
     FileChange,
     FileDiff,
@@ -50,6 +51,12 @@ class ShownFolder:
     async def diff(self, path: str) -> FileDiff:
         """What changed in a file git lists as changed."""
         return FileDiff(**await self._get("/diff", path))
+
+    async def copy_to_clipboard(self, path: str) -> None:
+        """Puts a file or folder ("" for the folder itself) on the Mac's clipboard, as Finder's Copy does. Raises
+        ClipboardError when it can't (not a Mac, nobody logged in to take it)."""
+        errors = {**_ERRORS, 503: ClipboardError}
+        await self._transport.request("POST", f"{self._base}/clipboard", params={"path": path}, errors=errors)
 
     async def delete(self, path: str) -> None:
         """Moves a file to the system's trash. Raises DeletingOffError while deleting is turned off."""

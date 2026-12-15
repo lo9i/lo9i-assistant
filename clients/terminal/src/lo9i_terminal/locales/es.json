@@ -49,6 +49,7 @@
   "Show hidden files": "Mostrar archivos ocultos",
   "Hidden files": "Archivos ocultos",
   "Copy full path": "Copiar ruta completa",
+  "Copied {name}: paste it in Finder to copy it there.": "Se copió {name}: pégalo en el Finder para copiarlo allí.",
   "Copied {path}": "Copiado: {path}",
   "Allow deleting files": "Permitir borrar archivos",
   "Also delete its data (can't be undone)": "Borrar también sus datos (no se puede deshacer)",
