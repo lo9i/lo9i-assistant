@@ -28,7 +28,7 @@ describe("Home's open loops", () => {
 describe("A new conversation's suggested loops", () => {
   it("offers the open ones' texts in Home's order, at most four", () => {
     const loops = ["a", "b", "c", "d", "e"].map((id) => loop(id)).concat(loop("due", { due: "2026-11-06" }), loop("x", { status: "done" }));
-    expect(suggestedLoops(loops)).toEqual(["due", "a", "b", "c"]);
+    expect(suggestedLoops(loops)).toEqual(["due", "a", "b", "c"].map((id) => ({ id, text: id })));
   });
 
   it("offers nothing when nothing is open", () => {

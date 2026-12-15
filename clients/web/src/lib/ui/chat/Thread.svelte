@@ -3,6 +3,7 @@
   import Bell from "@lucide/svelte/icons/bell";
   import Brain from "@lucide/svelte/icons/brain";
   import Check from "@lucide/svelte/icons/check";
+  import CircleCheck from "@lucide/svelte/icons/circle-check";
   import ClipboardList from "@lucide/svelte/icons/clipboard-list";
   import Copy from "@lucide/svelte/icons/copy";
   import Cpu from "@lucide/svelte/icons/cpu";
@@ -43,7 +44,9 @@
     name: string;
     onsuggest: (text: string) => void;
     /** The user's open loops to suggest working on instead of the fixed suggestions, when there are any. */
-    todos?: string[];
+    todos?: { id: string; text: string }[];
+    /** Marks one of `todos` done, by its id. */
+    ontododone?: (id: string) => void;
     /** Moves a message the inbox sent on (its record's `dispatchId`) to another conversation; only in the inbox. */
     onmove?: (dispatchId: string) => void;
     /** Sends one of the last reply's answer buttons as the user's message. Given only while nothing runs, so the
@@ -74,6 +77,7 @@
     name,
     onsuggest,
     todos = [],
+    ontododone,
     onmove,
     onchoose,
     loadCall,
@@ -245,8 +249,20 @@
         <p class="text-label">{t("thread.askAnything")}</p>
         <div class="suggestions">
           {#if todos.length}
-            {#each todos as todo, i (i)}
-              <button class="todo" title={todo} onclick={() => onsuggest(t("thread.suggestTodo", { todo }))}>{todo}</button>
+            {#each todos as todo (todo.id)}
+              <div class="todo-row">
+                <button class="todo" title={todo.text} onclick={() => onsuggest(t("thread.suggestTodo", { todo: todo.text }))}
+                  >{todo.text}</button
+                >
+                {#if ontododone}
+                  <button
+                    class="btn btn--icon done"
+                    title={t("homeLoops.markDone")}
+                    aria-label={t("homeLoops.markDone")}
+                    onclick={() => ontododone(todo.id)}><CircleCheck size={16} /></button
+                  >
+                {/if}
+              </div>
             {/each}
           {:else}
             {#each SUGGESTIONS as suggestion (suggestion)}
@@ -925,6 +941,20 @@
     gap: 8px;
     width: min(460px, 100%);
     margin-top: 8px;
+  }
+  .todo-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .todo-row .todo {
+    flex: 1;
+    min-width: 0;
+  }
+  .suggestions .todo-row button.done {
+    padding: 6px;
+    border: none;
+    background: none;
   }
   .suggestions button {
     padding: 11px 14px;

@@ -20,8 +20,8 @@ export const SUGGESTED_LOOPS = 4;
 
 /** The open loops a new conversation suggests working on, as Home lists them (due first, then newest), at most
  * `SUGGESTED_LOOPS`. */
-export function suggestedLoops(loops: readonly OpenLoop[]): string[] {
+export function suggestedLoops(loops: readonly OpenLoop[]): { id: string; text: string }[] {
   return homeLoops(loops)
     .slice(0, SUGGESTED_LOOPS)
-    .map((l) => l.text);
+    .map((l) => ({ id: l.id, text: l.text }));
 }

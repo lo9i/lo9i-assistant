@@ -433,6 +433,7 @@
       name={name.data || t("chat.theAssistant")}
       onsuggest={(text) => (box.text = text)}
       {todos}
+      ontododone={(id) => client.proactive.closeLoop(id, "done").catch(notices.report)}
       onchoose={snapshot.current.busy || snapshot.current.mirroring ? undefined : (choice) => send(choice, [])}
       loadCall={(callId) => client.conversations.toolCall(threadId, callId)}
       loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}

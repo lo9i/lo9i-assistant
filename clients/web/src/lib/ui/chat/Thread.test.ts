@@ -18,7 +18,7 @@ const waiting = (tainted = false) => ({ callId: "c1", tainted, answer: () => {} 
 
 describe("Thread", () => {
   it("suggests the user's open loops on an empty conversation, else the fixed suggestions", () => {
-    const todos = render(Thread, { props: { ...props, items: [], todos: ["Call the bank"] } }).body;
+    const todos = render(Thread, { props: { ...props, items: [], todos: [{ id: "l1", text: "Call the bank" }] } }).body;
     expect(todos).toContain(">Call the bank<");
     expect(todos).not.toContain("What do you remember about me?");
     const none = render(Thread, { props: { ...props, items: [], todos: [] } }).body;
