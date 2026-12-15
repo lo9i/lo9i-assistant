@@ -49,9 +49,16 @@ def _names(listing: contents.FolderContents) -> list[str]:
 
 
 async def test_a_folder_lists_folders_first_without_what_git_ignores_or_is_always_hidden(project):
-    listing = await contents.contents(project, "")
+    listing = await contents.contents(project, "", hidden=True)
     assert _names(listing) == ["src", ".gitignore", "README.md"]
     assert [(e.path, e.folder) for e in (await contents.contents(project, "src/")).entries] == [("src/app.py", False)]
+
+
+async def test_hidden_files_and_folders_are_left_out_unless_asked_for(project):
+    (project / ".github").mkdir()
+    assert _names(await contents.contents(project, "")) == ["src", "README.md"]
+    assert _names(await contents.contents(project, "", hidden=True)) == [".github", "src", ".gitignore", "README.md"]
+    assert _names(await contents.contents(project, ".github")) == []
 
 
 async def test_outside_a_repository_only_the_always_hidden_folders_are_left_out(tmp_path):
@@ -137,7 +144,7 @@ async def test_the_tree_shows_what_git_says_was_deleted_where_it_was(project):
     (project / "src" / "app.py").unlink()
     (project / "src").rmdir()
     (project / "README.md").unlink()
-    top = await tree.listed(project, "")
+    top = await tree.listed(project, "", hidden=True)
     assert [(e.name, e.folder, e.deleted) for e in top.entries] == [
         ("src", True, True),  # gone with everything in it
         (".gitignore", False, False),
@@ -147,6 +154,15 @@ async def test_the_tree_shows_what_git_says_was_deleted_where_it_was(project):
     assert [(e.path, e.folder, e.deleted) for e in inside.entries] == [("src/app.py", False, True)]
     with pytest.raises(MissingPathError):
         await tree.listed(project, "never-there")
+
+
+async def test_a_hidden_file_git_says_was_deleted_shows_only_with_hidden_ones_but_stays_a_change(project):
+    (project / ".gitignore").unlink()
+    assert ".gitignore" not in _names(await tree.listed(project, ""))
+    assert ".gitignore" in _names(await tree.listed(project, "", hidden=True))
+    refreshed = (await tree.refreshed(project, [""])).folders[0].contents
+    assert refreshed is not None and ".gitignore" not in _names(refreshed)
+    assert ".gitignore" in [c.path for c in (await changes.changes(project)).changes]
 
 
 async def test_a_refresh_reads_every_open_folder_and_the_changes_asking_git_once(project, monkeypatch):

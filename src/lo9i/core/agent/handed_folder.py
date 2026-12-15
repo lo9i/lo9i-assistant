@@ -45,16 +45,20 @@ class DeletingOffError(HandedFolderError):
 
 
 class HandedFolderMixin(ServiceBase):
-    async def handed_folder_contents(self, user_id: str, thread_id: str, path: str) -> FolderContents:
+    async def handed_folder_contents(
+        self, user_id: str, thread_id: str, path: str, hidden: bool = False
+    ) -> FolderContents:
         """The files and folders in `path` (relative to the folder, "" for itself), with those git says were deleted
-        there. Raises NotHandedError when the conversation isn't with an agent, and HandedFolderError's others as
-        tree.listed."""
-        return await tree.listed(await self._handed_root(user_id, thread_id), path)
+        there; hidden ones (named with a dot) only when `hidden`. Raises NotHandedError when the conversation isn't
+        with an agent, and HandedFolderError's others as tree.listed."""
+        return await tree.listed(await self._handed_root(user_id, thread_id), path, hidden)
 
-    async def refresh_handed_folder(self, user_id: str, thread_id: str, folders: list[str]) -> FolderRefresh:
+    async def refresh_handed_folder(
+        self, user_id: str, thread_id: str, folders: list[str], hidden: bool = False
+    ) -> FolderRefresh:
         """The open `folders` of the panel's tree as handed_folder_contents reads each (one that can't be read says why)
         and what git says changed, git asked once. Raises NotHandedError, or MissingPathError for a folder gone."""
-        return await tree.refreshed(await self._handed_root(user_id, thread_id), folders)
+        return await tree.refreshed(await self._handed_root(user_id, thread_id), folders, hidden)
 
     async def handed_folder_file(self, user_id: str, thread_id: str, path: str) -> FilePreview:
         """A file's text, as preview.preview. Raises as handed_folder_contents."""
@@ -74,10 +78,10 @@ class HandedFolderMixin(ServiceBase):
         await self._refuse_deleting_while_off()
         await deleting.delete(await self._handed_root(user_id, thread_id), path)
 
-    async def home_folder_contents(self, path: str) -> FolderContents:
+    async def home_folder_contents(self, path: str, hidden: bool = False) -> FolderContents:
         """The files and folders in `path` of the user's home folder, read as handed_folder_contents reads the
         handed one. Raises HandedFolderError's others as contents.contents."""
-        return await contents.contents(await _home_root(), path)
+        return await contents.contents(await _home_root(), path, hidden)
 
     async def home_folder_file(self, path: str) -> FilePreview:
         """A file of the home folder's text, as preview.preview. Raises as home_folder_contents."""

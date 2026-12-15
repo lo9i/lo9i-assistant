@@ -1335,7 +1335,8 @@ export interface paths {
         /**
          * Handed Folder Contents
          * @description The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
-         *     says were deleted there marked `deleted`. A folder deleted with everything in it lists those files.
+         *     says were deleted there marked `deleted`. A folder deleted with everything in it lists those files. Hidden
+         *     ones (named with a dot) only when `hidden`.
          */
         get: operations["handed_folder_contents_conversations__thread_id__agent_folder_get"];
         put?: never;
@@ -1444,7 +1445,7 @@ export interface paths {
         /**
          * Home Folder Contents
          * @description The files and folders in `path` of the user's home folder, which the panel shows beside a conversation
-         *     not handed to an agent; read as the handed folder's.
+         *     not handed to an agent; read as the handed folder's, hidden ones only when `hidden`.
          */
         get: operations["home_folder_contents_folders_home_get"];
         put?: never;
@@ -3521,6 +3522,27 @@ export interface paths {
          *     on, or one that doesn't declare `notify: true`.
          */
         post: operations["send_notice_plugins__name__notices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plugins/{name}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Call Plugin Tool
+         * @description 403: another plugin's token, or a call it doesn't declare or that doesn't only read; 503: the other plugin
+         *     is off, missing or not running; 504: it didn't answer in time.
+         */
+        post: operations["call_plugin_tool_plugins__name__calls_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6979,6 +7001,28 @@ export interface components {
              * @default 0
              */
             next_day_in: number;
+        };
+        /** PluginCall */
+        PluginCall: {
+            /** Plugin */
+            plugin: string;
+            /** Tool */
+            tool: string;
+            /** Arguments */
+            arguments?: {
+                [key: string]: unknown;
+            };
+        };
+        /** PluginCallResult */
+        PluginCallResult: {
+            /** Is Error */
+            is_error: boolean;
+            /** Text */
+            text: string;
+            /** Structured */
+            structured?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * PluginFieldValue
@@ -10852,6 +10896,7 @@ export interface operations {
         parameters: {
             query?: {
                 path?: string;
+                hidden?: boolean;
             };
             header?: never;
             path: {
@@ -11015,6 +11060,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string[];
+                hidden?: boolean;
             };
             header?: never;
             path: {
@@ -11048,6 +11094,7 @@ export interface operations {
         parameters: {
             query?: {
                 path?: string;
+                hidden?: boolean;
             };
             header?: never;
             path?: never;
@@ -14820,6 +14867,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticeSent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_plugin_tool_plugins__name__calls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginCall"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginCallResult"];
                 };
             };
             /** @description Validation Error */

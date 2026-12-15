@@ -65,6 +65,11 @@ def always_hidden(relative: str) -> bool:
     return any(part in ALWAYS_HIDDEN for part in PurePosixPath(relative).parts)
 
 
+def is_hidden(name: str) -> bool:
+    """Whether `name` is hidden by convention (it starts with a dot); the panel shows it only when asked to."""
+    return name.startswith(".")
+
+
 def sendable(name: str) -> bool:
     """Whether `name` is text the apps can be sent: not a name that isn't UTF-8 (read with surrogates)."""
     try:

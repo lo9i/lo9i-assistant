@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Eye from "@lucide/svelte/icons/eye";
+  import EyeOff from "@lucide/svelte/icons/eye-off";
   import FolderIcon from "@lucide/svelte/icons/folder";
   import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
@@ -30,12 +32,17 @@
   let { threadId, handoff, onclose }: Props = $props();
   const { client, hub, notices } = useDaemon();
 
+  // Hidden files and folders (named with a dot) are left out until the user asks for them; read when each folder is
+  // listed, so switching lists the tree again rather than making a new one.
+  let showHidden = $state(false);
+  const hiddenLabel = $derived(showHidden ? t("handedFolder.hideHidden") : t("handedFolder.showHidden"));
+
   // A new tree for another conversation or folder.
   const tree = $derived.by(() => {
     const thread = threadId;
-    if (handoff === null) return new FolderTree((path) => client.folders.home(path));
+    if (handoff === null) return new FolderTree((path) => client.folders.home(path, showHidden));
     void handoff.folder;
-    return new FolderTree((path) => client.conversations.agentFolder(thread, path));
+    return new FolderTree((path) => client.conversations.agentFolder(thread, path, showHidden));
   });
   const deletable = resource((c) => c.folders.deleting(), ["settings"]);
   // What git says changed, read with the folders; the error, when reading them failed (not for a daemon away, which
@@ -97,13 +104,18 @@
   /** The handed folder's open folders and its changes, together. */
   async function readHanded(paths: string[]): Promise<Record<string, Listing>> {
     try {
-      const found = await client.conversations.agentRefresh(threadId, paths);
+      const found = await client.conversations.agentRefresh(threadId, paths, showHidden);
       [changes, changesError] = [found.changes, null];
       return Object.fromEntries(found.folders.map((f) => [f.path, f.contents ? { contents: f.contents } : { error: f.error }]));
     } catch (e) {
       if (!(e instanceof DaemonUnavailableError)) changesError = describe(e);
       throw e;
     }
+  }
+
+  function toggleHidden(): void {
+    showHidden = !showHidden;
+    void refresh();
   }
 
   function pick(path: string): void {
@@ -181,6 +193,9 @@
       title={t("common.refresh")}
       aria-label={t("common.refresh")}
       onclick={() => void refresh()}><RefreshCw size={14} /></button
+    >
+    <button class="btn btn--ghost btn--icon" title={hiddenLabel} aria-label={hiddenLabel} aria-pressed={showHidden} onclick={toggleHidden}
+      >{#if showHidden}<EyeOff size={14} />{:else}<Eye size={14} />{/if}</button
     >
     <button class="btn btn--ghost btn--icon" title={hideLabel} aria-label={hideLabel} onclick={onclose}
       ><PanelRightClose size={14} /></button

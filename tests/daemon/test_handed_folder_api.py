@@ -65,8 +65,11 @@ async def test_the_home_folder_is_listed_and_previewed_without_leaving_it(http, 
     (home / "out").symlink_to(tmp_path / "secret.txt")
     monkeypatch.setenv("HOME", str(home))
 
+    (home / ".config").mkdir()
     listing = (await http.get("/folders/home")).json()
     assert [(e["name"], e["folder"]) for e in listing["entries"]] == [("notes", True)]
+    listing = (await http.get("/folders/home", params={"hidden": "true"})).json()
+    assert [e["name"] for e in listing["entries"]] == [".config", "notes"]
     assert (await http.get("/folders/home/file", params={"path": "notes/todo.md"})).json()["text"] == "milk\n"
 
     assert (await http.get("/folders/home/file", params={"path": "../secret.txt"})).status_code == 400
@@ -172,7 +175,16 @@ async def test_a_refresh_reads_the_open_folders_and_the_changes_together(http, c
         ("gone", False, True),
     ]
     assert found["changes"]["repository"] is False
+    (tmp_path / "project" / ".cache").mkdir()
+    found = (await http.get(base, params={"path": "", "hidden": "true"})).json()
+    assert [e["name"] for e in found["folders"][0]["contents"]["entries"]] == [".cache", "src"]
+    assert [e.name for e in (await client.folders.handed(thread).contents("", hidden=True)).entries] == [
+        ".cache",
+        "src",
+    ]
     read = await client.folders.handed(thread).refresh(["", "src"])
+    top = read.folders[0].contents
+    assert top is not None and [e.name for e in top.entries] == ["src"]
     assert [f.path for f in read.folders] == ["", "src"] and read.folders[1].contents is not None
     assert [e.name for e in read.folders[1].contents.entries] == ["a.py"] and not read.changes.repository
     other = await service.new_thread("owner")

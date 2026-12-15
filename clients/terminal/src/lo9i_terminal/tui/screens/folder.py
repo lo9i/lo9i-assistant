@@ -46,6 +46,7 @@ class FolderScreen(PageScreen[None]):
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("escape", "dismiss", translatable("Close")),
         Binding("r", "reload", translatable("Refresh")),
+        Binding(".", "toggle_hidden", translatable("Hidden files")),
     ]
     RELOADS_ON: ClassVar[frozenset[str]] = frozenset({"agent_task_progress", "agent_finished", "settings"})
 
@@ -60,6 +61,8 @@ class FolderScreen(PageScreen[None]):
         self._shown: str | None = None
         self._view = "text"
         self._deleting = False
+        # Hidden files and folders (named with a dot) are left out until the user asks for them.
+        self._hidden = False
 
     def compose_page(self) -> ComposeResult:
         with Vertical(id="folder"):
@@ -77,6 +80,7 @@ class FolderScreen(PageScreen[None]):
                 yield Button(t(CHANGES), id="view-diff")
                 yield Button(t(WHOLE_FILE), id="view-text")
                 yield Button(t("Move to trash"), variant="error", id="trash")
+                yield Checkbox(t("Show hidden files"), id="show-hidden")
                 yield Checkbox(t("Allow deleting files"), id="allow-deleting")
                 yield Button(t("Refresh"), id="refresh")
                 yield Button(t("Close"), id="close")
@@ -104,13 +108,22 @@ class FolderScreen(PageScreen[None]):
     async def action_reload(self) -> None:
         await self.reload()
 
+    def action_toggle_hidden(self) -> None:
+        self.query_one("#show-hidden", Checkbox).toggle()
+
+    @on(Checkbox.Changed, "#show-hidden")
+    async def _show_hidden(self, event: Checkbox.Changed) -> None:
+        if event.value != self._hidden:
+            self._hidden = event.value
+            await self.reload()
+
     async def _read_together(self, opened: set[str]) -> FolderRefresh | None:
         """The handed folder's open folders and changes, read together; None for the home folder, which has no changes
         and whose folders are listed one at a time, or when it can't be read (said)."""
         if not self._folder.has_changes:
             return None
         try:
-            return await self._folder.refresh(["", *sorted(opened)])
+            return await self._folder.refresh(["", *sorted(opened)], self._hidden)
         except HandedFolderError as e:
             self.notify(str(e), severity="error")
             return None
@@ -155,7 +168,7 @@ class FolderScreen(PageScreen[None]):
     async def _listing(self, path: str, read: dict[str, ListedFolder]) -> FolderContents:
         """Raises HandedFolderError for a folder that can't be read."""
         if (listed := read.get(path)) is None:
-            return await self._folder.contents(path)
+            return await self._folder.contents(path, self._hidden)
         if listed.contents is None:
             raise HandedFolderError(listed.error)
         return listed.contents

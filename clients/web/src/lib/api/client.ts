@@ -321,10 +321,12 @@ export class ConversationsGroup {
     return `${this.agentPath(threadId)}/messages/${encodeURIComponent(messageId)}`;
   }
 
-  /** The files and folders in `path` of the folder the conversation is handed to ("" for itself), folders first.
-   * Throws ApiError: 400 for a path outside it or one it hides, 404 when it isn't handed over or the path is gone. */
-  agentFolder(threadId: string, path = ""): Promise<FolderContents> {
-    return this.transport.request("GET", `${this.agentPath(threadId)}/folder?path=${encodeURIComponent(path)}`);
+  /** The files and folders in `path` of the folder the conversation is handed to ("" for itself), folders first;
+   * hidden ones (named with a dot) only when `hidden`. Throws ApiError: 400 for a path outside it or one it hides,
+   * 404 when it isn't handed over or the path is gone. */
+  agentFolder(threadId: string, path = "", hidden = false): Promise<FolderContents> {
+    const query = `path=${encodeURIComponent(path)}${hiddenQuery(hidden)}`;
+    return this.transport.request("GET", `${this.agentPath(threadId)}/folder?${query}`);
   }
 
   /** A file of that folder as text to preview (none when it isn't text). Throws ApiError as agentFolder. */
@@ -335,8 +337,8 @@ export class ConversationsGroup {
   /** Each of `folders` as agentFolder lists it, and what git says changed, in one request that asks git once: the
    * panel's refresh. A folder that can't be read (gone since) says why in its `error`. Throws ApiError (404) when it
    * isn't handed over. */
-  agentRefresh(threadId: string, folders: string[]): Promise<FolderRefresh> {
-    const query = folders.map((path) => `path=${encodeURIComponent(path)}`).join("&");
+  agentRefresh(threadId: string, folders: string[], hidden = false): Promise<FolderRefresh> {
+    const query = folders.map((path) => `path=${encodeURIComponent(path)}`).join("&") + hiddenQuery(hidden);
     return this.transport.request("GET", `${this.agentPath(threadId)}/folder/refresh?${query}`);
   }
 
@@ -392,9 +394,10 @@ export class FoldersGroup {
   constructor(private readonly transport: Transport) {}
 
   /** The files and folders in `path` of the user's home folder ("" for itself), folders first, as the panel shows
-   * them beside a conversation not handed to an agent. Throws ApiError as ConversationsGroup.agentFolder. */
-  home(path = ""): Promise<FolderContents> {
-    return this.transport.request("GET", `/folders/home?path=${encodeURIComponent(path)}`);
+   * them beside a conversation not handed to an agent; hidden ones only when `hidden`. Throws ApiError as
+   * ConversationsGroup.agentFolder. */
+  home(path = "", hidden = false): Promise<FolderContents> {
+    return this.transport.request("GET", `/folders/home?path=${encodeURIComponent(path)}${hiddenQuery(hidden)}`);
   }
 
   /** A file of the home folder as text to preview (none when it isn't text). Throws ApiError as home. */
@@ -1763,4 +1766,9 @@ export class DaemonClient {
 
 function thread(session: Session): string {
   return `/threads/${encodeURIComponent(session.thread_id)}`;
+}
+
+/** The folder panel's listings leave hidden entries out unless asked for them. */
+function hiddenQuery(hidden: boolean): string {
+  return hidden ? "&hidden=true" : "";
 }

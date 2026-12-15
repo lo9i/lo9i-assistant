@@ -1274,22 +1274,24 @@ class FakeShownFolder:
         self.listed_alone: list[str] = []
         self.refreshes: list[list[str]] = []
 
-    async def contents(self, path=""):
+    async def contents(self, path="", hidden=False):
         self.listed_alone.append(path)
-        return self._contents(path)
+        return self._contents(path, hidden)
 
-    async def refresh(self, folders):
+    async def refresh(self, folders, hidden=False):
         self.refreshes.append(folders)
-        listed = [ListedFolder(path, self._contents(path)) for path in folders]
+        listed = [ListedFolder(path, self._contents(path, hidden)) for path in folders]
         return FolderRefresh(listed, FolderChanges(True, self.listed or [], False))
 
-    def _contents(self, path):
+    def _contents(self, path, hidden=False):
         prefix = f"{path}/" if path else ""
         names: dict[str, FolderEntry] = {}
         for file, text in self.files.items():
             if not file.startswith(prefix):
                 continue
             name, _, rest = file[len(prefix) :].partition("/")
+            if name.startswith(".") and not hidden:
+                continue
             names.setdefault(name, FolderEntry(name, prefix + name, bool(rest), 0, text is None and not rest))
         entries = sorted(names.values(), key=lambda e: (not e.folder, e.name))
         return FolderContents(path, entries, False)

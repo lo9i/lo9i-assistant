@@ -29,18 +29,21 @@ class ShownFolder:
         self._base = base
         self.has_changes = has_changes
 
-    async def contents(self, path: str = "") -> FolderContents:
-        """Folders first, then files, by name; in the handed folder, those git says were deleted too."""
-        return _contents(await self._get("", path))
+    async def contents(self, path: str = "", hidden: bool = False) -> FolderContents:
+        """Folders first, then files, by name; in the handed folder, those git says were deleted too. Hidden ones
+        (named with a dot) only when `hidden`."""
+        params = {"path": path, "hidden": hidden}
+        return _contents(await self._transport.request("GET", self._base, params=params, errors=_ERRORS))
 
     async def file(self, path: str) -> FilePreview:
         """Its text to preview, its start for a big one; none for a file that isn't text."""
         return FilePreview(**await self._get("/file", path))
 
-    async def refresh(self, folders: list[str]) -> FolderRefresh:
+    async def refresh(self, folders: list[str], hidden: bool = False) -> FolderRefresh:
         """Each of `folders` as `contents` reads it, and what git says changed, git asked once: only the handed folder
         has them (`has_changes`). A folder that can't be read (gone since) says why in its `error`."""
-        found = await self._transport.request("GET", f"{self._base}/refresh", params={"path": folders}, errors=_ERRORS)
+        params = {"path": folders, "hidden": hidden}
+        found = await self._transport.request("GET", f"{self._base}/refresh", params=params, errors=_ERRORS)
         listed = [_listed(folder) for folder in found["folders"]]
         return FolderRefresh(listed, _changes(found["changes"]))
 

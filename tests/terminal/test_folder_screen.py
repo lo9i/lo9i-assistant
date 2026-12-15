@@ -92,3 +92,15 @@ async def test_the_home_folder_has_no_changes_and_a_file_goes_to_the_trash_once_
         await pilot.press("y")
         await wait_for(pilot, lambda: client.folders.home_folder.deleted == ["todo.md"])
         await wait_for(pilot, lambda: not tree.root.children or str(tree.root.children[0].label) != "todo.md")
+
+
+async def test_hidden_files_show_only_once_asked_for(app, client):
+    client.folders.home_folder.files[".bashrc"] = "alias ll='ls -l'\n"
+    async with app.run_test(size=(160, 48)) as pilot:
+        screen = await _open(app, pilot)
+        tree = screen.query_one("#folder-tree", Tree)
+        await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == ["todo.md"])
+        screen.query_one("#show-hidden", Checkbox).value = True
+        await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == [".bashrc", "todo.md"])
+        screen.query_one("#show-hidden", Checkbox).value = False
+        await wait_for(pilot, lambda: [str(n.label) for n in tree.root.children] == ["todo.md"])

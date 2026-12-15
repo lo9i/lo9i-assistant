@@ -31,37 +31,39 @@ class FolderRefresh:
     changes: FolderChanges
 
 
-async def listed(root: Path, path: str) -> FolderContents:
-    """The files and folders in `path`, the deleted ones among them. Raises as contents.contents, but for a folder
+async def listed(root: Path, path: str, hidden: bool = False) -> FolderContents:
+    """The files and folders in `path`, the deleted ones among them; hidden ones (named with a dot) only when
+    `hidden`. Raises as contents.contents, but for a folder
     gone with what git says was deleted in it."""
-    return await _listed(root, path, await changes.changes(root))
+    return await _listed(root, path, await changes.changes(root), hidden)
 
 
-async def refreshed(root: Path, folders: list[str]) -> FolderRefresh:
+async def refreshed(root: Path, folders: list[str], hidden: bool = False) -> FolderRefresh:
     """Each of `folders` as `listed` reads it, and the changes, git asked once. Raises MissingPathError when the
     handed folder itself is gone."""
     found = await changes.changes(root)
-    listings = await asyncio.gather(*(_listing(root, path, found) for path in dict.fromkeys(folders)))
+    listings = await asyncio.gather(*(_listing(root, path, found, hidden) for path in dict.fromkeys(folders)))
     return FolderRefresh(list(listings), found)
 
 
-async def _listing(root: Path, path: str, found: FolderChanges) -> ListedFolder:
+async def _listing(root: Path, path: str, found: FolderChanges, hidden: bool) -> ListedFolder:
     try:
-        return ListedFolder(path, await _listed(root, path, found))
+        return ListedFolder(path, await _listed(root, path, found, hidden))
     except HandedFolderError as e:
         return ListedFolder(path, error=message(e))
 
 
-async def _listed(root: Path, path: str, found: FolderChanges) -> FolderContents:
+async def _listed(root: Path, path: str, found: FolderChanges, hidden: bool) -> FolderContents:
     where = paths.normal(path)
     gone = [c.path for c in found.changes if c.status == "deleted"]
     try:
-        on_disk = await contents.contents(root, where)
+        on_disk = await contents.contents(root, where, hidden)
     except MissingPathError:
         if not _below(gone, where):
             raise
         on_disk = FolderContents(where, [])
-    return _with_gone(on_disk, _below(gone, where))
+    below = _below(gone, where)
+    return _with_gone(on_disk, below if hidden else [p for p in below if not paths.is_hidden(p.partition("/")[0])])
 
 
 def _below(gone: list[str], where: str) -> list[str]:

@@ -780,6 +780,8 @@
     "home": "Home folder",
     "showHome": "Show your home folder",
     "hideHome": "Hide your home folder",
+    "showHidden": "Show hidden files and folders",
+    "hideHidden": "Hide hidden files and folders",
     "delete": "Move this file to the trash",
     "deleteTitle": "Move {name} to the trash?",
     "deleteText": "{path} goes to the system's trash, where you can take it back.",

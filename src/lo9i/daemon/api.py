@@ -1437,10 +1437,11 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
     deleting while it's turned off in Settings. 404: the conversation isn't with an agent, or the path isn't there."""
 
     @app.get("/conversations/{thread_id}/agent/folder")
-    async def handed_folder_contents(thread_id: str, path: str = "") -> FolderContents:
+    async def handed_folder_contents(thread_id: str, path: str = "", hidden: bool = False) -> FolderContents:
         """The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
-        says were deleted there marked `deleted`. A folder deleted with everything in it lists those files."""
-        return await _handed_folder(service.handed_folder_contents(settings.owner_id, thread_id, path))
+        says were deleted there marked `deleted`. A folder deleted with everything in it lists those files. Hidden
+        ones (named with a dot) only when `hidden`."""
+        return await _handed_folder(service.handed_folder_contents(settings.owner_id, thread_id, path, hidden))
 
     @app.get("/conversations/{thread_id}/agent/folder/file")
     async def handed_folder_file(thread_id: str, path: str) -> FilePreview:
@@ -1467,18 +1468,20 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
 
     @app.get("/conversations/{thread_id}/agent/folder/refresh")
     async def refresh_handed_folder(
-        thread_id: str, path: Annotated[list[str], Query()], texts: _Answering
+        thread_id: str, path: Annotated[list[str], Query()], texts: _Answering, hidden: bool = False
     ) -> FolderRefresh:
         """Each folder in `path` (repeated, "" for the folder itself) as `/folder` lists it, and what git says changed,
         git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since, a path
         it doesn't show) says why in its `error` instead of failing the rest."""
-        return texts.within(await _handed_folder(service.refresh_handed_folder(settings.owner_id, thread_id, path)))
+        return texts.within(
+            await _handed_folder(service.refresh_handed_folder(settings.owner_id, thread_id, path, hidden))
+        )
 
     @app.get("/folders/home")
-    async def home_folder_contents(path: str = "") -> FolderContents:
+    async def home_folder_contents(path: str = "", hidden: bool = False) -> FolderContents:
         """The files and folders in `path` of the user's home folder, which the panel shows beside a conversation
-        not handed to an agent; read as the handed folder's."""
-        return await _handed_folder(service.home_folder_contents(path))
+        not handed to an agent; read as the handed folder's, hidden ones only when `hidden`."""
+        return await _handed_folder(service.home_folder_contents(path, hidden))
 
     @app.get("/folders/home/file")
     async def home_folder_file(path: str) -> FilePreview:

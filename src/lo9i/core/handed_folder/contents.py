@@ -1,5 +1,6 @@
 """The handed folder's tree, one folder at a time as the panel opens it: folders first, then files, by name, without
-what the panel never shows (paths.ALWAYS_HIDDEN, what git ignores, links that lead outside the folder)."""
+what the panel never shows (paths.ALWAYS_HIDDEN, what git ignores, links that lead outside the folder), and hidden
+files and folders (named with a dot) unless asked for."""
 
 import asyncio
 import os
@@ -35,23 +36,28 @@ class FolderContents:
     truncated: bool = False
 
 
-async def contents(root: Path, path: str) -> FolderContents:
-    """Raises OutsideFolderError for a path outside `root` or one the panel doesn't show, MissingPathError for one
-    that isn't a folder there, HandedFolderError for one that can't be read."""
+async def contents(root: Path, path: str, hidden: bool = False) -> FolderContents:
+    """Hidden entries (named with a dot) only when `hidden`. Raises OutsideFolderError for a path outside `root` or
+    one the panel doesn't show, MissingPathError for one that isn't a folder there, HandedFolderError for one that
+    can't be read."""
     where = paths.normal(path)
     target = await paths.shown(root, where)
-    found = await asyncio.to_thread(_entries, root, target, where)
-    hidden = await git.ignored(root, [e.path for e in found])
-    kept = [e for e in found if e.path not in hidden]
+    found = await asyncio.to_thread(_entries, root, target, where, hidden)
+    ignored = await git.ignored(root, [e.path for e in found])
+    kept = [e for e in found if e.path not in ignored]
     return FolderContents(where, kept[:MAX_ENTRIES], len(kept) > MAX_ENTRIES)
 
 
-def _entries(root: Path, target: Path, path: str) -> list[FolderEntry]:
+def _entries(root: Path, target: Path, path: str, hidden: bool) -> list[FolderEntry]:
     if not target.is_dir():
         raise MissingPathError(said("{path} isn't a folder.", path=path or "."))
     try:
         with os.scandir(target) as found:
-            entries = [e for e in (_entry(root, path, item) for item in found) if e is not None]
+            entries = [
+                e
+                for e in (_entry(root, path, item) for item in found if hidden or not paths.is_hidden(item.name))
+                if e is not None
+            ]
     except OSError as e:
         raise HandedFolderError(said("Can't read {path}: {error}", path=path or ".", error=e.strerror or e)) from e
     return sorted(entries, key=lambda e: (not e.folder, e.name.lower()))

@@ -2869,7 +2869,7 @@
     "/conversations/{thread_id}/agent/folder": {
       "get": {
         "summary": "Handed Folder Contents",
-        "description": "The files and folders in `path`, \"\" for the folder itself: folders first, then files, by name, those git\nsays were deleted there marked `deleted`. A folder deleted with everything in it lists those files.",
+        "description": "The files and folders in `path`, \"\" for the folder itself: folders first, then files, by name, those git\nsays were deleted there marked `deleted`. A folder deleted with everything in it lists those files. Hidden\nones (named with a dot) only when `hidden`.",
         "operationId": "handed_folder_contents_conversations__thread_id__agent_folder_get",
         "parameters": [
           {
@@ -2889,6 +2889,16 @@
               "type": "string",
               "default": "",
               "title": "Path"
+            }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hidden"
             }
           }
         ],
@@ -3127,6 +3137,16 @@
               },
               "title": "Path"
             }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hidden"
+            }
           }
         ],
         "responses": {
@@ -3156,7 +3176,7 @@
     "/folders/home": {
       "get": {
         "summary": "Home Folder Contents",
-        "description": "The files and folders in `path` of the user's home folder, which the panel shows beside a conversation\nnot handed to an agent; read as the handed folder's.",
+        "description": "The files and folders in `path` of the user's home folder, which the panel shows beside a conversation\nnot handed to an agent; read as the handed folder's, hidden ones only when `hidden`.",
         "operationId": "home_folder_contents_folders_home_get",
         "parameters": [
           {
@@ -3167,6 +3187,16 @@
               "type": "string",
               "default": "",
               "title": "Path"
+            }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hidden"
             }
           }
         ],
@@ -7936,6 +7966,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NoticeSent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugins/{name}/calls": {
+      "post": {
+        "summary": "Call Plugin Tool",
+        "description": "403: another plugin's token, or a call it doesn't declare or that doesn't only read; 503: the other plugin\nis off, missing or not running; 504: it didn't answer in time.",
+        "operationId": "call_plugin_tool_plugins__name__calls_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginCall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginCallResult"
                 }
               }
             }
@@ -14768,6 +14848,63 @@
         },
         "type": "object",
         "title": "PluginBadges"
+      },
+      "PluginCall": {
+        "properties": {
+          "plugin": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Plugin"
+          },
+          "tool": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Tool"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plugin",
+          "tool"
+        ],
+        "title": "PluginCall"
+      },
+      "PluginCallResult": {
+        "properties": {
+          "is_error": {
+            "type": "boolean",
+            "title": "Is Error"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "structured": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_error",
+          "text"
+        ],
+        "title": "PluginCallResult"
       },
       "PluginFieldValue": {
         "properties": {

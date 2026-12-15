@@ -46,6 +46,8 @@
   "Agents": "Agentes",
   "All components": "Todos los componentes",
   "All levels": "Todos los niveles",
+  "Show hidden files": "Mostrar archivos ocultos",
+  "Hidden files": "Archivos ocultos",
   "Allow deleting files": "Permitir borrar archivos",
   "Also delete its data (can't be undone)": "Borrar también sus datos (no se puede deshacer)",
   "Always in the assistant's mind. Changes apply from the next conversation.": "Siempre presente para el asistente. Los cambios se aplican desde la próxima conversación.",
