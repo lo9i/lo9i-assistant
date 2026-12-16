@@ -104,7 +104,9 @@ class Mailbox:
         return sorted(summaries, key=lambda s: s.uid)
 
     async def _search(self, criteria: list[str]) -> list[int]:
-        response = await self._client.uid_search(*criteria)
+        # Outlook/Hotmail rejects CHARSET UTF-8 (BADCHARSET); only name it when the text needs it.
+        charset = None if all(c.isascii() for c in criteria) else "utf-8"
+        response = await self._client.uid_search(*criteria, charset=charset)
         _check(response, said("search"))
         return sorted(int(u) for line in response.lines[:-1] if _is_search_result(line) for u in line.split())
 

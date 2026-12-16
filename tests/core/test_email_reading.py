@@ -63,7 +63,7 @@ class _SearchingClient:
     def __init__(self) -> None:
         self.criteria: tuple = ()
 
-    async def uid_search(self, *criteria):
+    async def uid_search(self, *criteria, charset=None):
         from aioimaplib import Response
 
         self.criteria = criteria
