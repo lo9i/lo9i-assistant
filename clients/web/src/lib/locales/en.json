@@ -234,8 +234,6 @@
     "modelMain": "{model} (main model)",
     "modelHint": "Changing it after messages: the new model gets a summary of them, not the messages.",
     "agentIn": "{agent} in {folder}",
-    "backToAssistant": "Assistant",
-    "backToAssistantHint": "Back to the assistant: its own model answers again, with its memory and tools (/{command} off)",
     "approveTool": "Approve {tool}?",
     "approveAction": "Approve this action?",
     "approveCall": "Approve {tool} from {server}?",

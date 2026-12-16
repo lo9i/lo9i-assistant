@@ -234,8 +234,6 @@
     "modelMain": "{model} (modelo principal)",
     "modelHint": "Si lo cambias cuando ya hay mensajes, el nuevo modelo recibe un resumen de ellos, no los mensajes.",
     "agentIn": "{agent} en {folder}",
-    "backToAssistant": "Asistente",
-    "backToAssistantHint": "Volver al asistente: responde de nuevo su propio modelo, con su memoria y sus herramientas (/{command} off)",
     "approveTool": "¿Aprobar {tool}?",
     "approveAction": "¿Aprobar esta acción?",
     "approveCall": "¿Aprobar {tool} de {server}?",
