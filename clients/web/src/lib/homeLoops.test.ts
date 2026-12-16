@@ -26,9 +26,27 @@ describe("Home's open loops", () => {
 });
 
 describe("A new conversation's suggested loops", () => {
-  it("offers the open ones' texts in Home's order, at most four", () => {
-    const loops = ["a", "b", "c", "d", "e"].map((id) => loop(id)).concat(loop("due", { due: "2026-11-06" }), loop("x", { status: "done" }));
-    expect(suggestedLoops(loops)).toEqual(["due", "a", "b", "c"].map((id) => ({ id, text: id })));
+  const now = new Date(2026, 10, 6, 23, 30);
+
+  it("offers only those due today or tomorrow, overdue ones too, soonest first, at most four", () => {
+    const loops = [
+      loop("none"),
+      loop("later", { due: "2026-11-08" }),
+      loop("tomorrow", { due: "2026-11-07" }),
+      loop("today", { due: "2026-11-06" }),
+      loop("overdue", { due: "2026-11-01" }),
+      loop("done", { due: "2026-11-06", status: "done" }),
+    ];
+    expect(suggestedLoops(loops, now)).toEqual(["overdue", "today", "tomorrow"].map((id) => ({ id, text: id })));
+  });
+
+  it("offers at most four", () => {
+    const loops = ["a", "b", "c", "d", "e"].map((id) => loop(id, { due: "2026-11-06" }));
+    expect(suggestedLoops(loops, now)).toHaveLength(4);
+  });
+
+  it("offers nothing when none is due by tomorrow", () => {
+    expect(suggestedLoops([loop("a"), loop("b", { due: "2026-11-09" })], now)).toEqual([]);
   });
 
   it("offers nothing when nothing is open", () => {

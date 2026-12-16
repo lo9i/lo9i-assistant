@@ -18,12 +18,21 @@ export function homeLoops(loops: readonly OpenLoop[]): OpenLoop[] {
 /** How many open loops a new conversation's empty page offers as suggestions. */
 export const SUGGESTED_LOOPS = 4;
 
-/** The open loops a new conversation suggests working on, as Home lists them (due first, then newest), at most
- * `SUGGESTED_LOOPS`. */
-export function suggestedLoops(loops: readonly OpenLoop[]): { id: string; text: string }[] {
+/** The open loops a new conversation suggests working on: only those due by tomorrow (overdue ones too, still to do
+ * now), never one with no due day or due later, as Home lists them (soonest first), at most `SUGGESTED_LOOPS`.
+ * `now` is read in the browser's time zone. */
+export function suggestedLoops(loops: readonly OpenLoop[], now: Date = new Date()): { id: string; text: string }[] {
+  const tomorrow = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   return homeLoops(loops)
+    .filter((l) => l.due && l.due.slice(0, 10) <= tomorrow)
     .slice(0, SUGGESTED_LOOPS)
     .map((l) => ({ id: l.id, text: l.text }));
+}
+
+/** A local day as an ISO date (YYYY-MM-DD), as loops keep their due day. */
+function isoDay(day: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
 
 /** What a new conversation suggests from Home's other cards (those the assistant builds from the plugins: Calendar,
