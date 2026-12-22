@@ -1,6 +1,6 @@
 <script lang="ts">
   import Folder from "@lucide/svelte/icons/folder";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import type { AgentFolders, FolderEntry } from "$lib/api/types";
   import { ChangeMarks } from "$lib/chat/folderChanges";
   import { FolderTree } from "$lib/chat/folderTree.svelte";
@@ -8,14 +8,15 @@
   import { folderName, fullPath, homeShown, inHome, onPath, opening } from "$lib/folderPick";
   import { t } from "$lib/i18n.svelte";
   import Modal from "../../Modal.svelte";
-  import FolderLevel from "./FolderLevel.svelte";
+  import KeyedTree from "./KeyedTree.svelte";
 
   // lo9i's one folder picker: the home folder's tree, the one the folder panel shows beside a conversation
   // (GET /folders/home), with only its folders and no hidden ones but those on the way to `start`. It opens on
   // `start` (a full path or ~/…) when it's there, picked, and answers with the folder's full path, or null when
   // cancelled. A plugin's page asks for it (routes/pages/[name]); /claude alone (ChatPanel) shows the agents'
   // workspace and the folders used before as quick choices above the tree (`quick`), opening on the workspace
-  // unless given another.
+  // unless given another. The tree takes the keyboard as soon as it shows (KeyedTree.svelte), the cursor on the folder
+  // it opens on: moving it picks the folder it's on, and Enter opens one.
   type Props = { title: string; start: string | null; quick?: boolean; onpick: (folder: string | null) => void };
   let { title, start, quick = false, onpick }: Props = $props();
   const { client, notices } = useDaemon();
@@ -26,6 +27,7 @@
   let folders = $state<AgentFolders | null>(null);
   let picked = $state("");
   let startPath = $state("");
+  let keys = $state<KeyedTree>();
   const quickChoices = $derived(quick && folders ? [folders.workspace, ...folders.recent] : []);
 
   const shows = (entry: FolderEntry): boolean =>
@@ -45,6 +47,8 @@
     startPath = inHome(start ?? (quick ? folders.workspace : null), folders.home);
     await tree.refresh();
     picked = await openDownTo(startPath);
+    await tick();
+    await keys?.focusRow(picked || null);
   }
 
   /** Opens each folder down to `path`, as far as they're there; the deepest one opened. */
@@ -79,14 +83,13 @@
   {/if}
   <div class="tree">
     {#if folders !== null}
-      <FolderLevel
-        path=""
-        listings={tree.listings}
-        opened={tree.opened}
+      <KeyedTree
+        bind:this={keys}
+        {tree}
         {marks}
         {picked}
-        ontoggle={(path) => void tree.toggle(path)}
         onpick={(path) => (picked = path)}
+        oncursor={(path) => (picked = path)}
         {shows}
         pickFolders
       />

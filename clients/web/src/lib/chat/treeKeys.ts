@@ -1,4 +1,4 @@
-// Moving through the folder panel's tree from the keyboard, as Finder does: the arrow keys move the cursor (Right and
+// Moving through a folder tree (the folder panel's, the folder picker's) from the keyboard, as Finder does: the arrow keys move the cursor (Right and
 // Enter open a folder, Left closes one or goes to its parent, Enter on a file opens it), and typing a name's first
 // letters jumps to the first entry shown that starts with them; the same letter typed again goes to the next one.
 import type { FolderEntry } from "$lib/api/types";
@@ -11,13 +11,19 @@ export const TYPED_RESET_MS = 1000;
 export type TreeMove =
   { kind: "cursor"; path: string } | { kind: "open"; path: string } | { kind: "close"; path: string } | { kind: "file"; path: string };
 
-/** The entries shown, top to bottom: each folder's, and inside an open one its own right after it. */
-export function shownEntries(listings: Record<string, Listing>, opened: Record<string, boolean>, path = ""): FolderEntry[] {
+/** The entries shown, top to bottom: each folder's, and inside an open one its own right after it; only those `shows`
+ * keeps when given (a folder picker's folders). */
+export function shownEntries(
+  listings: Record<string, Listing>,
+  opened: Record<string, boolean>,
+  shows?: (entry: FolderEntry) => boolean,
+  path = "",
+): FolderEntry[] {
   const listing = listings[path];
   if (!listing || !("contents" in listing)) return [];
-  return listing.contents.entries.flatMap((entry) =>
-    entry.folder && opened[entry.path] ? [entry, ...shownEntries(listings, opened, entry.path)] : [entry],
-  );
+  return listing.contents.entries
+    .filter((entry) => !shows || shows(entry))
+    .flatMap((entry) => (entry.folder && opened[entry.path] ? [entry, ...shownEntries(listings, opened, shows, entry.path)] : [entry]));
 }
 
 /** What an arrow key, Home, End or Enter does on `entries` with the cursor at `cursor`; null for any other key. */

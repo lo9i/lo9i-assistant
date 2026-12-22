@@ -26,6 +26,11 @@ describe("shownEntries", () => {
     expect(paths({ src: true })).toEqual(["docs", "src", "src/app.py", "src/server.py", "README.md", "run.sh"]);
     expect(paths({})).toEqual(["docs", "src", "README.md", "run.sh"]);
   });
+
+  it("lists only what `shows` keeps, a folder picker's folders", () => {
+    const folders = shownEntries(listings, { src: true }, (e) => e.folder).map((e) => e.path);
+    expect(folders).toEqual(["docs", "src"]);
+  });
 });
 
 describe("arrowMove", () => {

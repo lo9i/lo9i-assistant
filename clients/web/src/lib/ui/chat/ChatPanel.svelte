@@ -525,10 +525,7 @@
 
 {#snippet handedTo(files: Snippet)}
   {#if handoff.data}
-    <AgentStatus
-      handoff={handoff.data}
-      since={working.handed?.started_at ?? null}>{@render files()}</AgentStatus
-    >
+    <AgentStatus handoff={handoff.data} since={working.handed?.started_at ?? null}>{@render files()}</AgentStatus>
   {/if}
 {/snippet}
 
