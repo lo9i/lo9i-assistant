@@ -18,9 +18,10 @@
     tab: SideTab;
     ontab: (tab: SideTab) => void;
     onopen: (card: Card) => void;
+    onremoved: (card: Card) => void;
     onclose: () => void;
   };
-  let { threadId, cards, shown, handoff, tab, ontab, onopen, onclose }: Props = $props();
+  let { threadId, cards, shown, handoff, tab, ontab, onopen, onremoved, onclose }: Props = $props();
   // The file open in Files, which needs more room than a list: each keeps the width it was dragged to.
   let picked = $state<string | null>(null);
   const wide = $derived(tab === "files" && picked !== null);
@@ -52,7 +53,7 @@
       <span class="title">{t("handedFolder.title")}</span>
     {/if}
   {/snippet}
-  {#if tab === "tasks"}<BackgroundCards {cards} {shown} {onopen} />{/if}
+  {#if tab === "tasks"}<BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />{/if}
   {#if tab === "files" || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={tab !== "files"} />{/if}
 </SidePanel>
 

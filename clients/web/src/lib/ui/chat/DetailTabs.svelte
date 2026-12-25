@@ -1,11 +1,13 @@
 <script lang="ts">
   import MessageSquare from "@lucide/svelte/icons/message-square";
+  import Clock from "@lucide/svelte/icons/clock";
   import X from "@lucide/svelte/icons/x";
   import type { Card } from "$lib/chat/backgroundWork";
   import { t } from "$lib/i18n.svelte";
+  import StatusMark from "./subagents/StatusMark.svelte";
 
   // Over the chat while background items are open beside it: the chat, then a tab per item. One shows at a time
-  // (`shown`, null for the chat); each item's closes.
+  // (`shown`, null for the chat); each item's says how it's doing before its title, and closes.
   type Props = { cards: Card[]; shown: string | null; onshow: (key: string | null) => void; onclose: (key: string) => void };
   let { cards, shown, onshow, onclose }: Props = $props();
 </script>
@@ -18,7 +20,9 @@
     {#each cards as card (card.key)}
       <span class="tab" class:active={shown === card.key} role="presentation">
         <button type="button" role="tab" class="name" aria-selected={shown === card.key} title={card.title} onclick={() => onshow(card.key)}
-          >{card.title}</button
+          >{#if card.status === "scheduled"}<Clock size={13} aria-hidden="true" />{:else}<StatusMark status={card.status} />{/if}<span
+            class="title">{card.title}</span
+          ></button
         >
         <button
           type="button"
@@ -54,12 +58,14 @@
     color: var(--color-text-primary);
   }
   .tabs .name {
-    display: block;
-    max-width: 220px;
+    max-width: 240px;
+    padding-right: 4px;
+  }
+  .title {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding-right: 4px;
   }
   .tabs .close {
     padding: 6px;

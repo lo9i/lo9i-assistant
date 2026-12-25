@@ -1,7 +1,7 @@
 // What a conversation has in the background (core/agent/background_work.py), as its status bar counts it
 // (ui/chat/background/BackgroundButton.svelte) and its side panel lists it (BackgroundCards.svelte), with the subagents
 // its coding agents sent off themselves (Claude Code's Agent tool), which that list doesn't have.
-import type { AgentSubagent, BackgroundItem } from "$lib/api/types";
+import type { AgentSubagent, BackgroundItem, TaskSession } from "$lib/api/types";
 import { t } from "$lib/i18n.svelte";
 import { agentDoing, agentKey } from "./subagents";
 
@@ -20,6 +20,8 @@ export type Card = {
   startedAt: string;
   endedAt: string;
   by: string;
+  /** The folder a coding session works in, its full path; "" for the others. */
+  folder: string;
   /** What it's doing or what came of it, in a line. */
   line: string;
   /** What came of it, or what went wrong. */
@@ -50,10 +52,18 @@ export function summary(items: readonly { status: Status }[]): string {
   return t("backgroundWork.finished", { count: items.length });
 }
 
-/** The cards of both, as the daemon orders its own: those at it, the newest first, those scheduled, the soonest first,
+/** The cards of both, a coding session's with its folder from `sessions`, as the daemon orders its own: those at it, the newest first, those scheduled, the soonest first,
  * then those that ended, the latest first. */
-export function cards(items: readonly BackgroundItem[], fromAgents: readonly AgentSubagent[]): Card[] {
-  const all = [...items.map(itemCard), ...fromAgents.map(agentCard)];
+export function cards(
+  items: readonly BackgroundItem[],
+  fromAgents: readonly AgentSubagent[],
+  sessions: readonly TaskSession[] = [],
+): Card[] {
+  const folders = new Map(sessions.map((s) => [s.id, s.repository]));
+  const all = [
+    ...items.map((item) => itemCard(item, item.kind === "coding_task" ? (folders.get(item.id) ?? "") : "")),
+    ...fromAgents.map(agentCard),
+  ];
   const starts = (card: Card) => Date.parse(card.startedAt);
   const ends = (card: Card) => Date.parse(card.endedAt || card.startedAt);
   return [
@@ -63,7 +73,7 @@ export function cards(items: readonly BackgroundItem[], fromAgents: readonly Age
   ];
 }
 
-function itemCard(item: BackgroundItem): Card {
+function itemCard(item: BackgroundItem, folder: string): Card {
   const whole = item.title.trim() || t("backgroundWork.check");
   return {
     key: itemKey(item),
@@ -75,6 +85,7 @@ function itemCard(item: BackgroundItem): Card {
     startedAt: item.started_at,
     endedAt: item.ended_at,
     by: item.by,
+    folder,
     line: itemLine(item),
     result: item.result,
   };
@@ -91,6 +102,7 @@ function agentCard(subagent: AgentSubagent): Card {
     startedAt: subagent.started_at,
     endedAt: subagent.ended_at,
     by: subagent.agent,
+    folder: "",
     line: agentDoing(subagent) || t("subagents.steps", { count: subagent.steps }),
     result: "",
     within: { sessionId: subagent.session_id, callId: subagent.id },

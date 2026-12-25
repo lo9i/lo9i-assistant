@@ -16,7 +16,7 @@
   // asked, what it says and thinks, its tool calls, the messages the user sent it, how each task ended), kept current
   // from the steps each `agent_task_step` event brings, and the conversation's own message box (Composer) to write to the
   // agent, files pasted, dropped or attached included, which it gets by where they're saved: between its steps while it
-  // works, else as its next task in the same session (SessionDetail, around it, stops or removes it). Under the box, its
+  // works, else as its next task in the same session (its card in the side panel stops or removes it). Under the box, its
   // status line, the conversation's (ChatFooter): its tasks' stats and how long it's been at it, the model its worker
   // says, how full the agent's context is (a dash until it says). A voice message goes too: the daemon transcribes it
   // and the agent gets what it said.

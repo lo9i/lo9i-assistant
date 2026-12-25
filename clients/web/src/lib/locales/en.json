@@ -1946,12 +1946,6 @@
     "elapsedHint": "How long it's been working, or worked"
   },
   "tasks": {
-    "status": {
-      "running": "working…",
-      "done": "done",
-      "failed": "failed",
-      "stopped": "stopped"
-    },
     "placeholder": "Message {agent} · Enter to send, Shift+Enter for a new line",
     "modelHint": "The model {agent} runs on",
     "later": "{agent} can't read messages while it works: it gets this once its current task ends.",

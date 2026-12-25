@@ -1946,12 +1946,6 @@
     "elapsedHint": "Cuánto tiempo lleva trabajando, o trabajó"
   },
   "tasks": {
-    "status": {
-      "running": "trabajando…",
-      "done": "listo",
-      "failed": "falló",
-      "stopped": "detenido"
-    },
     "placeholder": "Mensaje para {agent} · Enter para enviar, Shift+Enter para una nueva línea",
     "modelHint": "El modelo con el que trabaja {agent}",
     "later": "{agent} no puede leer mensajes mientras trabaja: lo recibe cuando termine su tarea actual.",

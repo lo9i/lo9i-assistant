@@ -145,7 +145,7 @@
     ["subagents", "tasks_beside", "agent_task_step", "background_work", "follow_up_checks"],
   );
   const inBackground = $derived(background.data?.threadId === threadId ? background.data.items : []);
-  const cards = $derived(backgroundCards(inBackground, fromAgents));
+  const cards = $derived(backgroundCards(inBackground, fromAgents, taskSessions));
   // Something new there opens the side panel, once.
   $effect(() => {
     const loaded = background.data;
@@ -531,12 +531,7 @@
       </section>
       {#if detail}
         {@const card = detail}
-        <BackgroundDetail
-          {threadId}
-          {card}
-          sessions={tasks.data?.threadId === threadId ? taskSessions : null}
-          onclose={() => detailTabs.close(threadId, card.key)}
-        />
+        <BackgroundDetail {threadId} {card} sessions={tasks.data?.threadId === threadId ? taskSessions : null} />
       {/if}
     </div>
   </div>
@@ -550,6 +545,7 @@
         tab={sideTab}
         ontab={(tab) => sidePanels.show(threadId, tab)}
         onopen={openCard}
+        onremoved={(card) => detailTabs.close(threadId, card.key)}
         onclose={() => sidePanels.close(threadId)}
       />
     {/key}

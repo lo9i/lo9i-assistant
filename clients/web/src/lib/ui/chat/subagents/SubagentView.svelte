@@ -19,10 +19,10 @@
   // One background subagent, in its tab beside the chat (DetailTabs) or on the Subagents page: its task, what it waits
   // for the user's answer to, its steps as they come (each step's tool, what it was called with and when, and once it
   // finished, what it answered), and how it ended; under it, its status line (its context and model calls; its time is
-  // in the header). While it works it can be stopped, which asks first; once it ended, removed (`onremoved` then closes
-  // its tab).
-  type Props = { id: string; onremoved?: () => void };
-  let { id, onremoved }: Props = $props();
+  // in the header). While it works it can be stopped, which asks first; once it ended, removed. In its tab (`controls`
+  // off) it has no header, Stop or Remove: the tab says how it's doing and its card in the side panel has them.
+  type Props = { id: string; controls?: boolean };
+  let { id, controls = true }: Props = $props();
   const { client, hub, notices } = useDaemon();
   const time = clock();
   let details = $state<SubagentDetails | null>(null);
@@ -90,7 +90,6 @@
   async function remove(): Promise<void> {
     try {
       await client.subagents.remove(id);
-      onremoved?.();
     } catch (e) {
       notices.report(e);
     }
@@ -98,13 +97,13 @@
 </script>
 
 <section class="subagent" aria-label={t("subagents.one")}>
-  <header>
-    {#if subagent}
+  {#if controls && subagent}
+    <header>
       <StatusMark status={subagent.status} />
       <span class="status">{t(`subagents.status.${subagent.status}`)}</span>
       <span class="text-caption">{duration(subagent.started_at, subagent.ended_at || time.now)}</span>
-    {/if}
-  </header>
+    </header>
+  {/if}
   {#if error}
     <p class="note error-text">{error}</p>
   {:else if !subagent || !details}
@@ -117,7 +116,9 @@
         {#if question}
           <button class="btn btn--primary btn--sm" onclick={() => (answering = true)}>{t("subagents.answer")}</button>
         {/if}
-        {#if working(subagent)}
+        {#if !controls}
+          <!-- Its card has them. -->
+        {:else if working(subagent)}
           <button class="btn btn--ghost btn--sm" onclick={() => (stopping = true)}>{t("subagents.stop")}</button>
         {:else}
           <button class="btn btn--ghost btn--sm" onclick={remove}>{t("subagents.remove")}</button>
@@ -201,12 +202,14 @@
     flex: 1;
     font-weight: 600;
   }
+  header + .body {
+    border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  }
   .body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     padding: 6px 4px 0;
-    border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
   }
   .task {
     margin: 0 0 8px;

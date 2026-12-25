@@ -1,17 +1,26 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount, type Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentSubagent, BackgroundItem } from "$lib/api/types";
+import type { AgentSubagent, BackgroundItem, TaskSession } from "$lib/api/types";
 import { cards, type Card } from "$lib/chat/backgroundWork";
 import DetailTabs from "../DetailTabs.svelte";
 import RightPanel from "../RightPanel.svelte";
 import BackgroundButton from "./BackgroundButton.svelte";
 import WorkDetail from "./WorkDetail.svelte";
 
+const { tasks, subagents } = vi.hoisted(() => ({
+  tasks: { stop: vi.fn(async () => {}), remove: vi.fn(async () => {}) },
+  subagents: { stop: vi.fn(async () => {}), remove: vi.fn(async () => {}) },
+}));
+
 vi.mock("$lib/daemon.svelte", async (actual) => ({
   ...(await actual<typeof import("$lib/daemon.svelte")>()),
   useDaemon: () => ({
-    client: { folders: { home: async () => ({ root: "/home/me", entries: [], truncated: false }) } },
+    client: {
+      tasks,
+      subagents,
+      folders: { home: async () => ({ root: "/home/me", entries: [], truncated: false }) },
+    },
     hub: { on: () => () => {}, onReconnect: () => () => {} },
     notices: {},
   }),
@@ -49,7 +58,10 @@ function show<P extends Record<string, unknown>>(component: Component<P, Record<
   return target;
 }
 
-function panel(shown: Card[], fields: { tab?: "tasks" | "files"; ontab?: () => void; onopen?: (card: Card) => void } = {}): HTMLElement {
+function panel(
+  shown: Card[],
+  fields: { tab?: "tasks" | "files"; ontab?: () => void; onopen?: (card: Card) => void; onremoved?: (card: Card) => void } = {},
+): HTMLElement {
   const none = () => {};
   const props = {
     threadId: "t",
@@ -59,6 +71,7 @@ function panel(shown: Card[], fields: { tab?: "tasks" | "files"; ontab?: () => v
     tab: "tasks" as const,
     ontab: none,
     onopen: none,
+    onremoved: none,
     onclose: none,
   };
   return show(RightPanel, { ...props, ...fields });
@@ -118,10 +131,42 @@ describe("RightPanel", () => {
   it("opens a card, and goes to the files", () => {
     const [onopen, ontab] = [vi.fn(), vi.fn()];
     const list = panel(cards([item("v", "running")], []), { onopen, ontab });
-    list.querySelector<HTMLElement>(".card")?.click();
+    list.querySelector<HTMLElement>(".task")?.click();
     expect(onopen.mock.calls[0][0].key).toBe("plugin:v");
     list.querySelectorAll<HTMLElement>('[role="tab"]')[1].click();
     expect(ontab).toHaveBeenCalledWith("files");
+  });
+
+  it("says a coding session's agent and folder, its whole path on hover", () => {
+    const session = { id: "s1", repository: "/Users/me/src/app" } as TaskSession;
+    const list = panel(cards([item("s1", "running", { kind: "coding_task", by: "Claude Code" })], [], [session]));
+    expect(list.querySelector(".by")?.textContent?.trim()).toBe("Claude Code · app");
+    expect(list.querySelector<HTMLElement>(".task")?.title).toContain("/Users/me/src/app");
+  });
+
+  it("stops one at work once confirmed, without opening it", () => {
+    const onopen = vi.fn();
+    const list = panel(cards([item("s1", "running", { kind: "coding_task", by: "Claude Code" })], []), { onopen });
+    const press = (label: string, within: ParentNode) =>
+      [...within.querySelectorAll("button")].findLast((b) => b.textContent?.trim() === label)?.click();
+    press("Stop", list);
+    flushSync();
+    expect(document.body.textContent).toContain("Stop Claude Code?");
+    expect(tasks.stop).not.toHaveBeenCalled();
+    press("Stop", document.body);
+    expect(tasks.stop).toHaveBeenCalledWith("t", "s1");
+    expect(onopen).not.toHaveBeenCalled();
+  });
+
+  it("removes one that ended, and offers neither for what lo9i can't stop", async () => {
+    const onremoved = vi.fn();
+    const ended = panel(cards([item("s", "done", { kind: "subagent" })], []), { onremoved });
+    const remove = ended.querySelector<HTMLElement>(".head .btn");
+    expect(remove?.textContent?.trim()).toBe("Remove");
+    remove?.click();
+    await vi.waitFor(() => expect(onremoved).toHaveBeenCalledOnce());
+    expect(subagents.remove).toHaveBeenCalledWith("s");
+    expect(panel(cards([item("v", "running")], [fromAgent])).querySelector(".head .btn")).toBeNull();
   });
 
   it("with nothing in the background, shows only the files the user asked for", () => {
@@ -141,6 +186,7 @@ describe("a detail's tab", () => {
       ["Chat", "false"],
       ["Zoo", "true"],
     ]);
+    expect(tabs[1].firstElementChild?.classList.contains("mark--running")).toBe(true);
     tabs[0].click();
     expect(onshow).toHaveBeenCalledWith(null);
     strip.querySelector<HTMLElement>('[aria-label="Close Zoo"]')?.click();

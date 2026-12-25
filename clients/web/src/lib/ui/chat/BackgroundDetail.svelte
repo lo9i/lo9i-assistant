@@ -8,19 +8,19 @@
 
   // What a background item's tab shows in the chat's place: a subagent's steps and answer, a coding session's work and
   // the box to write to its agent, or what a plugin's work or an automatic check came to.
-  type Props = { threadId: string; card: Card; /** Null until they load. */ sessions: TaskSession[] | null; onclose: () => void };
-  let { threadId, card, sessions, onclose }: Props = $props();
+  type Props = { threadId: string; card: Card; /** Null until they load. */ sessions: TaskSession[] | null };
+  let { threadId, card, sessions }: Props = $props();
   const session = $derived(card.kind === "coding_task" ? sessions?.find((s) => s.id === card.id) : undefined);
 </script>
 
 <div class="detail" role="tabpanel" aria-label={card.title}>
   {#key card.key}
     {#if card.kind === "subagent"}
-      <SubagentView id={card.id} onremoved={onclose} />
+      <SubagentView id={card.id} controls={false} />
     {:else if card.kind !== "coding_task"}
       <WorkDetail {card} />
     {:else if session}
-      <SessionDetail {threadId} {session} onremoved={onclose} />
+      <SessionDetail {threadId} {session} />
     {:else}
       <p class="text-caption">{t(sessions ? "tasks.gone" : "common.loading")}</p>
     {/if}
