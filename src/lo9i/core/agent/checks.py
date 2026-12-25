@@ -57,7 +57,7 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
                 store,
                 user_id,
                 check.thread_id,
-                Queued(check.channel, check.what, check_chain=check.chain, check_label=check.label),
+                Queued(check.channel, check.what, check_chain=check.chain, check_label=check.label, check_id=check.id),
             )
             await checks.remove(store, user_id, check.id)
         if due:
@@ -75,7 +75,10 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
         label = short(label.strip(), _NOTICE_CHARS)
         return texts(_NOTICE, label=label) if label else texts(_UNLABELED)
 
-    async def check_back(self, session: Session, what: str, chain: int, label: str = "") -> AsyncIterator[Event]:
+    async def check_back(
+        self, session: Session, what: str, chain: int, label: str = "", check_id: str = ""
+    ) -> AsyncIterator[Event]:
+        """Runs the check; `check_id` is the scheduled one's, which it keeps as it runs."""
         store = self._storage.store
         notice = await self.check_notice(label)
         if await handoffs.current(store, session.user_id, session.thread_id) or await self.pending_approvals(
@@ -88,15 +91,17 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
         await self._note_activity(session, notice)
         message = _message(session, what, chain, notice)
         run = self._run(session, {"messages": [message]}, notice=notice)
-        async for event in self._recorded(session, label, run):
+        async for event in self._recorded(session, check_id or uuid4().hex[:12], label, run):
             yield event
         async with self._conversations_lock:
             await conversations.mark_unread(store, session.user_id, session.thread_id, True)
 
-    async def _recorded(self, session: Session, label: str, run: AsyncIterator[Event]) -> AsyncIterator[Event]:
+    async def _recorded(
+        self, session: Session, check_id: str, label: str, run: AsyncIterator[Event]
+    ) -> AsyncIterator[Event]:
         """The check's run, kept with how it went; not one held while an update installs, which hasn't run. In
         memory while it runs, since a run doesn't outlive the daemon."""
-        check = RanCheck(uuid4().hex[:12], session.thread_id, label.strip(), _now())
+        check = RanCheck(check_id, session.thread_id, label.strip(), _now())
         self._running_checks[check.id] = check
         self.bus.publish("follow_up_checks")
         # Until its run says otherwise: one cut short never does.

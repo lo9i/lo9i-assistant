@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Wrench from "@lucide/svelte/icons/wrench";
   import { untrack } from "svelte";
   import type { Decision, SubagentChanged, SubagentDetails, SubagentStepTaken } from "$lib/api/types";
@@ -17,13 +16,13 @@
   import SubagentStatus from "../SubagentStatus.svelte";
   import StatusMark from "./StatusMark.svelte";
 
-  // One background subagent in place of the cards: its task, what it waits for the user's answer to, its steps as they
-  // come (each step's tool, what it was called with and when, and once it finished, what it answered), and how it
-  // ended; under it, its status line (its context and model calls; its time is in the header). While it works it can
-  // be stopped, which asks first; once it ended, removed. Back to the cards only in the panel: the Subagents page lists
-  // them beside it.
-  type Props = { id: string; onback?: () => void };
-  let { id, onback }: Props = $props();
+  // One background subagent, in its tab beside the chat (DetailTabs) or on the Subagents page: its task, what it waits
+  // for the user's answer to, its steps as they come (each step's tool, what it was called with and when, and once it
+  // finished, what it answered), and how it ended; under it, its status line (its context and model calls; its time is
+  // in the header). While it works it can be stopped, which asks first; once it ended, removed (`onremoved` then closes
+  // its tab).
+  type Props = { id: string; onremoved?: () => void };
+  let { id, onremoved }: Props = $props();
   const { client, hub, notices } = useDaemon();
   const time = clock();
   let details = $state<SubagentDetails | null>(null);
@@ -87,15 +86,19 @@
     }
     void load();
   }
+
+  async function remove(): Promise<void> {
+    try {
+      await client.subagents.remove(id);
+      onremoved?.();
+    } catch (e) {
+      notices.report(e);
+    }
+  }
 </script>
 
 <section class="subagent" aria-label={t("subagents.one")}>
   <header>
-    {#if onback}
-      <button class="btn btn--ghost btn--icon" title={t("subagents.back")} aria-label={t("subagents.back")} onclick={onback}
-        ><ArrowLeft size={14} /></button
-      >
-    {/if}
     {#if subagent}
       <StatusMark status={subagent.status} />
       <span class="status">{t(`subagents.status.${subagent.status}`)}</span>
@@ -115,9 +118,9 @@
           <button class="btn btn--primary btn--sm" onclick={() => (answering = true)}>{t("subagents.answer")}</button>
         {/if}
         {#if working(subagent)}
-          <button class="btn btn--danger btn--sm" onclick={() => (stopping = true)}>{t("subagents.stop")}</button>
+          <button class="btn btn--ghost btn--sm" onclick={() => (stopping = true)}>{t("subagents.stop")}</button>
         {:else}
-          <button class="btn btn--ghost btn--sm" onclick={() => act((id) => client.subagents.remove(id))}>{t("subagents.remove")}</button>
+          <button class="btn btn--ghost btn--sm" onclick={remove}>{t("subagents.remove")}</button>
         {/if}
       </div>
       {#if question}

@@ -82,13 +82,15 @@ async def test_a_due_check_runs_as_a_turn_of_the_same_conversation_and_leaves_it
     await checks.schedule(
         service.store, "owner", session.thread_id, "web", past, "read ~/memtest.log", 1, "memory test"
     )
-    [_due] = await service.queue_due_checks("owner", datetime.now(UTC))
+    [due] = await service.queue_due_checks("owner", datetime.now(UTC))
     assert await service.follow_up_checks("owner", session.thread_id) == []
     waiting = await queued.take(service.store, "owner", session.thread_id)
-    assert waiting == Queued("web", "read ~/memtest.log", check_chain=1, check_label="memory test")
+    assert waiting == Queued("web", "read ~/memtest.log", check_chain=1, check_label="memory test", check_id=due.id)
     assert waiting is not None
     script.reply(_PASSED)
-    await collect(service.check_back(session, waiting.text, waiting.check_chain, waiting.check_label))
+    await collect(service.check_back(session, waiting.text, waiting.check_chain, waiting.check_label, waiting.check_id))
+    # Followed as one from when it was scheduled to how it went.
+    assert [ran.id for ran in await service.ran_checks("owner", session.thread_id)] == [due.id]
     request = script.requests[-1]
     asked = next(m for m in reversed(request) if isinstance(m, HumanMessage))
     assert "automatic check" in str(asked.content) and "read ~/memtest.log" in str(asked.content)

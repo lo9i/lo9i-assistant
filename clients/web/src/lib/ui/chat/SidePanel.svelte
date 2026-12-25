@@ -4,9 +4,8 @@
   import { panelWidth, panelWidths } from "$lib/panelWidths.svelte";
   import PanelDivider from "./PanelDivider.svelte";
 
-  // A panel at the right of the chat, in ChatPanel's row: the folder's (folder/HandedFolder) and the background work's
-  // (background/BackgroundPanel). The divider before it drags it wider or narrower, its width kept under `name`; its
-  // header holds what `header` gives, then the button that hides it.
+  // The panel at the right of the chat, in ChatPanel's row, which RightPanel fills. The divider before it drags it wider
+  // or narrower, its width kept under `name`; its header holds what `header` gives, then the button that hides it.
   type Props = {
     name: string;
     label: string;
@@ -44,8 +43,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    /* Beside the chat and the other panels: when there isn't room for all, each gives way in proportion to its width
-     (the chat keeping its least, ChatPanel), and what it holds stays inside it rather than running under the next. */
+    /* When there isn't room for both, it gives way before the chat (which keeps its least, ChatPanel). */
     width: 300px;
     flex: 0 1 auto;
     min-width: 0;
@@ -70,8 +68,9 @@
   header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 6px;
-    padding: 0 0 0 8px;
+    padding: 0 0 0 4px;
     color: var(--color-text-muted);
   }
   /* Narrow, it covers the chat from the right instead of taking room beside it. */
@@ -85,7 +84,8 @@
       bottom: 0;
       z-index: var(--z-popover);
       width: min(100%, 420px);
-      background: var(--surface-modal-bg);
+      /* Near-solid: what the chat says doesn't show through it. */
+      background: var(--surface-popover-bg);
       box-shadow: var(--shadow-popover);
     }
   }

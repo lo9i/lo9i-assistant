@@ -15,27 +15,28 @@
   import { finalReply, toolRunning } from "$lib/chat/transcript";
   import { isVoice, type ChatController } from "$lib/chat/controller";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
-  import { backgroundPanel, folderPanel, homePanel, subagentsPanel, tasksPanel } from "$lib/folderPanel.svelte";
+  import { cards as backgroundCards, type Card } from "$lib/chat/backgroundWork";
+  import { detailTabs } from "$lib/chat/detailTabs.svelte";
+  import { isNarrow, sidePanels } from "$lib/sidePanel.svelte";
   import { suggestedCards, suggestedLoops } from "$lib/homeLoops";
-  import { taskTabs } from "$lib/chat/taskTabs.svelte";
+  import { revealedCall } from "$lib/chat/revealedCall.svelte";
   import { t } from "$lib/i18n.svelte";
   import { Player, speaksReply } from "$lib/speech";
   import type { Agent, ApprovalRequired, Decision, FollowUpCheck } from "$lib/api/types";
   import AgentStatus from "./AgentStatus.svelte";
   import BackgroundButton from "./background/BackgroundButton.svelte";
-  import BackgroundPanel from "./background/BackgroundPanel.svelte";
+  import BackgroundDetail from "./BackgroundDetail.svelte";
   import ChatFooter from "./ChatFooter.svelte";
   import FolderPicker from "./folder/FolderPicker.svelte";
   import PendingAsk from "./PendingAsk.svelte";
   import PendingCard from "./PendingCard.svelte";
   import Composer from "./Composer.svelte";
-  import HandedFolder from "./folder/HandedFolder.svelte";
+  import DetailTabs from "./DetailTabs.svelte";
   import HelpModal from "./HelpModal.svelte";
   import PinnedSkills from "./PinnedSkills.svelte";
   import QueueBar from "./QueueBar.svelte";
   import FollowUpLine from "./FollowUpLine.svelte";
-  import SubagentsPanel from "./subagents/SubagentsPanel.svelte";
-  import TasksPanel from "./tasks/TasksPanel.svelte";
+  import RightPanel from "./RightPanel.svelte";
   import WorkingStatus from "./WorkingStatus.svelte";
   import Thread from "./Thread.svelte";
   import ReceivedSheet from "./context/ReceivedSheet.svelte";
@@ -104,7 +105,7 @@
   const todos = $derived(suggestedLoops(loops.data?.loops ?? []));
   // Home's other cards as last built (reading them starts no refresh); a `home` event says one changed.
   const home = resource((c) => c.home.get(), ["home"]);
-  const cards = $derived(suggestedCards(home.data));
+  const homeCards = $derived(suggestedCards(home.data));
   const pinned = resource((c) => c.conversations.pinned(threadId), ["pinned_skills"]);
   // The checks the assistant scheduled for itself here (the follow_up tool), shown until they run.
   const followUps = resource((c) => c.conversations.followUps(threadId), ["follow_up_checks"]);
@@ -127,40 +128,47 @@
   const running = resource((c) => c.tasks.running(), ["agent_task_progress", "agent_task_reports", "background_ended", "tasks_beside"]);
   const working = $derived(workingIn(running.data ?? [], threadId, handoff.data?.name ?? null));
   const extra = $derived(agentCommands(agents.data ?? []));
-  // The subagents it sent off to work in the background: a side panel of their cards beside it once there's one,
-  // minimized to a thin bar until the user opens it.
-  const subagents = resource((c) => c.subagents.list(threadId), ["subagents"]);
-  // And those its coding agents sent off themselves (Claude Code's Agent tool), found in their tasks' steps; loaded with
-  // the conversation they're of, as its sessions are.
+  // The subagents its coding agents sent off themselves (Claude Code's Agent tool), found in their tasks' steps; loaded
+  // with the conversation they're of, as its sessions are.
   const agentSubagents = resource(
     async (c) => ({ threadId, found: await c.tasks.subagents(threadId) }),
     ["tasks_beside", "agent_task_step"],
   );
   const fromAgents = $derived(agentSubagents.data?.threadId === threadId ? agentSubagents.data.found : []);
-  // The coding tasks it started, beside it: a tab per session, the conversation staying the assistant's. Loaded with the
-  // conversation they're of, so another's never reads as new here.
+  // The coding sessions it started, for the one whose tab shows; the conversation stays the assistant's.
   const tasks = resource(async (c) => ({ threadId, sessions: await c.tasks.sessions(threadId) }), ["tasks_beside", "agent_task_context"]);
   const taskSessions = $derived(tasks.data?.threadId === threadId ? tasks.data.sessions : []);
-  // All it has in the background, those and its plugins' work and scheduled checks: counted in the status bar, which opens
-  // the panel listing them. Loaded with the conversation it's of, so another's never shows here.
+  // All it has in the background: its subagents, its coding sessions, its plugins' work and its scheduled checks. Loaded
+  // with the conversation it's of, so another's never shows, or reads as new, here.
   const background = resource(
     async (c) => ({ threadId, items: await c.conversations.backgroundWork(threadId) }),
     ["subagents", "tasks_beside", "agent_task_step", "background_work", "follow_up_checks"],
   );
   const inBackground = $derived(background.data?.threadId === threadId ? background.data.items : []);
-  let knownSessions: { threadId: string; ids: string[] } | null = null;
-  // A session that comes while the conversation is shown is the tab its panel shows; the panel stays as the user left it.
+  const cards = $derived(backgroundCards(inBackground, fromAgents));
+  // Something new there opens the side panel, once.
   $effect(() => {
-    const loaded = tasks.data;
-    if (loaded?.threadId !== threadId) return;
-    untrack(() => {
-      const ids = loaded.sessions.map((s) => s.id);
-      const fresh = knownSessions?.threadId === loaded.threadId ? ids.filter((id) => !knownSessions?.ids.includes(id)) : [];
-      knownSessions = { threadId: loaded.threadId, ids };
-      if (!fresh.length) return;
-      taskTabs.pick(loaded.threadId, fresh[fresh.length - 1]);
-    });
+    const loaded = background.data;
+    if (loaded?.threadId === threadId) untrack(() => sidePanels.noticed(loaded.threadId, loaded.items));
   });
+  const sideTab = $derived(sidePanels.tab(threadId));
+  const sideOpen = $derived(sidePanels.isOpen(threadId) && (sideTab === "files" || cards.length > 0));
+  // The items open as tabs beside the chat, each as it is now, and the one shown in the chat's place.
+  const tabs = $derived(detailTabs.of(threadId));
+  const openCards = $derived(tabs.open.map((kept) => cards.find((c) => c.key === kept.key) ?? kept));
+  const detail = $derived(openCards.find((c) => c.key === tabs.shown) ?? null);
+
+  /** Shows the card's detail beside the chat; a coding agent's own subagent's is its session's, at the call that started
+   * it. On a narrow screen the panel covers the chat, so it closes. */
+  function openCard(card: Card): void {
+    const within = card.within;
+    const session = within && cards.find((c) => c.kind === "coding_task" && c.id === within.sessionId);
+    if (within && !session) return notices.notify(t("tasks.gone"), "info");
+    if (within) revealedCall.ask(threadId, within.sessionId, within.callId);
+    else revealedCall.clear();
+    detailTabs.open(threadId, session ?? card);
+    if (isNarrow()) sidePanels.close(threadId);
+  }
   const player = new Player();
   // Live voice calls (core/voice/), which need an OpenAI key: this tab's call, when it's in this conversation.
   const voiceCalls = resource((c) => c.voiceCalls.settings(), ["settings"]);
@@ -193,16 +201,12 @@
 
   // Each conversation keeps its own unsent text and files.
   const box = $derived(draft.of(threadId));
-  // Its folder panel is its own: opening another column's leaves this one as it is.
-  const panel = $derived(handoff.data ? folderPanel : homePanel);
-  const panelOpen = $derived(panel.isOpen(threadId));
-  $effect(() => {
-    const shown = threadId;
-    untrack(() => {
-      folderPanel.keep(shown);
-      homePanel.keep(shown);
-    });
-  });
+  const filesOpen = $derived(sideOpen && sideTab === "files");
+
+  function toggleFiles(): void {
+    if (filesOpen) sidePanels.close(threadId);
+    else sidePanels.show(threadId, "files");
+  }
 
   /** Sends, then reads the answer aloud when Settings → Audio says so. */
   async function send(text: string, files: File[]): Promise<void> {
@@ -430,109 +434,125 @@
 />
 
 <div class="row">
-  <section
-    class="chat surface--glass"
-    class:dragging={dragging > 0}
-    aria-label={t("chat.conversation")}
-    ondragenter={dragenter}
-    ondragover={dragover}
-    ondragleave={() => (dragging = Math.max(0, dragging - 1))}
-    ondrop={drop}
-  >
-    <Thread
-      items={snapshot.current.transcript.items}
-      thinking={(snapshot.current.busy || snapshot.current.mirroring) && !streaming && !toolRunning(snapshot.current.transcript)}
-      name={name.data || t("chat.theAssistant")}
-      onsuggest={(text) => (box.text = text)}
-      {todos}
-      {cards}
-      ontododone={(id) => client.proactive.closeLoop(id, "done").catch(notices.report)}
-      onchoose={snapshot.current.busy || snapshot.current.mirroring ? undefined : (choice) => send(choice, [])}
-      loadCall={(callId) => client.conversations.toolCall(threadId, callId)}
-      loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}
-      onreceived={(item) => (receiving = item)}
-      {findable}
-      {waiting}
-    />
-    {#if receiving}
-      {@const item = receiving}
-      {#key item.id}
-        <ReceivedSheet load={() => receivedOf(item)} onclose={() => (receiving = null)} />
-      {/key}
-    {/if}
-    <PinnedSkills skills={pinned.data ?? []} onunpin={unpin} />
-    {#if asked && hiddenAsks.has(asked.approval.interrupt_id)}
-      {@const id = asked.approval.interrupt_id}
-      <div class="asked"><PendingCard approval={asked.approval} onopen={() => hiddenAsks.show(id)} /></div>
-    {/if}
-    {#if needsKey || callHere}
-      <VoiceCallPanel
-        call={voiceCall}
-        name={name.data || t("chat.theAssistant")}
-        {needsKey}
-        onhangup={() => voiceCall.stop(client.voiceCalls)}
-        onclose={() => {
-          needsKey = false;
-          voiceCall.error = "";
-        }}
+  <div class="chat surface--glass">
+    {#if openCards.length}
+      <DetailTabs
+        cards={openCards}
+        shown={detail?.key ?? null}
+        onshow={(key) => detailTabs.show(threadId, key)}
+        onclose={(key) => detailTabs.close(threadId, key)}
       />
     {/if}
-    <FollowUpLine checks={followUps.data ?? []} oncancel={cancelFollowUp} />
-    <QueueBar entries={queue} onedit={editQueued} onremove={removeQueued} />
-    <Composer
-      bind:text={box.text}
-      bind:files={box.files}
-      sent={sentTexts(snapshot.current.transcript.items)}
-      busy={snapshot.current.busy}
-      running={snapshot.current.busy || snapshot.current.mirroring}
-      onsend={send}
-      onqueue={enqueue}
-      onstop={() => shown().stop()}
-      oncommand={command}
-      {extra}
-      steering={agentWorking && handoff.data ? { agent: handoff.data.name, onsteer: steer } : null}
-      handedOff={!!handoff.data}
-      call={{ on: callOn, ready: !!voiceCalls.data?.key_source, onpress: pressCall }}
-    />
-    <ChatFooter
-      {stats}
-      model={{ pick: { threadId, running: snapshot.current.busy || snapshot.current.mirroring } }}
-      agent={handoff.data ? handedTo : undefined}
-      folder={{
-        open: panelOpen,
-        title: handoff.data
-          ? t(panelOpen ? "handedFolder.hide" : "handedFolder.show")
-          : t(panelOpen ? "handedFolder.hideHome" : "handedFolder.showHome"),
-        ontoggle: () => panel.toggle(threadId),
-      }}
-      {fuel}
-    >
-      <BackgroundButton items={inBackground} open={backgroundPanel.isOpen(threadId)} ontoggle={() => backgroundPanel.toggle(threadId)} />
-      <!-- The tasks beside it say how they're doing there. -->
-      <WorkingStatus tasks={taskSessions.length ? [] : working.others} />
-    </ChatFooter>
-    {#if dragging > 0}<div class="drop-hint" aria-hidden="true">{t("chat.dropHint")}</div>{/if}
-  </section>
-  {#if taskSessions.length}
-    <TasksPanel {threadId} sessions={taskSessions} open={tasksPanel.isOpen(threadId)} ontoggle={() => tasksPanel.toggle(threadId)} />
-  {/if}
-  {#if panelOpen}
-    <HandedFolder {threadId} handoff={handoff.data ?? null} onclose={() => panel.toggle(threadId)} />
-  {/if}
-  {#if inBackground.length && backgroundPanel.isOpen(threadId)}
-    <BackgroundPanel items={inBackground} onclose={() => backgroundPanel.toggle(threadId)} />
-  {/if}
-  {#if subagents.data?.length || fromAgents.length}
-    <SubagentsPanel
-      subagents={subagents.data ?? []}
-      {fromAgents}
-      onreveal={(s) => {
-        tasksPanel.show(threadId);
-        taskTabs.reveal(threadId, s.session_id, s.id);
-      }}
-      open={subagentsPanel.isOpen(threadId)}
-      ontoggle={() => subagentsPanel.toggle(threadId)}
-    />
+    <div class="center">
+      <!-- Under a detail it stays as it was: its place, what's being written, a call. -->
+      <section
+        class="talk"
+        class:behind={detail !== null}
+        class:dragging={dragging > 0}
+        aria-label={t("chat.conversation")}
+        ondragenter={dragenter}
+        ondragover={dragover}
+        ondragleave={() => (dragging = Math.max(0, dragging - 1))}
+        ondrop={drop}
+      >
+        <Thread
+          items={snapshot.current.transcript.items}
+          thinking={(snapshot.current.busy || snapshot.current.mirroring) && !streaming && !toolRunning(snapshot.current.transcript)}
+          name={name.data || t("chat.theAssistant")}
+          onsuggest={(text) => (box.text = text)}
+          {todos}
+          cards={homeCards}
+          ontododone={(id) => client.proactive.closeLoop(id, "done").catch(notices.report)}
+          onchoose={snapshot.current.busy || snapshot.current.mirroring ? undefined : (choice) => send(choice, [])}
+          loadCall={(callId) => client.conversations.toolCall(threadId, callId)}
+          loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}
+          onreceived={(item) => (receiving = item)}
+          findable={findable && detail === null}
+          {waiting}
+        />
+        {#if receiving}
+          {@const item = receiving}
+          {#key item.id}
+            <ReceivedSheet load={() => receivedOf(item)} onclose={() => (receiving = null)} />
+          {/key}
+        {/if}
+        <PinnedSkills skills={pinned.data ?? []} onunpin={unpin} />
+        {#if asked && hiddenAsks.has(asked.approval.interrupt_id)}
+          {@const id = asked.approval.interrupt_id}
+          <div class="asked"><PendingCard approval={asked.approval} onopen={() => hiddenAsks.show(id)} /></div>
+        {/if}
+        {#if needsKey || callHere}
+          <VoiceCallPanel
+            call={voiceCall}
+            name={name.data || t("chat.theAssistant")}
+            {needsKey}
+            onhangup={() => voiceCall.stop(client.voiceCalls)}
+            onclose={() => {
+              needsKey = false;
+              voiceCall.error = "";
+            }}
+          />
+        {/if}
+        <FollowUpLine checks={followUps.data ?? []} oncancel={cancelFollowUp} />
+        <QueueBar entries={queue} onedit={editQueued} onremove={removeQueued} />
+        <Composer
+          bind:text={box.text}
+          bind:files={box.files}
+          sent={sentTexts(snapshot.current.transcript.items)}
+          busy={snapshot.current.busy}
+          running={snapshot.current.busy || snapshot.current.mirroring}
+          onsend={send}
+          onqueue={enqueue}
+          onstop={() => shown().stop()}
+          oncommand={command}
+          {extra}
+          steering={agentWorking && handoff.data ? { agent: handoff.data.name, onsteer: steer } : null}
+          handedOff={!!handoff.data}
+          call={{ on: callOn, ready: !!voiceCalls.data?.key_source, onpress: pressCall }}
+        />
+        <ChatFooter
+          {stats}
+          model={{ pick: { threadId, running: snapshot.current.busy || snapshot.current.mirroring } }}
+          agent={handoff.data ? handedTo : undefined}
+          folder={{
+            open: filesOpen,
+            title: handoff.data
+              ? t(filesOpen ? "handedFolder.hide" : "handedFolder.show")
+              : t(filesOpen ? "handedFolder.hideHome" : "handedFolder.showHome"),
+            ontoggle: toggleFiles,
+          }}
+          {fuel}
+        >
+          {#if !sideOpen}<BackgroundButton items={cards} onopen={() => sidePanels.show(threadId, "tasks")} />{/if}
+          <!-- Its own coding tasks are counted there, or listed in the panel. -->
+          <WorkingStatus tasks={taskSessions.length ? [] : working.others} />
+        </ChatFooter>
+        {#if dragging > 0}<div class="drop-hint" aria-hidden="true">{t("chat.dropHint")}</div>{/if}
+      </section>
+      {#if detail}
+        {@const card = detail}
+        <BackgroundDetail
+          {threadId}
+          {card}
+          sessions={tasks.data?.threadId === threadId ? taskSessions : null}
+          onclose={() => detailTabs.close(threadId, card.key)}
+        />
+      {/if}
+    </div>
+  </div>
+  {#if sideOpen}
+    {#key threadId}
+      <RightPanel
+        {threadId}
+        {cards}
+        shown={detail?.key ?? null}
+        handoff={handoff.data ?? null}
+        tab={sideTab}
+        ontab={(tab) => sidePanels.show(threadId, tab)}
+        onopen={openCard}
+        onclose={() => sidePanels.close(threadId)}
+      />
+    {/key}
   {/if}
 </div>
 
@@ -549,8 +569,8 @@
 {/if}
 
 <style>
-  /* The chat, and beside it its coding tasks, the folder of the agent it's handed to, and its background subagents,
-   each after a divider that drags it wider or narrower (PanelDivider). */
+  /* The chat, or a background item's detail in its place, and beside it the side panel, after a divider that drags it
+   wider or narrower (PanelDivider). */
   .row {
     position: relative;
     display: flex;
@@ -563,10 +583,27 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    /* The panels beside it give way first; in a pane narrower than that, it takes the whole of it. */
+    /* The panel beside it gives way first; in a pane narrower than that, it takes the whole of it. */
     min-width: min(320px, 100%);
     min-height: 0;
     height: 100%;
+  }
+  .center {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .talk {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .talk.behind {
+    visibility: hidden;
   }
   .drop-hint {
     position: absolute;

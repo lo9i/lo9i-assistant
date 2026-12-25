@@ -28,6 +28,8 @@ class Queued:
     check_chain: int = 0
     # The check's words for the user (core/conversation/checks.py's `label`).
     check_label: str = ""
+    # Its id, which it keeps as it runs, so the apps follow it as one.
+    check_id: str = ""
 
 
 def _namespace(user_id: str) -> tuple[str, ...]:
@@ -45,6 +47,7 @@ async def add(store: BaseStore, user_id: str, thread_id: str, queued: Queued) ->
         "resent": queued.resent,
         "check_chain": queued.check_chain,
         "check_label": queued.check_label,
+        "check_id": queued.check_id,
     }
     waiting = [*(item.value["messages"] if item else []), added]
     await store.aput(_namespace(user_id), thread_id, {"messages": waiting})
@@ -73,7 +76,8 @@ def _queued(kept: dict) -> Queued:
     brief, files = str(kept.get("brief") or ""), list(kept.get("files") or [])
     follow_up, resent = bool(kept.get("follow_up")), bool(kept.get("resent"))
     check_chain, check_label = int(kept.get("check_chain") or 0), str(kept.get("check_label") or "")
-    return Queued(kept["channel"], kept["text"], follow_up, brief, files, resent, check_chain, check_label)
+    check_id = str(kept.get("check_id") or "")
+    return Queued(kept["channel"], kept["text"], follow_up, brief, files, resent, check_chain, check_label, check_id)
 
 
 async def threads(store: BaseStore, user_id: str) -> list[str]:

@@ -5,7 +5,7 @@
   import type { AgentSubagent, BackgroundSubagent, TaskSession } from "$lib/api/types";
   import { working as taskWorking } from "$lib/chat/codingTasks";
   import { agentDoing, agentKey, conversationTitle, doing, taskTitle, working, worked } from "$lib/chat/subagents";
-  import { taskTabs } from "$lib/chat/taskTabs.svelte";
+  import { revealedCall } from "$lib/chat/revealedCall.svelte";
   import { clock } from "$lib/clock.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { duration } from "$lib/duration";
@@ -24,7 +24,7 @@
 
   // Every conversation's background subagents (core/background_subagents/) and coding agents' sessions (start_task,
   // core/agent_tasks/beside.py), newest first: what each is doing, the conversation it works for, when it started and
-  // ended. The one picked shows on the right as the conversation's side panels show it: a subagent to answer what it
+  // ended. The one picked shows on the right as its tab in the conversation shows it: a subagent to answer what it
   // waits for, stop it or remove it; a coding session with its work and a box to write to its agent. At first only those
   // still at it are listed; the Active filter off lists those that ended too. With them, the subagents coding agents sent
   // off themselves (Claude Code's Agent tool): picked, its session shows opened at the call that started it.
@@ -70,7 +70,7 @@
   $effect(() => {
     if (revealing === null) return;
     const subagent = untrack(() => (row?.kind === "agent" ? row.subagent : null));
-    if (subagent) taskTabs.reveal(subagent.thread_id, subagent.session_id, subagent.id);
+    if (subagent) revealedCall.ask(subagent.thread_id, subagent.session_id, subagent.id);
   });
 
   function sessionOf(subagent: AgentSubagent): TaskSession | undefined {
@@ -260,7 +260,7 @@
         </dl>
         <div class="actions">
           {#if taskWorking(session)}
-            <button class="btn btn--danger btn--sm" onclick={() => (stopping = session)}>{t("tasks.stop")}</button>
+            <button class="btn btn--ghost btn--sm" onclick={() => (stopping = session)}>{t("tasks.stop")}</button>
           {:else}
             <button
               class="btn btn--ghost btn--sm"

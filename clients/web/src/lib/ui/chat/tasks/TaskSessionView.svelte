@@ -3,7 +3,7 @@
   import type { TaskSession, TaskSessionDetails, TaskStepTaken } from "$lib/api/types";
   import { shownItems, withStep, working } from "$lib/chat/codingTasks";
   import { carriesFiles, droppedFiles } from "$lib/chat/dropped";
-  import { taskTabs } from "$lib/chat/taskTabs.svelte";
+  import { revealedCall } from "$lib/chat/revealedCall.svelte";
   import { Resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { clock } from "$lib/clock.svelte";
@@ -16,7 +16,7 @@
   // asked, what it says and thinks, its tool calls, the messages the user sent it, how each task ended), kept current
   // from the steps each `agent_task_step` event brings, and the conversation's own message box (Composer) to write to the
   // agent, files pasted, dropped or attached included, which it gets by where they're saved: between its steps while it
-  // works, else as its next task in the same session (its row in TasksPanel stops or closes it). Under the box, its
+  // works, else as its next task in the same session (SessionDetail, around it, stops or removes it). Under the box, its
   // status line, the conversation's (ChatFooter): its tasks' stats and how long it's been at it, the model its worker
   // says, how full the agent's context is (a dash until it says). A voice message goes too: the daemon transcribes it
   // and the agent gets what it said.
@@ -97,7 +97,7 @@
     <p class="note text-caption">{t("common.loading")}</p>
   {:else}
     <div class="work">
-      <Thread {items} {thinking} name={session.name} onsuggest={() => {}} reveal={taskTabs.revealed(threadId, session.id)} />
+      <Thread {items} {thinking} name={session.name} onsuggest={() => {}} reveal={revealedCall.of(threadId, session.id)} />
     </div>
   {/if}
   <Composer

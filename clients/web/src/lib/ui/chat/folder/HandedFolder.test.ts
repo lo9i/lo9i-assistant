@@ -17,16 +17,14 @@ const handoff = { name: "Claude Code", command: "claude", folder: "/Users/me/pro
 
 describe("HandedFolder", () => {
   it("shows the agent's folder with what changed in it", () => {
-    const { body } = render(HandedFolder, { props: { threadId: "t", handoff, onclose: () => {} } });
+    const { body } = render(HandedFolder, { props: { threadId: "t", handoff } });
     expect(body).toContain('title="/Users/me/projects/lo9i">lo9i<');
     expect(body).toContain('aria-label="Changed"');
-    expect(body).toContain('title="Hide the agent\'s folder"');
   });
 
   it("shows the home folder, without changes, beside a conversation not handed to an agent", () => {
-    const { body } = render(HandedFolder, { props: { threadId: "t", handoff: null, onclose: () => {} } });
+    const { body } = render(HandedFolder, { props: { threadId: "t", handoff: null } });
     expect(body).toContain('title="~">Home folder<');
     expect(body).not.toContain('aria-label="Changed"');
-    expect(body).toContain('title="Hide your home folder"');
   });
 });

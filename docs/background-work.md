@@ -33,8 +33,8 @@ assistant reads the end itself first (`task_status` on an ended task, or `stop_t
 note already waiting in that conversation is dropped. The end isn't told while `task_status` is reading the
 task, so a `task_status` that waits for the end gets it alone.
 
-In a conversation the task shows beside it too (`core/agent_tasks/beside.py`): the web app's panel shows the
-agent's work live, and the user writes to the agent from there, which can start the session's next task. The
+In a conversation the task shows beside it too (`core/agent_tasks/beside.py`): the web app shows the
+agent's work live in a tab beside the chat, and the user writes to the agent from there, which can start the session's next task. The
 tasks the user starts there, and a task the user stops there, aren't told: they watched them. While tasks run,
 the turn header of each user message in the conversation lists them with their latest step. In the inbox,
 `start_task` moves the task to a new conversation handed to the agent instead.
@@ -96,6 +96,7 @@ outside a request (the 2026-07-28 protocol over HTTP has none), and then they do
 that goes on in the background, running first, then scheduled, then ended: its subagents, its coding agents'
 sessions, the MCP servers' work whose `work_started` gave its `origin` (`core/mcp/works.py`, the latest 20 ended kept
 per conversation) and the checks the assistant scheduled for itself, those that ran included
-(`core/conversation/checks.py`). The web app counts what runs in the conversation's status bar, which opens them in a
-side panel. A local server's work still running when its process ends shows as stopped. Work sent without `origin` at
+(`core/conversation/checks.py`). The web app lists them in the conversation's side panel, which opens by itself when
+something new starts; a card opens its detail in a tab beside the chat, and the count in the status bar opens the
+panel again once closed. A local server's work still running when its process ends shows as stopped. Work sent without `origin` at
 its start isn't listed; its end is told all the same.

@@ -265,9 +265,7 @@
     "resizePanel": "Arrastra para cambiar el ancho del panel; doble clic para su ancho habitual"
   },
   "backgroundWork": {
-    "title": "En segundo plano",
     "show": "Mostrar lo que corre en segundo plano",
-    "hide": "Ocultar lo que corre en segundo plano",
     "running": {
       "one": "{count} en curso",
       "other": "{count} en curso"
@@ -288,7 +286,20 @@
       "coding_task": "Tarea de código",
       "plugin": "Plugin",
       "follow_up": "Revisión automática"
-    }
+    },
+    "noReason": "No dijo qué salió mal.",
+    "noSteps": "No informa sus pasos: el resultado aparece acá cuando termine.",
+    "answered": "Su respuesta está en la conversación.",
+    "willAnswer": "Su respuesta va a llegar en la conversación."
+  },
+  "sidePanel": {
+    "title": "Tareas y archivos",
+    "tasks": "Tareas",
+    "hide": "Ocultar el panel"
+  },
+  "detailTabs": {
+    "title": "Chat y tareas abiertas",
+    "close": "Cerrar {title}"
   },
   "followUp": {
     "at": "Vuelvo a revisar a las {time}",
@@ -1896,28 +1907,9 @@
   },
   "subagents": {
     "title": "Subagentes",
-    "show": "Mostrar los subagentes que trabajan en segundo plano",
-    "hide": "Ocultar los subagentes",
-    "waitingHint": {
-      "one": "Un subagente espera tu respuesta",
-      "other": "{count} subagentes esperan tu respuesta"
-    },
     "waitingForYou": "Espera tu respuesta",
-    "waitingCount": {
-      "one": "{count} espera tu respuesta",
-      "other": "{count} esperan tu respuesta"
-    },
-    "workingCount": {
-      "one": "{count} trabajando",
-      "other": "{count} trabajando"
-    },
-    "endedCount": {
-      "one": "{count} terminado",
-      "other": "{count} terminados"
-    },
     "thinking": "Pensando…",
     "answered": "Respondió: su respuesta volvió a la conversación.",
-    "none": "Todavía ninguno.",
     "status": {
       "running": "Trabajando",
       "waiting": "Te espera",
@@ -1926,7 +1918,6 @@
       "stopped": "Detenido"
     },
     "one": "Subagente",
-    "back": "Volver a los subagentes",
     "named": "El subagente {agent}",
     "answer": "Responder",
     "stop": "Detener",
@@ -1941,11 +1932,8 @@
     "notWaiting": "Ya no espera eso.",
     "stopTitle": "¿Detener este subagente?",
     "stopText": "Se detiene donde está, sin respuesta. El asistente sabrá que lo detuviste.",
-    "all": "Los subagentes de todas las conversaciones",
     "activeOnly": "Activos",
     "activeOnlyHint": "Solo los que siguen trabajando o te esperan",
-    "noneActive": "No hay subagentes activos.",
-    "noneActiveHint": "Desmarca Activos para ver también los que terminaron.",
     "context": "Contexto del subagente",
     "contextNote": "Los tokens de su última llamada al modelo, frente a la ventana de su modelo.",
     "calls": {
@@ -1955,29 +1943,22 @@
     "callsOf": "{count}/{max} llamadas al modelo",
     "callsHint": "Llamadas al modelo que hizo el subagente, de las {max} que puede hacer antes de tener que responder",
     "callsHintBackground": "Llamadas al modelo que hizo el subagente. En segundo plano no tiene límite.",
-    "showSteps": "Ver sus pasos en el trabajo del agente de código",
     "elapsedHint": "Cuánto tiempo lleva trabajando, o trabajó"
   },
   "tasks": {
-    "title": "Agentes",
-    "sessions": "Sesiones de código",
-    "show": "Mostrar el trabajo de los agentes",
-    "minimize": "Minimizar",
     "status": {
       "running": "trabajando…",
       "done": "listo",
       "failed": "falló",
       "stopped": "detenido"
     },
-    "in": "En {folder}",
     "placeholder": "Mensaje para {agent} · Enter para enviar, Shift+Enter para una nueva línea",
     "modelHint": "El modelo con el que trabaja {agent}",
     "later": "{agent} no puede leer mensajes mientras trabaja: lo recibe cuando termine su tarea actual.",
     "stop": "Detener",
     "stopTitle": "¿Detener a {agent}?",
     "stopText": "Se detiene donde está; lo que ya cambió se queda. Los mensajes que no leyó le llegan después.",
-    "close": "Cerrar esta sesión",
-    "closeHint": "La saca del panel. Lo que cambió se queda en su carpeta.",
+    "closeHint": "La saca de la lista. Lo que cambió se queda en su carpeta.",
     "lost": "Su proceso terminó sin resultado: la computadora se reinició o lo cerraron.",
     "gone": "Esta sesión ya no está."
   },

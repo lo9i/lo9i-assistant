@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TaskSession, TaskSessionDetails, TaskStep, TaskTurn } from "$lib/api/types";
-import { overall, shownItems, shownSession, withStep, working } from "./codingTasks";
+import { shownItems, withStep } from "./codingTasks";
 
 function session(id: string, status: TaskSession["status"], started_at = "2026-11-05T10:00:00Z"): TaskSession {
   return {
@@ -63,20 +63,6 @@ function lines(found: TaskSessionDetails): string[] {
 }
 
 describe("coding tasks beside a conversation", () => {
-  it("say how they're doing all together: working while any is, else how the latest ended", () => {
-    expect(overall([])).toBeNull();
-    expect(overall([session("a", "done"), session("b", "running", "2026-11-05T09:00:00Z")])).toBe("running");
-    expect(overall([session("a", "failed", "2026-11-05T11:00:00Z"), session("b", "done")])).toBe("failed");
-    expect([session("a", "running"), session("b", "stopped")].map(working)).toEqual([true, false]);
-  });
-
-  it("show the session picked while it's there, else the newest", () => {
-    const sessions = [session("a", "done"), session("b", "running")];
-    expect(shownSession(sessions, "a")?.id).toBe("a");
-    expect(shownSession(sessions, "gone")?.id).toBe("b");
-    expect(shownSession([], undefined)).toBeNull();
-  });
-
   it("show the agent's work as a conversation: the task, its thinking, words and calls with their results", () => {
     const steps = [
       step("thinking", { text: "The test expects a list." }),

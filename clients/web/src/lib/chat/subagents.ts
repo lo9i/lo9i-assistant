@@ -1,6 +1,6 @@
-// What the side panel of background subagents (ui/chat/subagents/) and the page of them all (routes/subagents) show of
-// them: which work, which wait for the user and what for, the conversation each works for, and one's steps kept
-// current from the `subagent_step` events that bring each as it starts and finishes.
+// What a background subagent's detail (ui/chat/subagents/) and the page of them all (routes/subagents) show of them:
+// which work, which wait for the user and what for, the conversation each works for, and one's steps kept current from
+// the `subagent_step` events that bring each as it starts and finishes.
 import type { AgentSubagent, ApprovalRequest, ApprovalRequired, BackgroundStep, BackgroundSubagent, Conversation } from "$lib/api/types";
 import { duration } from "$lib/duration";
 import { localTime } from "$lib/health";
@@ -9,21 +9,9 @@ import { t } from "$lib/i18n.svelte";
 // Its status: a background subagent's, or a coding agent's own subagent's (AgentSubagent), whose are a few of those.
 type Status = BackgroundSubagent["status"];
 
-/** One of lo9i's own or one a coding agent sent off itself (Claude Code's Agent tool), as the panel lists them. */
-export type Listed = { kind: "lo9i"; key: string; subagent: BackgroundSubagent } | { kind: "agent"; key: string; subagent: AgentSubagent };
-
 /** Still at it: working, or waiting for the user's answer. */
 export function working(subagent: { status: Status }): boolean {
   return subagent.status === "running" || subagent.status === "waiting";
-}
-
-/** Both kinds together, the newest first. */
-export function listed(own: BackgroundSubagent[], fromAgents: AgentSubagent[]): Listed[] {
-  const all: Listed[] = [
-    ...own.map((s): Listed => ({ kind: "lo9i", key: s.id, subagent: s })),
-    ...fromAgents.map((s): Listed => ({ kind: "agent", key: agentKey(s), subagent: s })),
-  ];
-  return all.sort((a, b) => Date.parse(b.subagent.started_at) - Date.parse(a.subagent.started_at));
 }
 
 /** A coding agent's subagent's key: its call's id, which is unique only within its task. */
@@ -40,16 +28,6 @@ export function agentDoing(subagent: AgentSubagent): string {
 export function counts(subagents: { status: Status }[]): { working: number; waiting: number } {
   const busy = subagents.filter(working);
   return { working: busy.length, waiting: busy.filter((s) => s.status === "waiting").length };
-}
-
-/** How they're doing, in a word and a few, for the panel minimized: those waiting for the user first, then those working,
- * else how they ended (failed when any did). */
-export function summary(subagents: { status: Status }[]): { status: Status; label: string } {
-  const { working: busy, waiting } = counts(subagents);
-  if (waiting) return { status: "waiting", label: t("subagents.waitingCount", { count: waiting }) };
-  if (busy) return { status: "running", label: t("subagents.workingCount", { count: busy }) };
-  const status = subagents.some((s) => s.status === "failed") ? "failed" : "done";
-  return { status, label: t("subagents.endedCount", { count: subagents.length }) };
 }
 
 /** The first line of its task, what its card is named by. */

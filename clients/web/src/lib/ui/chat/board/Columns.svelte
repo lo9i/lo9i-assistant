@@ -22,7 +22,7 @@
   import type { ChatController } from "$lib/chat/controller";
   import { conversationLayout } from "$lib/conversationLayout.svelte";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
-  import { NARROW } from "$lib/folderPanel.svelte";
+  import { NARROW } from "$lib/sidePanel.svelte";
   import { restoresOnEscape } from "$lib/fullScreen";
   import { t } from "$lib/i18n.svelte";
   import { CONVERSATION_DRAG } from "../../openConversation";

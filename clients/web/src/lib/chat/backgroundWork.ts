@@ -1,15 +1,48 @@
 // What a conversation has in the background (core/agent/background_work.py), as its status bar counts it
-// (ui/chat/background/BackgroundButton.svelte) and its side panel lists it (BackgroundPanel.svelte).
-import type { BackgroundItem } from "$lib/api/types";
+// (ui/chat/background/BackgroundButton.svelte) and its side panel lists it (BackgroundCards.svelte), with the subagents
+// its coding agents sent off themselves (Claude Code's Agent tool), which that list doesn't have.
+import type { AgentSubagent, BackgroundItem } from "$lib/api/types";
 import { t } from "$lib/i18n.svelte";
+import { agentDoing, agentKey } from "./subagents";
+
+type Status = BackgroundItem["status"];
+
+/** One item as its card shows it. */
+export type Card = {
+  key: string;
+  kind: BackgroundItem["kind"];
+  /** Unique among its kind: a subagent's id, a coding session's. */
+  id: string;
+  title: string;
+  /** Its title whole, for its detail. */
+  whole: string;
+  status: Status;
+  startedAt: string;
+  endedAt: string;
+  by: string;
+  /** What it's doing or what came of it, in a line. */
+  line: string;
+  /** What came of it, or what went wrong. */
+  result: string;
+  /** For a coding agent's own subagent: the session its steps are in and the call that started it there. */
+  within?: { sessionId: string; callId: string };
+};
+
+export function itemKey(item: Pick<BackgroundItem, "kind" | "id">): string {
+  return `${item.kind}:${item.id}`;
+}
 
 /** Still at it: working, or waiting for the user's answer. */
-export function working(item: BackgroundItem): boolean {
+export function working(item: { status: Status }): boolean {
   return item.status === "running" || item.status === "waiting";
 }
 
+export function ended(item: { status: Status }): boolean {
+  return !working(item) && item.status !== "scheduled";
+}
+
 /** What the status bar says: how many run; with none, how many are scheduled, else how many finished. */
-export function summary(items: readonly BackgroundItem[]): string {
+export function summary(items: readonly { status: Status }[]): string {
   const running = items.filter(working).length;
   if (running) return t("backgroundWork.running", { count: running });
   const scheduled = items.filter((i) => i.status === "scheduled").length;
@@ -17,7 +50,64 @@ export function summary(items: readonly BackgroundItem[]): string {
   return t("backgroundWork.finished", { count: items.length });
 }
 
-/** Its first line, what its card is named by; a check the assistant gave no words for is only that. */
-export function title(item: BackgroundItem): string {
-  return item.title.trim().split("\n", 1)[0] || t("backgroundWork.check");
+/** The cards of both, as the daemon orders its own: those at it, the newest first, those scheduled, the soonest first,
+ * then those that ended, the latest first. */
+export function cards(items: readonly BackgroundItem[], fromAgents: readonly AgentSubagent[]): Card[] {
+  const all = [...items.map(itemCard), ...fromAgents.map(agentCard)];
+  const starts = (card: Card) => Date.parse(card.startedAt);
+  const ends = (card: Card) => Date.parse(card.endedAt || card.startedAt);
+  return [
+    ...all.filter(working).sort((a, b) => starts(b) - starts(a)),
+    ...all.filter((c) => c.status === "scheduled").sort((a, b) => starts(a) - starts(b)),
+    ...all.filter(ended).sort((a, b) => ends(b) - ends(a)),
+  ];
+}
+
+function itemCard(item: BackgroundItem): Card {
+  const whole = item.title.trim() || t("backgroundWork.check");
+  return {
+    key: itemKey(item),
+    kind: item.kind,
+    id: item.id,
+    title: firstLine(whole),
+    whole,
+    status: item.status,
+    startedAt: item.started_at,
+    endedAt: item.ended_at,
+    by: item.by,
+    line: itemLine(item),
+    result: item.result,
+  };
+}
+
+function agentCard(subagent: AgentSubagent): Card {
+  return {
+    key: agentKey(subagent),
+    kind: "subagent",
+    id: subagent.id,
+    title: subagent.title,
+    whole: subagent.title,
+    status: subagent.status,
+    startedAt: subagent.started_at,
+    endedAt: subagent.ended_at,
+    by: subagent.agent,
+    line: agentDoing(subagent) || t("subagents.steps", { count: subagent.steps }),
+    result: "",
+    within: { sessionId: subagent.session_id, callId: subagent.id },
+  };
+}
+
+function itemLine(item: BackgroundItem): string {
+  if (item.status === "waiting") return t("subagents.waitingForYou");
+  if (item.status === "running") return item.step || (item.kind === "subagent" ? t("subagents.thinking") : "");
+  return plain(firstLine(item.result));
+}
+
+function firstLine(text: string): string {
+  return text.trim().split("\n", 1)[0];
+}
+
+/** A line of Markdown without the marks that would show in it: its heading's or quote's, bold and code. */
+function plain(line: string): string {
+  return line.replace(/^(?:#+|>)\s*/, "").replace(/\*\*|`/g, "");
 }

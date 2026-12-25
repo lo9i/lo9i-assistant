@@ -18,7 +18,6 @@
   import ChangedFiles from "./ChangedFiles.svelte";
   import FileText from "./FileText.svelte";
   import KeyedTree from "./KeyedTree.svelte";
-  import SidePanel from "../SidePanel.svelte";
 
   // Beside a conversation handed to an agent (/claude): the folder it works in, as a tree opened a folder at a time
   // (what git says was deleted shown where it was), what git says changed there at the top, and a file when one is
@@ -30,8 +29,10 @@
   const REFRESH_MS = 1000;
   const COPIED_MS = 1500;
 
-  type Props = { threadId: string; handoff: Handoff | null; onclose: () => void };
-  let { threadId, handoff, onclose }: Props = $props();
+  // `picked` is the file shown, which the side panel holding this (RightPanel) gives more room; `hidden` while its other
+  // tab shows, which keeps what's open here.
+  type Props = { threadId: string; handoff: Handoff | null; picked?: string | null; hidden?: boolean };
+  let { threadId, handoff, picked = $bindable(null), hidden = false }: Props = $props();
   const { client, hub, notices } = useDaemon();
 
   // Hidden files and folders (named with a dot) are left out until the user asks for them; read when each folder is
@@ -64,16 +65,12 @@
   let changes = $state<FolderChanges>();
   let changesError = $state<string | null>(null);
   const marks = $derived(new ChangeMarks((handoff && changes?.changes) || []));
-  const hideLabel = $derived(handoff ? t("handedFolder.hide") : t("handedFolder.hideHome"));
-  let picked = $state<string | null>(null);
   // What git says changed in the file picked: it opens on what changed, its text a click away.
   const pickedChange = $derived(picked === null ? null : fileChange(picked));
   let view = $state<FileView>("text");
   let preview = $state<FilePreview | null>(null);
   let diff = $state<FileDiff | null>(null);
   let previewError = $state("");
-  // The divider before it drags it wider or narrower: the tree and a file open each keep their own width.
-  const widthName = $derived(picked === null ? "folder" : "folder.file");
   let refreshing = $state(false);
   // The file the user asked to delete, until they confirm or cancel.
   let deleting = $state<string | null>(null);
@@ -253,8 +250,8 @@
   }
 </script>
 
-<SidePanel name={widthName} label={t("handedFolder.title")} {hideLabel} wide={picked !== null} {onclose}>
-  {#snippet header()}
+<div class="files" {hidden}>
+  <div class="bar">
     <FolderIcon size={14} />
     {#if handoff}
       <span class="folder" title={handoff.folder}>{lastPart(handoff.folder)}</span>
@@ -280,7 +277,7 @@
     <button class="btn btn--ghost btn--icon" title={hiddenLabel} aria-label={hiddenLabel} aria-pressed={showHidden} onclick={toggleHidden}
       >{#if showHidden}<EyeOff size={14} />{:else}<Eye size={14} />{/if}</button
     >
-  {/snippet}
+  </div>
   {#if picked !== null}
     <FileText
       path={picked}
@@ -309,7 +306,7 @@
       />
     </div>
   {/if}
-</SidePanel>
+</div>
 
 {#if deleting !== null}
   {@const path = deleting}
@@ -322,6 +319,23 @@
 {/if}
 
 <style>
+  .files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+  .files[hidden] {
+    display: none;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 0 0 8px;
+    color: var(--color-text-muted);
+  }
   .folder {
     flex: 1;
     min-width: 0;

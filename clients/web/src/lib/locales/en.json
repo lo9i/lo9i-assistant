@@ -265,9 +265,7 @@
     "resizePanel": "Drag to resize the panel; double-click for its usual width"
   },
   "backgroundWork": {
-    "title": "In the background",
     "show": "Show what runs in the background",
-    "hide": "Hide what runs in the background",
     "running": {
       "one": "{count} running",
       "other": "{count} running"
@@ -288,7 +286,20 @@
       "coding_task": "Coding task",
       "plugin": "Plugin",
       "follow_up": "Automatic check"
-    }
+    },
+    "noReason": "It didn't say what went wrong.",
+    "noSteps": "It doesn't report its steps: what came of it shows here when it ends.",
+    "answered": "Its answer is in the conversation.",
+    "willAnswer": "Its answer will come in the conversation."
+  },
+  "sidePanel": {
+    "title": "Tasks and files",
+    "tasks": "Tasks",
+    "hide": "Hide the panel"
+  },
+  "detailTabs": {
+    "title": "Chat and open tasks",
+    "close": "Close {title}"
   },
   "followUp": {
     "at": "Checking again at {time}",
@@ -1896,28 +1907,9 @@
   },
   "subagents": {
     "title": "Subagents",
-    "show": "Show the subagents working in the background",
-    "hide": "Hide the subagents",
-    "waitingHint": {
-      "one": "A subagent is waiting for your answer",
-      "other": "{count} subagents are waiting for your answer"
-    },
     "waitingForYou": "Waiting for your answer",
-    "waitingCount": {
-      "one": "{count} waiting for you",
-      "other": "{count} waiting for you"
-    },
-    "workingCount": {
-      "one": "{count} working",
-      "other": "{count} working"
-    },
-    "endedCount": {
-      "one": "{count} finished",
-      "other": "{count} finished"
-    },
     "thinking": "Thinking…",
     "answered": "Answered: its answer went back to the conversation.",
-    "none": "None yet.",
     "status": {
       "running": "Working",
       "waiting": "Waiting for you",
@@ -1926,7 +1918,6 @@
       "stopped": "Stopped"
     },
     "one": "Subagent",
-    "back": "Back to the subagents",
     "named": "The subagent {agent}",
     "answer": "Answer",
     "stop": "Stop",
@@ -1941,11 +1932,8 @@
     "notWaiting": "It doesn't wait for that any more.",
     "stopTitle": "Stop this subagent?",
     "stopText": "It stops where it is, without an answer. The assistant hears that you stopped it.",
-    "all": "Every conversation's subagents",
     "activeOnly": "Active",
     "activeOnlyHint": "Only those still working or waiting for you",
-    "noneActive": "No active subagents.",
-    "noneActiveHint": "Turn off Active to see the ones that ended too.",
     "context": "Subagent's context",
     "contextNote": "The tokens its last model call took, against its model's window.",
     "calls": {
@@ -1955,29 +1943,22 @@
     "callsOf": "{count}/{max} model calls",
     "callsHint": "Model calls the subagent made, of the {max} it may make before it must answer",
     "callsHintBackground": "Model calls the subagent made. In the background it has no limit.",
-    "showSteps": "Show its steps in the coding agent's work",
     "elapsedHint": "How long it's been working, or worked"
   },
   "tasks": {
-    "title": "Coding agents",
-    "sessions": "Coding sessions",
-    "show": "Show the coding agents' work",
-    "minimize": "Minimize",
     "status": {
       "running": "working…",
       "done": "done",
       "failed": "failed",
       "stopped": "stopped"
     },
-    "in": "In {folder}",
     "placeholder": "Message {agent} · Enter to send, Shift+Enter for a new line",
     "modelHint": "The model {agent} runs on",
     "later": "{agent} can't read messages while it works: it gets this once its current task ends.",
     "stop": "Stop",
     "stopTitle": "Stop {agent}?",
     "stopText": "It stops where it is; what it already changed stays. Messages it hadn't read go to it next.",
-    "close": "Close this session",
-    "closeHint": "Takes it off the panel. What it changed stays in its folder.",
+    "closeHint": "Takes it off the list. What it changed stays in its folder.",
     "lost": "Its worker ended without a result: the computer restarted or it was killed.",
     "gone": "This session is gone."
   },

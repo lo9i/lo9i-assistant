@@ -1,6 +1,5 @@
 // The coding tasks beside a conversation (core/agent_tasks/beside.py): the agent's work in each session shown as the
-// conversation's messages are (ui/chat/Thread.svelte), what the panel's minimized bar says, and a session's details
-// kept current from the `agent_task_step` events that bring each step as its task writes it.
+// conversation's messages are (ui/chat/Thread.svelte), and a session's details kept current from the `agent_task_step` events that bring each step as its task writes it.
 import type { TaskSession, TaskSessionDetails, TaskStep, TaskTurn } from "$lib/api/types";
 import { t } from "$lib/i18n.svelte";
 import { at, type ChatItem, type ToolItem, type ToolStep, type UserNote } from "./transcript";
@@ -10,18 +9,6 @@ export type TaskStatus = TaskSession["status"];
 /** Its agent is at it. */
 export function working(session: { status: TaskStatus }): boolean {
   return session.status === "running";
-}
-
-/** What the minimized panel says of them all: working while any is, else how the latest one ended; null for none. */
-export function overall(sessions: readonly TaskSession[]): TaskStatus | null {
-  if (sessions.some(working)) return "running";
-  const latest = [...sessions].sort((a, b) => a.started_at.localeCompare(b.started_at)).at(-1);
-  return latest?.status ?? null;
-}
-
-/** The session the panel shows: the one picked while it's there, else the newest. */
-export function shownSession(sessions: readonly TaskSession[], picked: string | undefined): TaskSession | null {
-  return sessions.find((s) => s.id === picked) ?? sessions.at(-1) ?? null;
 }
 
 /** The details with a step an event brought for `taskId`, at `index` among its steps: as they are when they have it
@@ -114,7 +101,7 @@ class Shown {
       return;
     }
     const item: ToolItem = { kind: "tool", id: this.nextId++, name: step.tool, args, state: "running", ...at(step.at) };
-    // Its call's id, which a subagent's card brings into view (taskTabs.reveal).
+    // Its call's id, which a subagent's card brings into view (revealedCall).
     if (step.id) item.callId = step.id;
     this.items.push(item);
     this.notes = null;
