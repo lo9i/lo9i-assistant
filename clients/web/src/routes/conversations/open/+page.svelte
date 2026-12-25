@@ -94,11 +94,11 @@
 {/if}
 
 <style>
+  /* About 5px from the sidebar (its 8px gap less 3px), and the side panel reaches the page's right edge. */
   .screen {
-    padding: 0 16px 8px;
+    padding: 0 0 8px;
     height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
+    margin-left: -3px;
   }
   /* Side by side, the columns take the whole width. */
   .screen.wide {
