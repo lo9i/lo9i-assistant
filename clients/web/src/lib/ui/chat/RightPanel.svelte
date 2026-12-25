@@ -33,7 +33,7 @@
 </script>
 
 <SidePanel
-  name={wide ? "folder.file" : tab === "tasks" ? "side.tasks" : "folder"}
+  name={wide ? "folder.file" : "side"}
   label={cards.length ? t("sidePanel.title") : t("handedFolder.title")}
   hideLabel={t("sidePanel.hide")}
   {wide}
