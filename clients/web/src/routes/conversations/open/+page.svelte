@@ -94,11 +94,11 @@
 {/if}
 
 <style>
-  /* 5px from the sidebar, and 8px from the right edge, as the sidebar is from the left. */
+  /* 10px from the sidebar, and 8px from the right edge, as the sidebar is from the left. */
   .screen {
     padding: 0 8px 8px 0;
     height: calc(100dvh - var(--top-bar-height));
-    margin-left: 5px;
+    margin-left: 10px;
   }
   /* Side by side, the columns take the whole width. */
   .screen.wide {
