@@ -1,7 +1,6 @@
 <script lang="ts">
   import Bot from "@lucide/svelte/icons/bot";
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
-  import type { Snippet } from "svelte";
   import type { Handoff } from "$lib/api/types";
   import { clock } from "$lib/clock.svelte";
   import { duration } from "$lib/duration";
@@ -9,15 +8,14 @@
 
   // In the status bar: the agent this conversation is handed to (/claude), whose replies come from it, not the
   // assistant. Named where the assistant's model is otherwise, so it's plain who answers; while it works, a spinner
-  // and for how long go beside its name, no words: the spinner says it's working. `children` (its context) goes after its name.
+  // and for how long go beside its name, no words: the spinner says it's working.
   // Its name is in Claude's orange, as the message box's border.
   type Props = {
     handoff: Handoff;
     /** When its task started, while it works on the last message; null while it waits. */
     since?: string | null;
-    children?: Snippet;
   };
-  let { handoff, since = null, children }: Props = $props();
+  let { handoff, since = null }: Props = $props();
   const time = clock();
 </script>
 
@@ -29,7 +27,6 @@
   {/if}
   <span class="name">{handoff.name}</span>
   {#if since}<span class="working">{duration(since, time.now)}</span>{/if}
-  {@render children?.()}
 </div>
 
 <style>

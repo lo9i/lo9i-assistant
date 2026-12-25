@@ -265,19 +265,6 @@
     "resizePanel": "Arrastra para cambiar el ancho del panel; doble clic para su ancho habitual"
   },
   "backgroundWork": {
-    "show": "Mostrar lo que corre en segundo plano",
-    "running": {
-      "one": "{count} en curso",
-      "other": "{count} en curso"
-    },
-    "scheduled": {
-      "one": "{count} programada",
-      "other": "{count} programadas"
-    },
-    "finished": {
-      "one": "{count} terminada",
-      "other": "{count} terminadas"
-    },
     "at": "Programada: {time}",
     "check": "Revisión automática",
     "result": "Resultado",
@@ -294,8 +281,7 @@
   },
   "sidePanel": {
     "title": "Tareas y archivos",
-    "tasks": "Tareas",
-    "hide": "Ocultar el panel"
+    "tasks": "Tareas"
   },
   "detailTabs": {
     "title": "Chat y tareas abiertas",
@@ -810,11 +796,7 @@
   },
   "handedFolder": {
     "title": "Archivos",
-    "show": "Mostrar la carpeta del agente",
-    "hide": "Ocultar la carpeta del agente",
     "home": "Carpeta personal",
-    "showHome": "Mostrar tu carpeta personal",
-    "hideHome": "Ocultar tu carpeta personal",
     "showHidden": "Mostrar archivos y carpetas ocultos",
     "hideHidden": "Ocultar archivos y carpetas ocultos",
     "copyPath": "Copiar ruta completa",

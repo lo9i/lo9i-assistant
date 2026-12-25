@@ -1,6 +1,5 @@
-// What a conversation has in the background (core/agent/background_work.py), as its status bar counts it
-// (ui/chat/background/BackgroundButton.svelte) and its side panel lists it (BackgroundCards.svelte), with the subagents
-// its coding agents sent off themselves (Claude Code's Agent tool), which that list doesn't have.
+// What a conversation has in the background (core/agent/background_work.py), as its side panel lists it
+// (ui/chat/background/BackgroundCards.svelte), with the subagents its coding agents sent off themselves (Claude Code's Agent tool), which that list doesn't have.
 import type { AgentSubagent, BackgroundItem, TaskSession } from "$lib/api/types";
 import { t } from "$lib/i18n.svelte";
 import { agentDoing, agentKey } from "./subagents";
@@ -41,15 +40,6 @@ export function working(item: { status: Status }): boolean {
 
 export function ended(item: { status: Status }): boolean {
   return !working(item) && item.status !== "scheduled";
-}
-
-/** What the status bar says: how many run; with none, how many are scheduled, else how many finished. */
-export function summary(items: readonly { status: Status }[]): string {
-  const running = items.filter(working).length;
-  if (running) return t("backgroundWork.running", { count: running });
-  const scheduled = items.filter((i) => i.status === "scheduled").length;
-  if (scheduled) return t("backgroundWork.scheduled", { count: scheduled });
-  return t("backgroundWork.finished", { count: items.length });
 }
 
 /** The cards of both, a coding session's with its folder from `sessions`, as the daemon orders its own: those at it, the newest first, those scheduled, the soonest first,

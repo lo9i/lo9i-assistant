@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from "svelte";
+  import { untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { draft } from "$lib/chat/draft.svelte";
@@ -17,14 +17,13 @@
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { cards as backgroundCards, type Card } from "$lib/chat/backgroundWork";
   import { detailTabs } from "$lib/chat/detailTabs.svelte";
-  import { isNarrow, sidePanels } from "$lib/sidePanel.svelte";
+  import { sidePanels } from "$lib/sidePanel.svelte";
   import { suggestedCards, suggestedLoops } from "$lib/homeLoops";
   import { revealedCall } from "$lib/chat/revealedCall.svelte";
   import { t } from "$lib/i18n.svelte";
   import { Player, speaksReply } from "$lib/speech";
   import type { Agent, ApprovalRequired, Decision, FollowUpCheck } from "$lib/api/types";
   import AgentStatus from "./AgentStatus.svelte";
-  import BackgroundButton from "./background/BackgroundButton.svelte";
   import BackgroundDetail from "./BackgroundDetail.svelte";
   import ChatFooter from "./ChatFooter.svelte";
   import FolderPicker from "./folder/FolderPicker.svelte";
@@ -146,20 +145,17 @@
   );
   const inBackground = $derived(background.data?.threadId === threadId ? background.data.items : []);
   const cards = $derived(backgroundCards(inBackground, fromAgents, taskSessions));
-  // Something new there opens the side panel, once.
-  $effect(() => {
-    const loaded = background.data;
-    if (loaded?.threadId === threadId) untrack(() => sidePanels.noticed(loaded.threadId, loaded.items));
-  });
-  const sideTab = $derived(sidePanels.tab(threadId));
-  const sideOpen = $derived(sidePanels.isOpen(threadId) && (sideTab === "files" || cards.length > 0));
+  // The side panel shows while there's something there; with no room beside the chat for both, above it.
+  const STACKED_BELOW = 600;
+  let rowWidth = $state(0);
+  const stacked = $derived(rowWidth > 0 && rowWidth < STACKED_BELOW);
   // The items open as tabs beside the chat, each as it is now, and the one shown in the chat's place.
   const tabs = $derived(detailTabs.of(threadId));
   const openCards = $derived(tabs.open.map((kept) => cards.find((c) => c.key === kept.key) ?? kept));
   const detail = $derived(openCards.find((c) => c.key === tabs.shown) ?? null);
 
   /** Shows the card's detail beside the chat; a coding agent's own subagent's is its session's, at the call that started
-   * it. On a narrow screen the panel covers the chat, so it closes. */
+   * it. */
   function openCard(card: Card): void {
     const within = card.within;
     const session = within && cards.find((c) => c.kind === "coding_task" && c.id === within.sessionId);
@@ -167,7 +163,6 @@
     if (within) revealedCall.ask(threadId, within.sessionId, within.callId);
     else revealedCall.clear();
     detailTabs.open(threadId, session ?? card);
-    if (isNarrow()) sidePanels.close(threadId);
   }
   const player = new Player();
   // Live voice calls (core/voice/), which need an OpenAI key: this tab's call, when it's in this conversation.
@@ -201,12 +196,6 @@
 
   // Each conversation keeps its own unsent text and files.
   const box = $derived(draft.of(threadId));
-  const filesOpen = $derived(sideOpen && sideTab === "files");
-
-  function toggleFiles(): void {
-    if (filesOpen) sidePanels.close(threadId);
-    else sidePanels.show(threadId, "files");
-  }
 
   /** Sends, then reads the answer aloud when Settings → Audio says so. */
   async function send(text: string, files: File[]): Promise<void> {
@@ -433,7 +422,7 @@
   ondrop={(e) => carriesFiles(e.dataTransfer) && e.preventDefault()}
 />
 
-<div class="row">
+<div class="row" class:stacked bind:clientWidth={rowWidth}>
   <div class="chat surface--glass">
     {#if openCards.length}
       <DetailTabs
@@ -514,17 +503,9 @@
           {stats}
           model={{ pick: { threadId, running: snapshot.current.busy || snapshot.current.mirroring } }}
           agent={handoff.data ? handedTo : undefined}
-          folder={{
-            open: filesOpen,
-            title: handoff.data
-              ? t(filesOpen ? "handedFolder.hide" : "handedFolder.show")
-              : t(filesOpen ? "handedFolder.hideHome" : "handedFolder.showHome"),
-            ontoggle: toggleFiles,
-          }}
           {fuel}
         >
-          {#if !sideOpen}<BackgroundButton items={cards} onopen={() => sidePanels.show(threadId, "tasks")} />{/if}
-          <!-- Its own coding tasks are counted there, or listed in the panel. -->
+          <!-- Its own coding tasks are listed in the side panel. -->
           <WorkingStatus tasks={taskSessions.length ? [] : working.others} />
         </ChatFooter>
         {#if dragging > 0}<div class="drop-hint" aria-hidden="true">{t("chat.dropHint")}</div>{/if}
@@ -535,26 +516,26 @@
       {/if}
     </div>
   </div>
-  {#if sideOpen}
+  {#if cards.length}
     {#key threadId}
       <RightPanel
         {threadId}
         {cards}
         shown={detail?.key ?? null}
         handoff={handoff.data ?? null}
-        tab={sideTab}
+        tab={sidePanels.tab(threadId)}
+        {stacked}
         ontab={(tab) => sidePanels.show(threadId, tab)}
         onopen={openCard}
         onremoved={(card) => detailTabs.close(threadId, card.key)}
-        onclose={() => sidePanels.close(threadId)}
       />
     {/key}
   {/if}
 </div>
 
-{#snippet handedTo(files: Snippet)}
+{#snippet handedTo()}
   {#if handoff.data}
-    <AgentStatus handoff={handoff.data} since={working.handed?.started_at ?? null}>{@render files()}</AgentStatus>
+    <AgentStatus handoff={handoff.data} since={working.handed?.started_at ?? null} />
   {/if}
 {/snippet}
 
@@ -573,6 +554,9 @@
     gap: 12px;
     height: 100%;
     min-height: 0;
+  }
+  .row.stacked {
+    flex-direction: column;
   }
   .chat {
     position: relative;

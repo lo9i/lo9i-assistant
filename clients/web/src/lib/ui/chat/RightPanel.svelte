@@ -8,7 +8,8 @@
   import SidePanel from "./SidePanel.svelte";
 
   // The one panel at the right of a conversation: what it has in the background (Tasks) and its files (Files: the folder
-  // of the agent it's handed to, else the home folder), a tab each; with nothing in the background, only the files.
+  // of the agent it's handed to, else the home folder), a tab each. ChatPanel shows it for as long as there's something in
+  // the background, and nothing hides it.
   type Props = {
     threadId: string;
     cards: Card[];
@@ -19,48 +20,31 @@
     ontab: (tab: SideTab) => void;
     onopen: (card: Card) => void;
     onremoved: (card: Card) => void;
-    onclose: () => void;
+    /** Without room beside the chat: above it. */
+    stacked?: boolean;
   };
-  let { threadId, cards, shown, handoff, tab, ontab, onopen, onremoved, onclose }: Props = $props();
+  let { threadId, cards, shown, handoff, tab, ontab, onopen, onremoved, stacked = false }: Props = $props();
   // The file open in Files, which needs more room than a list: each keeps the width it was dragged to.
   let picked = $state<string | null>(null);
   const wide = $derived(tab === "files" && picked !== null);
-  // Read the first time they show, then kept while the panel is open, so going to Tasks and back loses no place.
+  // Read the first time they show, then kept, so going to Tasks and back loses no place.
   let filesRead = $state(false);
   $effect(() => {
     if (tab === "files") filesRead = true;
   });
 </script>
 
-<SidePanel
-  name={wide ? "folder.file" : "side"}
-  label={cards.length ? t("sidePanel.title") : t("handedFolder.title")}
-  hideLabel={t("sidePanel.hide")}
-  {wide}
-  {onclose}
->
+<SidePanel name={wide ? "folder.file" : "side"} label={t("sidePanel.title")} {wide} {stacked}>
   {#snippet header()}
-    {#if cards.length}
-      <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>
-        <button type="button" role="tab" aria-selected={tab === "tasks"} class:active={tab === "tasks"} onclick={() => ontab("tasks")}
-          >{t("sidePanel.tasks")}</button
-        >
-        <button type="button" role="tab" aria-selected={tab === "files"} class:active={tab === "files"} onclick={() => ontab("files")}
-          >{t("handedFolder.title")}</button
-        >
-      </div>
-    {:else}
-      <span class="title">{t("handedFolder.title")}</span>
-    {/if}
+    <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>
+      <button type="button" role="tab" aria-selected={tab === "tasks"} class:active={tab === "tasks"} onclick={() => ontab("tasks")}
+        >{t("sidePanel.tasks")}</button
+      >
+      <button type="button" role="tab" aria-selected={tab === "files"} class:active={tab === "files"} onclick={() => ontab("files")}
+        >{t("handedFolder.title")}</button
+      >
+    </div>
   {/snippet}
   {#if tab === "tasks"}<BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />{/if}
   {#if tab === "files" || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={tab !== "files"} />{/if}
 </SidePanel>
-
-<style>
-  .title {
-    padding-left: 4px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-</style>

@@ -1,40 +1,35 @@
 <script lang="ts">
-  import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import type { Snippet } from "svelte";
   import { panelWidth, panelWidths } from "$lib/panelWidths.svelte";
   import PanelDivider from "./PanelDivider.svelte";
 
   // The panel at the right of the chat, in ChatPanel's row, which RightPanel fills. The divider before it drags it wider
-  // or narrower, its width kept under `name`; its header holds what `header` gives, then the button that hides it.
+  // or narrower, its width kept under `name`; its header holds what `header` gives.
   type Props = {
     name: string;
     label: string;
-    hideLabel: string;
     /** Shows something that needs more room than its list. */
     wide?: boolean;
-    onclose: () => void;
+    /** Without room beside the chat: above it. */
+    stacked?: boolean;
     header: Snippet;
     children: Snippet;
   };
-  let { name, label, hideLabel, wide = false, onclose, header, children }: Props = $props();
+  let { name, label, wide = false, stacked = false, header, children }: Props = $props();
   const width = $derived(panelWidth(name));
 </script>
 
-<PanelDivider {name} />
+{#if !stacked}<PanelDivider {name} />{/if}
 <aside
   class="panel surface--glass"
   class:wide
+  class:stacked
   class:sized={width !== undefined}
   class:resizing={panelWidths.dragging === name}
   style:--chosen-width={width}
   aria-label={label}
 >
-  <header>
-    {@render header()}
-    <button class="btn btn--ghost btn--icon" title={hideLabel} aria-label={hideLabel} onclick={onclose}
-      ><PanelRightClose size={14} /></button
-    >
-  </header>
+  <header>{@render header()}</header>
   {@render children()}
 </aside>
 
@@ -46,7 +41,7 @@
     /* When there isn't room for both, it gives way before the chat (which keeps its least, ChatPanel). */
     width: 340px;
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: 260px;
     overflow: hidden;
     min-height: 0;
     height: 100%;
@@ -73,20 +68,16 @@
     padding: 0 0 0 4px;
     color: var(--color-text-muted);
   }
-  /* Narrow, it covers the chat from the right instead of taking room beside it. */
-  @media (max-width: 900px) {
-    .panel,
-    .panel.wide,
-    .panel.sized {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      z-index: var(--z-popover);
-      width: min(100%, 420px);
-      /* Near-solid: what the chat says doesn't show through it. */
-      background: var(--surface-popover-bg);
-      box-shadow: var(--shadow-popover);
-    }
+  /* Above the chat, which keeps most of the height. */
+  .panel.stacked {
+    order: -1;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 35%;
+  }
+  .panel.stacked.wide {
+    max-height: 50%;
   }
 </style>

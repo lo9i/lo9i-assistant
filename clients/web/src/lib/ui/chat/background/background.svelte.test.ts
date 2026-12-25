@@ -5,7 +5,6 @@ import type { AgentSubagent, BackgroundItem, TaskSession } from "$lib/api/types"
 import { cards, type Card } from "$lib/chat/backgroundWork";
 import DetailTabs from "../DetailTabs.svelte";
 import RightPanel from "../RightPanel.svelte";
-import BackgroundButton from "./BackgroundButton.svelte";
 import WorkDetail from "./WorkDetail.svelte";
 
 const { tasks, subagents } = vi.hoisted(() => ({
@@ -60,7 +59,13 @@ function show<P extends Record<string, unknown>>(component: Component<P, Record<
 
 function panel(
   shown: Card[],
-  fields: { tab?: "tasks" | "files"; ontab?: () => void; onopen?: (card: Card) => void; onremoved?: (card: Card) => void } = {},
+  fields: {
+    tab?: "tasks" | "files";
+    stacked?: boolean;
+    ontab?: () => void;
+    onopen?: (card: Card) => void;
+    onremoved?: (card: Card) => void;
+  } = {},
 ): HTMLElement {
   const none = () => {};
   const props = {
@@ -72,7 +77,6 @@ function panel(
     ontab: none,
     onopen: none,
     onremoved: none,
-    onclose: none,
   };
   return show(RightPanel, { ...props, ...fields });
 }
@@ -83,25 +87,6 @@ afterEach(async () => {
   await Promise.all(mounted.map((m) => unmount(m)));
   mounted = [];
   document.body.innerHTML = "";
-});
-
-describe("BackgroundButton", () => {
-  it("isn't there while the conversation has nothing in the background", () => {
-    expect(show(BackgroundButton, { items: [], onopen: () => {} }).querySelector("button")).toBeNull();
-  });
-
-  it("counts what runs, else what's scheduled or finished, and opens the panel", () => {
-    const open = vi.fn();
-    const label = (items: BackgroundItem[]) => {
-      const button = show(BackgroundButton, { items, onopen: open }).querySelector("button");
-      button?.click();
-      return button?.textContent?.trim();
-    };
-    expect(label([item("a", "running"), item("b", "waiting"), item("c", "scheduled"), item("d", "failed")])).toBe("2 running");
-    expect(label([item("c", "scheduled"), item("d", "done")])).toBe("1 scheduled");
-    expect(label([item("d", "done"), item("e", "failed")])).toBe("2 finished");
-    expect(open).toHaveBeenCalledTimes(3);
-  });
 });
 
 describe("RightPanel", () => {
@@ -169,10 +154,20 @@ describe("RightPanel", () => {
     expect(panel(cards([item("v", "running")], [fromAgent])).querySelector(".head .btn")).toBeNull();
   });
 
-  it("with nothing in the background, shows only the files the user asked for", () => {
-    const files = panel([], { tab: "files" });
-    expect(files.querySelector('[role="tab"]')).toBeNull();
-    expect(files.textContent).toContain("Home folder");
+  it("has nothing to hide it with, on either tab, and keeps its divider", () => {
+    const shown = cards([item("v", "running")], []);
+    for (const tab of ["tasks", "files"] as const) {
+      const side = panel(shown, { tab });
+      expect(texts(side.querySelectorAll("header button"))).toEqual(["Tasks", "Files"]);
+      expect(side.querySelector('[role="separator"]')).not.toBeNull();
+    }
+    expect(panel(shown, { tab: "files" }).textContent).toContain("Home folder");
+  });
+
+  it("sits above the chat where there's no room beside it, with no divider", () => {
+    const side = panel(cards([item("v", "running")], []), { stacked: true });
+    expect(side.querySelector("aside")?.classList.contains("stacked")).toBe(true);
+    expect(side.querySelector('[role="separator"]')).toBeNull();
   });
 });
 

@@ -116,10 +116,4 @@
     cursor: col-resize;
     user-select: none;
   }
-  /* Narrow, the panels cover the chat instead of sitting beside it: nothing to divide. */
-  @media (max-width: 900px) {
-    .divider {
-      display: none;
-    }
-  }
 </style>

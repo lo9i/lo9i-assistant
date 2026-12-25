@@ -265,19 +265,6 @@
     "resizePanel": "Drag to resize the panel; double-click for its usual width"
   },
   "backgroundWork": {
-    "show": "Show what runs in the background",
-    "running": {
-      "one": "{count} running",
-      "other": "{count} running"
-    },
-    "scheduled": {
-      "one": "{count} scheduled",
-      "other": "{count} scheduled"
-    },
-    "finished": {
-      "one": "{count} finished",
-      "other": "{count} finished"
-    },
     "at": "Scheduled for {time}",
     "check": "Automatic check",
     "result": "Result",
@@ -294,8 +281,7 @@
   },
   "sidePanel": {
     "title": "Tasks and files",
-    "tasks": "Tasks",
-    "hide": "Hide the panel"
+    "tasks": "Tasks"
   },
   "detailTabs": {
     "title": "Chat and open tasks",
@@ -810,11 +796,7 @@
   },
   "handedFolder": {
     "title": "Files",
-    "show": "Show the agent's folder",
-    "hide": "Hide the agent's folder",
     "home": "Home folder",
-    "showHome": "Show your home folder",
-    "hideHome": "Hide your home folder",
     "showHidden": "Show hidden files and folders",
     "hideHidden": "Hide hidden files and folders",
     "copyPath": "Copy full path",
