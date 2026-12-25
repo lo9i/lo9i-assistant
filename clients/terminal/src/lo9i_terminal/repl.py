@@ -20,7 +20,9 @@ from lo9i.core.agent import (
     SkillError,
     TaskSession,
 )
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import Attachment
+from lo9i.core.config import settings
 from lo9i.core.events import (
     ApprovalRequired,
     Dispatched,
@@ -78,6 +80,7 @@ class Repl:
         self._commands: dict[str, Callable[[str], Awaitable[None]]] = {
             "/help": self._help,
             "/clear": self._clear,
+            "/anon": self._anon,
             "/inbox": self._inbox,
             "/move": self._move,
             "/conversations": self._conversations,
@@ -202,11 +205,33 @@ class Repl:
         print(t("Commands:") + "\n" + "\n".join(f"  {line}" for line in help_lines(extra)))
 
     async def _clear(self, _: str) -> None:
+        left = self._session.thread_id
         self._session.thread_id = await self._service.new_thread(self._session.user_id)
+        await self._end_if_anonymous(left)
         print(t("New conversation {id}. /inbox goes back.", id=self._session.thread_id))
 
+    async def _anon(self, _: str) -> None:
+        """A new anonymous conversation: nothing in it is remembered."""
+        left = self._session.thread_id
+        self._session.thread_id = await self._service.new_thread(self._session.user_id, anonymous=True)
+        await self._end_if_anonymous(left)
+        print(
+            t(
+                "Anonymous conversation: nothing in it is remembered. /clear or /inbox deletes it, and so do "
+                "{minutes} minutes without activity.",
+                minutes=settings.anonymous_idle_minutes,
+            )
+        )
+
+    async def _end_if_anonymous(self, left: str) -> None:
+        """There's no list of open conversations here to go back to it from: leaving an anonymous one closes it."""
+        if is_anonymous(left):
+            await self._service.conversations.close(left)
+
     async def _inbox(self, _: str) -> None:
+        left = self._session.thread_id
         self._session.thread_id = self._inbox_id = await self._service.inbox_thread(self._session.user_id)
+        await self._end_if_anonymous(left)
         print(t("In the inbox: the next message goes on where it belongs."))
 
     async def _move(self, _: str) -> None:

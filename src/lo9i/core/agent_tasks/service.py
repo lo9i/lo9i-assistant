@@ -3,6 +3,7 @@ started detached with the plugin's env, keys and login (docs/agent-plugins.md); 
 plugin's data folder (records.py), so tasks outlive a restart of the daemon."""
 
 import asyncio
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -173,6 +174,18 @@ class AgentTasks:
         server = await self._owner(task_id)
         await _stop(_tasks(server), task_id)
         return await self.state(task_id)
+
+    async def discard(self, thread_id: str, started: Collection[str] = ()) -> None:
+        """Stops and deletes the tasks that answered in the conversation and those of `started`, with all they kept: an
+        anonymous conversation ended. What the agent itself keeps of its sessions isn't lo9i's to delete."""
+        for server in self._agents.values():
+            tasks = _tasks(server)
+            answered = await asyncio.to_thread(tasks.of_conversation, thread_id)
+            known = {t for t in {*answered, *started} if await asyncio.to_thread(tasks.has, t)}
+            for task_id in known:
+                await _end(tasks, task_id)
+                await asyncio.to_thread(tasks.delete, task_id)
+            await asyncio.to_thread(_sessions(server).forget, known)
 
     async def message(self, task_id: str, text: str, said: str, files: list[Upload]) -> str:
         """Passes `text` on to a running task, whose agent takes it between its steps; its step shows what
@@ -461,6 +474,15 @@ async def _stop(tasks: TaskStore, task_id: str) -> None:
     await asyncio.to_thread(tasks.mark_stopped, task_id)
     if (pid := await asyncio.to_thread(tasks.pid, task_id)) is not None:
         await asyncio.to_thread(workers.stop, pid)
+
+
+async def _end(tasks: TaskStore, task_id: str) -> None:
+    """Stops the task if it runs, and returns once its worker is gone."""
+    if (await asyncio.to_thread(tasks.state, task_id, 0)).status != "running":
+        return
+    await asyncio.to_thread(tasks.mark_stopped, task_id)
+    if (pid := await asyncio.to_thread(tasks.pid, task_id)) is not None:
+        await asyncio.to_thread(workers.end, pid)
 
 
 def _as_sent(tasks: TaskStore, task_id: str, report: Report) -> Report:

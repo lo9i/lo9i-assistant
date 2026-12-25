@@ -34,7 +34,9 @@ from lo9i.core.agent import (
     Session,
     SkillError,
 )
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import Attachment
+from lo9i.core.config import settings
 from lo9i.core.events import (
     Dispatched,
     Event,
@@ -220,6 +222,7 @@ class AssistantApp(App):
         self._plugin_updates = PluginUpdates(service.repositories, lambda text: self.notify(text, timeout=10))
         self._commands: dict[str, Callable[[str], Awaitable[None]]] = {
             "/clear": self._command_clear,
+            "/anon": self._command_anon,
             "/close": self._command_close,
             "/inbox": self._command_inbox,
             "/move": self._command_move,
@@ -793,6 +796,7 @@ class AssistantApp(App):
         running = await self._service.tasks.running()
         subagents = running_line(await self._service.subagents.list(thread_id))
         parts = [
+            *([t("Anonymous")] if is_anonymous(thread_id) else []),
             await self._conversation_name(thread_id),
             *([t("talking to {agent} in {folder}", agent=handoff.name, folder=handoff.folder)] if handoff else []),
             *([t("pinned: {skills}", skills=", ".join(pinned))] if pinned else []),
@@ -995,12 +999,27 @@ class AssistantApp(App):
     def _status(self) -> StatusLine:
         return self.query_one("#status", StatusLine)
 
-    async def _command_clear(self, _: str) -> None:
+    async def _command_anon(self, _: str) -> None:
+        """A new anonymous conversation: nothing in it is remembered, and closing it deletes it."""
+        await self._start_new(anonymous=True)
+        self.notify(
+            t(
+                "Started an anonymous conversation: nothing in it is remembered. /close deletes it, and so do "
+                "{minutes} minutes without activity.",
+                minutes=settings.anonymous_idle_minutes,
+            )
+        )
+
+    async def _start_new(self, anonymous: bool = False) -> None:
         still_running = self._busy
         self._stop_showing_turn()
-        await self._live.start_new(leave_running=still_running)
+        await self._live.start_new(leave_running=still_running, anonymous=anonymous)
         await self.refresh_thread()
         await self._chat.remove_children()
+
+    async def _command_clear(self, _: str) -> None:
+        still_running = self._busy
+        await self._start_new()
         self.notify(
             t("Started a new conversation. The previous reply keeps running; you'll be notified when it's done.")
             if still_running
@@ -1047,21 +1066,31 @@ class AssistantApp(App):
 
     async def _command_close(self, _: str) -> None:
         """Takes the conversation shown off the ones open here and shows the one opened before it, or the inbox after
-        the last; a reply running there keeps going, as when it's closed from /open."""
+        the last; a reply running there keeps going, as when it's closed from /open. An anonymous one is deleted."""
         shown = self._live.session.thread_id
         if shown == self._inbox_id:
             self.notify(t("The inbox can't be closed: /open lists the conversations open here."), severity="warning")
             return
-        if shown in self._opened:
-            self._opened.remove(shown)
-        if self._opened:
-            await self._resume(self._opened[-1])
-        else:
+        others = [thread_id for thread_id in self._opened if thread_id != shown]
+        if others:
+            await self._resume(others[-1])
+        # None is left, or that one is gone (an anonymous one left idle).
+        if self._live.session.thread_id == shown:
             await self._command_inbox("")
+        await self._take_off(shown)
+        self.refresh_nav()
+
+    async def _take_off(self, thread_id: str) -> None:
+        """Off the conversations open here, which this app isn't on any more; an anonymous one goes for good."""
+        if thread_id in self._opened:
+            self._opened.remove(thread_id)
+        if is_anonymous(thread_id):
+            self._live.forget_left(thread_id)
+            await self._service.conversations.close(thread_id)
 
     async def _command_open(self, _: str) -> None:
         screen = OpenConversationsScreen(
-            self._service, self._opened, self._live.session.thread_id, self._inbox_id, self._opened.remove
+            self._service, self._opened, self._live.session.thread_id, self._inbox_id, self._take_off
         )
         self.push_screen(screen, self._after_open)
 

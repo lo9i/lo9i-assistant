@@ -91,6 +91,8 @@ class Settings(BaseSettings):
     trim_keep_turns: int = 2
     # Starting a new conversation archives the old one as an episode if it had at least this many user turns.
     episode_min_turns: int = 2
+    # An anonymous conversation (core/anonymous.py) is deleted after this long without activity.
+    anonymous_idle_minutes: int = 60
 
     # How much long-term memory goes into the system prompt. The profile is always loaded in full; of the saved
     # facts, only the basic ones, newest first within MEMORY_BASIC_FACTS_TOKENS (core/memory/facts.py); no summary

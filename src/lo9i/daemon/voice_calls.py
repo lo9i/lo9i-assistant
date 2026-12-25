@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from lo9i.core.agent import AssistantService, Session, VoiceCallError
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.events import ApprovalRequired, Cancelled, Error, Held
 from lo9i.core.i18n import said
 from lo9i.core.to_the_end import to_the_end
@@ -147,7 +148,8 @@ class _Call:
 
     async def _answer(self, item: dict[str, Any]) -> None:
         call_id = item.get("call_id", "")
-        output = await self._service.voice_tool_calls.answer(call_id, lambda: self._ask(item))
+        keep = not is_anonymous(self.session.thread_id)
+        output = await self._service.voice_tool_calls.answer(call_id, lambda: self._ask(item), keep)
         sideband = self._sideband
         if sideband is None:
             return

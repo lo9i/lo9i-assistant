@@ -8,6 +8,8 @@ from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
 from lo9i.core import inbox, untrusted
+from lo9i.core.anonymous import is_anonymous
+from lo9i.core.config import settings
 from lo9i.core.context import Context, require_store, thread_of
 from lo9i.core.conversation import checks
 from lo9i.core.tools.registry import register
@@ -32,6 +34,11 @@ async def follow_up(in_minutes: int, what_to_check: str, label: str, runtime: To
     store, user_id, thread_id = require_store(runtime.store), runtime.context.user_id, thread_of(runtime.config)
     if thread_id == await inbox.current(store, user_id):
         return "Not scheduled: the inbox has no conversation to come back to; move_to_conversation first."
+    if is_anonymous(thread_id) and in_minutes >= settings.anonymous_idle_minutes:
+        return (
+            f"Not scheduled: this conversation is anonymous and is deleted after {settings.anonymous_idle_minutes} "
+            "minutes without activity, so a check here has to come sooner."
+        )
     chain = checks.chain_of(checks.last_human(runtime.state["messages"])) + 1
     if chain > checks.MAX_CHAIN:
         return (

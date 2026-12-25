@@ -18,6 +18,7 @@
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import Columns2 from "@lucide/svelte/icons/columns-2";
   import Files from "@lucide/svelte/icons/files";
+  import HatGlasses from "@lucide/svelte/icons/hat-glasses";
   import House from "@lucide/svelte/icons/house";
   import Laptop from "@lucide/svelte/icons/laptop";
   import MessageSquare from "@lucide/svelte/icons/message-square";
@@ -37,10 +38,12 @@
   import { pluginLabel } from "$lib/plugins";
   import PluginIcon from "./PluginIcon.svelte";
   import AppUpdate from "./plugins/AppUpdate.svelte";
+  import { isAnonymous } from "$lib/chat/anonymous";
   import { columnsOf } from "$lib/chat/cardLayout";
   import { working as taskWorking } from "$lib/chat/codingTasks";
   import { counts } from "$lib/chat/subagents";
   import { conversationLayout } from "$lib/conversationLayout.svelte";
+  import type { OpenItem } from "$lib/chat/openList";
   import { CONVERSATION_DRAG, openBeside, startNewHere } from "./openConversation";
   import { OPEN_PAGE, openNow } from "./openNow.svelte";
   import { sidebar } from "$lib/sidebar.svelte";
@@ -111,10 +114,16 @@
   });
 
   // On the conversation page with several shown, the new one joins them.
-  async function startNew(): Promise<void> {
-    if (page.url.pathname === OPEN) await startNewHere(chats, conversationLayout);
-    else await chats.startNew();
+  async function startNew(anonymous = false): Promise<void> {
+    if (page.url.pathname === OPEN) await startNewHere(chats, conversationLayout, anonymous);
+    else await chats.startNew(anonymous);
     await goto(OPEN);
+  }
+
+  /** What its tip says under its title. */
+  function statusOf(entry: OpenItem): string {
+    const doing = entry.waiting ? t("nav.waiting") : entry.running ? t("nav.working") : "";
+    return [isAnonymous(entry.threadId) ? t("anonymous.badge") : "", doing].filter(Boolean).join(" · ");
   }
 
   function dragConversation(e: DragEvent, threadId: string): void {
@@ -123,7 +132,7 @@
     e.dataTransfer.effectAllowed = "copy";
   }
 
-  type Add = { label: Key; run: () => Promise<void> };
+  type Add = { label: Key; Icon: typeof Plus; run: () => Promise<void> };
 
   // The devices page opens a pairing code when it sees ?pair.
   async function pairBrowser(): Promise<void> {
@@ -134,7 +143,7 @@
     href: string;
     label: Key;
     Icon: typeof Plus;
-    add?: Add;
+    adds?: Add[];
     count?: () => number;
     // What the count counts, for screen readers; "new" when not given.
     counted?: Key;
@@ -154,7 +163,10 @@
       href: CHAT,
       label: "nav.chat",
       Icon: MessageCircle,
-      add: { label: "nav.newConversation", run: startNew },
+      adds: [
+        { label: "anonymous.new", Icon: HatGlasses, run: () => startNew(true) },
+        { label: "nav.newConversation", Icon: Plus, run: () => startNew() },
+      ],
       exact: true,
       count: () => open.waiting,
       counted: "nav.waitingCount",
@@ -171,7 +183,7 @@
     { href: resolve("/files"), label: "nav.files", Icon: Files },
     { href: resolve("/usage"), label: "nav.usage", Icon: ChartColumn },
     { href: resolve("/jobs"), label: "nav.jobs", Icon: CalendarClock },
-    { href: resolve("/devices"), label: "nav.devices", Icon: Laptop, add: { label: "nav.pairBrowser", run: pairBrowser } },
+    { href: resolve("/devices"), label: "nav.devices", Icon: Laptop, adds: [{ label: "nav.pairBrowser", Icon: Plus, run: pairBrowser }] },
     { href: NOTIFICATIONS, label: "nav.notifications", Icon: ListChecks, count: () => unread, news: true },
     // About you, Skills, Plugins, MCP servers, Logs and Health are settings tabs with pages of their own; plugin updates
     // show here.
@@ -224,11 +236,14 @@
               aria-label={t(item.counted ?? "nav.newCount", { count: item.count() })}>{item.count()}</span
             >{/if}
         </a>
-        {#if item.add}
-          {@const add = item.add}
-          <button class="add" aria-label={t(add.label)} title={t(add.label)} onclick={() => add.run()}>
-            <Plus size={16} />
-          </button>
+        {#if item.adds}
+          <div class="adds">
+            {#each item.adds as add (add.label)}
+              <button class="add" aria-label={t(add.label)} title={t(add.label)} onclick={() => add.run()}>
+                <add.Icon size={16} />
+              </button>
+            {/each}
+          </div>
         {/if}
       </div>
       {#if item.href === CHAT && everything.length}
@@ -242,8 +257,7 @@
                 style:--tint={tint(entry.threadId)}
                 class:current={entry.active && page.url.pathname === OPEN}
                 aria-current={entry.active && page.url.pathname === OPEN ? "true" : undefined}
-                onmouseenter={(e) =>
-                  showTip(e, entry.title, entry.waiting ? t("nav.waiting") : entry.running ? t("nav.working") : "", tint(entry.threadId))}
+                onmouseenter={(e) => showTip(e, entry.title, statusOf(entry), tint(entry.threadId))}
                 onmouseleave={() => (tip = null)}
                 onfocus={(e) => showTip(e, entry.title, "", tint(entry.threadId))}
                 onblur={() => (tip = null)}
@@ -254,6 +268,7 @@
                     size={14}
                     aria-label={t("nav.shownTogether")}
                   />
+                {:else if isAnonymous(entry.threadId)}<HatGlasses size={14} aria-label={t("anonymous.badge")} />
                 {:else}<MessageSquare size={14} />{/if}
                 <span>{entry.title}</span>
                 {#if entry.waiting}<i class="waiting" aria-label={t("nav.waiting")}></i>{/if}
@@ -585,15 +600,18 @@
       line-height: 15px;
     }
   }
-  .add {
+  .adds {
     position: absolute;
     top: 50%;
     right: 6px;
+    display: flex;
+    transform: translateY(-50%);
+  }
+  .add {
     display: grid;
     place-items: center;
     width: 28px;
     height: 28px;
-    transform: translateY(-50%);
     border: 0;
     border-radius: var(--radius-sm);
     background: none;
@@ -748,14 +766,14 @@
     justify-content: center;
     padding: 10px 0;
   }
-  :global(.collapsed) .add {
+  :global(.collapsed) .adds {
     display: none;
   }
   @media (max-width: 680px) {
     .label,
     .mark,
     .collapse,
-    .add,
+    .adds,
     .open {
       display: none;
     }

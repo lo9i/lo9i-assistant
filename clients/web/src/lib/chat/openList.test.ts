@@ -42,6 +42,11 @@ describe("openList", () => {
     ]);
   });
 
+  it("names an anonymous conversation with no messages yet", () => {
+    const open = { chats: [{ key: "a", state: state("owner:anon-0123456789ab") }], activeKey: "a" };
+    expect(openList(open, [], []).map((i) => i.title)).toEqual(["Anonymous conversation"]);
+  });
+
   it("leaves the inbox out, open here or working elsewhere", () => {
     const open = { chats: [{ key: "a", state: state("t1") }], activeKey: "a" };
     const conversations = [conversation("inbox", "Quick questions", true), conversation("t1", "Trip")];

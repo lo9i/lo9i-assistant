@@ -138,6 +138,7 @@ from lo9i.core.agent import (
     VoiceKeyError,
     WebSearchStatus,
 )
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import Attachment
 from lo9i.core.channels.chat.conversations import ChannelChats
 from lo9i.core.channels.chat.port import ChatLimits
@@ -589,6 +590,11 @@ class Ok(BaseModel):
     ok: bool = True
 
 
+class NewThread(BaseModel):
+    # Nothing in it is remembered, and it's deleted when it's closed or left idle (core/anonymous.py).
+    anonymous: bool = False
+
+
 class ThreadCreated(BaseModel):
     thread_id: str
 
@@ -987,16 +993,22 @@ def _add_session_routes(app: FastAPI, service: AssistantService, clients: Client
         return ThreadCreated(thread_id=thread_id)
 
     @app.post("/threads")
-    async def new_thread(request: Request) -> ThreadCreated:
-        """A new conversation for the calling client, which leaves the one it was on."""
-        thread_id = await service.new_thread(settings.owner_id)
+    async def new_thread(request: Request, body: NewThread | None = None) -> ThreadCreated:
+        """A new conversation for the calling client, which leaves the one it was on; an anonymous one when asked,
+        which can't be changed later."""
+        anonymous = body is not None and body.anonymous
+        new = service.new_anonymous_thread if anonymous else service.new_thread
+        thread_id = await new(settings.owner_id)
         clients.on_thread(_client_id(request), thread_id)
         return ThreadCreated(thread_id=thread_id)
 
     @app.post("/threads/leave")
     async def leave_thread(request: Request) -> Ok:
-        """The calling client closes its conversation without moving to another, as a closed chat tab."""
-        clients.off_thread(_client_id(request))
+        """The calling client closes its conversation without moving to another, as a closed chat tab. An anonymous
+        one no other client is on is deleted."""
+        closed = clients.off_thread(_client_id(request))
+        if closed is not None:
+            await service.close_anonymous(settings.owner_id, closed)
         return Ok()
 
     @app.get("/memory")
@@ -1186,11 +1198,20 @@ def _add_conversation_routes(app: FastAPI, service: AssistantService, clients: C
         clients.on_thread(_client_id(request), thread_id)
         return Ok()
 
+    @app.post("/conversations/{thread_id}/close")
+    async def close_conversation(thread_id: str) -> Ok:
+        """An app took the conversation off the ones it has open, which it isn't on any more. An anonymous one no
+        other client is on is deleted; any other stays."""
+        if not clients.on(thread_id):
+            await service.close_anonymous(settings.owner_id, thread_id)
+        return Ok()
+
     @app.delete("/conversations/{thread_id}")
     async def delete_conversation(thread_id: str, request: Request) -> Ok:
         """Deletes a conversation no client is on. 404: no such conversation; 409: a client is on
-        it or a reply is running."""
-        _refuse_if_open(clients, thread_id, _client_id(request))
+        it or a reply is running. An anonymous one is deleted all the same."""
+        if not is_anonymous(thread_id):
+            _refuse_if_open(clients, thread_id, _client_id(request))
         try:
             await service.delete_conversation(settings.owner_id, thread_id)
         except ConversationBusyError as e:

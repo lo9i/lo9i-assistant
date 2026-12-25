@@ -12,6 +12,7 @@ from lo9i.core.agent.handoffs import HandoffError, HandoffsMixin
 from lo9i.core.agent.runs import RunsMixin
 from lo9i.core.agent.session import Session
 from lo9i.core.agent.titles import TitlesMixin
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import Attachment, Block, is_reference, referring, to_content
 from lo9i.core.conversation import (
     briefs,
@@ -54,6 +55,10 @@ class MessagingMixin(HandoffsMixin, RunsMixin, ConversationsMixin, TitlesMixin):
         (a message kept in core/conversation/queued.py), their references, which go before `attachments`.
         `resent`: it's messages the agent hadn't taken, sent again, kept on the message so the apps show it as
         those (core/conversation/resent.py)."""
+        if session.thread_id in self._ended_anonymous:
+            async for event in self._anonymous_ended():
+                yield event
+            return
         voice = [a for a in attachments if is_voice(a)]
         try:
             speech = await preferences.in_use(self._storage.store)
@@ -201,28 +206,33 @@ class MessagingMixin(HandoffsMixin, RunsMixin, ConversationsMixin, TitlesMixin):
         messages moved out of here, what was said in a voice call here after its last request, the one-time offer
         to get to know the user, and the saved facts and past conversations a message saying `said` touches that the
         conversation hasn't brought up yet, but those the notes it `carried` from the inbox show
-        (core/conversation/relevant.py)."""
+        (core/conversation/relevant.py). An anonymous one gets only what's its own."""
         store = self._storage.store
-        sent_here = await sent.take(store, session.user_id, session.channel)
+        from_elsewhere = [] if is_anonymous(session.thread_id) else await self._from_elsewhere(session)
         repinned = await pinned.take_notice(store, session.user_id, session.thread_id)
         handed_back = await handoffs.take_notice(store, session.user_id, session.thread_id)
         work_ended = await ended.take(store, session.user_id, session.thread_id)
         tasks_running = await self.tasks_beside.note(session.user_id, session.thread_id)
         moved_away = await moved.take(store, session.user_id, session.thread_id)
         unheard = await voice_notes.take(store, session.user_id, session.thread_id)
-        offer = await introduction.offer(store, session.user_id, session.channel)
         memories = await self._relevant.notes(session.user_id, session.thread_id, said, carried=carried)
         return [
-            *sent_here,
+            *from_elsewhere,
             *repinned,
             *handed_back,
             *work_ended,
             *tasks_running,
             *moved_away,
             *unheard,
-            *offer,
             *memories,
         ]
+
+    async def _from_elsewhere(self, session: Session) -> list[Block]:
+        """Messages sent on the channel from other conversations, each told once, and the one-time offer to get to
+        know the user: an ordinary conversation's next message has them."""
+        store = self._storage.store
+        sent_here = await sent.take(store, session.user_id, session.channel)
+        return [*sent_here, *await introduction.offer(store, session.user_id, session.channel)]
 
     async def resume(self, session: Session, decisions: dict[str, dict[str, Any]]) -> AsyncIterator[Event]:
         """Answer pending approvals. `decisions` maps interrupt id to {"approved": bool, "reason": str}."""

@@ -23,6 +23,14 @@ async function load() {
 describe("draft", () => {
   beforeEach(() => vi.stubGlobal("sessionStorage", storage()));
 
+  it("never keeps an anonymous conversation's text in the browser", async () => {
+    const draft = await load();
+    draft.of("owner:anon-0123456789ab").text = "a secret";
+    draft.of("t").text = "hi";
+    expect(sessionStorage.getItem("lo9i.draft")).toBe('{"t":"hi"}');
+    expect(draft.of("owner:anon-0123456789ab").text).toBe("a secret");
+  });
+
   it("keeps the text across a reload and forgets it once sent", async () => {
     (await load()).of("t").text = "half a thought";
     const reloaded = (await load()).of("t");

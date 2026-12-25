@@ -45,6 +45,7 @@ from lo9i.core.llm.backups import BackupModels
 from lo9i.core.llm.choice import ModelChoice, prompt_cache_minutes
 from lo9i.core.llm.errors import StreamBrokenError, provider_failed, too_large
 from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS
+from lo9i.core.memoryless import loadable, offered, without_memory
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.storage import Storage
 from lo9i.core.tainted import guarded
@@ -133,12 +134,13 @@ def build_graph(
     builder = StateGraph(AgentState, context_schema=Context)
     builder.add_node("epoch", _epoch_node(summarizer, mcp, choice))
     # The groups loaded on demand come with the plugins' tools (core/plugin_tools.py); every tool runs.
-    offered = offered_tools(settings.toolsets)
+    core_tools = offered_tools(settings.toolsets)
     meter = TokenMeter(storage.usage, "reply")
     models = _reply_models(choice, meter)
     backups = BackupModels(storage.store, secrets, choice, meter) if secrets else None
-    builder.add_node("agent", _agent_node(models, offered, choice, backups))
-    builder.add_node("tools", ToolNode(tools, awrap_tool_call=asking_for_calls(guarded(mcp_calls(mcp)))))
+    builder.add_node("agent", _agent_node(models, core_tools, choice, backups))
+    calls = without_memory(asking_for_calls(guarded(mcp_calls(mcp))))
+    builder.add_node("tools", ToolNode(tools, awrap_tool_call=calls))
     builder.add_node("installed", _loaded_node(mcp))
     builder.add_node("shrink", _shrink_node(summarizer, mcp))
     dispatch = dispatch_nodes(build_classifier(choice, storage.usage), then="epoch")
@@ -179,7 +181,7 @@ def _epoch_node(summarizer: Summarizer, mcp: McpTools, choice: ModelChoice) -> N
         user_id, store = runtime.context.user_id, require_store(runtime.store)
         model = await own_model.for_run(store, user_id, thread_id, choice.provider) or choice.model
         trim = trim_update(state, now, cache_minutes)
-        catalog = mcp.catalog()
+        catalog = loadable(mcp.catalog(), thread_id)
         update = await _epoch_update(
             cast(AgentState, {**state, **trim}), runtime, thread_id, summarizer, mcp, catalog, now
         )
@@ -278,7 +280,8 @@ def _loaded_node(mcp: McpTools) -> Node:
 
     async def _loaded(state: AgentState, runtime: Runtime[Context], config: RunnableConfig) -> dict:
         calls = _last_calls(state["messages"])
-        catalog = mcp.catalog()
+        thread_id = thread_of(config)
+        catalog = loadable(mcp.catalog(), thread_id)
         before = state.get("loaded_plugins", [])
         loaded = sorted({*before, *await plugin_loading.requested(calls, catalog, mcp.plugin_of)})
         definitions = mcp.definitions(loaded)
@@ -290,7 +293,6 @@ def _loaded_node(mcp: McpTools) -> Node:
         update: dict[str, Any] = {"loaded_plugins": loaded, "mcp_tools": definitions}
         if installed:
             user_id, store = runtime.context.user_id, require_store(runtime.store)
-            thread_id = config.get("configurable", {})["thread_id"]
             update |= await reopen(state, store, user_id, thread_id, datetime.now(UTC), catalog)
             update["plugin_tools"] = catalog
         return update
@@ -336,7 +338,7 @@ def _shrink_node(summarizer: Summarizer, mcp: McpTools) -> Node:
     async def _shrink(state: AgentState, runtime: Runtime[Context], config: RunnableConfig) -> dict:
         user_id, store = runtime.context.user_id, require_store(runtime.store)
         thread_id = config.get("configurable", {})["thread_id"]
-        catalog = mcp.catalog()
+        catalog = loadable(mcp.catalog(), thread_id)
         update = await shrink(state, store, user_id, thread_id, summarizer, datetime.now(UTC), catalog)
         if "system_prompt" in update:
             loaded = [plugin for plugin in state.get("loaded_plugins", []) if plugin in catalog]
@@ -384,15 +386,14 @@ def _agent_node(
         kept = trimmed(state["messages"], state.get("epoch_start", 0), state.get("trimmed_before", 0))
         epoch = answered(own_model.without_marks(failed.without_marks(without_routed(without_spoken(kept)))))
         system = SystemMessage(state["system_prompt"])
-        offered = [*tools, *state.get("mcp_tools", [])]
-
         store, thread_id = require_store(runtime.store), thread_of(config)
+        bound = [*offered(tools, thread_id), *state.get("mcp_tools", [])]
 
         async def _call(llm: BaseChatModel, provider: str) -> BaseMessage:
             messages = await asyncio.to_thread(hydrate, epoch, provider in IMAGES_IN_TOOL_RESULTS)
 
             async def _ask(model: BaseChatModel) -> BaseMessage:
-                return await model.bind_tools(offered).ainvoke([system, *messages])
+                return await model.bind_tools(bound).ainvoke([system, *messages])
 
             return await whole_reply(_ask, llm, store, thread_id)
 

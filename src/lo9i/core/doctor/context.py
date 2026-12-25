@@ -39,6 +39,7 @@ _LABELS: dict[PromptPart, str] = {
     "pinned": translatable("Pinned skills"),
     "accounts": translatable("Accounts"),
     "plugins": translatable("Plugins to offer"),
+    "anonymous": translatable("Anonymous conversation"),
     "profile": translatable("Profile"),
     "facts": translatable("Saved facts"),
     "relevant_facts": translatable("Relevant facts"),

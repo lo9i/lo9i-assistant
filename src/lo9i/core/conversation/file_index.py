@@ -11,6 +11,7 @@ from langgraph.store.base import BaseStore
 
 from lo9i.core import conversations
 from lo9i.core.agent_tasks import sent
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import tool_uploads, user_uploads
 
 _SCAN_LIMIT = 100_000
@@ -37,9 +38,9 @@ def references(messages: Sequence[BaseMessage]) -> list[FileReference]:
 
 
 async def save(store: BaseStore, user_id: str, thread_id: str, files: list[FileReference]) -> None:
-    """Only for a listed conversation (a scheduled job's runs aren't), and only when its files changed: each write
-    tells the apps' Files lists to load again."""
-    if await conversations.load(store, user_id, thread_id) is None:
+    """Only for a listed conversation (a scheduled job's runs aren't) that isn't anonymous, and only when its files
+    changed: each write tells the apps' Files lists to load again."""
+    if is_anonymous(thread_id) or await conversations.load(store, user_id, thread_id) is None:
         return
     record = {"files": [asdict(f) for f in files]}
     kept = await store.aget(_namespace(user_id), thread_id)

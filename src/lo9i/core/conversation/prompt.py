@@ -3,9 +3,9 @@
 Order runs from stable to volatile: persona, the assistant's name, operating instructions, channel hints,
 skills, the plugins whose tools load on demand, the skills pinned to the conversation, connected accounts,
 plugins it can offer, then profile, the basic facts, the other facts and the past conversations the conversation
-brought up (relevant.py), and the running summary. Prompt texts live in
-`prompts/`; the persona, operating instructions and channel hints are the user's edits when there are some
-(prompt_edits.py).
+brought up (relevant.py), and the running summary. An anonymous conversation (core/anonymous.py) gets none of what lo9i
+remembers, and a section saying so instead. Prompt texts live in `prompts/`; the persona, operating instructions and
+channel hints are the user's edits when there are some (prompt_edits.py).
 """
 
 import asyncio
@@ -36,6 +36,7 @@ from lo9i.core.skills.instructions import render as render_skill
 from lo9i.core.skills.store import SkillError
 
 _NAME = prompts.load("name")
+_ANONYMOUS = prompts.load("anonymous")
 _ACCOUNTS = prompts.load("accounts")
 _PLUGINS = prompts.load("plugins")
 _PINNED = prompts.load("pinned")
@@ -58,11 +59,15 @@ async def build_system_prompt(
     texts: Mapping[str, str] | None = None,
     plugin_tools: Mapping[str, Sequence[str]] | None = None,
     brought: Brought | None = None,
+    anonymous: bool = False,
 ) -> str:
     """`texts`: the texts the user can edit, by name (prompt_edits.current()); read now when left out.
     `plugin_tools`: each plugin with tools and their names, which a conversation loads when it needs them
-    (core/plugin_loading.py). `brought`: the memories the conversation brought up (relevant.py)."""
-    sections = await prompt_sections(store, user_id, name, conversation_summary, pinned, texts, plugin_tools, brought)
+    (core/plugin_loading.py). `brought`: the memories the conversation brought up (relevant.py).
+    `anonymous`: for an anonymous conversation (core/anonymous.py), which gets nothing lo9i remembers."""
+    sections = await prompt_sections(
+        store, user_id, name, conversation_summary, pinned, texts, plugin_tools, brought, anonymous
+    )
     return "\n\n".join(section.text for section in sections)
 
 
@@ -75,6 +80,7 @@ async def prompt_sections(
     texts: Mapping[str, str] | None = None,
     plugin_tools: Mapping[str, Sequence[str]] | None = None,
     brought: Brought | None = None,
+    anonymous: bool = False,
 ) -> list[PromptSection]:
     """The system prompt's sections in order, each with the part it is and the items it lists (the doctor measures
     each one, core/doctor/context.py). Parts with nothing to say are left out."""
@@ -90,12 +96,23 @@ async def prompt_sections(
         await _pinned_section(pinned),
         await _accounts_section(store),
         await _plugins_section(store),
-        await _profile_section(store, user_id),
-        *await _facts_sections(store, user_id, (brought or Brought()).facts),
-        _conversations_section((brought or Brought()).episodes),
+        *(_anonymous_sections() if anonymous else await _memory_sections(store, user_id, brought or Brought())),
         _summary_section(conversation_summary),
     ]
     return [section for section in sections if section is not None]
+
+
+def _anonymous_sections() -> list[PromptSection]:
+    """In place of what lo9i remembers: that nothing of it is there, nor kept from this conversation."""
+    return [PromptSection("anonymous", f"# Anonymous conversation\n\n{_ANONYMOUS}")]
+
+
+async def _memory_sections(store: BaseStore, user_id: str, brought: Brought) -> list[PromptSection | None]:
+    return [
+        await _profile_section(store, user_id),
+        *await _facts_sections(store, user_id, brought.facts),
+        _conversations_section(brought.episodes),
+    ]
 
 
 def _name_section(name: str) -> PromptSection | None:

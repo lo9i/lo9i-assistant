@@ -1,6 +1,7 @@
 // The conversation on the page, like the chat parts of clients/terminal/src/lo9i_terminal/tui/app.py:
 // sending, approvals, stopping, moving between conversations, and showing runs started elsewhere
 // (another client, or a channel like Telegram). React reads it through subscribe/getSnapshot (useSyncExternalStore).
+import { isAnonymous } from "./anonymous";
 import { ApiError } from "../api/errors";
 import { LiveConversation, type Conversations } from "../api/live";
 import type {
@@ -130,16 +131,18 @@ export class ChatController {
   }
 
   /** Opens on `earlier` in Chat, which never shows the inbox: on a new conversation instead when there's none, it's
-   * gone or it's the inbox, whose first message goes on in the conversation it's about, as the inbox would send it. */
+   * gone or it's the inbox, whose first message goes on in the conversation it's about, as the inbox would send it.
+   * Null for an anonymous one that's gone: an ordinary one in its place could be taken for it. */
   static async openInChat(
     client: ChatClient,
     channel: string,
     earlier: string | null,
     notices: NoticeBoard,
     tab = new ChatTab(),
-  ): Promise<ChatController> {
+  ): Promise<ChatController | null> {
     const inboxId = await client.inboxThread();
     const threadId = await rejoin(client, earlier, inboxId);
+    if (threadId === inboxId && earlier !== null && isAnonymous(earlier)) return null;
     if (threadId !== inboxId) return await ChatController.opened(client, channel, threadId, inboxId, notices, tab, "chat");
     const chat = await ChatController.started(client, channel, inboxId, notices, tab);
     chat.fresh = chat.state.threadId;
@@ -159,9 +162,15 @@ export class ChatController {
     return await ChatController.opened(client, channel, threadId, inboxId, notices, tab, "chat");
   }
 
-  /** Opens on a new conversation, beside the ones open already. */
-  static async openNew(client: ChatClient, channel: string, notices: NoticeBoard, tab = new ChatTab()): Promise<ChatController> {
-    return await ChatController.started(client, channel, await client.inboxThread(), notices, tab);
+  /** Opens on a new conversation, or a new anonymous one, beside the ones open already. */
+  static async openNew(
+    client: ChatClient,
+    channel: string,
+    notices: NoticeBoard,
+    tab = new ChatTab(),
+    anonymous = false,
+  ): Promise<ChatController> {
+    return await ChatController.started(client, channel, await client.inboxThread(), notices, tab, anonymous);
   }
 
   private static async opened(
@@ -191,8 +200,9 @@ export class ChatController {
     inboxId: string,
     notices: NoticeBoard,
     tab: ChatTab,
+    anonymous = false,
   ): Promise<ChatController> {
-    const live = new LiveConversation(client, { channel, thread_id: await client.newThread() });
+    const live = new LiveConversation(client, { channel, thread_id: await client.newThread(anonymous) });
     return new ChatController(client, live, notices, empty, inboxId, tab, "chat");
   }
 

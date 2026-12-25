@@ -5,6 +5,7 @@ code calls them in a thread."""
 import contextlib
 import hashlib
 import json
+from collections.abc import Collection
 from pathlib import Path
 
 from lo9i.core.agent_tasks.records import Task, TaskNotFoundError, TaskStore
@@ -25,6 +26,12 @@ class Sessions:
     def record(self, conversation: str, folder: str, task: Task) -> None:
         self._root.mkdir(parents=True, exist_ok=True)
         self._path(conversation, folder).write_text(json.dumps({"task": task.id}))
+
+    def forget(self, tasks: Collection[str]) -> None:
+        """Those at one of `tasks`, which were deleted."""
+        for path in self._root.glob("*.json"):
+            if json.loads(path.read_text())["task"] in tasks:
+                path.unlink()
 
     def _path(self, conversation: str, folder: str) -> Path:
         key = hashlib.sha256(f"{conversation}\n{folder}".encode()).hexdigest()[:24]

@@ -9,6 +9,7 @@ from lo9i.core import conversations, inbox
 from lo9i.core.agent.session import Session
 from lo9i.core.agent.threads import ConversationError
 from lo9i.core.agent.titles import TitlesMixin
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.context import UNATTENDED_CHANNEL
 from lo9i.core.conversation import choices, summaries
 from lo9i.core.conversation.display import ShownCall, ShownMessage, ShownStep, shown, tool_call, tool_call_step
@@ -21,11 +22,12 @@ __all__ = ["Conversation", "ConversationsMixin", "ShownCall", "ShownMessage", "S
 
 class ConversationsMixin(TitlesMixin):
     async def list_conversations(self, user_id: str) -> list[Conversation]:
-        """Newest activity first, the inbox marked."""
-        inbox_id = await inbox.current(self._storage.store, user_id)
-        return [
-            replace(c, inbox=c.thread_id == inbox_id) for c in await conversations.recent(self._storage.store, user_id)
-        ]
+        """Newest activity first, the inbox marked, with the anonymous ones not deleted yet."""
+        store = self._storage.store
+        inbox_id = await inbox.current(store, user_id)
+        listed = [*await conversations.recent(store, user_id), *await conversations.anonymous(store, user_id)]
+        newest = sorted(listed, key=lambda c: c.updated_at, reverse=True)
+        return [replace(c, inbox=c.thread_id == inbox_id) for c in newest]
 
     async def conversation(self, user_id: str, thread_id: str) -> Conversation:
         """One conversation as the list shows it. Raises ConversationError when it isn't listed (a new one
@@ -81,8 +83,9 @@ class ConversationsMixin(TitlesMixin):
         return step
 
     async def _note_activity(self, session: Session, text: str) -> None:
-        """Keeps the list current. Scheduled job runs aren't conversations the user resumes."""
-        if session.channel != UNATTENDED_CHANNEL:
+        """Keeps the list current. Scheduled job runs aren't conversations the user resumes, and an anonymous one that
+        ended doesn't come back."""
+        if session.channel != UNATTENDED_CHANNEL and session.thread_id not in self._ended_anonymous:
             now = datetime.now(UTC).isoformat()
             async with self._conversations_lock:
                 await conversations.touch(
@@ -94,7 +97,7 @@ class ConversationsMixin(TitlesMixin):
         known = {c.thread_id for c in await conversations.recent(self._storage.store, user_id)}
         added = 0
         for thread_id in await self._saved_threads(user_id):
-            if thread_id not in known and await self._index(user_id, thread_id):
+            if thread_id not in known and not is_anonymous(thread_id) and await self._index(user_id, thread_id):
                 known.add(thread_id)
                 added += 1
         return added

@@ -7,6 +7,7 @@
   import { resource } from "$lib/daemon.svelte";
   import { duration } from "$lib/duration";
   import { formatDate, t } from "$lib/i18n.svelte";
+  import AnonymousPill from "./AnonymousPill.svelte";
   import EmptyState from "../EmptyState.svelte";
   import SearchField from "../SearchField.svelte";
 
@@ -73,6 +74,7 @@
                 <button class="title" onclick={(e) => (e.stopPropagation(), onselect(c.thread_id))}
                   >{c.title || t("common.untitled")}</button
                 >
+                <AnonymousPill threadId={c.thread_id} />
                 {#if c.unread}<span class="pill pill--accent" title={t("conversations.unreadHint")}>{t("conversations.unread")}</span>{/if}
                 {#if c.archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
                 {#if open.includes(c.thread_id)}<span class="pill pill--accent">{t("conversations.open")}</span>{/if}

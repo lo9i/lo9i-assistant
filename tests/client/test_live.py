@@ -8,7 +8,7 @@ class _Daemon:
     async def inbox_thread(self, user_id: str) -> str:
         return "owner:inbox"
 
-    async def new_thread(self, user_id: str) -> str:
+    async def new_thread(self, user_id: str, anonymous: bool = False) -> str:
         return "owner:new"
 
     async def resume_thread(self, user_id: str, thread_id: str) -> None:

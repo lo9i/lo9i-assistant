@@ -4,6 +4,7 @@ to switch between, as the web app's sidebar lists them under Chat."""
 from textual.widgets import Button, OptionList
 
 from lo9i.core.agent import Conversation, RunningTask
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.events import ApprovalRequired
 from lo9i_terminal.open_text import OpenItem, line, open_list
 from lo9i_terminal.tui.screens import ConversationsScreen, OpenConversationsScreen
@@ -104,3 +105,13 @@ async def test_close_shows_the_one_opened_before_then_the_inbox_after_the_last(a
         await pilot.press(*"/close", "enter")
         await wait_for(pilot, lambda: any("can't be closed" in str(n.message) for n in app._notifications))
         assert app._live.session.thread_id == inbox
+
+
+async def test_anon_starts_an_anonymous_conversation_named_as_one_until_its_closed(app, client):
+    async with app.run_test(size=(120, 40)):
+        await app._command_anon("")
+        anonymous = app._live.session.thread_id
+        assert is_anonymous(anonymous) and app.sub_title.startswith("Anonymous")
+        await app._command_close("")
+        assert app._live.session.thread_id == app._inbox_id and "Anonymous" not in app.sub_title
+        assert anonymous not in app._opened and client.conversations.closed == [anonymous]

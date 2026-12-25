@@ -423,7 +423,7 @@ async def test_a_pin_after_clear_is_the_new_conversations(chats, service, script
 
 
 async def test_an_agents_command_hands_the_channels_conversation_to_it_and_back(chats, service, script, tmp_path):
-    assert [c["command"] for c in await service.channel_commands()] == ["clear", "pin", "unpin"]
+    assert [c["command"] for c in await service.channel_commands()] == ["clear", "anon", "pin", "unpin"]
     await service.add_mcp_server(agent_plugin())
     assert (await service.channel_commands())[-1]["command"] == "claude"
     asked = await chats.command("telegram", "claude", "")
@@ -527,3 +527,34 @@ async def test_a_message_sent_again_is_run_once(service, channel, jobs, script):
     inbox = await service.inbox_thread("owner")
     assert [m.text for m in await service.conversation_messages(inbox)] == ["hi", "Hello from lo9i"]
     assert len(channel.sent()) == 1
+
+
+async def test_anon_sends_the_next_messages_to_an_anonymous_conversation_until_clear(chats, service, script):
+    await chats.command("telegram", "anon")
+    script.reply("One.").reply("Two.")
+    await chats.message("telegram", "42", "first", [], voice=False)
+    await chats.message("telegram", "42", "second", [], voice=False)
+    [anonymous] = await conversations.anonymous(service.store, "owner")
+    shown = [m.text for m in await service.conversation_messages(anonymous.thread_id)]
+    assert shown == ["first", "One.", "second", "Two."]
+    await chats.command("telegram", "clear")
+    assert await conversations.anonymous(service.store, "owner") == []
+    await chats.message("telegram", "42", "third", [], voice=False)
+    assert await conversations.anonymous(service.store, "owner") == []
+
+
+async def test_an_anonymous_conversation_left_idle_is_said_to_have_ended(chats, service):
+    await chats.command("telegram", "anon")
+    await chats.message("telegram", "42", "first", [], voice=False)
+    told: list[str] = []
+
+    class Sender:
+        async def send(self, text: str) -> list[str]:
+            told.append(text)
+            return []
+
+    service.outbox.register("telegram", Sender())
+    [anonymous] = await conversations.anonymous(service.store, "owner")
+    await service.end_anonymous("owner", anonymous.thread_id)
+    assert len(told) == 1 and "/anon" in told[0]
+    assert not await service.channel_anonymous("owner", "telegram")

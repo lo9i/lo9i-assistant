@@ -11,7 +11,7 @@ from lo9i.core.tools.registry import register
 _MAX = 100
 
 
-@register("messages", free_when_tainted=True)
+@register("messages", free_when_tainted=True, reads_past=True)
 @tool
 async def list_approvals(runtime: ToolRuntime[Context], limit: int = 20, status: Status | None = None) -> str:
     """List the approval requests lo9i sent the user, newest first: when, where each came from (a conversation, a

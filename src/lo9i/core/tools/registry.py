@@ -15,6 +15,9 @@ _REGISTRY: dict[str, tuple[str, BaseTool]] = {}
 _FOR_SUBAGENTS: set[str] = set()
 # The group each tool loaded on demand belongs to, by tool name.
 _GROUPS: dict[str, str] = {}
+# The toolset whose tools read or change what lo9i remembers, and the others that read past conversations.
+_MEMORY_TOOLSET = "memory"
+_READS_PAST: set[str] = set()
 # In a tool's metadata: a run that read content from outside calls it without asking (core/untrusted.py).
 _FREE_WHEN_TAINTED = "lo9i_free_when_tainted"
 
@@ -23,12 +26,14 @@ _PACKAGE = __name__.rpartition(".")[0]
 
 
 def register(
-    toolset: str, *, subagents: bool = False, group: str = "", free_when_tainted: bool = False
+    toolset: str, *, subagents: bool = False, group: str = "", free_when_tainted: bool = False, reads_past: bool = False
 ) -> Callable[[BaseTool], BaseTool]:
     """Add a tool to the registry under a toolset name. With `subagents`, subagents get it too. With `group`, a
     conversation gets it once it loads the group; subagents, which load nothing, get it all the same. Without
     `free_when_tainted`, for a tool that only reads or asks the user anyway, a run that read content from outside
-    asks the user before calling it (core/untrusted.py), so a new tool asks unless it says otherwise."""
+    asks the user before calling it (core/untrusted.py), so a new tool asks unless it says otherwise.
+    `reads_past`, for a tool outside the memory toolset that tells of other conversations: an anonymous one doesn't get
+    it (core/memoryless.py)."""
 
     def _decorator(tool: BaseTool) -> BaseTool:
         if tool.name in _REGISTRY:
@@ -38,6 +43,8 @@ def register(
             _FOR_SUBAGENTS.add(tool.name)
         if group:
             _GROUPS[tool.name] = group
+        if reads_past:
+            _READS_PAST.add(tool.name)
         return free(tool) if free_when_tainted else tool
 
     return _decorator
@@ -51,6 +58,16 @@ def free(tool: BaseTool) -> BaseTool:
 
 def is_free_when_tainted(tool: BaseTool) -> bool:
     return bool((tool.metadata or {}).get(_FREE_WHEN_TAINTED))
+
+
+def uses_memory(name: str) -> bool:
+    """The tool reads or changes what lo9i remembers, which an anonymous conversation doesn't (core/memoryless.py)."""
+    return name in _READS_PAST or (name in _REGISTRY and _REGISTRY[name][0] == _MEMORY_TOOLSET)
+
+
+def memory_groups() -> set[str]:
+    """The groups loaded on demand whose tools use memory."""
+    return {group for name, group in _GROUPS.items() if uses_memory(name)}
 
 
 def tools_for(toolsets: Iterable[str]) -> list[BaseTool]:

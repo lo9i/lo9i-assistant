@@ -1705,9 +1705,9 @@ export class DaemonClient {
     return (await this.transport.request<Schemas["ThreadCreated"]>("POST", "/threads/inbox")).thread_id;
   }
 
-  /** Move this client to a new conversation. */
-  async newThread(): Promise<string> {
-    return (await this.transport.request<Schemas["ThreadCreated"]>("POST", "/threads")).thread_id;
+  /** Move this client to a new conversation, or a new anonymous one. */
+  async newThread(anonymous = false): Promise<string> {
+    return (await this.transport.request<Schemas["ThreadCreated"]>("POST", "/threads", { anonymous })).thread_id;
   }
 
   /** Move this client to an earlier conversation. Throws ApiError (404) for one that has no messages. */
@@ -1715,7 +1715,8 @@ export class DaemonClient {
     await this.transport.request("POST", `/conversations/${encodeURIComponent(threadId)}/resume`);
   }
 
-  /** Close this client's conversation without moving to another, as when it's closed in the sidebar. */
+  /** Close this client's conversation without moving to another, as when it's closed in the sidebar. An anonymous one
+   * no other client has open is deleted. */
   async leaveThread(): Promise<void> {
     await this.transport.request("POST", "/threads/leave");
   }

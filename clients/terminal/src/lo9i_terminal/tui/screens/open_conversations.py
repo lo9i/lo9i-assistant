@@ -1,8 +1,9 @@
 """The open conversations (Ctrl+O, /open): the ones opened in this app and any other with something working in it, to
 switch between, as the web app's sidebar lists them under Chat (open_text.py). Returns the conversation to show, or
-None. Closing one only takes it off the list; it stays in /conversations, and a reply in it keeps going."""
+None. Closing one only takes it off the list; it stays in /conversations, and a reply in it keeps going, but an
+anonymous one, which goes for good."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import ClassVar
 
 from textual import on
@@ -33,7 +34,12 @@ class OpenConversationsScreen(ModalScreen[str | None]):
     )
 
     def __init__(
-        self, service: DaemonClient, opened: list[str], current: str, inbox: str, close: Callable[[str], None]
+        self,
+        service: DaemonClient,
+        opened: list[str],
+        current: str,
+        inbox: str,
+        close: Callable[[str], Awaitable[None]],
     ) -> None:
         """`opened`: the conversations opened in this app, in order; `close` takes one off it."""
         super().__init__()
@@ -96,7 +102,7 @@ class OpenConversationsScreen(ModalScreen[str | None]):
         if not item.opened:
             self.notify(t("It isn't open here: it shows while something works in it."), severity="warning")
             return
-        self._forget(item.thread_id)
+        await self._forget(item.thread_id)
         await self.reload()
 
     @on(Button.Pressed, "#close")

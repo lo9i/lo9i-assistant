@@ -15,6 +15,7 @@ const conversation = (thread_id: string, updated_at: string): Conversation => ({
   home_of: "",
   unread: false,
   inbox: false,
+  anonymous: false,
 });
 
 describe("newestFirst", () => {

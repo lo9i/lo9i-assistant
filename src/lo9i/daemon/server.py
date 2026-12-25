@@ -26,6 +26,7 @@ from lo9i.core.migration import MigrationError, applying
 from lo9i.core.migration.home import home as migration_home
 from lo9i.daemon import https, launchd, managers, output, pages, systemd, updates
 from lo9i.daemon.adapters import Adapter, supervise
+from lo9i.daemon.anonymous import AnonymousConversations
 from lo9i.daemon.api import create_app
 from lo9i.daemon.auth import DeviceCookie, DeviceStreams, trusted
 from lo9i.daemon.channel_runs import ChannelMirrors, ChannelRuns
@@ -123,6 +124,7 @@ async def serve(logs: Mapping[str, LogSource]) -> Ending | None:
         mirrors = ChannelMirrors(hub, chats, service.outbox)
         tasks.append(_supervised(QueuedMessages(service, hub, shutdown, mirrors), stop))
         tasks.append(_supervised(FollowUpChecks(service), stop))
+        tasks.append(_supervised(AnonymousConversations(service), stop))
         tasks.append(_supervised(HeldRuns(service, hub, {held.CHAT: chats, held.JOB: scheduler}), stop))
         tasks.append(_supervised(service.update_checker, stop))
         tasks.append(_supervised(service.home_schedule, stop))

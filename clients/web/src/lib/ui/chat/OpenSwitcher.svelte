@@ -1,8 +1,10 @@
 <script lang="ts">
+  import HatGlasses from "@lucide/svelte/icons/hat-glasses";
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import MessagesSquare from "@lucide/svelte/icons/messages-square";
   import X from "@lucide/svelte/icons/x";
+  import { isAnonymous } from "$lib/chat/anonymous";
   import { t } from "$lib/i18n.svelte";
   import { openNow } from "../openNow.svelte";
 
@@ -44,6 +46,7 @@
           <li style:--tint={open.tint(entry.threadId)}>
             <button class="entry" class:current={entry.active} aria-current={entry.active ? "true" : undefined} onclick={() => pick(entry)}>
               {#if entry.running}<LoaderCircle size={14} class="spin" aria-label={t("nav.working")} />
+              {:else if isAnonymous(entry.threadId)}<HatGlasses size={14} aria-label={t("anonymous.badge")} />
               {:else}<MessageSquare size={14} />{/if}
               <span>{entry.title}</span>
               {#if entry.waiting}<i class="waiting" aria-label={t("nav.waiting")}></i>{/if}

@@ -7,6 +7,7 @@ from langgraph.prebuilt import ToolRuntime
 from langgraph.store.base import BaseStore
 
 from lo9i.core import inbox
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.channels.chat import threads as chat_threads
 from lo9i.core.context import Context, require_store, thread_of
 from lo9i.core.conversation import sent
@@ -34,8 +35,10 @@ async def send_message(text: str, channel: str, runtime: ToolRuntime[Context]) -
     # Replying to it goes on in this conversation; a scheduled job's isn't written in again.
     if not runtime.context.unattended:
         await chat_threads.record_own(store, user_id, channel, sent_ids, thread_of(runtime.config))
-    # Sent from the conversation the channel last wrote in, it's already in its history.
-    if await inbox.channel_thread(store, user_id, channel) != thread_of(runtime.config):
+    # Sent from the conversation the channel last wrote in, it's already in its history. From an anonymous one, no
+    # other conversation hears of it.
+    thread_id = thread_of(runtime.config)
+    if not is_anonymous(thread_id) and await inbox.channel_thread(store, user_id, channel) != thread_id:
         await sent.record(store, user_id, channel, text, datetime.now(UTC))
     return f"Sent on {channel}."
 

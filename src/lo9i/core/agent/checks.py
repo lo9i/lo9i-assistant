@@ -119,7 +119,7 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
             ended = outcome
         finally:
             del self._running_checks[check.id]
-            if ended is None:
+            if ended is None or session.thread_id in self._ended_anonymous:
                 self.bus.publish("follow_up_checks")
             else:
                 await checks.record_ran(self._storage.store, session.user_id, replace(ended, ended_at=_now()))

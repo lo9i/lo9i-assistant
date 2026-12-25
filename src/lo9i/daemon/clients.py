@@ -75,13 +75,15 @@ class ClientRegistry:
         if previous is not None:
             self._leave_if_unused(previous)
 
-    def off_thread(self, client_id: str) -> None:
-        """The client closed its conversation (a closed chat tab) without moving to another."""
+    def off_thread(self, client_id: str) -> str | None:
+        """The client closed its conversation (a closed chat tab) without moving to another. Returns the conversation
+        when no other client is on it."""
         thread_id = self._threads.pop(client_id, None)
         if thread_id is None:
-            return
+            return None
         self._bus.publish("clients")
         self._leave_if_unused(thread_id)
+        return None if self.on(thread_id) else thread_id
 
     def _left_later(self, thread_id: str | None) -> None:
         if thread_id is not None:

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from lo9i.core import conversations
 from lo9i.core.agent.locking import LockingMixin
 from lo9i.core.agent.titles import TitlesMixin
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.conversation.epochs import archive
 
 logger = logging.getLogger(__name__)
@@ -14,6 +15,9 @@ class ArchiveMixin(LockingMixin, TitlesMixin):
     """Turns a conversation that is being left into an episode and memory updates."""
 
     def _archive_in_background(self, thread_id: str, user_id: str) -> None:
+        """Never an anonymous one: nothing learns from it."""
+        if is_anonymous(thread_id):
+            return
         task = asyncio.create_task(self._archive(thread_id, user_id))
         self._background.add(task)
         task.add_done_callback(self._background.discard)

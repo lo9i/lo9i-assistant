@@ -18,6 +18,7 @@ from langgraph.runtime import get_runtime
 from langgraph.store.base import BaseStore
 
 from lo9i.core import conversations, i18n, inbox, notifications
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.bus import EventBus
 from lo9i.core.channels.chat import threads as chat_threads
 from lo9i.core.context import UNATTENDED_CHANNEL, Context, thread_of
@@ -79,7 +80,10 @@ class BackgroundEnds:
 
     async def deliver(self, origin: Origin, work: Ended) -> None:
         """A scheduled job's conversation is never written in again, so it gets no note, and the feed has no
-        conversation to open for it. Its notice is in the language chosen."""
+        conversation to open for it. Its notice is in the language chosen. Nothing is told of
+        work for an anonymous conversation that ended."""
+        if await self._gone(origin):
+            return
         t = await i18n.chosen(self._store)
         work = replace(work, notice=t.shown(work.notice))
         attended = origin.channel != UNATTENDED_CHANNEL
@@ -94,6 +98,11 @@ class BackgroundEnds:
         if attended and (work.follow_up or not work.ok):
             await queued.add(self._store, origin.user_id, origin.thread_id, Queued(origin.channel, work.notice, True))
 
+    async def _gone(self, origin: Origin) -> bool:
+        if not is_anonymous(origin.thread_id):
+            return False
+        return await conversations.load(self._store, origin.user_id, origin.thread_id) is None
+
     async def _notify(self, origin: Origin, work: Ended, attended: bool, t: Texts) -> None:
         """Into the feed, named after the conversation it was started in."""
         started_in = await conversations.load(self._store, origin.user_id, origin.thread_id) if attended else None
@@ -106,7 +115,7 @@ class BackgroundEnds:
     async def _message(self, origin: Origin, text: str, attended: bool) -> None:
         """Like send_message: replying to it goes on in the conversation the work was started in, and a
         channel now on another conversation hears of it there too, in the turn header of the user's next
-        message on it."""
+        message on it, unless the work was an anonymous conversation's."""
         try:
             sent_ids = await self._outbox.send(origin.channel, text)
         except DeliveryError as e:
@@ -114,5 +123,6 @@ class BackgroundEnds:
             return
         if attended:
             await chat_threads.record_own(self._store, origin.user_id, origin.channel, sent_ids, origin.thread_id)
-        if await inbox.channel_thread(self._store, origin.user_id, origin.channel) != origin.thread_id:
+        elsewhere = await inbox.channel_thread(self._store, origin.user_id, origin.channel) != origin.thread_id
+        if elsewhere and not is_anonymous(origin.thread_id):
             await sent.record(self._store, origin.user_id, origin.channel, text, datetime.now(UTC))

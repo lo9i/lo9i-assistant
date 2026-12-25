@@ -17,6 +17,7 @@ from typing import Literal
 from langchain_core.messages import BaseMessage, HumanMessage
 from langgraph.store.base import BaseStore
 
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import Block
 from lo9i.core.config import settings
 from lo9i.core.conversation import prompts
@@ -102,7 +103,9 @@ class RelevantMemories:
     ) -> list[Block]:
         """The turn header's notes with the memories close to `text` not shown yet, or nothing. `keep`: the
         conversation keeps them (not the inbox). `carried`: the content of a message the inbox sent on, whose notes
-        brought their own, which aren't shown again and are kept here too."""
+        brought their own, which aren't shown again and are kept here too. An anonymous conversation gets none."""
+        if is_anonymous(thread_id):
+            return []
         offered = await self._offered(user_id)
         record = await _record(self._store, user_id, thread_id) if keep else _none()
         brought: dict[Kind, list[str]] = {kind: _carried(kind, offered[kind], [_text(carried)]) for kind in _KINDS}

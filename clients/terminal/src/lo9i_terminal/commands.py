@@ -30,6 +30,11 @@ GET_TO_KNOW_ME = "Get to know me."
 COMMANDS = [
     Command("/clear", "/clear", translatable("Start a new conversation")),
     Command(
+        "/anon",
+        "/anon",
+        translatable("Start an anonymous conversation: nothing in it is remembered, and closing it deletes it"),
+    ),
+    Command(
         "/close",
         "/close",
         translatable("Close this conversation and show the one opened before it; a reply running keeps going"),

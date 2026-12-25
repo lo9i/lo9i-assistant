@@ -36,6 +36,10 @@ export function openNow(): OpenNow {
       ...(subagents.data ?? []).filter(working).map((s) => s.thread_id),
     ]),
   );
+  // An anonymous one that ended (left idle) goes from here too.
+  $effect(() => {
+    if (conversations.data) void chats.closeEnded(conversations.data.map((c) => c.thread_id));
+  });
   const tintOf = $derived(tints.for(items.map((e) => e.threadId)));
   return {
     get items() {

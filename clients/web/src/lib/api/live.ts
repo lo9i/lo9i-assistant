@@ -7,7 +7,7 @@ import type { RunAnnounced, RunFinished, SentOn, Session } from "./types";
 export interface Conversations {
   readonly clientId: string;
   inboxThread(): Promise<string>;
-  newThread(): Promise<string>;
+  newThread(anonymous?: boolean): Promise<string>;
   resumeThread(threadId: string): Promise<void>;
   leaveThread(): Promise<void>;
 }

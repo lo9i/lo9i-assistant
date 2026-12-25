@@ -10,6 +10,7 @@
   import { useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { markdown } from "$lib/markdown";
+  import AnonymousPill from "../AnonymousPill.svelte";
   import Composer from "../Composer.svelte";
   import StatusPill from "./StatusPill.svelte";
 
@@ -94,6 +95,7 @@
   </header>
   <div class="state">
     <StatusPill {status} />
+    <AnonymousPill {threadId} />
     {#if archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
   </div>
   <div

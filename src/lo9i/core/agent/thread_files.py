@@ -60,7 +60,11 @@ class ThreadFilesMixin(ServiceBase):
     async def _files_elsewhere(self, user_id: str, thread_id: str) -> list[Path]:
         """The files the user's conversations other than `thread_id` refer to."""
         found: list[Path] = []
-        for conversation in await conversations.recent(self._storage.store, user_id):
+        store = self._storage.store
+        for conversation in [
+            *await conversations.recent(store, user_id),
+            *await conversations.anonymous(store, user_id),
+        ]:
             if conversation.thread_id != thread_id:
                 found += referenced(await self._thread_messages(conversation.thread_id))
         return found

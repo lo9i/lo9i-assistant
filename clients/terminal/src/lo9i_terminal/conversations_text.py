@@ -15,9 +15,11 @@ _MESSAGE_SEARCH_MIN = 2
 
 
 def listed_title(conversation: Conversation) -> str:
-    """The inbox by its name, an archived conversation marked."""
+    """The inbox by its name, an archived or anonymous conversation marked."""
     if conversation.inbox:
         return t("Inbox (quick questions)")
+    if conversation.anonymous:
+        return t("{title} (anonymous)", title=conversation.title)
     return t("{title} (archived)", title=conversation.title) if conversation.archived else conversation.title
 
 

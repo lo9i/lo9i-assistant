@@ -8,6 +8,9 @@ Messages the assistant starts (send_message, the end of background work) go to t
 there too. A message sent to several paired Telegram accounts is kept by its id in each of them, as the channel
 lists them.
 
+/anon sends the channel's messages to an anonymous conversation (core/anonymous.py) until its /clear, or until that
+conversation ends: kept under ("channel_anonymous", user_id).
+
 /clear names the new conversation at once, so what's done before the next message (pinning a skill) goes to it."""
 
 from langgraph.store.base import BaseStore
@@ -23,6 +26,10 @@ def _messages(user_id: str, channel: str) -> tuple[str, ...]:
 
 def _new(user_id: str) -> tuple[str, ...]:
     return ("channel_new", user_id)
+
+
+def _anonymous(user_id: str) -> tuple[str, ...]:
+    return ("channel_anonymous", user_id)
 
 
 async def record(store: BaseStore, user_id: str, channel: str, chat: str, messages: list[str], thread_id: str) -> None:
@@ -76,10 +83,30 @@ async def moved(store: BaseStore, user_id: str, channels: list[str], thread_id: 
                 await store.aput(_messages(user_id, channel), item.key, {"messages": kept})
 
 
-async def forget(store: BaseStore, user_id: str, channels: list[str], thread_id: str) -> None:
-    """For a deleted conversation: replying to its messages goes to the inbox."""
-    for channel in channels:
-        for item in await store.asearch(_messages(user_id, channel), limit=1000):
-            kept = {m: t for m, t in item.value["messages"].items() if t != thread_id}
-            if len(kept) != len(item.value["messages"]):
-                await store.aput(_messages(user_id, channel), item.key, {"messages": kept})
+async def forget(store: BaseStore, user_id: str, thread_id: str) -> None:
+    """For a deleted conversation: replying to its messages, on any channel, goes to the inbox."""
+    for item in await store.asearch(("channel_messages", user_id), limit=1000):
+        kept = {m: t for m, t in item.value["messages"].items() if t != thread_id}
+        if len(kept) != len(item.value["messages"]):
+            await store.aput(item.namespace, item.key, {"messages": kept})
+
+
+async def go_anonymous(store: BaseStore, user_id: str, channel: str, thread_id: str) -> None:
+    """The channel's messages go to `thread_id`, an anonymous conversation, until `leave_anonymous`."""
+    await store.aput(_anonymous(user_id), channel, {"thread_id": thread_id})
+
+
+async def anonymous_in(store: BaseStore, user_id: str, channel: str) -> str | None:
+    """The anonymous conversation the channel's messages go to; None when it isn't in one."""
+    item = await store.aget(_anonymous(user_id), channel)
+    return str(item.value["thread_id"]) if item else None
+
+
+async def channels_in(store: BaseStore, user_id: str, thread_id: str) -> list[str]:
+    """The channels whose messages go to that anonymous conversation."""
+    items = await store.asearch(_anonymous(user_id), limit=100)
+    return [item.key for item in items if item.value["thread_id"] == thread_id]
+
+
+async def leave_anonymous(store: BaseStore, user_id: str, channel: str) -> None:
+    await store.adelete(_anonymous(user_id), channel)

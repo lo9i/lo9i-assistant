@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Sequence
 from pathlib import Path
 
 from langchain_core.messages import AIMessage
@@ -103,18 +104,20 @@ class ThreadsMixin(ArchiveMixin, ThreadFilesMixin):
         stays; its background subagents stop and go. A channel on it (Telegram) starts
         a new one with its next message. Raises ConversationError for an unknown one,
         ConversationBusyError while a reply is running."""
-        listed = await conversations.load(self._storage.store, user_id, thread_id)
-        if listed is None:
+        if await conversations.load(self._storage.store, user_id, thread_id) is None:
             raise ConversationError(said("No conversation {thread_id}.", thread_id=thread_id))
         if thread_id in self._active_runs:
             raise ConversationBusyError(said("A reply is still running in this conversation. Stop it first."))
         await self.background_subagents.forget(thread_id)
+        await self._delete_thread(user_id, thread_id)
+
+    async def _delete_thread(self, user_id: str, thread_id: str, files: Sequence[Path] = ()) -> None:
+        """All that's kept of the conversation, and its files with `files`, those no message of it refers to. Its
+        place in the list goes last: until then, one cut short can be deleted again."""
         async with self._thread_lock(thread_id):
             messages = await self._thread_messages(thread_id)
             await self._storage.checkpointer.adelete_thread(thread_id)
             await self._storage.search.remove(thread_id)
-            async with self._conversations_lock:
-                await conversations.remove(self._storage.store, user_id, thread_id)
             await self._forget_channel_pointers(user_id, thread_id)
             await inbox.forget(self._storage.store, user_id, thread_id)
             await pinned.forget(self._storage.store, user_id, thread_id)
@@ -132,8 +135,11 @@ class ThreadsMixin(ArchiveMixin, ThreadFilesMixin):
             await self.mcp.works.forget(user_id, thread_id)
             await notifications.forget_conversation(self._storage.store, user_id, thread_id)
             await loops.forget_conversation(self._storage.store, user_id, thread_id)
-            await chat_threads.forget(self._storage.store, user_id, listed.channels, thread_id)
-        await asyncio.to_thread(_delete_files, referenced(messages), await self._files_elsewhere(user_id, thread_id))
+            await chat_threads.forget(self._storage.store, user_id, thread_id)
+            kept = await self._files_elsewhere(user_id, thread_id)
+            await asyncio.to_thread(_delete_files, [*referenced(messages), *files], kept)
+            async with self._conversations_lock:
+                await conversations.remove(self._storage.store, user_id, thread_id)
         self.bus.publish("conversations")
 
     async def _forget_channel_pointers(self, user_id: str, thread_id: str) -> None:

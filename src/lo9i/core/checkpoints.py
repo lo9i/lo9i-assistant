@@ -42,6 +42,12 @@ async def prunable(saver: AsyncSqliteSaver) -> list[str]:
         return [row[0] for row in await cursor.fetchall()]
 
 
+async def threads(saver: AsyncSqliteSaver) -> list[str]:
+    """Every thread with checkpoints."""
+    async with saver.lock, saver.conn.execute("SELECT DISTINCT thread_id FROM checkpoints") as cursor:
+        return [row[0] for row in await cursor.fetchall()]
+
+
 async def subgraph_namespaces(saver: AsyncSqliteSaver, thread_id: str) -> list[str]:
     """The namespaces the conversation's subgraphs saved checkpoints under: each delegate call's subagent
     (core/subagent.py)."""

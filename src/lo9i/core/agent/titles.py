@@ -15,6 +15,7 @@ from langchain_core.messages import BaseMessage, HumanMessage
 from lo9i.core import conversations
 from lo9i.core.agent.base import ServiceBase
 from lo9i.core.agent.session import Session
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.context import UNATTENDED_CHANNEL
 from lo9i.core.conversation.titles import conversation_text
 
@@ -26,8 +27,9 @@ _EARLY_TURNS = (1, 3)
 
 class TitlesMixin(ServiceBase):
     def _title_in_background(self, session: Session) -> None:
-        """After a reply. Scheduled job runs aren't listed, so they get no title."""
-        if session.channel == UNATTENDED_CHANNEL:
+        """After a reply. Scheduled job runs aren't listed, so they get no title; an anonymous conversation keeps
+        its first words."""
+        if session.channel == UNATTENDED_CHANNEL or is_anonymous(session.thread_id):
             return
         task = asyncio.create_task(self._title_early(session.user_id, session.thread_id))
         self._background.add(task)

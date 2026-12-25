@@ -173,6 +173,9 @@ class ServiceBase:
     # Conversation records are read, changed and saved by turns, titling and archiving, which
     # run concurrently; each change holds this, so none saves over another's.
     _conversations_lock: asyncio.Lock
+    # The anonymous conversations that ended since the daemon started: a message or a run that comes late doesn't
+    # bring one back (core/agent/anonymous.py).
+    _ended_anonymous: set[str]
     # The task running each thread's graph, while it runs (core/agent/runs.py).
     _active_runs: dict[str, asyncio.Task]
     # How many messages each thread had when its run in progress started (core/agent/runs.py).

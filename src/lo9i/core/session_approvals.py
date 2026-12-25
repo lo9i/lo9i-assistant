@@ -11,5 +11,8 @@ class SessionApprovals:
     def grant(self, thread_id: str, tool: str) -> None:
         self._tools.setdefault(thread_id, set()).add(tool)
 
+    def forget(self, thread_id: str) -> None:
+        self._tools.pop(thread_id, None)
+
     def granted(self, thread_id: str, tool: str) -> bool:
         return tool in self._tools.get(thread_id, ())

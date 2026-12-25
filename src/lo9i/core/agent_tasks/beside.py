@@ -30,6 +30,7 @@ from lo9i.core.agent_tasks.reports import TaskReports
 from lo9i.core.agent_tasks.service import AgentTaskError, AgentTasks
 from lo9i.core.agent_tasks.steps import Upload, files_of, line, parse, streamed, waiting
 from lo9i.core.agent_tasks.waiting import Measured, Report
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.background import Origin
 from lo9i.core.bus import EventBus
 from lo9i.core.config import settings
@@ -278,13 +279,27 @@ class TasksBeside:
 
     async def remove(self, user_id: str, thread_id: str, session_id: str) -> None:
         """Takes a session off the panel; its tasks' records stay with the agent. Raises TasksBesideError while it
-        works."""
+        works. An anonymous conversation's go with it: nothing would delete them later."""
         async with self._lock:
             sessions = await records.of(self._store, user_id, thread_id)
             session = _found(sessions, session_id)
             if await self._running(session.tasks[-1]):
                 raise TasksBesideError(said("{agent} is still working. Stop it first.", agent=session.name))
             await records.save(self._store, user_id, thread_id, [s for s in sessions if s is not session])
+        if is_anonymous(thread_id):
+            await self._tasks.discard("", session.tasks)
+
+    async def discard(self, user_id: str, thread_id: str) -> list[Upload]:
+        """An anonymous conversation ended: its sessions go, their tasks stopped and deleted and their ends told to
+        nobody. Returns the files the user sent their agents, for the caller to delete."""
+        async with self._lock:
+            sessions = await records.of(self._store, user_id, thread_id)
+            await records.forget(self._store, user_id, thread_id)
+        tasks = [task_id for session in sessions for task_id in session.tasks]
+        for task_id in tasks:
+            await self._reports.seen(task_id, None)
+        await self._tasks.discard(thread_id, tasks)
+        return sent.files([m for s in sessions for m in [*s.waiting, *s.sent.values()]])
 
     async def thread_of(self, user_id: str, task_id: str) -> str:
         """The conversation whose panel shows the task; "" when none does."""

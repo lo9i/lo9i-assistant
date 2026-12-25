@@ -12,7 +12,7 @@ class Conversations(Protocol):
     """The DaemonClient calls LiveConversation needs."""
 
     async def inbox_thread(self, user_id: str) -> str: ...
-    async def new_thread(self, user_id: str) -> str: ...
+    async def new_thread(self, user_id: str, anonymous: bool = False) -> str: ...
     async def resume_thread(self, user_id: str, thread_id: str) -> None: ...
 
 
@@ -25,12 +25,12 @@ class LiveConversation:
         # Conversations left with a reply still running; the daemon finishes those replies.
         self._left_running: set[str] = set()
 
-    async def start_new(self, *, leave_running: bool = False) -> None:
-        """Move to a new conversation. With `leave_running`, the reply running in the current one
-        keeps going in the daemon, and `left_run_finished` reports when it ends."""
+    async def start_new(self, *, leave_running: bool = False, anonymous: bool = False) -> None:
+        """Move to a new conversation, an `anonymous` one when asked (core/anonymous.py). With `leave_running`, the
+        reply running in the current one keeps going in the daemon, and `left_run_finished` reports when it ends."""
         if leave_running:
             self._left_running.add(self.session.thread_id)
-        self.session.thread_id = await self._client.new_thread(self.session.user_id)
+        self.session.thread_id = await self._client.new_thread(self.session.user_id, anonymous)
 
     async def go_inbox(self, *, leave_running: bool = False) -> None:
         """Move to the inbox, like `start_new`."""
@@ -44,6 +44,10 @@ class LiveConversation:
         if leave_running:
             self._left_running.add(self.session.thread_id)
         self.session.thread_id = thread_id
+
+    def forget_left(self, thread_id: str) -> None:
+        """The conversation was closed for good: a reply left running there isn't one to tell of."""
+        self._left_running.discard(thread_id)
 
     def started_elsewhere(self, run: dict[str, Any]) -> bool:
         """A run (from a `run` event) in this conversation, started by anything but this client."""

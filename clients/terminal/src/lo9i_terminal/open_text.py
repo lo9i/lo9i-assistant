@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from rich.markup import escape
 
 from lo9i.core.agent import Conversation
+from lo9i.core.anonymous import is_anonymous
 from lo9i_terminal.i18n import t
 
 
@@ -21,6 +22,7 @@ class OpenItem:
     running: bool
     # A question or approval waits for the user.
     waiting: bool
+    anonymous: bool = False
 
 
 def open_list(
@@ -39,7 +41,7 @@ def open_list(
     def item(thread_id: str, opened_here: bool) -> OpenItem:
         title = titles.get(thread_id) or t("new conversation")
         busy, asks = thread_id in working, thread_id in waiting
-        return OpenItem(thread_id, title, opened_here, thread_id == current, busy, asks)
+        return OpenItem(thread_id, title, opened_here, thread_id == current, busy, asks, is_anonymous(thread_id))
 
     shown = [item(i, True) for i in opened if i not in inboxes]
     listed = {i.thread_id for i in shown}
@@ -53,6 +55,7 @@ def line(item: OpenItem) -> str:
     states = [
         *([t("waiting for you")] if item.waiting else []),
         *([t("working")] if item.running and not item.waiting else []),
+        *([t("anonymous")] if item.anonymous else []),
         *([t("shown")] if item.current else []),
         *([t("not opened here")] if not item.opened else []),
     ]

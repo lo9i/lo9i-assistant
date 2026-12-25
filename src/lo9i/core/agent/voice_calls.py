@@ -120,9 +120,12 @@ class VoiceCallsMixin(MessagingMixin):
 
     async def keep_said_in_call(self, session: Session, lines: Sequence[Line]) -> bool:
         """Appends what was said to the conversation, once nothing runs there. Returns False, keeping nothing, while
-        it waits for the user's answer (an approval): written then, it would end the run that waits."""
+        it waits for the user's answer (an approval): written then, it would end the run that waits. An anonymous
+        conversation that ended takes it and keeps nothing."""
         config: RunnableConfig = {"configurable": {"thread_id": session.thread_id}}
         async with self._thread_lock(session.thread_id):
+            if session.thread_id in self._ended_anonymous:
+                return True
             if (await self._graph.aget_state(config)).next:
                 return False
             now = datetime.now(UTC)
@@ -136,6 +139,8 @@ class VoiceCallsMixin(MessagingMixin):
 
     async def voice_call_ended(self, session: Session, unheard: Sequence[Line]) -> None:
         """What was said after the call's last request goes to the assistant with the next message there."""
+        if session.thread_id in self._ended_anonymous:
+            return
         await notes.keep(self._storage.store, session.user_id, session.thread_id, unheard)
         self._title_in_background(session)
 

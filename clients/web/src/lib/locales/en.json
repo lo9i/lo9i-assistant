@@ -318,6 +318,7 @@
   },
   "commands": {
     "clear": "Start a new conversation",
+    "anon": "Start an anonymous conversation: nothing in it is remembered, and closing it deletes it",
     "close": "Close this conversation: it stays in your conversations, and a reply running keeps going",
     "conversations": "Your conversations, newest first, to open one",
     "move": "Move the last message the inbox sent on to another conversation",
@@ -389,6 +390,14 @@
     "previousFinished": "Previous conversation finished: {reply}",
     "closedRunning": "Closed. Its reply keeps running; you'll find it in Chat.",
     "deleted": "That conversation was deleted."
+  },
+  "anonymous": {
+    "badge": "Anonymous",
+    "title": "Anonymous conversation",
+    "new": "New anonymous conversation",
+    "hint": "It starts without your profile, memory or past conversations, and nothing in it is remembered. Closing it deletes it, and so does leaving it idle.",
+    "ended": "An anonymous conversation ended and was deleted.",
+    "deleteText": "Its messages and the files sent in it are deleted. Nothing from it was remembered."
   },
   "conversations": {
     "open": "Open",

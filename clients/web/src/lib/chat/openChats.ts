@@ -6,6 +6,7 @@ import { ApiError } from "../api/errors";
 import type { ApprovalRequired, Decision, Dispatched } from "../api/types";
 import { t } from "../i18n.svelte";
 import type { NoticeBoard } from "../notices";
+import { isAnonymous } from "./anonymous";
 import { ChatController, type ChatClient, type ChatSnapshot } from "./controller";
 import { ChatTab } from "./tab";
 
@@ -33,6 +34,8 @@ export class OpenChats {
   private mover: ChatController | null = null;
   // The conversations being opened beside the others, so one asked for twice at once opens once.
   private readonly opening = new Map<string, Promise<ChatController | null>>();
+  // The anonymous conversations open here that the daemon listed: one no longer listed has ended.
+  private readonly listed = new Set<string>();
 
   private constructor(
     private readonly clientFor: ClientFor,
@@ -49,7 +52,8 @@ export class OpenChats {
   }
 
   /** Reopens `threads`, the conversations open before a reload (the first under the tab's own client id),
-   * showing the one at `active`; a new one for null, as for one that's gone or was the inbox. With none, opens none.
+   * showing the one at `active`; a new one for null, as for one that's gone or was the inbox, but an anonymous one
+   * that's gone, left out. With none, opens none.
    * Each is one of `tab`'s chats. */
   static async open(
     clientFor: ClientFor,
@@ -62,11 +66,13 @@ export class OpenChats {
     const opened = await Promise.all(
       threads.map(async (threadId, i) => {
         const key = i === 0 ? "" : newKey();
-        return { key, chat: await ChatController.openInChat(clientFor(key || null), channel, threadId, notices, tab) };
+        const chat = await ChatController.openInChat(clientFor(key || null), channel, threadId, notices, tab);
+        return chat && { key, chat };
       }),
     );
-    const open = withoutRepeats(opened);
-    const shown = opened[active] && open.includes(opened[active]) ? opened[active] : open[0];
+    const open = withoutRepeats(opened.filter((o) => o !== null));
+    const wanted = opened[active];
+    const shown = wanted && open.includes(wanted) ? wanted : open[0];
     // Each chat learned the inbox's id on opening; with none, the tab's own client asks, which no chat is on.
     const inboxId = open[0]?.chat.getSnapshot().inboxId ?? (await clientFor(null).inboxThread());
     return new OpenChats(clientFor, channel, notices, tab, open, shown?.key ?? null, inboxId);
@@ -198,13 +204,28 @@ export class OpenChats {
     this.mover?.answer(decision);
   }
 
-  /** Opens a new conversation beside the others, shows it and returns it. */
-  async startNew(): Promise<ChatController> {
-    return await this.add((client) => ChatController.openNew(client, this.channel, this.notices, this.tab));
+  /** Opens a new conversation, or a new anonymous one, beside the others, shows it and returns it. */
+  async startNew(anonymous = false): Promise<ChatController> {
+    return await this.add((client) => ChatController.openNew(client, this.channel, this.notices, this.tab, anonymous));
+  }
+
+  /** Closes the anonymous conversations open here that ended (left idle, or deleted from another app), by the ids
+   * listed now. One without messages yet isn't listed, and stays. */
+  async closeEnded(listed: string[]): Promise<void> {
+    const now = new Set(listed);
+    for (const { key, chat } of [...this.open]) {
+      const { threadId } = chat.getSnapshot();
+      if (!isAnonymous(threadId)) continue;
+      if (now.has(threadId)) this.listed.add(threadId);
+      else if (this.listed.delete(threadId)) {
+        await this.close(key);
+        this.notices.notify(t("anonymous.ended"));
+      }
+    }
   }
 
   /** Closes an open conversation, showing the next one, or none after the last. A reply still running keeps going
-   * in the daemon. */
+   * in the daemon, but an anonymous one's, which ends with it. */
   async close(key: string): Promise<void> {
     const index = this.open.findIndex((o) => o.key === key);
     if (index < 0) return;
@@ -213,7 +234,8 @@ export class OpenChats {
     this.unsubscribe.delete(key);
     if (this.activeKey === key) this.activeKey = this.open[Math.min(index, this.open.length - 1)]?.key ?? null;
     this.changed();
-    if (await closed.chat.leave()) this.notices.notify(t("controller.closedRunning"));
+    const running = await closed.chat.leave();
+    if (running && !isAnonymous(closed.chat.getSnapshot().threadId)) this.notices.notify(t("controller.closedRunning"));
   }
 
   /** Closes the open conversation `chat` shows, as close does (/close in it). */

@@ -1069,6 +1069,7 @@ class FakeConversations:
     def __init__(self):
         self.items = [Conversation("owner:abc", "plan my trip", _NEXT, _NEXT)]
         self.said = {"owner:abc": [ShownMessage("user", "plan my trip"), ShownMessage("assistant", "Rome it is.")]}
+        self.closed: list[str] = []
         self.pins: dict[str, list[str]] = {}
         self.handoffs: dict[str, Handoff] = {}
         # What each conversation's run stopped for and still waits on, whoever started it.
@@ -1131,6 +1132,9 @@ class FakeConversations:
 
     async def live(self, thread_id):
         return OpenedConversation(self.said.get(thread_id, []), self.in_progress.get(thread_id, []))
+
+    async def close(self, thread_id):
+        self.closed.append(thread_id)
 
     async def delete(self, thread_id):
         self.items = [c for c in self.items if c.thread_id != thread_id]
@@ -1712,8 +1716,8 @@ class FakeClient:
     async def inbox_thread(self, user_id):
         return "owner:abc"
 
-    async def new_thread(self, user_id):
-        return "owner:new"
+    async def new_thread(self, user_id, anonymous=False):
+        return "owner:anon-0123456789ab" if anonymous else "owner:new"
 
     async def cancel(self, session):
         self.cancelled.append(session.thread_id)

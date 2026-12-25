@@ -15,6 +15,7 @@ from lo9i.core.agent.session import Session
 from lo9i.core.agent_tasks import sent
 from lo9i.core.agent_tasks.service import AgentTaskError
 from lo9i.core.agent_tasks.steps import STEPS, UNANSWERED, AgentSteps, streamed
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.attachments import Attachment
 from lo9i.core.background import short
 from lo9i.core.bus import EventBus
@@ -62,7 +63,8 @@ class HandoffsMixin(RunsMixin):
             raise HandoffError(said("{folder} isn't an existing folder. Give its full path.", folder=folder))
         handoff = Handoff(agent.server, agent.command, agent.name, str(where))
         await handoffs.hand(self._storage.store, user_id, thread_id, handoff)
-        await agent_folders.remember(self._storage.store, user_id, where)
+        if not is_anonymous(thread_id):
+            await agent_folders.remember(self._storage.store, user_id, where)
         return handoff
 
     async def _no_agent(self, command: str) -> str:

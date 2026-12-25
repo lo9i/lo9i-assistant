@@ -400,7 +400,8 @@ export interface paths {
         put?: never;
         /**
          * New Thread
-         * @description A new conversation for the calling client, which leaves the one it was on.
+         * @description A new conversation for the calling client, which leaves the one it was on; an anonymous one when asked,
+         *     which can't be changed later.
          */
         post: operations["new_thread_threads_post"];
         delete?: never;
@@ -420,7 +421,8 @@ export interface paths {
         put?: never;
         /**
          * Leave Thread
-         * @description The calling client closes its conversation without moving to another, as a closed chat tab.
+         * @description The calling client closes its conversation without moving to another, as a closed chat tab. An anonymous
+         *     one no other client is on is deleted.
          */
         post: operations["leave_thread_threads_leave_post"];
         delete?: never;
@@ -741,7 +743,7 @@ export interface paths {
         /**
          * Delete Conversation
          * @description Deletes a conversation no client is on. 404: no such conversation; 409: a client is on
-         *     it or a reply is running.
+         *     it or a reply is running. An anonymous one is deleted all the same.
          */
         delete: operations["delete_conversation_conversations__thread_id__delete"];
         options?: never;
@@ -912,6 +914,27 @@ export interface paths {
          * @description Moves the calling client to an earlier conversation, leaving the one it was on.
          */
         post: operations["resume_conversation_conversations__thread_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close Conversation
+         * @description An app took the conversation off the ones it has open, which it isn't on any more. An anonymous one no
+         *     other client is on is deleted; any other stays.
+         */
+        post: operations["close_conversation_conversations__thread_id__close_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5131,6 +5154,11 @@ export interface components {
              * @default false
              */
             inbox: boolean;
+            /**
+             * Anonymous
+             * @default false
+             */
+            anonymous: boolean;
         };
         /** ConversationAgent */
         ConversationAgent: {
@@ -6841,6 +6869,14 @@ export interface components {
         NewMailAlerts: {
             /** Channel */
             channel: string;
+        };
+        /** NewThread */
+        NewThread: {
+            /**
+             * Anonymous
+             * @default false
+             */
+            anonymous: boolean;
         };
         /** Notice */
         Notice: {
@@ -9370,7 +9406,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewThread"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -9379,6 +9419,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -10181,6 +10230,37 @@ export interface operations {
         };
     };
     resume_conversation_conversations__thread_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_conversation_conversations__thread_id__close_post: {
         parameters: {
             query?: never;
             header?: never;

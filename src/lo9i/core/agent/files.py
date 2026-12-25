@@ -81,13 +81,20 @@ class FilesMixin(ThreadFilesMixin):
         return deleted
 
     async def file_content(self, user_id: str, path: str) -> tuple[UploadedFile, bytes]:
-        """A file from the list, to view or download. Only paths the list has, so nothing else in the
-        uploads folder can be read through it. Raises FileUnavailableError."""
-        file = next((f for f in await self.list_files(user_id) if f.path == path), None)
+        """A file from the list, or of an anonymous conversation, which the list leaves out, to view or download. Only
+        those, so nothing else in the uploads folder can be read through it. Raises FileUnavailableError."""
+        known = [*await self.list_files(user_id), *await self._anonymous_files(user_id)]
+        file = next((f for f in known if f.path == path), None)
         data = await asyncio.to_thread(uploads.load, path) if file else None
         if file is None or data is None:
             raise FileUnavailableError(said("That file isn't there any more."))
         return file, data
+
+    async def _anonymous_files(self, user_id: str) -> list[UploadedFile]:
+        """Read from their messages: no index is kept of them."""
+        listed = await conversations.anonymous(self._storage.store, user_id)
+        found = [(c, file_index.references(await self._thread_messages(c.thread_id))) for c in listed]
+        return await asyncio.to_thread(_on_disk, found)
 
 
 def _searched(file: UploadedFile) -> str:

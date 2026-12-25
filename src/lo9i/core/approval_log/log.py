@@ -12,6 +12,7 @@ from typing import Any
 import aiosqlite
 from langgraph.store.base import BaseStore
 
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.approval_log import sources
 from lo9i.core.approval_log.records import (
     DENIED,
@@ -143,6 +144,12 @@ class ApprovalLog:
         while self._writing:
             await asyncio.gather(*list(self._writing), return_exceptions=True)
 
+    async def forget(self, thread_id: str) -> None:
+        """An anonymous conversation ended (core/agent/anonymous.py): its requests go with it."""
+        await self.until_written()
+        await self._conn.execute("DELETE FROM approvals WHERE thread_id = ?", (thread_id,))
+        self._changed("", EXPIRED)
+
     async def _not_asked(
         self, request: dict[str, Any], thread_id: str, channel: str, status: Status, note: str
     ) -> None:
@@ -254,6 +261,9 @@ def _channels(text: str) -> list[str]:
 
 def _log_asked(a: Approval) -> None:
     s = a.source
+    if is_anonymous(s.thread_id):
+        logger.info("Approval %s for %s from an anonymous conversation.", a.id, a.tool or "?")
+        return
     where = f"{s.kind} {s.title or s.id}".strip() if s.title or s.id else s.kind
     shown = ", ".join(a.sent_to) or "nobody yet"
     tainted = " (tainted run)" if a.tainted else ""

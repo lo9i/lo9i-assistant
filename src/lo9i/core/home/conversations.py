@@ -18,8 +18,8 @@ RECENT = 5
 
 
 def shown(listed: list[Conversation]) -> list[Conversation]:
-    """The most recent ones (`listed` is newest first), never the inbox nor an archived one."""
-    return [c for c in listed if not c.inbox and not c.archived][:RECENT]
+    """The most recent ones (`listed` is newest first), never the inbox, an archived one nor an anonymous one."""
+    return [c for c in listed if not c.inbox and not c.archived and not c.anonymous][:RECENT]
 
 
 class ConversationsSection:

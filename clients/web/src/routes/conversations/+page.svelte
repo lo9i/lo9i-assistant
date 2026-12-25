@@ -13,6 +13,7 @@
   import ConversationPreview from "$lib/ui/chat/ConversationPreview.svelte";
   import ConversationsTable from "$lib/ui/chat/ConversationsTable.svelte";
   import { openConversation } from "$lib/ui/openConversation";
+  import NewAnonymousButton from "$lib/ui/chat/NewAnonymousButton.svelte";
   import OpenSwitcher from "$lib/ui/chat/OpenSwitcher.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
 
@@ -59,8 +60,8 @@
     }
   }
 
-  async function startNew(): Promise<void> {
-    await chats.startNew();
+  async function startNew(anonymous = false): Promise<void> {
+    await chats.startNew(anonymous);
     await goto(OPEN);
   }
 
@@ -90,7 +91,8 @@
       >
     </div>
     <OpenSwitcher />
-    <button class="btn btn--primary" onclick={startNew}
+    <NewAnonymousButton onclick={() => startNew(true)} />
+    <button class="btn btn--primary" onclick={() => startNew()}
       ><Plus size={16} /><span class="hide-narrow">{t("nav.newConversation")}</span></button
     >
   {/snippet}

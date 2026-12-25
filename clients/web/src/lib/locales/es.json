@@ -318,6 +318,7 @@
   },
   "commands": {
     "clear": "Empezar una conversación nueva",
+    "anon": "Empezar una conversación anónima: nada de ella se recuerda, y cerrarla la borra",
     "close": "Cerrar esta conversación: sigue en tus conversaciones, y una respuesta en marcha continúa",
     "conversations": "Tus conversaciones, las más recientes primero, para abrir una",
     "move": "Mover el último mensaje que la bandeja de entrada envió a otra conversación",
@@ -389,6 +390,14 @@
     "previousFinished": "La conversación anterior terminó: {reply}",
     "closedRunning": "Cerrada. Su respuesta sigue en marcha; la encontrarás en Chat.",
     "deleted": "Esa conversación se borró."
+  },
+  "anonymous": {
+    "badge": "Anónima",
+    "title": "Conversación anónima",
+    "new": "Nueva conversación anónima",
+    "hint": "Empieza sin tu perfil, tu memoria ni conversaciones anteriores, y nada de ella se recuerda. Cerrarla la borra, y dejarla inactiva también.",
+    "ended": "Una conversación anónima terminó y se borró.",
+    "deleteText": "Se borran sus mensajes y los archivos enviados en ella. Nada de ella quedó en la memoria."
   },
   "conversations": {
     "open": "Abierta",

@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 
 from langgraph.store.base import BaseStore
 
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.memory.items import all_items
 
 
@@ -28,6 +29,9 @@ def namespace(user_id: str) -> tuple[str, ...]:
 
 
 async def add(store: BaseStore, user_id: str, part: PendingPart) -> None:
+    """Nothing for an anonymous conversation: memory never learns from one."""
+    if is_anonymous(part.thread_id):
+        return
     await store.aput(namespace(user_id), _key(part), asdict(part))
 
 

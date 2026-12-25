@@ -45,14 +45,14 @@ export async function openBeside(
   }
 }
 
-/** Starts a new conversation and shows it; while the conversation shown is side by side or stacked with others, the
+/** Starts a new conversation, or an anonymous one, and shows it; while the conversation shown is side by side or stacked with others, the
  * new one joins them (the last other giving way past MAX_PANES). One shown full screen is the only one in view, so the
  * new one shows alone, and full screen ends; the others come back when one of them is shown again. */
-export async function startNewHere(chats: Pick<OpenChats, "startNew" | "current">, columns: Columns): Promise<void> {
+export async function startNewHere(chats: Pick<OpenChats, "startNew" | "current">, columns: Columns, anonymous = false): Promise<void> {
   const before = chats.current?.getSnapshot();
   const expanded = columns.current.maximized !== null;
   const split = before !== undefined && !expanded && columnsOf(columns.current, before.threadId).length > 1;
-  const started = (await chats.startNew()).getSnapshot().threadId;
+  const started = (await chats.startNew(anonymous)).getSnapshot().threadId;
   if (expanded) columns.change(restored(columns.current));
   else if (split) columns.change(besideOf(columns.current, before.threadId, started));
 }

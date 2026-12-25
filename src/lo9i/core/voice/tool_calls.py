@@ -20,9 +20,9 @@ class ToolCalls:
         # The calls being answered, by id.
         self._answering: dict[str, asyncio.Future[str]] = {}
 
-    async def answer(self, call_id: str, ask: Callable[[], Awaitable[str]]) -> str:
+    async def answer(self, call_id: str, ask: Callable[[], Awaitable[str]], keep: bool = True) -> str:
         """The result of the call `call_id`: the logged one, the one being worked out, or `ask`'s, logged. One that
-        fails isn't logged: the call made again asks again."""
+        fails isn't logged: the call made again asks again. Nor is one with `keep` off (an anonymous conversation's)."""
         logged = await self._store.aget(_NAMESPACE, call_id)
         if logged is not None:
             return logged.value["result"]
@@ -33,7 +33,8 @@ class ToolCalls:
         self._answering[call_id] = answering
         try:
             result = await ask()
-            await self._log(call_id, result)
+            if keep:
+                await self._log(call_id, result)
         except BaseException as e:
             _fail(answering, e)
             raise

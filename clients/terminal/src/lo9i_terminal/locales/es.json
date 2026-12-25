@@ -1202,5 +1202,11 @@
   "This computer's browser: on this computer's localhost address it's you, so installing plugins from it doesn't ask on a chat channel.": "Navegador de esta computadora: en la dirección localhost de esta computadora eres tú, así que instalar plugins desde él no pide aprobación en un canal de chat.",
   "Installing plugins that run code from it asks you on a chat channel first.": "Instalar desde él plugins que ejecutan código te pide aprobación primero en un canal de chat.",
   "What for: {purpose}": "Para qué: {purpose}",
-  "Why it asks: {reason}": "Por qué pregunta: {reason}"
+  "Why it asks: {reason}": "Por qué pregunta: {reason}",
+  "Start an anonymous conversation: nothing in it is remembered, and closing it deletes it": "Empezar una conversación anónima: nada de ella se recuerda, y cerrarla la elimina",
+  "anonymous": "anónima",
+  "Anonymous": "Anónima",
+  "{title} (anonymous)": "{title} (anónima)",
+  "Started an anonymous conversation: nothing in it is remembered. /close deletes it, and so do {minutes} minutes without activity.": "Empezaste una conversación anónima: nada de ella se recuerda. /close la elimina, y también {minutes} minutos sin actividad.",
+  "Anonymous conversation: nothing in it is remembered. /clear or /inbox deletes it, and so do {minutes} minutes without activity.": "Conversación anónima: nada de ella se recuerda. /clear o /inbox la elimina, y también {minutes} minutos sin actividad."
 }

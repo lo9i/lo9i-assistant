@@ -43,6 +43,8 @@
     thinking: boolean;
     name: string;
     onsuggest: (text: string) => void;
+    /** An anonymous conversation: empty, it says what that means, and suggests nothing the assistant knows. */
+    anonymous?: boolean;
     /** The user's open loops to suggest working on instead of the fixed suggestions, when there are any. */
     todos?: { id: string; text: string }[];
     /** Marks one of `todos` done, by its id. */
@@ -78,6 +80,7 @@
     thinking,
     name,
     onsuggest,
+    anonymous = false,
     todos = [],
     ontododone,
     cards = [],
@@ -249,9 +252,11 @@
       <div class="empty">
         <span class="empty-icon"><Sparkles size={28} /></span>
         <h2>{t("thread.howCanHelp", { name })}</h2>
-        <p class="text-label">{t("thread.askAnything")}</p>
+        <p class="text-label">{t(anonymous ? "anonymous.hint" : "thread.askAnything")}</p>
         <div class="suggestions">
-          {#if todos.length || cards.length}
+          {#if anonymous}
+            <button onclick={() => onsuggest(t("thread.suggestSearch"))}>{t("thread.suggestSearch")}</button>
+          {:else if todos.length || cards.length}
             {#each todos as todo (todo.id)}
               <div class="todo-row">
                 <button class="todo" title={todo.text} onclick={() => onsuggest(t("thread.suggestTodo", { todo: todo.text }))}

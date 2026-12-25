@@ -27,6 +27,7 @@ from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, MessagesState, StateGraph
@@ -38,7 +39,7 @@ from langgraph.types import Send
 from lo9i.core import untrusted
 from lo9i.core.attachments import hydrate
 from lo9i.core.config import settings
-from lo9i.core.context import Context, Subagents
+from lo9i.core.context import Context, Subagents, thread_of
 from lo9i.core.conversation import called_at, prompts
 from lo9i.core.conversation.epochs import usage_anchor
 from lo9i.core.conversation.oversized import within_size
@@ -53,6 +54,7 @@ from lo9i.core.llm.windows import ContextWindows
 from lo9i.core.mcp import subagents as named
 from lo9i.core.mcp.sanitize import MCP_PREFIX
 from lo9i.core.mcp.subagents import NamedSubagent, UnknownSubagentError
+from lo9i.core.memoryless import offered, without_memory
 from lo9i.core.storage import Storage
 from lo9i.core.subagent_steps import SubagentAnswer, SubagentStatus, SubagentStep
 from lo9i.core.tainted import guarded
@@ -257,7 +259,7 @@ def _compiled(
     builder = StateGraph(SubagentState, context_schema=Context)
     images = choice.provider in IMAGES_IN_TOOL_RESULTS
     builder.add_node(_AGENT, _agent_node(llm, tools, images, system_prompt(tools, own)))
-    calls = _offered_mcp(asking_for_calls(guarded(mcp_calls(mcp))))
+    calls = _offered_mcp(without_memory(asking_for_calls(guarded(mcp_calls(mcp)))))
     route = each_tool_call(_TOOLS)
     if saved is None:
         calls, route = _limited(calls), _until_limit(route)
@@ -279,8 +281,8 @@ def system_prompt(tools: Sequence[BaseTool], own: str = "") -> str:
 
 
 def _agent_node(llm: BaseChatModel, tools: Sequence[BaseTool], images_in_tool_results: bool, prompt: str) -> Node:
-    async def _agent(state: SubagentState) -> dict:
-        bound = llm.bind_tools([*tools, *state["mcp_tools"]])
+    async def _agent(state: SubagentState, config: RunnableConfig) -> dict:
+        bound = llm.bind_tools([*offered(tools, thread_of(config)), *state["mcp_tools"]])
 
         async def _call(messages: list[BaseMessage]) -> BaseMessage:
             hydrated = await asyncio.to_thread(hydrate, messages, images_in_tool_results)

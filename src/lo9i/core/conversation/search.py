@@ -21,6 +21,7 @@ import aiosqlite
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
 from lo9i.core import subagent_steps, untrusted
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.conversation.display import agent_tool_calls, shown
 from lo9i.core.conversation.turn_header import sent_at
 
@@ -173,7 +174,9 @@ class MessageIndex:
 
     async def add(self, user_id: str, thread_id: str, messages: Sequence[BaseMessage]) -> int:
         """Indexes the messages and tool outputs not indexed yet; `messages` is the conversation's whole
-        history. Returns how many were added."""
+        history. Returns how many were added: none of an anonymous conversation's."""
+        if is_anonymous(thread_id):
+            return 0
         async with self._lock:
             progress = await self._indexed_upto(thread_id)
             said, outputs = _rows(messages, progress.said, _said), _rows(messages, progress.tools, _outputs)

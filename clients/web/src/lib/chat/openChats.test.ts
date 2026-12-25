@@ -28,7 +28,7 @@ class Daemon {
     return {
       clientId: id,
       inboxThread: async () => this.move(id, "inbox"),
-      newThread: async () => this.move(id, `t${this.next++}`),
+      newThread: async (anonymous = false) => this.move(id, anonymous ? `owner:anon-0000000000${this.next++}` : `t${this.next++}`),
       resumeThread: async (threadId: string) => {
         if (!this.saved.has(threadId)) throw new ApiError(404, "gone");
         this.move(id, threadId);
@@ -66,6 +66,8 @@ class Daemon {
   }
 }
 
+// The first new conversation, anonymous.
+const ANON = "owner:anon-000000000010";
 const approval = (id: string): ApprovalRequired => ({ type: "ApprovalRequired", interrupt_id: id, request: { tool: "bash" } });
 const waiting = (chats: OpenChats) =>
   openList(chats.getSnapshot(), [], [])
@@ -134,6 +136,32 @@ describe("OpenChats", () => {
     const started = await chats.startNew();
     expect(threads(chats)).toEqual(["t1", "t10"]);
     expect(chats.current).toBe(started);
+  });
+
+  it("starts an anonymous conversation whose first message is never routed elsewhere", async () => {
+    const daemon = new Daemon();
+    daemon.routes.set("flights?", "t2");
+    const chats = await open(daemon, ["t1"]);
+    const started = await chats.startNew(true);
+    await started.send("flights?", []);
+    expect(threads(chats)).toEqual(["t1", ANON]);
+    expect(daemon.sent).toEqual([`${ANON}: flights?`]);
+  });
+
+  it("closes an anonymous conversation once it's no longer listed, not before it was", async () => {
+    const chats = await open(new Daemon(), ["t1"]);
+    await chats.startNew(true);
+    await chats.closeEnded(["t1"]);
+    expect(threads(chats)).toEqual(["t1", ANON]);
+    await chats.closeEnded(["t1", ANON]);
+    await chats.closeEnded([]);
+    expect(threads(chats)).toEqual(["t1"]);
+  });
+
+  it("doesn't put an ordinary conversation in place of an anonymous one that's gone", async () => {
+    const chats = await open(new Daemon(), [ANON, "t2"]);
+    expect(threads(chats)).toEqual(["t2"]);
+    expect(shown(chats)).toBe("t2");
   });
 
   it("shows a conversation already open, and opens any other beside the rest", async () => {

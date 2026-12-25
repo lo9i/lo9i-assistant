@@ -98,7 +98,8 @@ async def test_a_new_conversation_with_no_skill_or_more_than_one_exchange_stays(
 
 
 async def test_a_run_that_cant_reach_the_model_says_so_in_short(service, script):
-    script.refuse(httpx.ConnectError("unreachable"))
+    # Asked for once more when the connection drops (core/conversation/cut_replies.py).
+    script.refuse(httpx.ConnectError("unreachable")).refuse(httpx.ConnectError("unreachable"))
     session = Session("owner", "telegram", await service.new_thread("owner"))
     [error] = [e for e in await collect(service.send(session, "hi")) if isinstance(e, Error)]
     assert error.failed == "connection error"

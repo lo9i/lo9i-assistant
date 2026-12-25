@@ -16,6 +16,7 @@ PromptPart = Literal[
     "pinned",
     "accounts",
     "plugins",
+    "anonymous",
     "profile",
     "facts",
     "relevant_facts",

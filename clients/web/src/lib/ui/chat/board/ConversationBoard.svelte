@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untitled } from "$lib/chat/anonymous";
   import MessagesSquare from "@lucide/svelte/icons/messages-square";
   import { onMount } from "svelte";
   import type { Conversation } from "$lib/api/types";
@@ -60,7 +61,7 @@
   }
 
   function titleOf(id: string): string {
-    return byId.get(id)?.title || t("nav.newConversation");
+    return byId.get(id)?.title || untitled(id);
   }
 
   // Full screen is gone once the page is left.
@@ -75,10 +76,10 @@
     }
   }
 
-  /** /clear in the conversation expanded: a new conversation in its place. */
-  async function clearIn(id: string): Promise<void> {
+  /** /clear or /anon in the conversation expanded: a new conversation, or an anonymous one, in its place. */
+  async function clearIn(id: string, anonymous: boolean): Promise<void> {
     try {
-      const next = (await chats.startNew()).getSnapshot().threadId;
+      const next = (await chats.startNew(anonymous)).getSnapshot().threadId;
       if (conversationLayout.current.maximized === id) change({ ...conversationLayout.current, maximized: next });
     } catch (e) {
       notices.report(e);
@@ -194,7 +195,7 @@
       findable
       onmaximize={() => maximize(id)}
       onopen={() => openConversation(chats, notices, id)}
-      onclear={() => clearIn(id)}
+      onclear={(anonymous) => clearIn(id, anonymous)}
     />
   </div>
 {/if}

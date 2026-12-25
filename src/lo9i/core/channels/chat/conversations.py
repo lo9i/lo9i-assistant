@@ -1,6 +1,7 @@
 """What a channel's chat does with what the user sends there. A new message goes to the inbox, which
 routes it to the conversation it continues or a new one (core/conversation/dispatch_nodes.py); a reply to a
-message goes on in that message's conversation; after /clear, the next message starts a new conversation;
+message goes on in that message's conversation; after /clear, the next message starts a new conversation; after
+/anon, messages go to an anonymous one (core/anonymous.py);
 while the conversation the channel last wrote in is handed to a coding agent, messages go on there; /pin and
 /unpin change the skills pinned to a conversation, and an agent's command hands one over. A button answers
 what its message's run waits for, or sends a reply's choice as the user's message (answers.py). Each run is
@@ -46,10 +47,16 @@ logger = logging.getLogger(__name__)
 # How many message ids a channel's chats remember, to run a message sent again only once.
 _TAKEN_KEPT = 2000
 
+_ANONYMOUS = translatable(
+    "Your next messages here go to an anonymous conversation: it starts without your profile, saved facts or past "
+    "conversations, and nothing in it is remembered. /clear ends and deletes it, and so do {minutes} minutes without "
+    "activity. This chat app keeps its own copy of the messages."
+)
+
 GREETING = translatable(
     "Hi! Send me a message, a voice note, a photo or a document. Each topic gets a conversation of its own: "
     "a new message goes on in the one it's about, or starts one, and replying to one of my messages goes on "
-    "in its conversation. /clear starts a new conversation with your next message."
+    "in its conversation. /clear starts a new conversation with your next message, and /anon an anonymous one."
 )
 
 
@@ -61,6 +68,8 @@ class Conversations(Protocol):
     async def channel_thread(self, user_id: str, channel: str) -> str: ...
     async def channel_wrote(self, user_id: str, channel: str, thread_id: str) -> None: ...
     async def channel_wants_new(self, user_id: str, channel: str) -> None: ...
+    async def channel_goes_anonymous(self, user_id: str, channel: str) -> None: ...
+    async def channel_anonymous(self, user_id: str, channel: str) -> str | None: ...
     async def channel_new_thread(self, user_id: str, channel: str) -> str | None: ...
     async def channel_takes_new(self, user_id: str, channel: str) -> str | None: ...
     async def chat_message_thread(self, user_id: str, channel: str, chat: str, message: str) -> str | None: ...
@@ -210,14 +219,17 @@ class ChannelChats:
         task.add_done_callback(self._tasks.discard)
 
     async def command(self, channel: str, command: str, text: str = "", chat: str = "", reply_to: str = "") -> str:
-        """/clear, /start, /pin, /unpin or an agent's command with what follows it, and what to answer. `chat` and
-        `reply_to`: where it was sent and the message it replies to, when the channel has one (Telegram does, a Slack
-        slash command doesn't)."""
+        """/clear, /anon, /start, /pin, /unpin or an agent's command with what follows it, and what to answer.
+        `chat` and `reply_to`: where it was sent and the message it replies to, when the channel has one (Telegram
+        does, a Slack slash command doesn't)."""
         t = await self._conversations.texts()
         match command:
             case "clear":
                 await self._conversations.channel_wants_new(settings.owner_id, channel)
                 return t("Your next message starts a new conversation.")
+            case "anon":
+                await self._conversations.channel_goes_anonymous(settings.owner_id, channel)
+                return t(_ANONYMOUS, minutes=settings.anonymous_idle_minutes)
             case "start":
                 return t(GREETING)
             case "pin" | "unpin":
@@ -262,10 +274,13 @@ class ChannelChats:
 
     async def _pinned_in(self, channel: str, chat: str, reply_to: str) -> str:
         """The conversation /pin, /unpin and an agent's command act on: the one of the message they reply to;
-        after /clear, the new one the next message starts; else the one the channel last wrote in."""
+        the anonymous one it's in; after /clear, the new one the next message starts; else the one the channel last
+        wrote in."""
         owner, conversations = settings.owner_id, self._conversations
         if chat and reply_to and (replied := await conversations.chat_message_thread(owner, channel, chat, reply_to)):
             return replied
+        if (anonymous := await conversations.channel_anonymous(owner, channel)) is not None:
+            return anonymous
         if (new := await conversations.channel_new_thread(owner, channel)) is not None:
             return new
         return await conversations.channel_thread(owner, channel)
@@ -361,11 +376,14 @@ class ChannelChats:
             await chat.port.send(chat.t("Rejected. It goes on without it."))
 
     async def _thread_for(self, chat: "_Chat", reply_to: str) -> str:
-        """Where a message goes: the conversation of the message it replies to; a new one after /clear; the
+        """Where a message goes: the conversation of the message it replies to; the anonymous one the channel is
+        in; a new one after /clear; the
         conversation the channel last wrote in while it's handed to a coding agent; else the inbox."""
         owner, conversations = settings.owner_id, self._conversations
         if reply_to and (replied := await conversations.chat_message_thread(owner, chat.channel, chat.id, reply_to)):
             return replied
+        if (anonymous := await conversations.channel_anonymous(owner, chat.channel)) is not None:
+            return anonymous
         if (new := await conversations.channel_takes_new(owner, chat.channel)) is not None:
             return new
         last = await conversations.channel_thread(owner, chat.channel)

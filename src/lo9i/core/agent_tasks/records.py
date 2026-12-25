@@ -29,6 +29,7 @@ import contextlib
 import json
 import logging
 import os
+import shutil
 import subprocess
 import time
 import uuid
@@ -209,6 +210,15 @@ class TaskStore:
         """The conversation the task answers in; "" for one it doesn't (start_task)."""
         path = self.folder(task_id) / _CONVERSATION
         return path.read_text() if path.is_file() else ""
+
+    def of_conversation(self, thread_id: str) -> list[str]:
+        """The tasks that answer in the conversation."""
+        found = [path.parent.name for path in self.root.glob(f"*/{_CONVERSATION}")]
+        return [task_id for task_id in found if self.conversation(task_id) == thread_id]
+
+    def delete(self, task_id: str) -> None:
+        """All the task kept. Its worker has ended."""
+        shutil.rmtree(self.folder(task_id))
 
     def takes_messages(self, task_id: str) -> bool:
         """Its worker takes messages while it works: it made the inbox."""

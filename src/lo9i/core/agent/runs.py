@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from datetime import UTC, datetime
 from typing import Any, cast
 
 import httpx
@@ -9,18 +10,19 @@ from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
 
-from lo9i.core import checkpoints, i18n, observability
+from lo9i.core import checkpoints, conversations, i18n, observability
 from lo9i.core.agent.locking import LockingMixin
 from lo9i.core.agent.search import SearchMixin
 from lo9i.core.agent.session import Session
 from lo9i.core.agent.thread_files import ThreadFilesMixin
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.context import UNATTENDED_CHANNEL, Context
 from lo9i.core.conversation import failed, held
 from lo9i.core.conversation.held import HeldRun
 from lo9i.core.conversation.oversized import ConversationTooLargeError
 from lo9i.core.events import ApprovalRequired, Cancelled, Done, Error, Event, Held, declined
 from lo9i.core.health import HealthLog
-from lo9i.core.i18n import Texts, translatable
+from lo9i.core.i18n import Texts, said, translatable
 from lo9i.core.llm.errors import StreamBrokenError
 from lo9i.core.skills.tracker import SkillScriptTracker
 from lo9i.core.stream_events import approval_events, to_events
@@ -35,6 +37,7 @@ logger = logging.getLogger(__name__)
 # The result of a tool call that a cancelled run never finished. Every tool call needs a result
 # before the model is called again.
 _CANCELLED_TOOL = "[cancelled by the user before it finished]"
+ANONYMOUS_ENDED = said("This anonymous conversation ended and was deleted. Start a new one.")
 # How much of an error a chat channel's line about a failed run says.
 _REASON_CHARS = 80
 
@@ -111,6 +114,9 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
                 return
             with self._open_run():
                 await self._mark_start(session.thread_id)
+                # Nothing is awaited from here until `cancel` can stop the run, so one ending the conversation does.
+                if session.thread_id in self._ended_anonymous:
+                    events = self._anonymous_ended
                 try:
                     async for event in self._cancellable(session, events):
                         yield event
@@ -119,7 +125,15 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
                     await to_the_end(self._after_run(session))
                     self._run_starts.pop(session.thread_id, None)
 
+    async def _anonymous_ended(self) -> AsyncIterator[Event]:
+        yield Error((await i18n.chosen(self._storage.store)).shown(ANONYMOUS_ENDED))
+
     async def _after_run(self, session: Session) -> None:
+        if is_anonymous(session.thread_id):
+            # Its time without activity (core/agent/anonymous.py) counts from the reply, not from the message.
+            async with self._conversations_lock:
+                now = datetime.now(UTC).isoformat()
+                await conversations.still_active(self._storage.store, session.user_id, session.thread_id, now)
         await self._index_after_run(session.user_id, session.thread_id)
         await self._index_files_after_run(session.user_id, session.thread_id)
         await checkpoints.prune(self._storage.checkpointer, session.thread_id)
@@ -342,9 +356,11 @@ def _open_calls(values: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _run_config(session: Session, usage: UsageLog, health: HealthLog) -> RunnableConfig:
     tracker = UsageTracker(usage, session.thread_id, session.channel)
+    kept = [*observability.callbacks(), SkillScriptTracker(health)]
     return {
         "configurable": {"thread_id": session.thread_id},
-        "callbacks": [*observability.callbacks(), tracker, SkillScriptTracker(health)],
+        # An anonymous conversation's words go to no trace, nor to a skill's record of failures.
+        "callbacks": [tracker] if is_anonymous(session.thread_id) else [*kept, tracker],
         "metadata": {
             CONVERSATION: session.thread_id,
             CHANNEL: session.channel,

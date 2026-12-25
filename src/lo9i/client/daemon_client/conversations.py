@@ -72,6 +72,11 @@ class ConversationsApi:
             return None
         return Conversation(**found)
 
+    async def close(self, thread_id: str) -> None:
+        """This client took the conversation off those it has open, and isn't on it any more. The daemon deletes an
+        anonymous one no other client is on; any other stays."""
+        await self._transport.request("POST", f"/conversations/{thread_id}/close")
+
     async def messages(self, thread_id: str) -> list[ShownMessage]:
         return [_shown(m) for m in await self._transport.request("GET", f"/conversations/{thread_id}/messages")]
 

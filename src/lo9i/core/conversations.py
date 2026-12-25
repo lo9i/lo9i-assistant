@@ -1,10 +1,14 @@
 """An index of the user's conversations, for listing and resuming them. One Store record per
-conversation, under ("conversations", user_id). Scheduled job runs aren't listed."""
+conversation, under ("conversations", user_id). Scheduled job runs aren't listed. Anonymous ones (core/anonymous.py)
+are kept apart, under ("anonymous_conversations", user_id), so nothing that goes over the user's conversations
+(routing, titles, reviews, the search index) finds them."""
 
 from dataclasses import asdict, dataclass, field
 from uuid import uuid4
 
 from langgraph.store.base import BaseStore
+
+from lo9i.core.anonymous import is_anonymous
 
 _SCAN_LIMIT = 1000
 _TITLE_CHARS = 80
@@ -34,10 +38,23 @@ class Conversation:
     unread: bool = False
     # Whether it's the inbox (core/inbox.py). Set when listed, not stored.
     inbox: bool = False
+    # Whether it's anonymous (core/anonymous.py). Its id says so; not stored.
+    anonymous: bool = False
+
+    def __post_init__(self) -> None:
+        self.anonymous = is_anonymous(self.thread_id)
 
 
 def namespace(user_id: str) -> tuple[str, ...]:
     return ("conversations", user_id)
+
+
+def _kept_in(user_id: str, thread_id: str) -> tuple[str, ...]:
+    return _anonymous(user_id) if is_anonymous(thread_id) else namespace(user_id)
+
+
+def _anonymous(user_id: str) -> tuple[str, ...]:
+    return ("anonymous_conversations", user_id)
 
 
 def new_id(user_id: str) -> str:
@@ -51,18 +68,27 @@ def title_from(text: str) -> str:
 
 
 async def load(store: BaseStore, user_id: str, thread_id: str) -> Conversation | None:
-    item = await store.aget(namespace(user_id), thread_id)
+    item = await store.aget(_kept_in(user_id, thread_id), thread_id)
     return Conversation(**item.value) if item else None
 
 
 async def save(store: BaseStore, user_id: str, conversation: Conversation) -> None:
-    record = {k: v for k, v in asdict(conversation).items() if k != "inbox"}
-    await store.aput(namespace(user_id), conversation.thread_id, record)
+    record = {k: v for k, v in asdict(conversation).items() if k not in ("inbox", "anonymous")}
+    await store.aput(_kept_in(user_id, conversation.thread_id), conversation.thread_id, record)
 
 
 async def recent(store: BaseStore, user_id: str) -> list[Conversation]:
-    """Newest activity first."""
-    items = await store.asearch(namespace(user_id), limit=_SCAN_LIMIT)
+    """Newest activity first, without the anonymous ones."""
+    return await _listed(store, namespace(user_id))
+
+
+async def anonymous(store: BaseStore, user_id: str) -> list[Conversation]:
+    """The anonymous ones not deleted yet, newest activity first."""
+    return await _listed(store, _anonymous(user_id))
+
+
+async def _listed(store: BaseStore, kept_in: tuple[str, ...]) -> list[Conversation]:
+    items = await store.asearch(kept_in, limit=_SCAN_LIMIT)
     return sorted((Conversation(**i.value) for i in items), key=lambda c: c.updated_at, reverse=True)
 
 
@@ -87,7 +113,15 @@ async def mark_unread(store: BaseStore, user_id: str, thread_id: str, unread: bo
 
 
 async def remove(store: BaseStore, user_id: str, thread_id: str) -> None:
-    await store.adelete(namespace(user_id), thread_id)
+    await store.adelete(_kept_in(user_id, thread_id), thread_id)
+
+
+async def still_active(store: BaseStore, user_id: str, thread_id: str, now: str) -> None:
+    """Something ended there now. Nothing to do for an unlisted one."""
+    conversation = await load(store, user_id, thread_id)
+    if conversation is not None:
+        conversation.updated_at = now
+        await save(store, user_id, conversation)
 
 
 async def mark_archived(store: BaseStore, user_id: str, thread_id: str, upto: int) -> None:

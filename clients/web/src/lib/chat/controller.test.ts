@@ -138,6 +138,13 @@ const texts = (chat: ChatController) => chat.getSnapshot().transcript.items.map(
 
 let board: NoticeBoard;
 
+/** Opened in Chat, which only an anonymous conversation that's gone isn't. */
+async function inChat(daemon: ChatClient, earlier: string | null, board: NoticeBoard): Promise<ChatController> {
+  const chat = await ChatController.openInChat(daemon, "web", earlier, board);
+  if (chat === null) throw new Error("not opened");
+  return chat;
+}
+
 describe("ChatController", () => {
   beforeEach(() => {
     board = new NoticeBoard();
@@ -161,18 +168,18 @@ describe("ChatController", () => {
     const daemon = new FakeDaemon();
     daemon.saved.add("inbox");
     for (const earlier of [null, "never-written", "inbox"]) {
-      const chat = await ChatController.openInChat(daemon, "web", earlier, new NoticeBoard());
+      const chat = await inChat(daemon, earlier, new NoticeBoard());
       expect(chat.getSnapshot()).toMatchObject({ threadId: "t2", inboxId: "inbox" });
       expect(texts(chat)).toEqual([]);
     }
-    const chat = await ChatController.openInChat(daemon, "web", "t1", new NoticeBoard());
+    const chat = await inChat(daemon, "t1", new NoticeBoard());
     expect(chat.getSnapshot().threadId).toBe("t1");
   });
 
   it("sends the first message of a conversation opened for none where it goes, and later ones here", async () => {
     const daemon = new FakeDaemon();
     daemon.routes.set("flights?", "t1");
-    const chat = await ChatController.openInChat(daemon, "web", null, board);
+    const chat = await inChat(daemon, null, board);
     await chat.send("flights?", []);
     expect(chat.getSnapshot().threadId).toBe("t1");
     await chat.send("and hotels?", []);
@@ -182,9 +189,9 @@ describe("ChatController", () => {
 
   it("keeps the first message where it was written when it goes nowhere else, when it's only files, or when the conversation was picked", async () => {
     const daemon = new FakeDaemon();
-    const fresh = await ChatController.openInChat(daemon, "web", null, board);
+    const fresh = await inChat(daemon, null, board);
     await fresh.send("plan my week", []);
-    const files = await ChatController.openInChat(daemon, "web", null, board);
+    const files = await inChat(daemon, null, board);
     await files.send("", [new File(["hi"], "notes.txt")]);
     const picked = await ChatController.openNew(daemon, "web", board);
     await picked.send("flights?", []);
@@ -195,7 +202,7 @@ describe("ChatController", () => {
   it("routes a first voice message by its recording, sending only the recording to be heard", async () => {
     const daemon = new FakeDaemon();
     daemon.routes.set("[voice.webm]", "t1");
-    const chat = await ChatController.openInChat(daemon, "web", null, board);
+    const chat = await inChat(daemon, null, board);
     const voice = new File(["audio"], "voice.webm", { type: "audio/webm" });
     await chat.send("", [voice, new File(["hi"], "notes.txt")]);
     expect(daemon.routed).toEqual(["[voice.webm]"]);
@@ -208,7 +215,7 @@ describe("ChatController", () => {
     daemon.conversations.route = async () => {
       throw new ApiError(500, "no model");
     };
-    const chat = await ChatController.openInChat(daemon, "web", null, board);
+    const chat = await inChat(daemon, null, board);
     await chat.send("flights?", []);
     expect(daemon.sent).toEqual(["t2: flights?"]);
   });

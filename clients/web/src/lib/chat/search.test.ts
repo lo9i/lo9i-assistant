@@ -15,6 +15,7 @@ const conversation = (thread_id: string, title: string): Conversation => ({
   home_of: "",
   unread: false,
   inbox: false,
+  anonymous: false,
 });
 
 const growing = conversation("owner:5e6f8f733ae8", "Growing the lo9i-assistant project: launch and new features");

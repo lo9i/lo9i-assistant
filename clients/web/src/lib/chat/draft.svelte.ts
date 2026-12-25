@@ -2,7 +2,9 @@
 // and coming back finds them again; a conversation side by side and its card share one. Kept while the user visits
 // another page (the chat panel is unmounted then). The text is also kept across reloads, per tab like the
 // conversation (tabThread.ts); attached files only while the page stays open. Storage can be unavailable; the text
-// is then kept only while the page stays open.
+// is then kept only while the page stays open, as an anonymous conversation's always is.
+import { isAnonymous } from "./anonymous";
+
 const KEY = "lo9i.draft";
 
 /** One conversation's unsent text and files, bound to its message box. */
@@ -36,7 +38,7 @@ class Draft {
     if (value) this.#texts[thread] = value;
     else delete this.#texts[thread];
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(this.#texts));
+      sessionStorage.setItem(KEY, JSON.stringify(kept(this.#texts)));
     } catch {
       // Kept for this page only.
     }
@@ -46,6 +48,10 @@ class Draft {
     if (value.length) this.#files[thread] = value;
     else delete this.#files[thread];
   }
+}
+
+function kept(texts: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(texts).filter(([thread]) => !isAnonymous(thread)));
 }
 
 function read(): Record<string, string> {

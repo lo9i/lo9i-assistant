@@ -8,6 +8,7 @@
   import type { ChatController } from "$lib/chat/controller";
   import { t } from "$lib/i18n.svelte";
   import { external, useDaemon } from "$lib/daemon.svelte";
+  import AnonymousPill from "../AnonymousPill.svelte";
   import ChatPanel from "../ChatPanel.svelte";
   import ContextButton from "../context/ContextButton.svelte";
   import StatusPill from "./StatusPill.svelte";
@@ -24,8 +25,8 @@
     onmaximize: () => void;
     /** Given where it isn't Chat's conversation page already (a card full screen): opening it there. */
     onopen?: () => void;
-    /** /clear in it: a new conversation in its place. */
-    onclear: () => void;
+    /** /clear or /anon in it: a new conversation, or an anonymous one, in its place. */
+    onclear: (anonymous: boolean) => void;
     /** Given for a pane side by side: closing it, and its header dragging it. */
     onclose?: () => void;
     ondragstart?: (e: DragEvent) => void;
@@ -41,6 +42,7 @@
   <header draggable={ondragstart !== undefined && !maximized} {ondragstart} class:movable={ondragstart && !maximized}>
     {#if ondragstart && !maximized}<span class="grip" aria-hidden="true" title={t("board.move")}><GripVertical size={14} /></span>{/if}
     <h2 class="text-heading">{title}</h2>
+    <AnonymousPill threadId={snapshot.current.threadId} />
     <StatusPill {status} />
     <span class="spacer"></span>
     <ContextButton threadId={snapshot.current.threadId} compact />

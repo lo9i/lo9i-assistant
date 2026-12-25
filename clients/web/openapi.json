@@ -625,8 +625,25 @@
     "/threads": {
       "post": {
         "summary": "New Thread",
-        "description": "A new conversation for the calling client, which leaves the one it was on.",
+        "description": "A new conversation for the calling client, which leaves the one it was on; an anonymous one when asked,\nwhich can't be changed later.",
         "operationId": "new_thread_threads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/NewThread"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -637,6 +654,16 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -644,7 +671,7 @@
     "/threads/leave": {
       "post": {
         "summary": "Leave Thread",
-        "description": "The calling client closes its conversation without moving to another, as a closed chat tab.",
+        "description": "The calling client closes its conversation without moving to another, as a closed chat tab. An anonymous\none no other client is on is deleted.",
         "operationId": "leave_thread_threads_leave_post",
         "responses": {
           "200": {
@@ -1359,7 +1386,7 @@
       },
       "delete": {
         "summary": "Delete Conversation",
-        "description": "Deletes a conversation no client is on. 404: no such conversation; 409: a client is on\nit or a reply is running.",
+        "description": "Deletes a conversation no client is on. 404: no such conversation; 409: a client is on\nit or a reply is running. An anonymous one is deleted all the same.",
         "operationId": "delete_conversation_conversations__thread_id__delete",
         "parameters": [
           {
@@ -1725,6 +1752,46 @@
         "summary": "Resume Conversation",
         "description": "Moves the calling client to an earlier conversation, leaving the one it was on.",
         "operationId": "resume_conversation_conversations__thread_id__resume_post",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{thread_id}/close": {
+      "post": {
+        "summary": "Close Conversation",
+        "description": "An app took the conversation off the ones it has open, which it isn't on any more. An anonymous one no\nother client is on is deleted; any other stays.",
+        "operationId": "close_conversation_conversations__thread_id__close_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -11215,6 +11282,11 @@
             "type": "boolean",
             "title": "Inbox",
             "default": false
+          },
+          "anonymous": {
+            "type": "boolean",
+            "title": "Anonymous",
+            "default": false
           }
         },
         "type": "object",
@@ -14570,6 +14642,17 @@
           "channel"
         ],
         "title": "NewMailAlerts"
+      },
+      "NewThread": {
+        "properties": {
+          "anonymous": {
+            "type": "boolean",
+            "title": "Anonymous",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "NewThread"
       },
       "Notice": {
         "properties": {

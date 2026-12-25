@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  let { title, actions }: { title: string; actions?: Snippet } = $props();
+  // `badge` goes beside the title.
+  let { title, badge, actions }: { title: string; badge?: Snippet; actions?: Snippet } = $props();
   let scrolled = $state(false);
 </script>
 
@@ -9,7 +10,10 @@
 
 <header class="topbar" class:scrolled>
   <div class="inner">
-    <h1>{title}</h1>
+    <div class="title">
+      <h1>{title}</h1>
+      {@render badge?.()}
+    </div>
     {#if actions}<div class="actions">{@render actions()}</div>{/if}
   </div>
 </header>
@@ -44,6 +48,12 @@
     padding: 8px 16px 0;
     max-width: 1600px;
     margin: 0 auto;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
   h1 {
     min-width: 0;

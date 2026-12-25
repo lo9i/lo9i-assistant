@@ -9,6 +9,9 @@
   import { conversationLayout } from "$lib/conversationLayout.svelte";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
+  import { untitled } from "$lib/chat/anonymous";
+  import AnonymousPill from "$lib/ui/chat/AnonymousPill.svelte";
+  import NewAnonymousButton from "$lib/ui/chat/NewAnonymousButton.svelte";
   import BesidePicker from "$lib/ui/chat/BesidePicker.svelte";
   import Columns from "$lib/ui/chat/board/Columns.svelte";
   import OpenSwitcher from "$lib/ui/chat/OpenSwitcher.svelte";
@@ -27,14 +30,15 @@
   const listed = $derived(conversations.data?.find((c) => c.thread_id === snapshot.current?.threadId));
   // The conversations shown as columns: the one shown, and those beside it.
   const columns = $derived(snapshot.current ? columnsOf(conversationLayout.current, snapshot.current.threadId) : []);
+  const named = $derived(listed?.title || untitled(snapshot.current?.threadId ?? ""));
   // Several shown, the page is named after none of them: each column has its own title.
-  const title = $derived(columns.length > 1 ? t("board.showing", { count: columns.length }) : listed?.title || t("nav.newConversation"));
+  const title = $derived(columns.length > 1 ? t("board.showing", { count: columns.length }) : named);
   const stacked = $derived(conversationLayout.current.arrange === "stacked");
   let picking = $state(false);
 
   // A new conversation joins the ones shown together.
-  async function startNew(): Promise<void> {
-    await startNewHere(chats, conversationLayout);
+  async function startNew(anonymous = false): Promise<void> {
+    await startNewHere(chats, conversationLayout, anonymous);
   }
 
   /** The conversation picked opens beside the one shown, which stays shown. */
@@ -53,6 +57,9 @@
 
 {#if shown}
   <TopBar {title}>
+    {#snippet badge()}
+      {#if columns.length < 2 && snapshot.current}<AnonymousPill threadId={snapshot.current.threadId} />{/if}
+    {/snippet}
     {#snippet actions()}
       <!-- Several shown, each pane's header has its own. -->
       {#if columns.length < 2 && snapshot.current}<ContextButton threadId={snapshot.current.threadId} />{/if}
@@ -74,7 +81,8 @@
       <button class="btn btn--ghost" title={t("conversations.allHint")} onclick={() => goto(resolve("/conversations"))}
         ><List size={16} /><span class="hide-narrow">{t("conversations.all")}</span></button
       >
-      <button class="btn btn--primary" onclick={startNew}
+      <NewAnonymousButton compact onclick={() => startNew(true)} />
+      <button class="btn btn--primary" onclick={() => startNew()}
         ><Plus size={16} /><span class="hide-narrow">{t("nav.newConversation")}</span></button
       >
     {/snippet}
@@ -82,7 +90,7 @@
 
   <!-- Side by side the columns take the whole width; stacked, each reads at the page's usual width. -->
   <div class="screen" class:wide={columns.length > 1 && !stacked}><Columns /></div>
-  {#if picking}<BesidePicker title={listed?.title || t("nav.newConversation")} shown={columns} onpick={openBeside} />{/if}
+  {#if picking}<BesidePicker title={named} shown={columns} onpick={openBeside} />{/if}
 {/if}
 
 <style>

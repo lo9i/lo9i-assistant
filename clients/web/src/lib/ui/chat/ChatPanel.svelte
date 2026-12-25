@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { isAnonymous } from "$lib/chat/anonymous";
   import { draft } from "$lib/chat/draft.svelte";
   import { hiddenAsks } from "$lib/chat/hiddenAsks.svelte";
   import { carriesFiles, droppedFiles } from "$lib/chat/dropped";
@@ -59,8 +60,9 @@
     asksMoves?: boolean;
     /** Cmd+F finds in its messages: the panel the user is in, of those on the page. */
     findable?: boolean;
-    /** /clear starts a new conversation; given, instead of showing it in Chat (a pane shows it in its place). */
-    onclear?: () => void;
+    /** /clear starts a new conversation, and /anon an anonymous one; given, instead of showing it in Chat (a pane shows
+     * it in its place). */
+    onclear?: (anonymous: boolean) => void;
   };
   let { chat, asksMoves = true, findable = true, onclear }: Props = $props();
 
@@ -79,6 +81,7 @@
   // A snapshot comes with every update of the transcript; what's loaded for the conversation is loaded again only
   // when it's another one.
   const threadId = $derived(snapshot.current.threadId);
+  const anonymous = $derived(isAnonymous(threadId));
   // What the conversation's run waits for, else what the inbox asks while /move runs there. Hidden without an answer,
   // it shows as a card above the message box, and the rest of the conversation can be used meanwhile.
   // The call whose approval this conversation's run waits for: its card answers it in place, as the dialog does.
@@ -363,6 +366,10 @@
     if (agent && folder) void handTo(agent, folder);
   }
 
+  function startNew(anonymous: boolean): unknown {
+    return onclear ? onclear(anonymous) : chats.startNew(anonymous);
+  }
+
   function command(name: string, arg: string): void {
     if (extra.some((c) => c.name === name)) {
       void agentCommand(name, arg);
@@ -374,7 +381,9 @@
     }
     switch (name) {
       case "/clear":
-        return void (onclear ? onclear() : chats.startNew());
+        return void startNew(false);
+      case "/anon":
+        return void startNew(true);
       case "/close":
         return void chats.closeChat(shown());
       case "/notifications":
@@ -449,6 +458,7 @@
           thinking={(snapshot.current.busy || snapshot.current.mirroring) && !streaming && !toolRunning(snapshot.current.transcript)}
           name={name.data || t("chat.theAssistant")}
           onsuggest={(text) => (box.text = text)}
+          {anonymous}
           {todos}
           cards={homeCards}
           ontododone={(id) => client.proactive.closeLoop(id, "done").catch(notices.report)}

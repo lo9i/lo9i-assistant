@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untitled } from "$lib/chat/anonymous";
   import { onMount, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import {
@@ -84,7 +85,7 @@
   }
 
   function titleOf(id: string): string {
-    return conversations.data?.find((c) => c.thread_id === id)?.title || t("nav.newConversation");
+    return conversations.data?.find((c) => c.thread_id === id)?.title || untitled(id);
   }
 
   // The conversations kept from before open again here, and again once the daemon is back if it couldn't be reached;
@@ -160,12 +161,12 @@
     if (id === current && other) show(other);
   }
 
-  /** /clear in one: a new conversation in its place. Replaced in the layout from before it started, which still says
+  /** /clear or /anon in one: a new conversation, or an anonymous one, in its place. Replaced in the layout from before it started, which still says
    * whether `id` was full screen. */
-  async function clearIn(id: string): Promise<void> {
+  async function clearIn(id: string, anonymous: boolean): Promise<void> {
     const before = conversationLayout.current;
     try {
-      const next = (await chats.startNew()).getSnapshot().threadId;
+      const next = (await chats.startNew(anonymous)).getSnapshot().threadId;
       change(replacedPane(before, id, next));
     } catch (e) {
       notices.report(e);
@@ -298,7 +299,7 @@
       maximized={layout.maximized === id}
       findable={layout.maximized === null ? (focused ?? current) === id : layout.maximized === id}
       onmaximize={() => change(toggledMax(layout, id))}
-      onclear={() => clearIn(id)}
+      onclear={(anonymous) => clearIn(id, anonymous)}
       onclose={() => close(id)}
       ondragstart={narrow.current ? undefined : (e) => dragStart(e, id)}
     />

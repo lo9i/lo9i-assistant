@@ -9,12 +9,14 @@ from langchain_core.messages import HumanMessage
 
 from lo9i.core.agent.conversations import ConversationsMixin
 from lo9i.core.agent.threads import ConversationError
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.conversation import pinned, prompt_edits, relevant
 from lo9i.core.conversation.prompt import PromptSection, prompt_sections
 from lo9i.core.conversation.received import OutsideData, ReceivedMessage, received
 from lo9i.core.doctor.context import part_label
 from lo9i.core.i18n import Texts, said
 from lo9i.core.identity import load_name
+from lo9i.core.memoryless import loadable
 
 __all__ = ["ContextSection", "ConversationContext", "LoadedPlugin", "OutsideData", "ReceivedMessage"]
 
@@ -71,9 +73,12 @@ class ConversationContextMixin(ConversationsMixin):
         store = self._storage.store
         texts = await prompt_edits.current()
         if not state.get("system_prompt"):
-            plugin_tools = self._plugin_tools.catalog()
+            plugin_tools = loadable(self._plugin_tools.catalog(), thread_id)
             chosen = await pinned.load(store, user_id, thread_id)
-            return await prompt_sections(store, user_id, await load_name(store), "", chosen, texts, plugin_tools)
+            name = await load_name(store)
+            return await prompt_sections(
+                store, user_id, name, "", chosen, texts, plugin_tools, anonymous=is_anonymous(thread_id)
+            )
         epoch = state.get("messages", [])[state.get("epoch_start", 0) :]
         brought = await relevant.kept(store, user_id, thread_id, epoch)
         name = state.get("assistant_name") or await load_name(store)
@@ -86,4 +91,5 @@ class ConversationContextMixin(ConversationsMixin):
             texts,
             state.get("plugin_tools", {}),
             brought,
+            is_anonymous(thread_id),
         )

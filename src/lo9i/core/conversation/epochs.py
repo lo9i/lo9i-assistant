@@ -13,6 +13,7 @@ from typing import Any
 from langchain_core.messages import BaseMessage, HumanMessage
 from langgraph.store.base import BaseStore
 
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.config import settings
 from lo9i.core.conversation import pending, pinned, prompt_edits, relevant, summaries
 from lo9i.core.conversation.pending import PendingPart
@@ -42,7 +43,7 @@ async def open_epoch(
     brought = await relevant.kept(store, user_id, thread_id, messages)
     return {
         "system_prompt": await build_system_prompt(
-            store, user_id, name, summary, pinned_skills, texts, plugin_tools, brought
+            store, user_id, name, summary, pinned_skills, texts, plugin_tools, brought, is_anonymous(thread_id)
         ),
         "assistant_name": name,
         "prompt_texts": prompt_edits.digest(texts),

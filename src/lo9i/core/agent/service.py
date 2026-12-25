@@ -7,6 +7,7 @@ from pathlib import Path
 from lo9i.core import observability
 from lo9i.core.agent.about_you import AboutYouMixin
 from lo9i.core.agent.alerts import AlertsMixin
+from lo9i.core.agent.anonymous import AnonymousMixin
 from lo9i.core.agent.approval_log import ApprovalLogMixin
 from lo9i.core.agent.archive import ArchiveMixin
 from lo9i.core.agent.background_work import BackgroundWorkMixin
@@ -139,6 +140,7 @@ from lo9i.core.voice.tool_calls import ToolCalls
 class AssistantService(
     SkillHomesMixin,
     ChannelThreadsMixin,
+    AnonymousMixin,
     ThreadsMixin,
     ArchiveMixin,
     FilesMixin,
@@ -316,6 +318,7 @@ class AssistantService(
         self.realtime = OpenAIRealtime()
         self.voice_tool_calls = ToolCalls(storage.store)
         self._thread_locks = defaultdict(asyncio.Lock)
+        self._ended_anonymous = set()
         self._active_runs = {}
         self._run_starts = {}
         self._agent_turns = {}

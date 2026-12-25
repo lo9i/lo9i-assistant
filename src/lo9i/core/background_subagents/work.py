@@ -16,6 +16,7 @@ from langgraph.store.base import BaseStore
 from langgraph.types import Command
 
 from lo9i.core import observability, untrusted
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.background import short
 from lo9i.core.background_subagents import records
 from lo9i.core.background_subagents.records import RUNNING, WAITING, BackgroundStep, BackgroundSubagent
@@ -78,10 +79,14 @@ class SubagentWork:
     def config(self) -> RunnableConfig:
         """Its thread, the conversation it works for (whose usage its model calls count in), and no step limit."""
         subagent = self.subagent
+        # None that keep what's said, for one working for an anonymous conversation.
+        kept = (
+            [] if is_anonymous(subagent.thread_id) else [*observability.callbacks(), SkillScriptTracker(self._health)]
+        )
         return {
             "configurable": {"thread_id": thread(subagent.id), CONVERSATION_ID: subagent.thread_id},
             "recursion_limit": sys.maxsize,
-            "callbacks": [*observability.callbacks(), SkillScriptTracker(self._health)],
+            "callbacks": kept,
             "metadata": {CONVERSATION: subagent.thread_id, CHANNEL: subagent.channel},
         }
 

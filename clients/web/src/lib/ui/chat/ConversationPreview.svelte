@@ -10,6 +10,7 @@
   import { clientLabel, deviceLabel } from "$lib/sessions";
   import Confirm from "../Confirm.svelte";
   import EmptyState from "../EmptyState.svelte";
+  import AnonymousPill from "./AnonymousPill.svelte";
   import Thread from "./Thread.svelte";
 
   type Props = {
@@ -47,6 +48,7 @@
     <section class="details surface--glass">
       <header>
         <h2 class="text-heading">{conversation.title || t("common.untitled")}</h2>
+        <AnonymousPill threadId={conversation.thread_id} />
         {#if open}<span class="pill pill--accent">{t("conversations.open")}</span>{/if}
       </header>
       <dl>
@@ -94,7 +96,7 @@
     {#if confirming}
       <Confirm
         title={t("conversations.deleteTitle")}
-        text={t("conversations.deleteText")}
+        text={t(conversation.anonymous ? "anonymous.deleteText" : "conversations.deleteText")}
         action={t("common.delete")}
         onanswer={(yes) => {
           confirming = false;
@@ -162,6 +164,7 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
   }
   dl {
     display: grid;

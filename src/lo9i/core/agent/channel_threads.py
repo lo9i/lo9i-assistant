@@ -1,10 +1,12 @@
 """Conversations for chat channels (Telegram, Slack), which have no client to hold one: a new message goes
 to the inbox, which routes it; a reply to a message goes on in that message's conversation; /clear sends the
-next message to a new conversation (core/channels/chat/threads.py). Each reply is tagged with a short name
+next message to a new conversation, and /anon its messages to an anonymous one (core/channels/chat/threads.py).
+Each reply is tagged with a short name
 of its conversation, so the user sees where it went."""
 
 from lo9i.core import conversations
-from lo9i.core.agent.threads import ThreadsMixin
+from lo9i.core.agent.anonymous import AnonymousMixin
+from lo9i.core.anonymous import is_anonymous
 from lo9i.core.channels.chat import threads
 from lo9i.core.conversations import Conversation
 
@@ -13,7 +15,7 @@ _TAG_WORDS = 3
 _TAG_CHARS = 30
 
 
-class ChannelThreadsMixin(ThreadsMixin):
+class ChannelThreadsMixin(AnonymousMixin):
     async def chat_message_thread(self, user_id: str, channel: str, chat: str, message: str) -> str | None:
         """The conversation a message in the chat belongs to; None for one not kept."""
         return await threads.thread_of(self._storage.store, user_id, channel, chat, message)
@@ -25,8 +27,28 @@ class ChannelThreadsMixin(ThreadsMixin):
         await threads.record(self._storage.store, user_id, channel, chat, messages, thread_id)
 
     async def channel_wants_new(self, user_id: str, channel: str) -> None:
-        """The channel's /clear: its next message starts a new conversation."""
+        """The channel's /clear: its next message starts a new conversation. An anonymous one it was in ends."""
+        await self._end_channels_anonymous(user_id, channel)
         await threads.want_new(self._storage.store, user_id, channel, await self.new_thread(user_id))
+
+    async def channel_goes_anonymous(self, user_id: str, channel: str) -> None:
+        """The channel's /anon: its messages go to a new anonymous conversation until its /clear, or until that one
+        ends. One it was in ends now."""
+        await self._end_channels_anonymous(user_id, channel)
+        store = self._storage.store
+        await threads.forget_new(store, user_id, channel)
+        await threads.go_anonymous(store, user_id, channel, await self.new_anonymous_thread(user_id))
+
+    async def channel_anonymous(self, user_id: str, channel: str) -> str | None:
+        """The anonymous conversation the channel's messages go to; None when it isn't in one."""
+        return await threads.anonymous_in(self._storage.store, user_id, channel)
+
+    async def _end_channels_anonymous(self, user_id: str, channel: str) -> None:
+        """The user asked for it on the channel, so it isn't told there."""
+        store = self._storage.store
+        if (thread_id := await threads.anonymous_in(store, user_id, channel)) is not None:
+            await threads.leave_anonymous(store, user_id, channel)
+            await self.end_anonymous(user_id, thread_id)
 
     async def channel_new_thread(self, user_id: str, channel: str) -> str | None:
         """The new conversation the channel's /clear started, which its next message goes to; None when none waits."""
@@ -46,8 +68,10 @@ class ChannelThreadsMixin(ThreadsMixin):
         return new
 
     async def chat_tag(self, user_id: str, thread_id: str, text: str = "") -> str:
-        """A short name for the conversation, shown with the replies in a chat: "inbox", its first tag, or
+        """A short name for the conversation, shown with the replies in a chat: "anonymous", "inbox", its first tag, or
         the start of its title; for one that isn't saved yet, the start of `text`, its first message."""
+        if is_anonymous(thread_id):
+            return "anonymous"
         if thread_id == await self.inbox_thread(user_id):
             return "inbox"
         conversation = await conversations.load(self._storage.store, user_id, thread_id)

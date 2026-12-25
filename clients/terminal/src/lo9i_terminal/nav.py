@@ -131,4 +131,7 @@ def _page_line(page: Page, count: int, collapsed: bool) -> Text:
 def _open_line(item: OpenItem) -> Text:
     """As herdr marks its agents: ◉ waiting for you, ● working, ○ neither; the one shown in bold."""
     marker = "◉" if item.waiting else "●" if item.running else "○"
-    return Text(f"  {marker} {item.title}", style="bold" if item.current else "")
+    line = Text(f"  {marker} {item.title}", style="bold" if item.current else "")
+    if item.anonymous:
+        line = Text(f"  {marker} [{t('anonymous')}] {item.title}", style="bold" if item.current else "")
+    return line
