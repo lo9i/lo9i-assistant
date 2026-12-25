@@ -281,7 +281,9 @@
   },
   "sidePanel": {
     "title": "Tareas y archivos",
-    "tasks": "Tareas"
+    "tasks": "Tareas",
+    "expand": "Expandir el panel",
+    "collapse": "Contraer el panel"
   },
   "detailTabs": {
     "title": "Chat y tareas abiertas",

@@ -1,15 +1,18 @@
 <script lang="ts">
+  import FolderTree from "@lucide/svelte/icons/folder-tree";
+  import Layers from "@lucide/svelte/icons/layers";
   import type { Handoff } from "$lib/api/types";
-  import type { Card } from "$lib/chat/backgroundWork";
+  import { working, type Card } from "$lib/chat/backgroundWork";
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
+  import { sidePanel } from "$lib/sidebar.svelte";
   import BackgroundCards from "./background/BackgroundCards.svelte";
   import HandedFolder from "./folder/HandedFolder.svelte";
   import SidePanel from "./SidePanel.svelte";
 
   // The one panel at the right of a conversation: what it has in the background (Tasks) and its files (Files: the folder
   // of the agent it's handed to, else the home folder), a tab each. ChatPanel shows it for as long as there's something in
-  // the background, and nothing hides it.
+  // the background; the user collapses it to a strip, as the sidebar, with each tab's icon, which opens it there.
   type Props = {
     threadId: string;
     cards: Card[];
@@ -26,15 +29,30 @@
   let { threadId, cards, shown, handoff, tab, ontab, onopen, onremoved, stacked = false }: Props = $props();
   // The file open in Files, which needs more room than a list: each keeps the width it was dragged to.
   let picked = $state<string | null>(null);
-  const wide = $derived(tab === "files" && picked !== null);
-  // Read the first time they show, then kept, so going to Tasks and back loses no place.
+  const wide = $derived(!sidePanel.collapsed && tab === "files" && picked !== null);
+  const tasksShown = $derived(!sidePanel.collapsed && tab === "tasks");
+  const filesShown = $derived(!sidePanel.collapsed && tab === "files");
+  // Read the first time they show, then kept, so going to Tasks, or collapsing the panel, and back loses no place.
   let filesRead = $state(false);
   $effect(() => {
-    if (tab === "files") filesRead = true;
+    if (filesShown) filesRead = true;
   });
+  const running = $derived(cards.filter(working).length);
+
+  function expand(on: SideTab): void {
+    ontab(on);
+    sidePanel.toggle();
+  }
 </script>
 
-<SidePanel name={wide ? "folder.file" : "side"} label={t("sidePanel.title")} {wide} {stacked}>
+<SidePanel
+  name={wide ? "folder.file" : "side"}
+  label={t("sidePanel.title")}
+  {wide}
+  {stacked}
+  collapsed={sidePanel.collapsed}
+  ontoggle={() => sidePanel.toggle()}
+>
   {#snippet header()}
     <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>
       <button type="button" role="tab" aria-selected={tab === "tasks"} class:active={tab === "tasks"} onclick={() => ontab("tasks")}
@@ -45,6 +63,61 @@
       >
     </div>
   {/snippet}
-  {#if tab === "tasks"}<BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />{/if}
-  {#if tab === "files" || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={tab !== "files"} />{/if}
+  {#snippet rail()}
+    <button type="button" class="rail-item" aria-label={t("sidePanel.tasks")} title={t("sidePanel.tasks")} onclick={() => expand("tasks")}>
+      <Layers size={20} />
+      {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
+    </button>
+    <button
+      type="button"
+      class="rail-item"
+      aria-label={t("handedFolder.title")}
+      title={t("handedFolder.title")}
+      onclick={() => expand("files")}
+    >
+      <FolderTree size={20} />
+    </button>
+  {/snippet}
+  {#if tasksShown}<BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />{/if}
+  {#if filesShown || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={!filesShown} />{/if}
 </SidePanel>
+
+<style>
+  /* As the sidebar's icons while it's collapsed, its counts included. */
+  .rail-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+      background 0.12s ease,
+      color 0.12s ease;
+  }
+  .rail-item:hover {
+    background: var(--color-bg-hover-ghost);
+    color: var(--color-text-primary);
+  }
+  .count {
+    position: absolute;
+    top: 4px;
+    left: 22px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--radius-full);
+    background: var(--glow);
+    color: #0b0d12;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+</style>

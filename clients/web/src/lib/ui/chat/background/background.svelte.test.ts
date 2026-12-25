@@ -3,6 +3,7 @@ import { flushSync, mount, unmount, type Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentSubagent, BackgroundItem, TaskSession } from "$lib/api/types";
 import { cards, type Card } from "$lib/chat/backgroundWork";
+import { sidePanel } from "$lib/sidebar.svelte";
 import DetailTabs from "../DetailTabs.svelte";
 import RightPanel from "../RightPanel.svelte";
 import WorkDetail from "./WorkDetail.svelte";
@@ -81,11 +82,14 @@ function panel(
   return show(RightPanel, { ...props, ...fields });
 }
 
+const names = (side: HTMLElement) =>
+  [...side.querySelectorAll("header button")].map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim());
 const texts = (found: Iterable<Element>) => [...found].map((e) => e.textContent?.trim());
 
 afterEach(async () => {
   await Promise.all(mounted.map((m) => unmount(m)));
   mounted = [];
+  if (sidePanel.collapsed) sidePanel.toggle();
   document.body.innerHTML = "";
 });
 
@@ -154,11 +158,11 @@ describe("RightPanel", () => {
     expect(panel(cards([item("v", "running")], [fromAgent])).querySelector(".head .btn")).toBeNull();
   });
 
-  it("has nothing to hide it with, on either tab, and keeps its divider", () => {
+  it("has its collapse button beside its tabs, on either, and its divider", () => {
     const shown = cards([item("v", "running")], []);
     for (const tab of ["tasks", "files"] as const) {
       const side = panel(shown, { tab });
-      expect(texts(side.querySelectorAll("header button"))).toEqual(["Tasks", "Files"]);
+      expect(names(side)).toEqual(["Collapse the panel", "Tasks", "Files"]);
       expect(side.querySelector('[role="separator"]')).not.toBeNull();
     }
     expect(panel(shown, { tab: "files" }).textContent).toContain("Home folder");
@@ -168,6 +172,31 @@ describe("RightPanel", () => {
     const side = panel(cards([item("v", "running")], []), { stacked: true });
     expect(side.querySelector("aside")?.classList.contains("stacked")).toBe(true);
     expect(side.querySelector('[role="separator"]')).toBeNull();
+  });
+
+  it.each([false, true])("collapses to a strip that still shows, and expands again (above the chat: %s)", (stacked) => {
+    const side = panel(cards([item("v", "running"), item("d", "done")], []), { stacked });
+    const press = (label: string) => {
+      side.querySelector<HTMLElement>(`header [aria-label="${label}"]`)?.click();
+      flushSync();
+    };
+    press("Collapse the panel");
+    expect(side.querySelector("aside.strip")).not.toBeNull();
+    expect(names(side)).toEqual(["Expand the panel", "Tasks", "Files"]);
+    expect(side.querySelector(".count")?.textContent).toBe("1");
+    expect(side.querySelector('.task, [role="separator"], [role="tab"]')).toBeNull();
+    press("Expand the panel");
+    expect(side.querySelector("aside.strip")).toBeNull();
+    expect(texts(side.querySelectorAll(".task"))).toEqual(["v", "d"]);
+  });
+
+  it("expands on the tab whose icon is pressed", () => {
+    sidePanel.toggle();
+    const ontab = vi.fn();
+    const side = panel(cards([item("v", "running")], []), { ontab });
+    side.querySelector<HTMLElement>('header [aria-label="Files"]')?.click();
+    expect(ontab).toHaveBeenCalledWith("files");
+    expect(sidePanel.collapsed).toBe(false);
   });
 });
 

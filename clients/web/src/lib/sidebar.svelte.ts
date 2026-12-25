@@ -1,25 +1,32 @@
-// Whether the sidebar shows labels or only icons. Kept per browser; storage can be unavailable.
-const KEY = "lo9i.sidebar";
+// Whether what sits at each side of the app shows whole or as a thin strip: the sidebar at the left (labels or only
+// icons) and the side panel at the right of a conversation (ui/chat/RightPanel.svelte). Each is kept per browser;
+// storage can be unavailable.
+class Collapsible {
+  #key: string;
+  collapsed = $state(false);
 
-class Sidebar {
-  collapsed = $state(read());
+  constructor(key: string) {
+    this.#key = key;
+    this.collapsed = read(key);
+  }
 
   toggle(): void {
     this.collapsed = !this.collapsed;
     try {
-      localStorage.setItem(KEY, this.collapsed ? "collapsed" : "open");
+      localStorage.setItem(this.#key, this.collapsed ? "collapsed" : "open");
     } catch {
       // Kept for this page only.
     }
   }
 }
 
-function read(): boolean {
+function read(key: string): boolean {
   try {
-    return localStorage.getItem(KEY) === "collapsed";
+    return localStorage.getItem(key) === "collapsed";
   } catch {
     return false;
   }
 }
 
-export const sidebar = new Sidebar();
+export const sidebar = new Collapsible("lo9i.sidebar");
+export const sidePanel = new Collapsible("lo9i.sidePanel");

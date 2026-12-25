@@ -1,6 +1,7 @@
 // The one panel at the right of each conversation (ui/chat/RightPanel.svelte): what it has in the background and, as
-// its second tab, its files. It shows for as long as the conversation has something in the background, and nothing hides
-// it. The tab each conversation's was left on is kept per browser (storage can be unavailable).
+// its second tab, its files. It shows for as long as the conversation has something in the background, whole or
+// collapsed to a strip (sidebar.svelte.ts). The tab each conversation's was left on is kept per browser (storage can be
+// unavailable).
 export const NARROW = "(max-width: 900px)";
 
 export type SideTab = "tasks" | "files";

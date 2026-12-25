@@ -15,7 +15,6 @@
   import VoiceButton from "./quick/VoiceButton.svelte";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
   import ChartColumn from "@lucide/svelte/icons/chart-column";
-  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
   import Columns2 from "@lucide/svelte/icons/columns-2";
   import Files from "@lucide/svelte/icons/files";
   import HatGlasses from "@lucide/svelte/icons/hat-glasses";
@@ -36,6 +35,7 @@
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
   import { pluginLabel } from "$lib/plugins";
+  import CollapseButton from "./CollapseButton.svelte";
   import PluginIcon from "./PluginIcon.svelte";
   import AppUpdate from "./plugins/AppUpdate.svelte";
   import { isAnonymous } from "$lib/chat/anonymous";
@@ -212,14 +212,13 @@
       </button>
     {/if}
     <span class="brand-name label">{name}</span>
-    <button
-      class="collapse"
-      aria-label={sidebar.collapsed ? t("nav.expand") : t("nav.collapse")}
+    <CollapseButton
+      edge="left"
+      collapsed={sidebar.collapsed}
+      label={sidebar.collapsed ? t("nav.expand") : t("nav.collapse")}
       title={t("nav.toggle")}
       onclick={() => sidebar.toggle()}
-    >
-      <ChevronLeft size={18} />
-    </button>
+    />
   </div>
   <nav aria-label={t("nav.pages")}>
     {#each NAV as item (item.href)}
@@ -479,24 +478,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .collapse {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    transition:
-      background 0.12s ease,
-      transform 0.18s ease;
-  }
-  .collapse:hover {
-    background: var(--color-bg-hover-ghost);
   }
   nav {
     flex: 1;
@@ -759,9 +740,6 @@
     right: 6px;
     top: 3px;
   }
-  :global(.collapsed) .collapse {
-    transform: rotate(180deg);
-  }
   :global(.collapsed) .nav-item {
     justify-content: center;
     padding: 10px 0;
@@ -772,7 +750,7 @@
   @media (max-width: 680px) {
     .label,
     .mark,
-    .collapse,
+    .brand :global(.collapse),
     .adds,
     .open {
       display: none;

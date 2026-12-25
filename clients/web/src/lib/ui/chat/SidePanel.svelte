@@ -1,10 +1,13 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { t } from "$lib/i18n.svelte";
   import { panelWidth, panelWidths } from "$lib/panelWidths.svelte";
+  import CollapseButton from "../CollapseButton.svelte";
   import PanelDivider from "./PanelDivider.svelte";
 
   // The panel at the right of the chat, in ChatPanel's row, which RightPanel fills. The divider before it drags it wider
-  // or narrower, its width kept under `name`; its header holds what `header` gives.
+  // or narrower, its width kept under `name`; its header holds the button that collapses it, as the sidebar's,
+  // then what `header` gives. Collapsed, it's a strip with that button and `rail`: at the right, or a bar above the chat.
   type Props = {
     name: string;
     label: string;
@@ -12,24 +15,37 @@
     wide?: boolean;
     /** Without room beside the chat: above it. */
     stacked?: boolean;
+    collapsed: boolean;
+    ontoggle: () => void;
     header: Snippet;
+    /** In place of the header's, while it's collapsed. */
+    rail: Snippet;
     children: Snippet;
   };
-  let { name, label, wide = false, stacked = false, header, children }: Props = $props();
+  let { name, label, wide = false, stacked = false, collapsed, ontoggle, header, rail, children }: Props = $props();
   const width = $derived(panelWidth(name));
 </script>
 
-{#if !stacked}<PanelDivider {name} />{/if}
+{#if !stacked && !collapsed}<PanelDivider {name} />{/if}
 <aside
   class="panel surface--glass"
   class:wide
   class:stacked
+  class:strip={collapsed}
   class:sized={width !== undefined}
   class:resizing={panelWidths.dragging === name}
   style:--chosen-width={width}
   aria-label={label}
 >
-  <header>{@render header()}</header>
+  <header>
+    <CollapseButton
+      edge={stacked ? "top" : "right"}
+      {collapsed}
+      label={collapsed ? t("sidePanel.expand") : t("sidePanel.collapse")}
+      onclick={ontoggle}
+    />
+    {#if collapsed}{@render rail()}{:else}{@render header()}{/if}
+  </header>
   {@render children()}
 </aside>
 
@@ -68,6 +84,17 @@
     padding: 0 0 0 4px;
     color: var(--color-text-muted);
   }
+  /* Collapsed: as wide as the sidebar's strip, what it holds under its button. */
+  .panel.strip {
+    flex: none;
+    width: 64px;
+    min-width: 0;
+  }
+  .strip header {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 0;
+  }
   /* Above the chat, which keeps most of the height. */
   .panel.stacked {
     order: -1;
@@ -79,5 +106,13 @@
   }
   .panel.stacked.wide {
     max-height: 50%;
+  }
+  .panel.stacked.strip {
+    width: 100%;
+    padding-block: 4px;
+  }
+  .stacked.strip header {
+    flex-direction: row;
+    padding-left: 4px;
   }
 </style>
