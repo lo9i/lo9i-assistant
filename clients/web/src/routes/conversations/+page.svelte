@@ -142,10 +142,10 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 0 16px 8px;
+    /* As an open conversation: about 5px from the sidebar, 8px from the right edge. */
+    padding: 0 8px 8px 0;
     height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
+    margin-left: -3px;
   }
   .lists {
     flex: 1;
