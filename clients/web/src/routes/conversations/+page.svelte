@@ -72,7 +72,7 @@
   }
 </script>
 
-<TopBar title={t("nav.chat")}>
+<TopBar title={t("nav.chat")} flush>
   {#snippet actions()}
     <div class="views" role="group" aria-label={t("conversations.title")}>
       <button

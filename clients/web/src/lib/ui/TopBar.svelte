@@ -1,15 +1,15 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  // `badge` goes beside the title.
-  let { title, badge, actions }: { title: string; badge?: Snippet; actions?: Snippet } = $props();
+  // `badge` goes beside the title. `flush`: the edges of the conversation pages, 10px after the sidebar and 8px from the right.
+  let { title, badge, actions, flush = false }: { title: string; badge?: Snippet; actions?: Snippet; flush?: boolean } = $props();
   let scrolled = $state(false);
 </script>
 
 <svelte:window onscroll={() => (scrolled = window.scrollY > 4)} />
 
 <header class="topbar" class:scrolled>
-  <div class="inner">
+  <div class="inner" class:flush>
     <div class="title">
       <h1>{title}</h1>
       {@render badge?.()}
@@ -48,6 +48,10 @@
     padding: 8px 16px 0;
     max-width: 1600px;
     margin: 0 auto;
+  }
+  .inner.flush {
+    padding: 8px 8px 0 10px;
+    max-width: none;
   }
   .title {
     display: flex;

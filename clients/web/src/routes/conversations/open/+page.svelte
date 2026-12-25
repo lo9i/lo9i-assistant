@@ -56,7 +56,7 @@
 </script>
 
 {#if shown}
-  <TopBar {title}>
+  <TopBar {title} flush>
     {#snippet badge()}
       {#if columns.length < 2 && snapshot.current}<AnonymousPill threadId={snapshot.current.threadId} />{/if}
     {/snippet}
