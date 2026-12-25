@@ -78,6 +78,9 @@ code from it. In its commands, arguments and env values:
       tool: ssh_hosts              # move to one of them (ssh_hosts.py), never the agent
     calls:                         # optional, format 9: other plugins' read-only tools its processes may call through
       github: [my_issues, get_issue]   # lo9i, by plugin (calls.py, docs/plugin-calls.md)
+    keep_alive: true               # optional, format 10: its MCP server keeps running instead of stopping while idle
+                                   # (on_demand.py): for one whose process does something between calls that it
+                                   # doesn't report as background work (docs/background-work.md)
     check:                         # optional: checks the values it was given before they're saved, so a wrong key
       command: "{bin}/my-check"    # shows in the install dialog (checks.py); or `tool: check_account`, a tool of
                                    # its MCP server that the agent never gets
@@ -561,6 +564,10 @@ def _parse(data: dict[str, Any], name: str, root: Path, folder: Path) -> Candida
         raise ValueError(said("its SSH hosts are a tool, which needs an MCP server (command or url)"))
     if version < 9 and template.calls:
         raise ValueError(said("it calls other plugins' tools (calls:), which needs format: 9"))
+    if version < 10 and template.keep_alive:
+        raise ValueError(said("it keeps its server running (keep_alive:), which needs format: 10"))
+    if template.keep_alive and not template.command:
+        raise ValueError(said("its keep_alive is for an MCP server that runs on this computer (command)"))
     return Candidate(found, template, folder, folder.relative_to(root).as_posix(), systems, version)
 
 
@@ -590,6 +597,7 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
         notify=notices.parse(data.get("notify")),
         login_session=login_session.parse(data.get("login_session")),
         data_key=data_key.parse(data.get("data_key")),
+        keep_alive=_keep_alive(data.get("keep_alive")),
         **_oauth(data.get("oauth")),
         **_agent(data.get("agent")),
         **checks.parse(data.get("check")),
@@ -603,6 +611,15 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
 def _email_texts(data: dict[str, Any]) -> dict[str, dict[str, dict[str, str]]]:
     """Its email providers' texts in `translations:`, by language and then provider id."""
     return {language: texts["email"] for language, texts in _translations(data.get("translations")).items()}
+
+
+def _keep_alive(value: object) -> bool:
+    """Raises ValueError for anything but true or false."""
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise ValueError(said("its keep_alive must be true or false"))
+    return value
 
 
 def _oauth(value: object) -> dict[str, Any]:

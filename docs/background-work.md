@@ -83,5 +83,9 @@ A local server runs on demand and stops after a while without calls (`core/mcp/o
 would stop its work too. Between `work_started` and `work_finished` it isn't stopped as idle. When the
 connection closes (the server crashed, or the daemon stopped), the work it had started no longer holds it.
 
+The idle time is `MCP_IDLE_MINUTES` (10 by default). A server whose process does something between calls that isn't
+work with an end (it holds a connection open, say) declares `keep_alive: true` in its server.yaml (`format: 10`): it
+runs from the daemon's start and is never stopped as idle.
+
 Local (stdio) servers can always send these notifications. A remote server may have no channel to lo9i
 outside a request (the 2026-07-28 protocol over HTTP has none), and then they don't arrive.

@@ -147,6 +147,9 @@ class Settings(BaseSettings):
     email_max_chars: int = 20_000
     # MCP tool results longer than this are cut. Servers are added from the app (/mcp).
     mcp_max_output: int = 30_000
+    # A local MCP server stops once no call has used it for this long and it has no background work in progress; the
+    # next call starts it again (core/mcp/on_demand.py).
+    mcp_idle_minutes: float = 10
     # Code of MCP servers installed from a repository, one folder each.
     mcp_dir: str = "~/.lo9i/mcp"
     # Data of MCP servers installed from a repository, one folder each. Kept when a server is updated

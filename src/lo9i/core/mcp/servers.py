@@ -89,6 +89,8 @@ class McpServer:
     subagent_model: str = ""
     subagent_tools: list[str] = field(default_factory=list)
     subagent_plugins: list[str] = field(default_factory=list)
+    # Its MCP server, a local one, keeps running instead of stopping while idle (core/mcp/on_demand.py).
+    keep_alive: bool = False
     # The provider it signs in to and the scopes it asks for (core/mcp/plugin_oauth.py); "" when it doesn't.
     oauth_provider: str = ""
     oauth_scopes: list[str] = field(default_factory=list)

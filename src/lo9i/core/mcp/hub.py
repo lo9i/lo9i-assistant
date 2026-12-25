@@ -4,7 +4,7 @@ The daemon runs the hub as a supervised task. The graph reads three things from 
 and their tools' names, which the system prompt shows; the definitions of the tools a conversation loaded,
 which its epoch keeps in state so the tool list changes only when it loads more; and the tool to run for a
 call, looked up live so a tool turned off stops working at once.
-Local servers run on demand (core/mcp/on_demand.py); remote ones stay connected.
+Local servers run on demand (core/mcp/on_demand.py); remote ones, and those a plugin keeps alive, stay connected.
 """
 
 import asyncio
@@ -23,6 +23,7 @@ from mcp.types import CallToolResult, Tool
 
 from lo9i.core.background import BackgroundEnds
 from lo9i.core.bus import EventBus
+from lo9i.core.config import settings
 from lo9i.core.context import McpStarts
 from lo9i.core.health import Health, HealthLog
 from lo9i.core.hidden_text import strip_hidden
@@ -55,7 +56,7 @@ _PROBE_SECONDS = 60
 # A tool's `_meta` key for the arguments its calls may give and still only read (read_only_with).
 READ_ONLY_WITH = "lo9i/read_only_with"
 # Changing these needs a new connection; the others (tool selection, trust) apply at once.
-_CONNECTION_FIELDS = ("command", "args", "env", "url", "headers")
+_CONNECTION_FIELDS = ("command", "args", "env", "url", "headers", "keep_alive")
 
 
 @dataclass
@@ -314,11 +315,12 @@ class McpHub(McpStarts):
         self._running[server.name] = _Running(connection, stop, asyncio.create_task(connection.run(stop)))
 
     async def _on_demand(self, server: McpServer) -> OnDemand | None:
-        """Local servers run on demand: a remote one costs nothing here while connected."""
-        if not server.command:
+        """Local servers run on demand: a remote one costs nothing here while connected. None for one that stays
+        connected."""
+        if not server.command or server.keep_alive:
             return None
         save = partial(tool_cache.save, self._store, server.name)
-        return OnDemand(await tool_cache.load(self._store, server.name), save)
+        return OnDemand(await tool_cache.load(self._store, server.name), save, settings.mcp_idle_minutes * 60)
 
     async def _work_finished(self, server: McpServer, finished: WorkFinished) -> None:
         if self._background is not None:

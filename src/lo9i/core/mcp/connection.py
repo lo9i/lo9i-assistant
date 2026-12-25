@@ -1,5 +1,6 @@
 """One connection to an MCP server, kept open while the daemon runs and reopened when it drops. A local
-server runs on demand instead (core/mcp/on_demand.py): started by a call, stopped when idle.
+server runs on demand instead (core/mcp/on_demand.py): started by a call, stopped when idle, unless its plugin
+asks to keep it alive.
 
 The SDK's client must be opened and closed in the same task, so each connection lives in its own
 task (`run`); calls from tools use the open session. What the server asks while it handles a call (a form for the
@@ -275,12 +276,12 @@ class McpConnection:
             raise
 
     async def _wake(self) -> None:
-        """On demand and not running: start it, and wait until it's connected."""
+        """On demand and not running: the call wants it (OnDemand.using), so wait until it's started and connected.
+        One still stopping (its status is still connected) starts again as soon as it has stopped."""
         if self._on_demand is None or self._client is not None:
             return
-        if self.state.status in ("idle", "failed", "connecting"):
+        if self.state.status != "needs_sign_in":
             self._attempt_failed.clear()
-            self._on_demand.want()
             with contextlib.suppress(TimeoutError):
                 async with asyncio.timeout(_START_SECONDS):
                     await first(self._connected.wait(), self._attempt_failed.wait())
@@ -336,10 +337,15 @@ class McpConnection:
         """Until stopped or the connection drops, refresh the tools whenever the server says they changed."""
         while True:
             await first(stop.wait(), self._lost.wait(), self._tools_changed.wait(), self._idle())
-            if stop.is_set() or self._lost.is_set() or (self._on_demand and not self._on_demand.wanted):
+            if stop.is_set() or self._lost.is_set():
                 return
-            self._tools_changed.clear()
-            await self._refresh(client)
+            # Nothing awaits between this and `_close`, so no call can start on a server about to stop.
+            if self._on_demand is not None and not self._on_demand.wanted:
+                logger.info("MCP server %s: stopped while idle; the next call starts it", self.server.name)
+                return
+            if self._tools_changed.is_set():
+                self._tools_changed.clear()
+                await self._refresh(client)
 
     async def _idle(self) -> None:
         """Returns when an on-demand server has been idle long enough to stop; never otherwise."""
