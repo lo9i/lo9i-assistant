@@ -146,8 +146,9 @@ async def instead_of_coming_back(
     store: BaseStore, context: Context, thread_id: str, messages: Sequence[BaseMessage], reply: AIMessage
 ) -> AIMessage:
     """`reply`, when it's the turn's last and still asks the user to come back later to check something, without
-    that sentence, a check scheduled for that time instead; else `reply` as it is. Not when the turn scheduled one
-    already, in a scheduled run or the inbox (no conversation to come back to), nor past the chain's end."""
+    that sentence (unless it says nothing else), a check scheduled for that time instead; else `reply` as it is.
+    Not when the turn scheduled one already, in a scheduled run or the inbox (no conversation to come back to), nor
+    past the chain's end."""
     if reply.tool_calls or context.unattended or _scheduled_this_turn(messages):
         return reply
     asked = next((come_back.found(text) for text in _texts(reply) if come_back.found(text)), None)
@@ -157,7 +158,9 @@ async def instead_of_coming_back(
     what = _ASKED_TO_COME_BACK.format(minutes=asked.minutes, reply=_cut(reply.text, _REPLY_CHARS))
     due = due_in(min(asked.minutes, MAX_MINUTES), datetime.now(UTC))
     await schedule(store, context.user_id, thread_id, context.channel, due, what, chain)
-    return reply.model_copy(update={"content": _without(reply.content, asked.sentence)})
+    left = reply.model_copy(update={"content": _without(reply.content, asked.sentence)})
+    # A reply that was only that sentence stays: a blank one says nothing.
+    return left if left.text.strip() else reply
 
 
 _REPLY_CHARS = 1500

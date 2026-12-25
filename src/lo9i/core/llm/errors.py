@@ -4,6 +4,8 @@
 
 from langchain_core.exceptions import ContextOverflowError
 
+from lo9i.core.said import said
+
 _TOO_LARGE_STATUS = 413
 _TOO_LARGE_TEXTS = (
     "request entity too large",
@@ -29,9 +31,24 @@ def too_large(error: BaseException) -> bool:
 _PROVIDER_STATUSES = frozenset({402, 408, 429})
 # Errors without a status: the connection failed or timed out (the SDKs' and httpx's classes, by name, so no
 # provider's package has to be installed to tell them).
-_UNREACHABLE = frozenset(
-    {"APIConnectionError", "APITimeoutError", "TransportError", "TimeoutException", "ConnectError", "TimeoutError"}
-)
+_CONNECTION = frozenset({"APIConnectionError", "TransportError", "ConnectError"})
+_TIMEOUTS = frozenset({"APITimeoutError", "TimeoutException", "TimeoutError"})
+_UNREACHABLE = _CONNECTION | _TIMEOUTS
+
+
+class StreamBrokenError(Exception):
+    """The connection dropped while the model wrote its reply, and again when it was asked once more."""
+
+    def __init__(self, shown: str) -> None:
+        """`shown`: what the user saw of the reply, "" for nothing."""
+        super().__init__(said("The model's connection dropped."))
+        self.shown = shown
+
+
+def connection_dropped(error: BaseException) -> bool:
+    """The connection failed or broke. Not a timeout, which already waited its time."""
+    names = {cls.__name__ for cls in type(error).__mro__}
+    return bool(names & _CONNECTION) and not names & _TIMEOUTS
 
 
 def provider_failed(error: BaseException) -> bool:
@@ -39,6 +56,8 @@ def provider_failed(error: BaseException) -> bool:
     asked."""
     if too_large(error):
         return False
+    if isinstance(error, StreamBrokenError):
+        return True
     status = _status(error)
     if status is not None:
         return status in _PROVIDER_STATUSES or status >= 500

@@ -21,6 +21,7 @@ from lo9i.core.config import settings
 from lo9i.core.context import Context, require_store, thread_of
 from lo9i.core.conversation import called_at, checks, failed, own_model
 from lo9i.core.conversation.backup_replies import reply_with_backups
+from lo9i.core.conversation.cut_replies import dropped_reply, led_by, whole_reply
 from lo9i.core.conversation.dispatch import build_classifier
 from lo9i.core.conversation.dispatch_nodes import ASK, DISPATCH, SEND, dispatch_nodes
 from lo9i.core.conversation.epochs import (
@@ -42,7 +43,7 @@ from lo9i.core.conversation.unanswered import answered
 from lo9i.core.llm import build_llm, metered
 from lo9i.core.llm.backups import BackupModels
 from lo9i.core.llm.choice import ModelChoice, prompt_cache_minutes
-from lo9i.core.llm.errors import provider_failed, too_large
+from lo9i.core.llm.errors import StreamBrokenError, provider_failed, too_large
 from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.storage import Storage
@@ -385,28 +386,35 @@ def _agent_node(
         system = SystemMessage(state["system_prompt"])
         offered = [*tools, *state.get("mcp_tools", [])]
 
+        store, thread_id = require_store(runtime.store), thread_of(config)
+
         async def _call(llm: BaseChatModel, provider: str) -> BaseMessage:
             messages = await asyncio.to_thread(hydrate, epoch, provider in IMAGES_IN_TOOL_RESULTS)
-            return await llm.bind_tools(offered).ainvoke([system, *messages])
+
+            async def _ask(model: BaseChatModel) -> BaseMessage:
+                return await model.bind_tools(offered).ainvoke([system, *messages])
+
+            return await whole_reply(_ask, llm, store, thread_id)
 
         model = state.get("model", "") or main.model
         answered_by = ""
         try:
             response = await _call(models(model), main.provider)
         except Exception as e:
-            if backups is None or not provider_failed(e):
-                return _refused(state, e)
-            store = require_store(runtime.store)
-            noted = state.get("answered_by", "")
             try:
+                if backups is None or not provider_failed(e):
+                    raise
+                noted = state.get("answered_by", "")
                 response, answered_by = await reply_with_backups(backups, store, model, e, _call, noted)
+                response = led_by(e.shown if isinstance(e, StreamBrokenError) else "", response)
             except Exception as last:
-                return _refused(state, last)
-        if isinstance(response, AIMessage) and runtime.store is not None:
+                if not isinstance(last, StreamBrokenError) or not last.shown:
+                    return _refused(state, last)
+                response = await dropped_reply(last.shown, store)
+        if isinstance(response, AIMessage):
             # Never "write to me in an hour": a check is scheduled instead (core/conversation/checks.py).
-            thread_id = thread_of(config)
             response = await checks.instead_of_coming_back(
-                runtime.store, runtime.context, thread_id, state["messages"], response
+                store, runtime.context, thread_id, state["messages"], response
             )
         return _replied(state, response, answered_by)
 

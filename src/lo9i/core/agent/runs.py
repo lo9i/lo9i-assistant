@@ -21,6 +21,7 @@ from lo9i.core.conversation.oversized import ConversationTooLargeError
 from lo9i.core.events import ApprovalRequired, Cancelled, Done, Error, Event, Held, declined
 from lo9i.core.health import HealthLog
 from lo9i.core.i18n import Texts, translatable
+from lo9i.core.llm.errors import StreamBrokenError
 from lo9i.core.skills.tracker import SkillScriptTracker
 from lo9i.core.stream_events import approval_events, to_events
 from lo9i.core.to_the_end import settled, to_the_end
@@ -300,7 +301,7 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
 
 def _shown(error: Exception, texts: Texts) -> str:
     """The error as the apps show it: an error written for the user as it is, any other with its type."""
-    if isinstance(error, ConversationTooLargeError | OverBudgetError):
+    if isinstance(error, ConversationTooLargeError | OverBudgetError | StreamBrokenError):
         return texts.shown(error)
     return f"{type(error).__name__}: {texts.shown(error)}"
 

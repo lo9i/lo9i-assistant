@@ -11,10 +11,11 @@ import logging
 from collections.abc import Awaitable, Callable
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import BaseMessage
 from langgraph.config import get_stream_writer
 from langgraph.store.base import BaseStore
 
+from lo9i.core.conversation.cut_replies import led_by
 from lo9i.core.events import TextDelta
 from lo9i.core.i18n import chosen
 from lo9i.core.llm.backups import BackupModels
@@ -46,7 +47,7 @@ async def reply_with_backups(
             noted = ""
             continue
         if backup.name != noted:
-            response = _with_note(response, note)
+            response = led_by(note, response)
         return response, backup.name
     raise error
 
@@ -55,11 +56,3 @@ async def _note(store: BaseStore, main: str, backup: str) -> str:
     t = await chosen(store)
     text = t("({main} isn't answering right now; the backup model {backup} answered.)", main=main, backup=backup)
     return text + "\n\n"
-
-
-def _with_note(response: BaseMessage, note: str) -> BaseMessage:
-    if not isinstance(response, AIMessage):
-        return response
-    content = response.content
-    noted = note + content if isinstance(content, str) else [{"type": "text", "text": note}, *content]
-    return response.model_copy(update={"content": noted})

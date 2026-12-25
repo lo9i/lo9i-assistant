@@ -157,6 +157,14 @@ async def test_a_reply_asking_the_user_to_come_back_schedules_a_check_and_loses_
     assert reply.text == "memtester 40G 1 started, Strata stopped."
 
 
+async def test_a_reply_that_only_asks_to_come_back_isnt_left_blank(service, script):
+    session = await _conversation(service, script)
+    script.reply("Write to me in an hour.")
+    await collect(service.send(session, "start it"))
+    assert len(await service.follow_up_checks("owner", session.thread_id)) == 1
+    assert (await service.conversation_messages(session.thread_id))[-1].text == "Write to me in an hour."
+
+
 async def test_no_backstop_check_when_the_turn_scheduled_one(service, script):
     session = await _conversation(service, script)
     script.call("follow_up", in_minutes=60, what_to_check="the log", label="the log")
