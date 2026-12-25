@@ -65,7 +65,7 @@
   {/snippet}
   {#snippet rail()}
     <button type="button" class="rail-item" aria-label={t("sidePanel.tasks")} title={t("sidePanel.tasks")} onclick={() => expand("tasks")}>
-      <Layers size={20} />
+      <Layers size={14} />
       {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
     </button>
     <button
@@ -75,7 +75,7 @@
       title={t("handedFolder.title")}
       onclick={() => expand("files")}
     >
-      <FolderTree size={20} />
+      <FolderTree size={14} />
     </button>
   {/snippet}
   {#if tasksShown}<BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />{/if}
@@ -89,8 +89,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: 0;
     border-radius: var(--radius-md);
@@ -107,17 +107,17 @@
   }
   .count {
     position: absolute;
-    top: 4px;
-    left: 14px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
+    top: 0;
+    left: 12px;
+    min-width: 12px;
+    height: 12px;
+    padding: 0 3px;
     border-radius: var(--radius-full);
     background: var(--glow);
     color: #0b0d12;
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 700;
-    line-height: 16px;
+    line-height: 12px;
     text-align: center;
   }
 </style>
