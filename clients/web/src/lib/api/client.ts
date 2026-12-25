@@ -13,6 +13,7 @@ import type {
   Alert,
   ApprovalRequest,
   ApprovalRequired,
+  BackgroundItem,
   BackgroundSubagent,
   DoctorPage,
   DiskReport,
@@ -213,6 +214,11 @@ export class ConversationsGroup {
   /** Deletes its messages, its place in the list, and the files sent in it. Fails while a client is on it. */
   async delete(threadId: string): Promise<void> {
     await this.transport.request("DELETE", `/conversations/${encodeURIComponent(threadId)}`);
+  }
+
+  /** Everything it started that goes on in the background, and how the latest ended: those running first. */
+  backgroundWork(threadId: string): Promise<BackgroundItem[]> {
+    return this.transport.request("GET", `/conversations/${encodeURIComponent(threadId)}/background-work`);
   }
 
   /** The checks the assistant scheduled for itself there, still to run, soonest first. */

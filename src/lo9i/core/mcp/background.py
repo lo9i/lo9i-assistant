@@ -28,6 +28,11 @@ _NOTICE, _NOTE = 300, 1_000
 class WorkStarted(BaseModel):
     # The server's name for the work, unique among its work in progress.
     work: str = Field(min_length=1, max_length=200)
+    # The `_meta["lo9i/origin"]` of the call that started it, as it came: the apps list it in that conversation
+    # (works.py). Without it, it only holds the server.
+    origin: Origin | None = None
+    # What it is, for the user (a video's title). Said again with the same `work` once the server knows it.
+    title: str = ""
 
 
 class WorkFinished(BaseModel):

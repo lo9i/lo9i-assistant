@@ -48,6 +48,9 @@ _CHANGE_EVENTS = {
     "queued_messages": "queued_messages",
     # Checks the assistant scheduled for itself in a conversation (core/conversation/checks.py).
     "follow_up_checks": "follow_up_checks",
+    "ran_follow_up_checks": "follow_up_checks",
+    # MCP servers' background work, by conversation (core/mcp/works.py).
+    "background_work": "background_work",
     # Home's sections and their last results (core/home/).
     "home": "home",
     # The health checks' reports and the causes marked as known noise (core/doctor/).

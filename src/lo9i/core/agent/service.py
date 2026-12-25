@@ -9,6 +9,7 @@ from lo9i.core.agent.about_you import AboutYouMixin
 from lo9i.core.agent.alerts import AlertsMixin
 from lo9i.core.agent.approval_log import ApprovalLogMixin
 from lo9i.core.agent.archive import ArchiveMixin
+from lo9i.core.agent.background_work import BackgroundWorkMixin
 from lo9i.core.agent.backup_models import BackupModelsMixin
 from lo9i.core.agent.channel_threads import ChannelThreadsMixin
 from lo9i.core.agent.channels import ChannelsMixin
@@ -162,6 +163,7 @@ class AssistantService(
     HomeMixin,
     ProactiveMixin,
     FollowUpsMixin,
+    BackgroundWorkMixin,
     ChecksMixin,
     HeldRunsMixin,
     TasksMixin,
@@ -306,6 +308,7 @@ class AssistantService(
         )
         self._use_model(model)
         self._background = set()
+        self._running_checks = {}
         self._untitled = set()
         self._titling = asyncio.Lock()
         self._conversations_lock = asyncio.Lock()

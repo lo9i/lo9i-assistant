@@ -15,13 +15,15 @@
   import { finalReply, toolRunning } from "$lib/chat/transcript";
   import { isVoice, type ChatController } from "$lib/chat/controller";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
-  import { folderPanel, homePanel, subagentsPanel, tasksPanel } from "$lib/folderPanel.svelte";
+  import { backgroundPanel, folderPanel, homePanel, subagentsPanel, tasksPanel } from "$lib/folderPanel.svelte";
   import { suggestedCards, suggestedLoops } from "$lib/homeLoops";
   import { taskTabs } from "$lib/chat/taskTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import { Player, speaksReply } from "$lib/speech";
   import type { Agent, ApprovalRequired, Decision, FollowUpCheck } from "$lib/api/types";
   import AgentStatus from "./AgentStatus.svelte";
+  import BackgroundButton from "./background/BackgroundButton.svelte";
+  import BackgroundPanel from "./background/BackgroundPanel.svelte";
   import ChatFooter from "./ChatFooter.svelte";
   import FolderPicker from "./folder/FolderPicker.svelte";
   import PendingAsk from "./PendingAsk.svelte";
@@ -139,6 +141,13 @@
   // conversation they're of, so another's never reads as new here.
   const tasks = resource(async (c) => ({ threadId, sessions: await c.tasks.sessions(threadId) }), ["tasks_beside", "agent_task_context"]);
   const taskSessions = $derived(tasks.data?.threadId === threadId ? tasks.data.sessions : []);
+  // All it has in the background, those and its plugins' work and scheduled checks: counted in the status bar, which opens
+  // the panel listing them. Loaded with the conversation it's of, so another's never shows here.
+  const background = resource(
+    async (c) => ({ threadId, items: await c.conversations.backgroundWork(threadId) }),
+    ["subagents", "tasks_beside", "agent_task_step", "background_work", "follow_up_checks"],
+  );
+  const inBackground = $derived(background.data?.threadId === threadId ? background.data.items : []);
   let knownSessions: { threadId: string; ids: string[] } | null = null;
   // A session that comes while the conversation is shown is the tab its panel shows; the panel stays as the user left it.
   $effect(() => {
@@ -498,6 +507,7 @@
       }}
       {fuel}
     >
+      <BackgroundButton items={inBackground} open={backgroundPanel.isOpen(threadId)} ontoggle={() => backgroundPanel.toggle(threadId)} />
       <!-- The tasks beside it say how they're doing there. -->
       <WorkingStatus tasks={taskSessions.length ? [] : working.others} />
     </ChatFooter>
@@ -508,6 +518,9 @@
   {/if}
   {#if panelOpen}
     <HandedFolder {threadId} handoff={handoff.data ?? null} onclose={() => panel.toggle(threadId)} />
+  {/if}
+  {#if inBackground.length && backgroundPanel.isOpen(threadId)}
+    <BackgroundPanel items={inBackground} onclose={() => backgroundPanel.toggle(threadId)} />
   {/if}
   {#if subagents.data?.length || fromAgents.length}
     <SubagentsPanel

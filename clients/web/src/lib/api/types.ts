@@ -9,6 +9,7 @@ type Schemas = components["schemas"];
 export type Session = { channel: string; thread_id: string };
 export type Conversation = Schemas["Conversation"];
 export type FollowUpCheck = Schemas["Check"];
+export type BackgroundItem = Schemas["BackgroundItem"];
 export type ShownMessage = Schemas["ShownMessage"];
 export type ShownCall = Schemas["ShownCall"];
 export type ReceivedMessage = Schemas["ReceivedMessage"];

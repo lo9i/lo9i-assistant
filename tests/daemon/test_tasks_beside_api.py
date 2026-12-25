@@ -62,3 +62,17 @@ async def test_every_conversations_sessions_are_listed_with_their_conversation(h
     assert (details.session.thread_id, [t.asked for t in details.turns]) == (first.thread_id, ["sleep"])
     for session in (first, second):
         await client.tasks.stop(session.thread_id, found[session.thread_id].id)
+
+
+async def test_a_conversations_background_work_lists_its_sessions_with_how_they_ended(http, service, script, tmp_path):
+    session = await _started(service, script, tmp_path, "finish", title="The docs")
+    path = f"/conversations/{session.thread_id}/background-work"
+
+    async def ended() -> bool:
+        return (await http.get(path)).json()[0]["status"] == "done"
+
+    await _until(ended)
+    [listed] = (await http.get(path)).json()
+    assert (listed["kind"], listed["by"], listed["title"]) == ("coding_task", "Claude Code", "The docs")
+    assert "finish" in listed["result"] and listed["ended_at"]
+    assert (await http.get("/conversations/another/background-work")).json() == []

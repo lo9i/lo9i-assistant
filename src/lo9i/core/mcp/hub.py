@@ -29,7 +29,7 @@ from lo9i.core.health import Health, HealthLog
 from lo9i.core.hidden_text import strip_hidden
 from lo9i.core.i18n import said
 from lo9i.core.mcp import background, badges, data_key, keys, listings, logins, servers, sign_in, tool_cache, user
-from lo9i.core.mcp.background import WorkFinished
+from lo9i.core.mcp.background import WorkFinished, WorkStarted
 from lo9i.core.mcp.connection import (
     ClientFactory,
     McpConnection,
@@ -48,6 +48,7 @@ from lo9i.core.mcp.sanitize import MAX_TOOL_NAME, tool_name
 from lo9i.core.mcp.servers import McpServer, McpServerError
 from lo9i.core.mcp.sign_in import McpSignIn
 from lo9i.core.mcp.tools import McpListingTool, McpTool
+from lo9i.core.mcp.works import Works
 from lo9i.core.secret_store import SecretBox
 
 logger = logging.getLogger(__name__)
@@ -109,6 +110,8 @@ class McpHub(McpStarts):
         self._environments = environments
         self._background = background
         self._store = store
+        # The servers' background work, by conversation, for the apps.
+        self.works = Works(store)
         self._secrets = secrets
         self._shared = shared or dict
         self._bus = bus
@@ -125,6 +128,7 @@ class McpHub(McpStarts):
     async def run(self, stop: asyncio.Event) -> None:
         """Connect the enabled servers and keep them connected until `stop` is set."""
         self._active = True
+        await self.works.interrupted()
         try:
             await self.reload()
             await stop.wait()
@@ -310,6 +314,8 @@ class McpHub(McpStarts):
             on_demand,
             self._work_finished,
             self._called,
+            self._work_started,
+            self._disconnected,
         )
         stop = asyncio.Event()
         self._running[server.name] = _Running(connection, stop, asyncio.create_task(connection.run(stop)))
@@ -322,7 +328,16 @@ class McpHub(McpStarts):
         save = partial(tool_cache.save, self._store, server.name)
         return OnDemand(await tool_cache.load(self._store, server.name), save, settings.mcp_idle_minutes * 60)
 
+    async def _work_started(self, server: McpServer, started: WorkStarted) -> None:
+        await self.works.started(server.name, started)
+
+    async def _disconnected(self, server: McpServer) -> None:
+        """A local server's work ends with its process; a remote one goes on without the connection."""
+        if server.command:
+            await self.works.interrupted(server.name)
+
     async def _work_finished(self, server: McpServer, finished: WorkFinished) -> None:
+        await self.works.finished(server.name, finished)
         if self._background is not None:
             await self._background.deliver(finished.origin, background.ended(server.name, finished, server.trusted))
 

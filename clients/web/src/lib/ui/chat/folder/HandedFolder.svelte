@@ -4,7 +4,6 @@
   import Eye from "@lucide/svelte/icons/eye";
   import EyeOff from "@lucide/svelte/icons/eye-off";
   import FolderIcon from "@lucide/svelte/icons/folder";
-  import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import { tick, untrack } from "svelte";
   import { DaemonUnavailableError } from "$lib/api/errors";
@@ -15,12 +14,11 @@
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
-  import { panelWidth, panelWidths } from "$lib/panelWidths.svelte";
   import Confirm from "$lib/ui/Confirm.svelte";
   import ChangedFiles from "./ChangedFiles.svelte";
   import FileText from "./FileText.svelte";
   import KeyedTree from "./KeyedTree.svelte";
-  import PanelDivider from "../PanelDivider.svelte";
+  import SidePanel from "../SidePanel.svelte";
 
   // Beside a conversation handed to an agent (/claude): the folder it works in, as a tree opened a folder at a time
   // (what git says was deleted shown where it was), what git says changed there at the top, and a file when one is
@@ -76,7 +74,6 @@
   let previewError = $state("");
   // The divider before it drags it wider or narrower: the tree and a file open each keep their own width.
   const widthName = $derived(picked === null ? "folder" : "folder.file");
-  const width = $derived(panelWidth(widthName));
   let refreshing = $state(false);
   // The file the user asked to delete, until they confirm or cancel.
   let deleting = $state<string | null>(null);
@@ -256,16 +253,8 @@
   }
 </script>
 
-<PanelDivider name={widthName} />
-<aside
-  class="panel surface--glass"
-  class:previewing={picked !== null}
-  class:sized={width !== undefined}
-  class:resizing={panelWidths.dragging === widthName}
-  style:--chosen-width={width}
-  aria-label={t("handedFolder.title")}
->
-  <header>
+<SidePanel name={widthName} label={t("handedFolder.title")} {hideLabel} wide={picked !== null} {onclose}>
+  {#snippet header()}
     <FolderIcon size={14} />
     {#if handoff}
       <span class="folder" title={handoff.folder}>{lastPart(handoff.folder)}</span>
@@ -291,10 +280,7 @@
     <button class="btn btn--ghost btn--icon" title={hiddenLabel} aria-label={hiddenLabel} aria-pressed={showHidden} onclick={toggleHidden}
       >{#if showHidden}<EyeOff size={14} />{:else}<Eye size={14} />{/if}</button
     >
-    <button class="btn btn--ghost btn--icon" title={hideLabel} aria-label={hideLabel} onclick={onclose}
-      ><PanelRightClose size={14} /></button
-    >
-  </header>
+  {/snippet}
   {#if picked !== null}
     <FileText
       path={picked}
@@ -323,7 +309,7 @@
       />
     </div>
   {/if}
-</aside>
+</SidePanel>
 
 {#if deleting !== null}
   {@const path = deleting}
@@ -336,40 +322,6 @@
 {/if}
 
 <style>
-  .panel {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    /* Beside the chat and the other panels: when there isn't room for all, each gives way in proportion to its width
-     (the chat keeping its least, ChatPanel), and what it holds stays inside it rather than running under the next. */
-    width: 300px;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    min-height: 0;
-    height: 100%;
-    padding: 10px 8px;
-    transition: width 0.15s ease;
-  }
-  /* A file's text needs more room than its name. */
-  .panel.previewing {
-    width: min(50%, 720px);
-  }
-  /* Dragged to a width of its own: that one, the chat keeping some room whatever the window. */
-  .panel.sized {
-    width: var(--chosen-width);
-    max-width: calc(100% - 320px);
-  }
-  .panel.resizing {
-    transition: none;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 0 0 8px;
-    color: var(--color-text-muted);
-  }
   .folder {
     flex: 1;
     min-width: 0;
@@ -400,21 +352,6 @@
   @media (prefers-reduced-motion: reduce) {
     .spinning :global(svg) {
       animation: none;
-    }
-  }
-  /* Narrow, it covers the chat from the right instead of taking room beside it. */
-  @media (max-width: 900px) {
-    .panel,
-    .panel.previewing,
-    .panel.sized {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      z-index: var(--z-popover);
-      width: min(100%, 420px);
-      background: var(--surface-modal-bg);
-      box-shadow: var(--shadow-popover);
     }
   }
 </style>

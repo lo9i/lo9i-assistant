@@ -196,6 +196,12 @@ class TasksBeside:
         listed = [await self._listed(thread_id, s) for s in await records.of(self._store, user_id, thread_id)]
         return [session for session in listed if session is not None]
 
+    async def results(self, user_id: str, thread_id: str) -> dict[str, str]:
+        """How each of the conversation's sessions' last task ended, by session: the agent's final answer, or what
+        went wrong. Not of those still running."""
+        last = {s.id: await self._state(s.tasks[-1]) for s in await records.of(self._store, user_id, thread_id)}
+        return {id: state.outcome.text for id, state in last.items() if state is not None and state.outcome}
+
     async def everywhere(self, user_id: str) -> list[TaskSession]:
         """Every conversation's sessions, the newest first; not those whose agent's plugin isn't installed now."""
         every = (await records.every(self._store, user_id)).items()

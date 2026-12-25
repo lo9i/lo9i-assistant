@@ -2000,6 +2000,50 @@
         }
       }
     },
+    "/conversations/{thread_id}/background-work": {
+      "get": {
+        "summary": "Background Work",
+        "description": "Everything the conversation started that goes on in the background (subagents, coding tasks, plugins'\nwork, scheduled checks) and how the latest ended: those running first. `subagents`, `tasks_beside`,\n`agent_task_step`, `background_work` and `follow_up_checks` events say it may have changed.",
+        "operationId": "background_work_conversations__thread_id__background_work_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BackgroundItem"
+                  },
+                  "title": "Response Background Work Conversations  Thread Id  Background Work Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{thread_id}/follow-ups": {
       "get": {
         "summary": "Follow Up Checks",
@@ -10036,6 +10080,73 @@
           "name"
         ],
         "title": "AssistantName"
+      },
+      "BackgroundItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "subagent",
+              "coding_task",
+              "plugin",
+              "follow_up"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "waiting",
+              "scheduled",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "type": "string",
+            "title": "Ended At",
+            "default": ""
+          },
+          "by": {
+            "type": "string",
+            "title": "By",
+            "default": ""
+          },
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "default": ""
+          },
+          "result": {
+            "type": "string",
+            "title": "Result",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "started_at"
+        ],
+        "title": "BackgroundItem"
       },
       "BackgroundStep": {
         "properties": {

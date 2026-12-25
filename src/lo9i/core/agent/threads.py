@@ -129,6 +129,7 @@ class ThreadsMixin(ArchiveMixin, ThreadFilesMixin):
             await voice_notes.forget(self._storage.store, user_id, thread_id)
             await queued.forget(self._storage.store, user_id, thread_id)
             await checks.forget(self._storage.store, user_id, thread_id)
+            await self.mcp.works.forget(user_id, thread_id)
             await notifications.forget_conversation(self._storage.store, user_id, thread_id)
             await loops.forget_conversation(self._storage.store, user_id, thread_id)
             await chat_threads.forget(self._storage.store, user_id, listed.channels, thread_id)

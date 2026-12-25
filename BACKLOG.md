@@ -8,6 +8,7 @@ A = action, L = to revisit later, G = memory gap, H = context improvement, Q = o
 
 - A1. The terminal app can't show what the model received yet: the web app shows a user message as received (ⓘ on its bubble, `GET /conversations/<id>/messages/<message id>/received`) and the conversation's context (Context in its header, `GET /conversations/<id>/context`); give the terminal app the same, a key on a message and a `/context` screen. A message shown live in the web app finds its id by its place from the end of history (`chat/received.ts::messageIdOf`); a `run` event carrying the user message's id would make that exact.
 - A2. The install dialogs (web and terminal) don't say which other plugins' tools a plugin reads through lo9i (`calls:`, `core/mcp/calls.py`), as they say a plugin uses the Copilot login or the ssh agent: carry `calls` on the browsed candidate and on `McpServerStatus`, and list them ("Reads GitHub: my_issues, search, get_issue") in both apps' install and details views.
+- A3. The terminal app doesn't list everything a conversation has in the background, as the web app's status bar and panel do (`GET /conversations/<id>/background-work`): `/subagents` shows its subagents and coding sessions, but not plugins' work (downloads) nor how scheduled checks went.
 
 ## To revisit
 

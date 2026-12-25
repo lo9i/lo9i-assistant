@@ -1,5 +1,5 @@
 """An MCP server for the tests that goes on working after its tool returns, following
-docs/background-work.md: `start_work` says the work started, and a moment later that it finished,
+docs/background-work.md: `start_work` says the work started, then its title, and a moment later that it finished,
 with the call's origin."""
 
 import asyncio
@@ -18,7 +18,9 @@ async def start_work(name: str, ctx: Context) -> str:
     origin = (request.meta or {}).get("lo9i/origin")
     # The connection's own channel, not the request's, which closes when the call returns.
     connection = request.session._connection.outbound
-    await connection.notify("notifications/lo9i/work_started", {"work": name})
+    await connection.notify("notifications/lo9i/work_started", {"work": name, "origin": origin})
+    titled = {"work": name, "origin": origin, "title": f"Converting {name}"}
+    await connection.notify("notifications/lo9i/work_started", titled)
     task = asyncio.get_running_loop().create_task(_finish(connection, name, origin))
     _running.add(task)
     return f"Started {name}."

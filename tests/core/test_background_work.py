@@ -177,6 +177,9 @@ async def test_an_mcp_servers_background_work_is_told_to_the_conversation_that_s
     script.call("mcp__convert__start_work", name="photos").reply("Working on it.")
     await collect(service.send(session, "convert my photos"))
     told = await _told(service, after)
+    [listed] = await service.background_work("owner", session.thread_id)
+    assert (listed.kind, listed.by, listed.title, listed.status) == ("plugin", "convert", "Converting photos", "done")
+    assert listed.result == "photos is ready: 3 files converted."
     assert told == {
         "thread_id": session.thread_id,
         "channel": "cli",

@@ -82,6 +82,8 @@ ClientFactory = Callable[
 _Send = Callable[[Client, InputResponses | None, str | None], Awaitable[object]]
 # Gets the server's report that background work it did finished (core/mcp/background.py).
 WorkFinishedFn = Callable[[McpServer, WorkFinished], Awaitable[None]]
+# Gets its report that some started.
+WorkStartedFn = Callable[[McpServer, WorkStarted], Awaitable[None]]
 
 
 def open_client(
@@ -131,14 +133,19 @@ class McpConnection:
         on_demand: OnDemand | None = None,
         work_finished: WorkFinishedFn | None = None,
         called: Callable[[McpServer, str], None] | None = None,
+        work_started: WorkStartedFn | None = None,
+        disconnected: Callable[[McpServer], Awaitable[None]] | None = None,
     ) -> None:
         """`prepare` runs before every attempt to connect (core/mcp/environment.py rebuilds a lost environment).
         With `on_demand`, it runs only while calls use it or it has background work in progress.
         `work_finished` gets the server's reports that background work finished; `called`, each tool that a call
-        ran without an error."""
+        ran without an error; `work_started`, its reports that background work started; `disconnected` is called
+        each time an open connection closes."""
         self.server = server
         self._called = called
         self._work_finished = work_finished
+        self._work_started = work_started
+        self._disconnected = disconnected
         self._prepare = prepare
         self._on_demand = on_demand
         self.state = ConnectionState()
@@ -322,6 +329,8 @@ class McpConnection:
                 await self._serve(client, stop)
             finally:
                 self._close()
+                if self._disconnected is not None:
+                    await self._disconnected(self.server)
 
     async def _open(self, client: Client) -> None:
         tools = await offered(client)
@@ -366,6 +375,8 @@ class McpConnection:
     async def _started_work(self, started: WorkStarted) -> None:
         if self._on_demand is not None:
             self._on_demand.started_work(started.work)
+        if self._work_started is not None:
+            await self._work_started(self.server, started)
 
     async def _finished_work(self, finished: WorkFinished) -> None:
         if self._on_demand is not None:

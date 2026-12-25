@@ -264,6 +264,32 @@
     "dropHint": "Drop files to attach them",
     "resizePanel": "Drag to resize the panel; double-click for its usual width"
   },
+  "backgroundWork": {
+    "title": "In the background",
+    "show": "Show what runs in the background",
+    "hide": "Hide what runs in the background",
+    "running": {
+      "one": "{count} running",
+      "other": "{count} running"
+    },
+    "scheduled": {
+      "one": "{count} scheduled",
+      "other": "{count} scheduled"
+    },
+    "finished": {
+      "one": "{count} finished",
+      "other": "{count} finished"
+    },
+    "at": "Scheduled for {time}",
+    "check": "Automatic check",
+    "result": "Result",
+    "kind": {
+      "subagent": "Subagent",
+      "coding_task": "Coding task",
+      "plugin": "Plugin",
+      "follow_up": "Automatic check"
+    }
+  },
   "followUp": {
     "at": "Checking again at {time}",
     "cancel": "Cancel"

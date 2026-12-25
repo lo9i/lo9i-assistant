@@ -998,6 +998,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{thread_id}/background-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Background Work
+         * @description Everything the conversation started that goes on in the background (subagents, coding tasks, plugins'
+         *     work, scheduled checks) and how the latest ended: those running first. `subagents`, `tasks_beside`,
+         *     `agent_task_step`, `background_work` and `follow_up_checks` events say it may have changed.
+         */
+        get: operations["background_work_conversations__thread_id__background_work_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{thread_id}/follow-ups": {
         parameters: {
             query?: never;
@@ -4503,6 +4525,45 @@ export interface components {
         AssistantName: {
             /** Name */
             name: string;
+        };
+        /** BackgroundItem */
+        BackgroundItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "subagent" | "coding_task" | "plugin" | "follow_up";
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "scheduled" | "done" | "failed" | "stopped";
+            /** Started At */
+            started_at: string;
+            /**
+             * Ended At
+             * @default
+             */
+            ended_at: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /**
+             * Step
+             * @default
+             */
+            step: string;
+            /**
+             * Result
+             * @default
+             */
+            result: string;
         };
         /**
          * BackgroundStep
@@ -10318,6 +10379,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationModel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    background_work_conversations__thread_id__background_work_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackgroundItem"][];
                 };
             };
             /** @description Validation Error */

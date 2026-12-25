@@ -7,6 +7,7 @@ daemon was down runs when it starts. A chain of checks, each scheduling the next
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import uuid4
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
@@ -40,8 +41,31 @@ class Check:
     label: str = ""
 
 
+# The checks that ran a conversation keeps, the newest.
+KEPT_RAN = 20
+
+
+@dataclass(frozen=True)
+class RanCheck:
+    """A check that ran, or runs now: how its turn went, for the apps."""
+
+    id: str
+    thread_id: str
+    label: str
+    started_at: str
+    # failed: its turn did; stopped: the user stopped it, or the daemon did.
+    status: Literal["running", "done", "failed", "stopped"] = "running"
+    ended_at: str = ""
+    # What went wrong when it failed.
+    error: str = ""
+
+
 def _namespace(user_id: str) -> tuple[str, ...]:
     return ("follow_up_checks", user_id)
+
+
+def _ran_namespace(user_id: str, thread_id: str) -> tuple[str, ...]:
+    return ("ran_follow_up_checks", user_id, thread_id)
 
 
 def chain_of(message: BaseMessage | None) -> int:
@@ -101,6 +125,21 @@ async def forget(store: BaseStore, user_id: str, thread_id: str) -> None:
     """For a deleted conversation."""
     for check in await of_thread(store, user_id, thread_id):
         await store.adelete(_namespace(user_id), check.id)
+    for ran in await ran_in(store, user_id, thread_id):
+        await store.adelete(_ran_namespace(user_id, thread_id), ran.id)
+
+
+async def record_ran(store: BaseStore, user_id: str, ran: RanCheck) -> None:
+    namespace = _ran_namespace(user_id, ran.thread_id)
+    await store.aput(namespace, ran.id, asdict(ran))
+    for old in (await ran_in(store, user_id, ran.thread_id))[KEPT_RAN:]:
+        await store.adelete(namespace, old.id)
+
+
+async def ran_in(store: BaseStore, user_id: str, thread_id: str) -> list[RanCheck]:
+    """The conversation's checks that ran, the latest first."""
+    items = await store.asearch(_ran_namespace(user_id, thread_id), limit=_SCAN_LIMIT)
+    return sorted((RanCheck(**item.value) for item in items), key=lambda ran: ran.started_at, reverse=True)
 
 
 async def instead_of_coming_back(

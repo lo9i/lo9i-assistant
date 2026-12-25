@@ -264,6 +264,32 @@
     "dropHint": "Suelta archivos para adjuntarlos",
     "resizePanel": "Arrastra para cambiar el ancho del panel; doble clic para su ancho habitual"
   },
+  "backgroundWork": {
+    "title": "En segundo plano",
+    "show": "Mostrar lo que corre en segundo plano",
+    "hide": "Ocultar lo que corre en segundo plano",
+    "running": {
+      "one": "{count} en curso",
+      "other": "{count} en curso"
+    },
+    "scheduled": {
+      "one": "{count} programada",
+      "other": "{count} programadas"
+    },
+    "finished": {
+      "one": "{count} terminada",
+      "other": "{count} terminadas"
+    },
+    "at": "Programada: {time}",
+    "check": "Revisión automática",
+    "result": "Resultado",
+    "kind": {
+      "subagent": "Subagente",
+      "coding_task": "Tarea de código",
+      "plugin": "Plugin",
+      "follow_up": "Revisión automática"
+    }
+  },
   "followUp": {
     "at": "Vuelvo a revisar a las {time}",
     "cancel": "Cancelar"

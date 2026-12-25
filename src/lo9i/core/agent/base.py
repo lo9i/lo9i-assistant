@@ -11,6 +11,7 @@ from lo9i.core.background_subagents.runner import BackgroundSubagents
 from lo9i.core.bus import EventBus
 from lo9i.core.channels.hub import ChannelHub
 from lo9i.core.channels.processes import ChannelProcesses
+from lo9i.core.conversation.checks import RanCheck
 from lo9i.core.conversation.digest import Digester
 from lo9i.core.conversation.dispatch import Classifier
 from lo9i.core.conversation.meanings import ConversationIndexer, SimilarConversations
@@ -163,6 +164,8 @@ class ServiceBase:
     _titler: Titler
     # Background work (archiving) kept referenced until it finishes.
     _background: set[asyncio.Task]
+    # The assistant's own checks running now, by id (core/agent/checks.py).
+    _running_checks: dict[str, RanCheck]
     # Conversations (user id, thread id) whose titling failed, titled again once the worker model answers
     # (core/agent/titles.py), and held while a pass titles them.
     _untitled: set[tuple[str, str]]

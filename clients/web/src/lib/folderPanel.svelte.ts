@@ -107,3 +107,6 @@ export const subagentsPanel = new SentOffPanel("lo9i.subagentsPanels");
 // The side panel of the coding agents' work beside the conversation that started it (ui/chat/tasks/): minimized, it's a
 // thin bar saying how they're doing. A new task picks its tab without opening it.
 export const tasksPanel = new SentOffPanel("lo9i.tasksPanels");
+// The side panel listing everything the conversation has in the background (ui/chat/background/), which the count in its
+// status bar opens.
+export const backgroundPanel = new SentOffPanel("lo9i.backgroundPanels");

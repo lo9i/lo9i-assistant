@@ -5,13 +5,16 @@ import { marked, type Token, type TokensList } from "marked";
 marked.setOptions({ gfm: true, breaks: false });
 
 // Links to other sites open in a new tab, so following one never leaves the assistant.
-DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-  if (node.tagName !== "A") return;
-  const href = node.getAttribute("href") ?? "";
-  if (!/^https?:\/\//i.test(href) || new URL(href, location.href).origin === location.origin) return;
-  node.setAttribute("target", "_blank");
-  node.setAttribute("rel", "noreferrer");
-});
+// Without a page (a component drawn in a test) DOMPurify has neither hooks nor anything to clean.
+if (DOMPurify.isSupported) {
+  DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+    if (node.tagName !== "A") return;
+    const href = node.getAttribute("href") ?? "";
+    if (!/^https?:\/\//i.test(href) || new URL(href, location.href).origin === location.origin) return;
+    node.setAttribute("target", "_blank");
+    node.setAttribute("rel", "noreferrer");
+  });
+}
 
 /** A reply's parts in order: Markdown rendered and sanitized, or an interactive app's source (a ```html-app block),
  * which `Markdown.svelte` runs in a sandboxed frame (`htmlApp.ts`) and DOMPurify never sees. */

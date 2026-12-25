@@ -24,6 +24,7 @@ from lo9i.core.agent import (
     Alert,
     AlertArea,
     AssistantService,
+    BackgroundItem,
     BackgroundSubagent,
     BackupModelStatus,
     ChannelNotConnectedError,
@@ -1394,6 +1395,13 @@ def _add_conversation_model_routes(app: FastAPI, service: AssistantService) -> N
             raise HTTPException(400, message(e)) from e
         except ConversationBusyError as e:
             raise HTTPException(409, message(e)) from e
+
+    @app.get("/conversations/{thread_id}/background-work")
+    async def background_work(thread_id: str) -> list[BackgroundItem]:
+        """Everything the conversation started that goes on in the background (subagents, coding tasks, plugins'
+        work, scheduled checks) and how the latest ended: those running first. `subagents`, `tasks_beside`,
+        `agent_task_step`, `background_work` and `follow_up_checks` events say it may have changed."""
+        return await service.background_work(settings.owner_id, thread_id)
 
     @app.get("/conversations/{thread_id}/follow-ups")
     async def follow_up_checks(thread_id: str) -> list[Check]:

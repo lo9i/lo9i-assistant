@@ -65,7 +65,7 @@ then):
 
 | Method | Params | What |
 |---|---|---|
-| `notifications/lo9i/work_started` | `work` | Optional. Work named `work` (unique among the server's work in progress, at most 200 characters) is in progress. |
+| `notifications/lo9i/work_started` | `work`, `origin`, `title` | Optional. Work named `work` (unique among the server's work in progress, at most 200 characters) is in progress. With `origin` (the call's `lo9i/origin`), the apps list it in that conversation, below; `title` says what it is, for the user. Sent again with the same `work` and `origin`, it gives the title once the server knows it. |
 | `notifications/lo9i/work_finished` | `work`, `origin`, `ok`, `text`, `follow_up` | It ended. `origin` is the call's `lo9i/origin`; `ok` is `false` when it failed (default `true`); `text` says what came of it, or what went wrong; `follow_up` (default `false`) asks the assistant to tell the user about it at once, as it does when the work failed: for a result that needs explaining or a decision. |
 
 ```json
@@ -89,3 +89,13 @@ runs from the daemon's start and is never stopped as idle.
 
 Local (stdio) servers can always send these notifications. A remote server may have no channel to lo9i
 outside a request (the 2026-07-28 protocol over HTTP has none), and then they don't arrive.
+
+## In the apps
+
+`GET /conversations/<id>/background-work` (`core/agent/background_work.py`) lists everything a conversation started
+that goes on in the background, running first, then scheduled, then ended: its subagents, its coding agents'
+sessions, the MCP servers' work whose `work_started` gave its `origin` (`core/mcp/works.py`, the latest 20 ended kept
+per conversation) and the checks the assistant scheduled for itself, those that ran included
+(`core/conversation/checks.py`). The web app counts what runs in the conversation's status bar, which opens them in a
+side panel. A local server's work still running when its process ends shows as stopped. Work sent without `origin` at
+its start isn't listed; its end is told all the same.
