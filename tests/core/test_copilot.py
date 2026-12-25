@@ -6,6 +6,7 @@ import json
 import httpx
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from openai import PermissionDeniedError
 from pydantic import BaseModel
 
 from lo9i.core.attachments import Attachment, hydrate, reference
@@ -18,12 +19,12 @@ _HOST = "api.business.githubcopilot.com"
 
 
 class _Copilot:
-    """Fake GitHub and Copilot APIs. `reject_next` makes the next chat request a 401."""
+    """Fake GitHub and Copilot APIs. The next chat requests are refused with the statuses in `rejections`."""
 
     def __init__(self, answer: dict | None = None) -> None:
         self.exchanges = 0
         self.requests: list[httpx.Request] = []
-        self.reject_next = False
+        self.rejections: list[int] = []
         self.answer = answer or {"role": "assistant", "content": "Hi!"}
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -33,9 +34,8 @@ class _Copilot:
         self.requests.append(
             httpx.Request(request.method, request.url, headers=request.headers, content=request.content)
         )
-        if self.reject_next:
-            self.reject_next = False
-            return httpx.Response(401, json={"error": {"message": "expired"}})
+        if self.rejections:
+            return httpx.Response(self.rejections.pop(0), json={"error": {"message": "refused"}})
         return httpx.Response(200, json=_completion(self.answer))
 
     def _exchange(self, request: httpx.Request) -> httpx.Response:
@@ -108,12 +108,21 @@ async def test_the_assistants_earlier_replies_go_as_text_which_copilot_reads():
     assert sent[1]["tool_calls"][0]["id"] == "t1"
 
 
-async def test_a_rejected_token_is_exchanged_again_and_the_request_retried():
+@pytest.mark.parametrize("status", [401, 403])
+async def test_a_rejected_token_is_exchanged_again_and_the_request_retried(status: int):
     fake = _Copilot()
-    fake.reject_next = True
+    fake.rejections = [status]
     reply = await _model(fake).ainvoke([HumanMessage("hi")])
     assert reply.text == "Hi!" and fake.exchanges == 2
     assert [r.headers["Authorization"] for r in fake.requests] == ["Bearer copilot-1", "Bearer copilot-2"]
+
+
+async def test_a_request_refused_with_a_new_token_too_fails_after_one_retry():
+    fake = _Copilot()
+    fake.rejections = [403, 403]
+    with pytest.raises(PermissionDeniedError):
+        await _model(fake).ainvoke([HumanMessage("hi")])
+    assert fake.exchanges == 2 and len(fake.requests) == 2
 
 
 async def test_a_wrong_github_token_says_so():

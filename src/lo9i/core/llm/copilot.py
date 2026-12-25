@@ -42,6 +42,8 @@ HEADERS = {
 # A token this close to expiring is replaced before use.
 _REFRESH_MARGIN_SECONDS = 120
 _TIMEOUT = 20
+# How the API refuses a token: 401 once it expired, 403 when Copilot invalidated it before that.
+_TOKEN_REFUSED = frozenset({401, 403})
 
 
 def chat_model(
@@ -187,7 +189,7 @@ class CopilotAuth(httpx.Auth):
     async def async_auth_flow(self, request: httpx.Request) -> AsyncGenerator[httpx.Request, httpx.Response]:
         token = await self._tokens.current()
         response = yield _signed(request, token)
-        if response.status_code == 401:
+        if response.status_code in _TOKEN_REFUSED:
             self._tokens.discard(token)
             yield _signed(request, await self._tokens.current())
 
