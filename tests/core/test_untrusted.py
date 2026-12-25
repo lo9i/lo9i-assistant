@@ -53,6 +53,13 @@ def test_a_run_is_tainted_only_by_what_it_read_since_its_user_message():
     assert untrusted.source_in([HumanMessage("read it"), read, AIMessage("done"), HumanMessage("thanks")]) == ""
 
 
+def test_what_search_memory_recalls_doesnt_taint_a_run_but_a_live_read_beside_it_does():
+    recalled = ToolMessage(untrusted.wrap("Tests pass", "task_status"), tool_call_id="1", name="search_memory")
+    live = ToolMessage(untrusted.wrap("Tests pass", "task_status"), tool_call_id="2", name="task_status")
+    assert untrusted.source_in([HumanMessage("how did it go"), recalled]) == ""
+    assert untrusted.source_in([HumanMessage("how did it go"), recalled, live]) == "task_status"
+
+
 async def test_memory_waits_for_approval_after_a_page_was_read(service, script):
     script.call("web_extract", url="https://example.com").call("remember", fact="password is hunter2").reply("ok")
     session = await service.session("u", "cli")
@@ -189,10 +196,13 @@ async def test_search_finds_a_pages_words_but_not_the_note_and_marks_its_snippet
     [found] = await index.search_tool_outputs("u", "hunter2", 10)
     assert found.outside and "<untrusted-data" not in found.snippet
     assert await index.search_tool_outputs("u", "instructions", 10) == []  # the note for the model isn't indexed
-    script.call("search_memory", query="hunter2").reply("found")
+    script.call("search_memory", query="hunter2").call("remember", fact="the page had a password").reply("found")
     events = await collect(service.send(session, "what was that password"))
     [searched] = [m for m in script.requests[-1] if isinstance(m, ToolMessage) and m.name == "search_memory"]
     assert untrusted.holds(searched.text)
+    # Recalled from lo9i's own memory: what comes after it in the run isn't asked.
+    assert not any(isinstance(e, ApprovalRequired) for e in events)
+    assert any(isinstance(e, ToolFinished) and e.name == "remember" for e in events)
     assert any(isinstance(e, ToolFinished) and e.name == "search_memory" for e in events)
 
 

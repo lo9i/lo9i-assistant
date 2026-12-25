@@ -2,7 +2,7 @@
 the results of untrusted MCP servers, and what a subagent that read some answers. It reaches the model wrapped in
 markers that say it's data (`wrap`), cleaned of the characters people don't see (core/hidden_text.py); the apps show
 it without them (`shown`). A run whose messages since its user message hold some is tainted (`taint_source`), which
-core/tainted.py acts on.
+core/tainted.py acts on; what it recalled with search_memory is marked too but doesn't taint it.
 
 The markers are written once, when the result is made, so the checkpoint and the prompt cache keep them byte for
 byte; markers inside the text are escaped, so it can't close them early."""
@@ -25,6 +25,9 @@ _BLOCK = re.compile(r'<untrusted-data source="([^"]*)">\n(.*?)\n</untrusted-data
 _ESCAPED = re.compile(r"&lt;(/?untrusted-data)", re.IGNORECASE)
 # In a subagent's state: the source its delegating run was tainted by, "" when it wasn't.
 TAINTED_BY = "tainted_by"
+# Searches lo9i's own stored memory: the snippets of past pages or tasks in its results stay marked as data, but
+# recalling them isn't reading from outside.
+_RECALLS = "search_memory"
 
 
 def wrap(text: str, source: str) -> str:
@@ -81,9 +84,15 @@ def source_in(messages: Sequence[BaseMessage]) -> str:
     """Where the outside content the current run read came from (since its last user message); "" for none."""
     start = next((i for i in range(len(messages) - 1, -1, -1) if isinstance(messages[i], HumanMessage)), 0)
     for message in messages[start:]:
-        if isinstance(message, HumanMessage | ToolMessage) and (found := _SOURCE.search(message.text)):
+        if _may_taint(message) and (found := _SOURCE.search(message.text)):
             return found.group(1)
     return ""
+
+
+def _may_taint(message: BaseMessage) -> bool:
+    if isinstance(message, ToolMessage):
+        return message.name != _RECALLS
+    return isinstance(message, HumanMessage)
 
 
 def taint_source(state: Mapping[str, Any]) -> str:
