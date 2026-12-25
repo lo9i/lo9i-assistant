@@ -89,8 +89,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 40px;
-    height: 40px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 0;
     border-radius: var(--radius-md);
@@ -108,7 +108,7 @@
   .count {
     position: absolute;
     top: 4px;
-    left: 22px;
+    left: 14px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;

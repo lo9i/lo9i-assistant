@@ -87,7 +87,7 @@
   /* Collapsed: as wide as the sidebar's strip, what it holds under its button. */
   .panel.strip {
     flex: none;
-    width: 64px;
+    width: 32px;
     min-width: 0;
   }
   .strip header {
