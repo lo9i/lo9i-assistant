@@ -15,7 +15,7 @@
 </script>
 
 <Modal title={t("board.openBeside")} description={t("board.openBesideOf", { title })} width={520} onclose={() => onpick(null)}>
-  <SearchField bind:value={query} label={t("conversations.search")} />
+  <div class="search"><SearchField bind:value={query} label={t("conversations.search")} /></div>
   {#if conversations.error}
     <p class="error-text">{conversations.error}</p>
   {:else if conversations.data === undefined}
@@ -37,6 +37,12 @@
 </Modal>
 
 <style>
+  .search {
+    display: flex;
+  }
+  .search > :global(*) {
+    flex: 1;
+  }
   ul {
     list-style: none;
     margin: 12px 0 0;
