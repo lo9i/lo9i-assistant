@@ -95,7 +95,7 @@ from lo9i.core.housekeeping import Housekeeping
 from lo9i.core.llm import choice
 from lo9i.core.llm.choice import ModelChoice
 from lo9i.core.llm.windows import ContextWindows
-from lo9i.core.mcp import folders, logins
+from lo9i.core.mcp import folders, logins, task_environment
 from lo9i.core.mcp import install as plugin_install
 from lo9i.core.mcp import keys as plugin_keys
 from lo9i.core.mcp.badges import Badges
@@ -108,6 +108,7 @@ from lo9i.core.mcp.oauth import McpAuth
 from lo9i.core.mcp.pages import McpPages
 from lo9i.core.mcp.sampling import Sampler
 from lo9i.core.mcp.ssh_hosts import SshHosts
+from lo9i.core.mcp.task_environment import TaskEnvironments
 from lo9i.core.mcp.today import TodayLists
 from lo9i.core.memory import profile
 from lo9i.core.memory.e5 import E5Embedder
@@ -223,7 +224,13 @@ class AssistantService(
             background=background,
             sampler=Sampler(lambda: self._model, storage.usage),
         )
-        self.agent_tasks = AgentTasks(storage.store, secrets, environments, lambda: logins.of_model(self._model))
+        self.agent_tasks = AgentTasks(
+            storage.store,
+            secrets,
+            environments,
+            lambda: logins.of_model(self._model),
+            TaskEnvironments(storage.store, self.mcp),
+        )
         self._plugin_checks = PluginChecks(storage.store, secrets, lambda: logins.of_model(self._model), environments)
         self._task_reports = TaskReports(storage.store)
         self.task_ends = TaskEnds(self.agent_tasks, self._task_reports, bus, background)
@@ -345,6 +352,7 @@ class AssistantService(
                 await choice.migrate(storage.store, secrets)
                 await plugin_keys.migrate(storage.store, secrets)
                 await plugin_install.add_missing_icons(storage.store)
+                await task_environment.add_missing(storage.store)
                 await profile.migrate(storage.store)
                 await prompt_edits.keep_bases()
                 await asyncio.to_thread(folders.remove_old_libraries)

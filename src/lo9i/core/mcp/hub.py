@@ -124,6 +124,8 @@ class McpHub(McpStarts):
         self._signing_in: dict[str, McpSignIn] = {}
         self._tools: dict[str, McpTool | McpListingTool] = {}
         self._active = False
+        # Set once the saved servers were first started, which takes a moment as the daemon starts.
+        self._loaded = asyncio.Event()
 
     async def run(self, stop: asyncio.Event) -> None:
         """Connect the enabled servers and keep them connected until `stop` is set."""
@@ -131,9 +133,11 @@ class McpHub(McpStarts):
         await self.works.interrupted()
         try:
             await self.reload()
+            self._loaded.set()
             await stop.wait()
         finally:
             self._active = False
+            self._loaded.clear()
             await self._stop_all()
 
     async def reload(self) -> None:
@@ -241,7 +245,11 @@ class McpHub(McpStarts):
 
     async def started(self, name: str, timeout: float) -> str:
         """A server just installed or turned on: its first start can be slow (an environment to build) and
-        can time out once before a retry connects. One on demand that already stopped again is idle."""
+        can time out once before a retry connects. One on demand that already stopped again is idle.
+        While the daemon itself is starting, waits for the saved servers to be started first."""
+        if self._active:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._loaded.wait(), timeout)
         running = self._running.get(name)
         if running is not None and running.connection.state.status in ("connecting", "failed"):
             await running.connection.reconnected(timeout)

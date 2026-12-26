@@ -114,6 +114,9 @@ class McpServer:
     # The SSH hosts it keeps, a tool of its MCP server lo9i calls itself to move to one (core/mcp/ssh_hosts.py), which
     # the agent never gets: it gives their passwords. "" for none.
     ssh_hosts_tool: str = ""
+    # The variables coding tasks in a folder run with, a tool of its MCP server lo9i calls itself as each starts
+    # (core/mcp/task_environment.py), which the agent never gets; "" for none.
+    task_environment_tool: str = ""
     # Which env or header values are the user's keys (keys.py): its fields, for a plugin installed
     # from a repository. One added by hand has all of them as keys.
     keys: list[str] = field(default_factory=list)
@@ -144,9 +147,10 @@ class McpServer:
         return not _matches(tool, self.exclude)
 
     def only_lo9i_calls(self, tool: str) -> bool:
-        """Its check, its list for the day (core/mcp/today.py), its badge (core/mcp/badges.py) and its SSH hosts
-        (core/mcp/ssh_hosts.py): lo9i calls them itself; the apps don't list them."""
-        only_lo9i = (self.today_tool, self.badge_tool, self.ssh_hosts_tool)
+        """Its check, its list for the day (core/mcp/today.py), its badge (core/mcp/badges.py), its SSH hosts
+        (core/mcp/ssh_hosts.py) and its tasks' variables (core/mcp/task_environment.py): lo9i calls them itself; the
+        apps don't list them."""
+        only_lo9i = (self.today_tool, self.badge_tool, self.ssh_hosts_tool, self.task_environment_tool)
         return self.checks_with(tool) or (bool(tool) and tool in only_lo9i)
 
     def checks_with(self, tool: str) -> bool:
@@ -209,12 +213,21 @@ async def save(store: BaseStore, server: McpServer) -> None:
 
 
 async def set_icon(store: BaseStore, name: str, icon: dict[str, Any]) -> None:
-    """The record's icon alone: its keys, kept apart (keys.py), and every other setting stay as saved. Raises
-    McpServerError for an unknown server."""
+    """Raises McpServerError for an unknown server."""
+    await _set(store, name, "icon", icon)
+
+
+async def set_task_environment_tool(store: BaseStore, name: str, tool: str) -> None:
+    """Raises McpServerError for an unknown server."""
+    await _set(store, name, "task_environment_tool", tool)
+
+
+async def _set(store: BaseStore, name: str, field: str, value: object) -> None:
+    """The record's `field` alone: its keys, kept apart (keys.py), and every other setting stay as saved."""
     item = await store.aget(_NAMESPACE, name)
     if item is None:
         raise McpServerError(said("No MCP server named {name}.", name=name))
-    await store.aput(_NAMESPACE, name, {**item.value, "icon": icon})
+    await store.aput(_NAMESPACE, name, {**item.value, field: value})
 
 
 async def remove(store: BaseStore, name: str) -> None:

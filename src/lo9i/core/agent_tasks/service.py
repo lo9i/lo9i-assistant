@@ -23,6 +23,7 @@ from lo9i.core.mcp import data_key, folders, keys, logins, servers, user
 from lo9i.core.mcp.environment import Environments
 from lo9i.core.mcp.logins import SharedLogins
 from lo9i.core.mcp.servers import McpServer, McpServerError
+from lo9i.core.mcp.task_environment import TaskEnvironmentError, TaskEnvironments
 from lo9i.core.secret_store import SecretBox
 
 # The longest a status call waits for a task to finish.
@@ -64,11 +65,19 @@ class TaskWorker:
 
 
 class AgentTasks:
-    def __init__(self, store: BaseStore, secrets: SecretBox, environments: Environments, shared: SharedLogins) -> None:
+    def __init__(
+        self,
+        store: BaseStore,
+        secrets: SecretBox,
+        environments: Environments,
+        shared: SharedLogins,
+        folder_variables: TaskEnvironments,
+    ) -> None:
         self._store = store
         self._secrets = secrets
         self._environments = environments
         self._shared = shared
+        self._folder_variables = folder_variables
         self._agents: dict[str, McpServer] = {}
         # Held while a message is written to a task's inbox, and while the messages a task ended without
         # taking are read: a message is then either among them or refused as sent to a task that has ended.
@@ -97,14 +106,15 @@ class AgentTasks:
         return server is not None and server.trusted
 
     async def start(self, agent: str, repository: str, prompt: str, follow_up_of: str = "") -> Task:
-        """Raises AgentTaskError for an unknown agent, a folder that doesn't exist or a follow-up of a
-        task still running."""
+        """Raises AgentTaskError for an unknown agent, a folder that doesn't exist or whose variables can't be read,
+        or a follow-up of a task still running."""
         server = self._agent(agent)
         folder = _existing_folder(repository)
         session = await self._session_to_continue(server, follow_up_of) if follow_up_of else ""
+        variables = await self._variables(str(folder))
         tasks = _tasks(server)
         task = await asyncio.to_thread(tasks.create, str(folder), prompt, session, follow_up_of)
-        await self._launch(server, tasks, task)
+        await self._launch(server, tasks, task, variables)
         return task
 
     async def state(self, task_id: str) -> FoundTask:
@@ -360,15 +370,25 @@ class AgentTasks:
         if previous is not None and (await asyncio.to_thread(tasks.state, previous.id, 0)).status == "running":
             raise AgentTaskError(said("Still working on the previous message. Wait for it, or stop it first."))
         session, follows = (previous.session, previous.id) if previous else ("", "")
+        variables = await self._variables(folder)
         task = await asyncio.to_thread(tasks.create, folder, message, session, follows)
         await asyncio.to_thread(tasks.mark_conversation, task.id, conversation)
-        await self._launch(server, tasks, task)
+        await self._launch(server, tasks, task, variables)
         await asyncio.to_thread(sessions.record, conversation, folder, task)
         return task
 
-    async def _launch(self, server: McpServer, tasks: TaskStore, task: Task) -> None:
+    async def _variables(self, folder: str) -> dict[str, str]:
+        """What a plugin keeps for tasks in the folder (core/mcp/task_environment.py), read before the task is
+        recorded, so one that can't start leaves nothing behind."""
+        try:
+            return await self._folder_variables.of(folder)
+        except TaskEnvironmentError as e:
+            raise AgentTaskError(message(e)) from e
+
+    async def _launch(self, server: McpServer, tasks: TaskStore, task: Task, variables: dict[str, str]) -> None:
         """The worker runs with the plugin's env, keys and data key, its login (core/mcp/logins.py), the time zone and
-        the uploads folder, in the plugin's folder, from its own environment."""
+        the uploads folder, in the plugin's folder, from its own environment; `variables`, the task's folder's, go over
+        them."""
         own = await data_key.with_key(self._store, self._secrets, await keys.fill(self._store, self._secrets, server))
         filled = user.with_user(logins.with_login(own, self._shared()))
         try:
@@ -378,7 +398,7 @@ class AgentTasks:
         # The files the user sends the agent are saved there (core/agent/messaging.py::_to_agent): an agent that
         # checks the paths it opens is let into it.
         shared = {"TZ": settings.timezone, UPLOADS_ENV: str(uploads.absolute(""))}
-        env = get_default_environment() | shared | filled.env
+        env = get_default_environment() | shared | filled.env | variables
         code = folders.code(server.name)
         command = [server.agent_worker, *server.agent_args]
         await asyncio.to_thread(workers.start, command, tasks.folder(task.id), env, code if code.is_dir() else None)

@@ -33,6 +33,8 @@ The worker runs with the plugin's env and field values, its login, `TZ`, and `LO
 folder. `LO9I_UPLOADS` is the folder where the files the user sends the agent are saved: a message names them
 by their full paths there, outside the repository, so an agent that only opens files in its folder must be let
 into it (Copilot's `--add-dir`).
+Over them come the variables a plugin keeps for the task's folder (`docs/task-environments.md`), which may bring a login
+of their own (Claude Code's `CLAUDE_CONFIG_DIR`): the agent then uses that one, not the plugin's.
 `{dir}`, `{data}`, `{bin}`, `{uv}`, `{python}` work in `worker` and `args` as in an MCP command.
 
 ## The task folder

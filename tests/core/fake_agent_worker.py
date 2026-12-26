@@ -42,6 +42,8 @@ def _work(folder: Path, task: dict) -> tuple[bool, str]:
     if prompt == "work out loud":
         _steps(folder, [json.dumps(step) for step in _WORKING])
         return True, "All green."
+    if prompt.startswith("say "):
+        return True, os.environ.get(prompt.removeprefix("say "), "not set")
     if prompt == "count usage":
         _steps(folder, [json.dumps(step) for step in _WORKING])
         _write_usage(folder)

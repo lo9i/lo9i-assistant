@@ -76,6 +76,8 @@ code from it. In its commands, arguments and env values:
       tool: badge                  # calls itself (badges.py, docs/plugin-badges.md)
     ssh_hosts:                     # optional, format 8: the SSH hosts it keeps, a read-only tool lo9i calls itself to
       tool: ssh_hosts              # move to one of them (ssh_hosts.py), never the agent
+    task_environment:              # optional: the variables coding tasks in a folder run with, a read-only tool lo9i
+      tool: task_environment       # calls itself as each starts (task_environment.py, docs/task-environments.md)
     calls:                         # optional, format 9: other plugins' read-only tools its processes may call through
       github: [my_issues, get_issue]   # lo9i, by plugin (calls.py, docs/plugin-calls.md)
     keep_alive: true               # optional, format 10: its MCP server keeps running instead of stopping while idle
@@ -141,6 +143,7 @@ from lo9i.core.mcp import (
     ssh_agent,
     ssh_hosts,
     subagents,
+    task_environment,
     today,
 )
 from lo9i.core.mcp.servers import McpServer, McpServerError
@@ -562,6 +565,8 @@ def _parse(data: dict[str, Any], name: str, root: Path, folder: Path) -> Candida
         raise ValueError(said("it gives SSH hosts (ssh_hosts:), which needs format: 8"))
     if template.ssh_hosts_tool and not template.is_mcp:
         raise ValueError(said("its SSH hosts are a tool, which needs an MCP server (command or url)"))
+    if template.task_environment_tool and not template.is_mcp:
+        raise ValueError(said("its task_environment is a tool, which needs an MCP server (command or url)"))
     if version < 9 and template.calls:
         raise ValueError(said("it calls other plugins' tools (calls:), which needs format: 9"))
     if version < 10 and template.keep_alive:
@@ -604,6 +609,7 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
         **today.parse(data.get("today")),
         **badges.parse(data.get("badge")),
         **ssh_hosts.parse(data.get("ssh_hosts")),
+        **task_environment.parse(data.get("task_environment")),
         **calls.parse(data.get("calls")),
     )
 
