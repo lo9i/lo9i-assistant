@@ -407,6 +407,11 @@ export class FilesGroup {
     return this.transport.request("GET", `/files${pageQuery(page, query ? { q: query } : {})}`);
   }
 
+  /** Those in one conversation, newest first. */
+  ofConversation(threadId: string): Promise<UploadedFile[]> {
+    return this.transport.request("GET", `/conversations/${encodeURIComponent(threadId)}/files`);
+  }
+
   /** How many files match `query`, for the page controls. */
   async count(query = ""): Promise<number> {
     const path = `/files/count${pageQuery(undefined, query ? { q: query } : {})}`;
@@ -420,7 +425,7 @@ export class FilesGroup {
   }
 
   /** A file's content, to show or save. Throws ApiError (404) when it isn't there any more. */
-  content(file: UploadedFile): Promise<Blob> {
+  content(file: Pick<UploadedFile, "path">): Promise<Blob> {
     return this.transport.blob("GET", `/files/content?path=${encodeURIComponent(file.path)}`);
   }
 }

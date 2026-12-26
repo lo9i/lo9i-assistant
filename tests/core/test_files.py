@@ -56,6 +56,27 @@ async def test_a_file_in_several_conversations_is_listed_once_with_the_latest(se
     assert (listed.name, listed.thread_id) == ("notes.txt", where.thread_id)
 
 
+async def test_a_conversations_files_are_its_own_and_those_it_shares(service, dispatch):
+    inbox_session = await service.session("owner", "web")
+    events = await collect(service.send(inbox_session, "read this", [NOTE]))
+    sent_on = next(e for e in events if isinstance(e, Dispatched))
+    where = Session("owner", "web", await service.new_thread("owner"))
+    assert await service.conversation_files("owner", where.thread_id) == []
+    await collect(service.send_dispatched(where, sent_on.id))
+    await collect(service.send(where, "and this", [PNG]))
+    names = {f.name for f in await service.conversation_files("owner", where.thread_id)}
+    assert names == {"notes.txt", "shot.png"}
+    [shared] = await service.conversation_files("owner", inbox_session.thread_id)
+    assert (shared.name, shared.thread_id) == ("notes.txt", inbox_session.thread_id)
+
+
+async def test_an_anonymous_conversations_files_are_listed_only_for_it(service):
+    session = Session("owner", "web", await service.new_anonymous_thread("owner"))
+    await collect(service.send(session, "read this", [NOTE]))
+    assert [f.name for f in await service.conversation_files("owner", session.thread_id)] == ["notes.txt"]
+    assert await service.list_files("owner") == []
+
+
 async def test_files_deleted_from_disk_are_left_out(service):
     session = await service.session("owner", "cli")
     await collect(service.send(session, "read this", [NOTE]))

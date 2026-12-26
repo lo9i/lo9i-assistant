@@ -1584,6 +1584,11 @@ def _add_file_routes(app: FastAPI, service: AssistantService) -> None:
         without it)."""
         return await service.files_page(settings.owner_id, q, offset, limit)
 
+    @app.get("/conversations/{thread_id}/files")
+    async def conversation_files(thread_id: str) -> list[UploadedFile]:
+        """The files in one conversation, sent there or brought by its tool results, newest first."""
+        return await service.conversation_files(settings.owner_id, thread_id)
+
     @app.get("/files/count")
     async def file_count(q: str = "") -> FileCount:
         """How many files match `q`, for the apps' page controls."""

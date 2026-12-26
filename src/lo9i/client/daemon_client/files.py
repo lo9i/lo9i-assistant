@@ -16,6 +16,10 @@ class FilesApi:
         params = page_params(offset, limit) | ({"q": query} if query else {})
         return [UploadedFile(**f) for f in await self._transport.request("GET", "/files", params=params)]
 
+    async def of_conversation(self, thread_id: str) -> builtins.list[UploadedFile]:
+        """Those in one conversation, newest first."""
+        return [UploadedFile(**f) for f in await self._transport.request("GET", f"/conversations/{thread_id}/files")]
+
     async def count(self, query: str = "") -> int:
         """How many files match `query`."""
         params = {"q": query} if query else {}

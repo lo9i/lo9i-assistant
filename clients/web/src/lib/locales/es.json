@@ -280,13 +280,16 @@
     "willAnswer": "Su respuesta va a llegar en la conversación."
   },
   "sidePanel": {
-    "title": "Agentes, tareas, archivos y contexto",
+    "title": "Agentes, tareas, archivos, adjuntos y contexto",
     "agents": "Agentes",
     "noAgents": "Todavía no hay agentes",
     "noAgentsHint": "Los agentes de código que trabajan desde esta conversación aparecen acá.",
     "tasks": "Tareas",
     "noTasks": "Todavía no hay tareas",
     "noTasksHint": "Los subagentes, las revisiones programadas y las descargas de esta conversación aparecen acá.",
+    "attachments": "Adjuntos",
+    "noAttachments": "Todavía no hay adjuntos",
+    "noAttachmentsHint": "Los archivos que envías en esta conversación, y los que traen las herramientas, aparecen acá.",
     "expand": "Expandir el panel",
     "collapse": "Contraer el panel"
   },

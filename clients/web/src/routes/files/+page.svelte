@@ -6,7 +6,8 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { pageWithFiles, stillShown, ticked, tickedAll } from "$lib/fileSelection";
-  import { formatDate, formatNumber, t } from "$lib/i18n.svelte";
+  import { size, source, when } from "$lib/files";
+  import { t } from "$lib/i18n.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FilePreview from "$lib/ui/FilePreview.svelte";
   import Pager from "$lib/ui/Pager.svelte";
@@ -100,22 +101,6 @@
 
   function onKey(e: KeyboardEvent): void {
     if (e.key === "Escape" && confirming && !deleting) confirming = null;
-  }
-
-  function source(f: UploadedFile): string {
-    const [, server, tool] = f.tool.match(/^mcp__(.+?)__(.+)$/) ?? [];
-    return server ? `${server}: ${tool}` : f.tool || t("files.you");
-  }
-
-  function when(iso: string): string {
-    return formatDate(iso, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  }
-
-  function size(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    const one = (n: number) => formatNumber(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    if (bytes < 1024 * 1024) return `${one(bytes / 1024)} KB`;
-    return `${one(bytes / (1024 * 1024))} MB`;
   }
 </script>
 

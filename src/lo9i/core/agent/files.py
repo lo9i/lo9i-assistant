@@ -47,6 +47,16 @@ class FilesMixin(ThreadFilesMixin):
         files = await asyncio.to_thread(_on_disk, found)
         return sorted(_once(files), key=lambda f: (f.uploaded_at, f.path), reverse=True)
 
+    async def conversation_files(self, user_id: str, thread_id: str) -> list[UploadedFile]:
+        """One conversation's, an anonymous one's too, newest first, those another conversation has as well included.
+        None for a conversation with nothing written yet."""
+        conversation = await conversations.load(self._storage.store, user_id, thread_id)
+        if conversation is None:
+            return []
+        indexed = await file_index.of_user(self._storage.store, user_id)
+        files = await asyncio.to_thread(_on_disk, [(conversation, await self._references(thread_id, indexed))])
+        return sorted(_once(files), key=lambda f: (f.uploaded_at, f.path), reverse=True)
+
     async def _references(self, thread_id: str, indexed: dict[str, list[FileReference]]) -> list[FileReference]:
         """From the index, but for a conversation with a run in progress, whose files are indexed when it ends, or
         one not indexed yet: from its messages."""

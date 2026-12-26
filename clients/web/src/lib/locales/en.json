@@ -280,13 +280,16 @@
     "willAnswer": "Its answer will come in the conversation."
   },
   "sidePanel": {
-    "title": "Agents, tasks, files and context",
+    "title": "Agents, tasks, files, attachments and context",
     "agents": "Agents",
     "noAgents": "No agents yet",
     "noAgentsHint": "Coding agents working from this conversation show here.",
     "tasks": "Tasks",
     "noTasks": "No tasks yet",
     "noTasksHint": "Subagents, scheduled checks and downloads of this conversation show here.",
+    "attachments": "Attachments",
+    "noAttachments": "No attachments yet",
+    "noAttachmentsHint": "Files you send in this conversation, and the ones tools bring in, show here.",
     "expand": "Expand the panel",
     "collapse": "Collapse the panel"
   },

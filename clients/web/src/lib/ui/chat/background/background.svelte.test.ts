@@ -112,7 +112,7 @@ describe("RightPanel", () => {
     const list = panel(shown);
     expect(texts(list.querySelectorAll(".task"))).toEqual(["Look into it", "Automatic check", "Zoo"]);
     expect(texts(list.querySelectorAll(".line"))).toEqual(["Waiting for your answer", "Saved to /d/Zoo.mp4"]);
-    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Agents", "Tasks", "Files", "Context"]);
+    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Agents", "Tasks", "Files", "Attachments", "Context"]);
     expect(list.querySelector(".status--done")?.textContent).toContain("4 min");
   });
 
@@ -169,9 +169,9 @@ describe("RightPanel", () => {
 
   it("has its collapse button beside its tabs, on either, and its divider", () => {
     const shown = cards([item("v", "running")], []);
-    for (const tab of ["agents", "tasks", "files", "context"] as const) {
+    for (const tab of ["agents", "tasks", "files", "attachments", "context"] as const) {
       const side = panel(shown, { tab });
-      expect(names(side)).toEqual(["Collapse the panel", "Agents", "Tasks", "Files", "Context"]);
+      expect(names(side)).toEqual(["Collapse the panel", "Agents", "Tasks", "Files", "Attachments", "Context"]);
       expect(side.querySelector('[role="separator"]')).not.toBeNull();
     }
     expect(panel(shown, { tab: "files" }).textContent).toContain("Home folder");
@@ -191,7 +191,7 @@ describe("RightPanel", () => {
     };
     press("Collapse the panel");
     expect(side.querySelector("aside.strip")).not.toBeNull();
-    expect(names(side)).toEqual(["Expand the panel", "Agents", "Tasks", "Files", "Context"]);
+    expect(names(side)).toEqual(["Expand the panel", "Agents", "Tasks", "Files", "Attachments", "Context"]);
     expect(side.querySelector(".count")?.textContent).toBe("1");
     expect(side.querySelector('.task, [role="separator"], [role="tab"]')).toBeNull();
     press("Expand the panel");
@@ -201,7 +201,7 @@ describe("RightPanel", () => {
 
   it("shows with no tasks too, saying so once they're read", () => {
     const side = panel([]);
-    expect(names(side)).toEqual(["Collapse the panel", "Agents", "Tasks", "Files", "Context"]);
+    expect(names(side)).toEqual(["Collapse the panel", "Agents", "Tasks", "Files", "Attachments", "Context"]);
     expect(side.textContent).toContain("No tasks yet");
     expect(panel([], { tab: "agents" }).textContent).toContain("No agents yet");
     expect(panel([], { loading: true }).textContent).not.toContain("No tasks yet");
@@ -217,13 +217,14 @@ describe("RightPanel", () => {
     sidePanel.toggle();
     const side = panel(cards([item("v", "running"), item("c", "scheduled", { kind: "follow_up" })], [fromAgent]));
     const counts = [...side.querySelectorAll(".rail-item")].map((b) => b.querySelector(".count")?.textContent ?? "");
-    expect(counts).toEqual(["1", "1", "", ""]);
+    expect(counts).toEqual(["1", "1", "", "", ""]);
   });
 
   it.each([
     ["Agents", "agents"],
     ["Tasks", "tasks"],
     ["Files", "files"],
+    ["Attachments", "attachments"],
     ["Context", "context"],
   ])("expands on the tab whose icon is pressed: %s", (label, tab) => {
     sidePanel.toggle();

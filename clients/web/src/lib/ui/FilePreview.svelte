@@ -17,12 +17,13 @@
   // SVG); images show inline instead, where scripts never run.
   const viewable = $derived(/^(audio|video)\/|^(text\/plain|application\/pdf)$/.test(file.media_type));
 
+  // By its path: the same file listed again (its list was read again) isn't fetched again.
+  const path = $derived(file.path);
   $effect(() => {
-    const current = file;
     let local = "";
     url = error = "";
     client.files
-      .content(current)
+      .content({ path })
       .then((blob) => (url = local = URL.createObjectURL(blob)))
       .catch((e) => (error = describe(e)));
     return () => local && URL.revokeObjectURL(local);

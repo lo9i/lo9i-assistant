@@ -3722,6 +3722,50 @@
         }
       }
     },
+    "/conversations/{thread_id}/files": {
+      "get": {
+        "summary": "Conversation Files",
+        "description": "The files in one conversation, sent there or brought by its tool results, newest first.",
+        "operationId": "conversation_files_conversations__thread_id__files_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UploadedFile"
+                  },
+                  "title": "Response Conversation Files Conversations  Thread Id  Files Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/count": {
       "get": {
         "summary": "File Count",
@@ -16725,6 +16769,11 @@
           "outside": {
             "type": "boolean",
             "title": "Outside",
+            "default": false
+          },
+          "taints": {
+            "type": "boolean",
+            "title": "Taints",
             "default": false
           }
         },

@@ -1163,6 +1163,8 @@ async def test_files_through_the_client(client):
     await collect(client.send(session, "read this", [Attachment("notes.txt", "text/plain", b"buy milk")]))
     [listed] = await client.files.list()
     assert (listed.name, listed.size, listed.thread_id) == ("notes.txt", 8, session.thread_id)
+    assert await client.files.of_conversation(session.thread_id) == [listed]
+    assert await client.files.of_conversation("owner:other") == []
     assert await client.files.content(listed) == b"buy milk"
     from dataclasses import replace
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import FolderTree from "@lucide/svelte/icons/folder-tree";
   import Layers from "@lucide/svelte/icons/layers";
+  import Paperclip from "@lucide/svelte/icons/paperclip";
   import ScrollText from "@lucide/svelte/icons/scroll-text";
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import type { Handoff } from "$lib/api/types";
@@ -9,6 +10,7 @@
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
   import EmptyState from "../EmptyState.svelte";
+  import Attachments from "./attachments/Attachments.svelte";
   import BackgroundCards from "./background/BackgroundCards.svelte";
   import ConversationContext from "./context/ConversationContext.svelte";
   import HandedFolder from "./folder/HandedFolder.svelte";
@@ -16,7 +18,7 @@
 
   // The one panel at the right of a conversation: its coding agents' work (Agents), what else it has in
   // the background (Tasks: subagents, scheduled checks, plugins' downloads), its files (Files: the folder
-  // of the agent it's handed to, else the home folder) and what the assistant gets with every message there (Context), a
+  // of the agent it's handed to, else the home folder), the files sent and brought there (Attachments) and what the assistant gets with every message there (Context), a
   // tab each. It always shows; the user collapses it to a strip, as the sidebar, with each tab's icon, which opens it there.
   type Props = {
     threadId: string;
@@ -38,6 +40,7 @@
   let picked = $state<string | null>(null);
   const wide = $derived(!sidePanel.collapsed && tab === "files" && picked !== null);
   const filesShown = $derived(!sidePanel.collapsed && tab === "files");
+  const attachmentsShown = $derived(!sidePanel.collapsed && tab === "attachments");
   const contextShown = $derived(!sidePanel.collapsed && tab === "context");
   // Read the first time they show, then kept, so going to Tasks, or collapsing the panel, and back loses no place.
   let filesRead = $state(false);
@@ -54,6 +57,7 @@
     { id: "agents", label: t("sidePanel.agents"), icon: SquareTerminal, running: agents.filter(working).length },
     { id: "tasks", label: t("sidePanel.tasks"), icon: Layers, running: tasks.filter(working).length },
     { id: "files", label: t("handedFolder.title"), icon: FolderTree },
+    { id: "attachments", label: t("sidePanel.attachments"), icon: Paperclip },
     { id: "context", label: t("context.button"), hint: t("context.buttonHint"), icon: ScrollText },
   ]);
 
@@ -103,15 +107,16 @@
     {/if}
   {/if}
   {#if filesShown || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={!filesShown} />{/if}
+  {#if attachmentsShown}<Attachments {threadId} />{/if}
   {#if contextShown}<ConversationContext {threadId} />{/if}
 </SidePanel>
 
 <style>
-  /* Compact tabs: the panel header stays short. */
+  /* Compact tabs: the panel header stays short, and the five names fit its first width in either language. */
   .tabs {
     min-width: 0;
-    padding: 2px;
-    gap: 2px;
+    padding: 2px 1px;
+    gap: 0;
   }
   /* In a panel dragged narrow their names are cut, so every tab stays in reach. */
   .tabs button {
@@ -119,7 +124,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 2px 6px;
+    padding: 2px 3px;
     font-size: 11px;
   }
   /* As the sidebar's icons while it's collapsed, its counts included. */
