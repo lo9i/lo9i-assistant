@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "npm run api:types && npm run check && vite build",
+    "build": "bash one-build.sh npm run build:unlocked",
+    "build:unlocked": "npm run api:types && npm run check && vite build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
     "format": "prettier --write .",
