@@ -2,15 +2,18 @@
 isn't installed here. Read from the listing kept between downloads (core/repositories/cache.py), which
 the update checker refreshes daily, so building the system prompt never reaches the network."""
 
+import asyncio
 from dataclasses import dataclass
 
 from langgraph.store.base import BaseStore
 
+from lo9i.core.mcp import servers
 from lo9i.core.mcp.install import FoundServer
 from lo9i.core.repositories import contents
 from lo9i.core.repositories.contents import RepositoryContents
 from lo9i.core.repositories.errors import RepositoryError
 from lo9i.core.repositories.known import EXTRAS
+from lo9i.core.skills import store as skill_store
 from lo9i.core.skills.install import FoundSkill
 
 
@@ -21,9 +24,20 @@ class Offer:
 
 
 async def offerable(store: BaseStore) -> list[Offer]:
-    """The extras' plugins not installed here, as last read; none if they were never read."""
+    """The extras' plugins not installed here, from the extras or anywhere else, as last read; none if they
+    were never read."""
     kept = await contents.kept(store, EXTRAS)
-    return [Offer(p.name, p.description) for p in _plugins(kept) if not p.installed] if kept else []
+    if kept is None:
+        return []
+    installed = await installed_names(store)
+    return [Offer(p.name, p.description) for p in _plugins(kept) if p.name not in installed]
+
+
+async def installed_names(store: BaseStore) -> set[str]:
+    """Every MCP server and installed skill here, whatever repository it came from: a listing's `installed` only
+    says what came from that repository, which is where its updates come from."""
+    skills = await asyncio.to_thread(skill_store.saved_skills)
+    return {s.name for s in await servers.load_all(store)} | {s.name for s in skills if s.plugin}
 
 
 async def find(store: BaseStore, name: str) -> FoundServer | FoundSkill | None:

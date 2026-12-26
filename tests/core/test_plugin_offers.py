@@ -9,9 +9,11 @@ from lo9i.core.events import ApprovalRequired, Done, ToolFinished, is_plugin_off
 from lo9i.core.mcp import servers
 from lo9i.core.mcp.install import FoundServer, ServerField
 from lo9i.core.mcp.servers import McpServer
-from lo9i.core.repositories import cache, checkout
+from lo9i.core.repositories import cache, checkout, contents
 from lo9i.core.repositories.errors import RepositoryError
 from lo9i.core.repositories.known import EXTRAS
+from lo9i.core.repositories.source import Source
+from lo9i.core.skills import store as skill_store
 from lo9i.core.skills.install import FoundSkill
 from tests.conftest import collect
 
@@ -56,6 +58,23 @@ async def test_the_prompt_lists_the_plugins_not_installed(service, extras):
     assert f"- telegram: {_TELEGRAM.description}" in prompt and f"- notes: {_NOTES.description}" in prompt
     await _install_telegram(service)
     assert "- telegram:" not in await build_system_prompt(service.store, "owner", "", "")
+
+
+async def test_a_plugin_installed_from_another_repository_isnt_offered(service, script, extras, tmp_path):
+    other = "https://github.com/someone/private-extras"
+    await servers.save(service.store, McpServer("telegram", channel_command="uv", source=other))
+    prompt = await build_system_prompt(service.store, "owner", "", "")
+    assert "- telegram:" not in prompt and "- notes:" in prompt
+    (tmp_path / "SKILL.md").write_text(skill_store.text("notes", "My own notes", "Write them down."))
+    skill_store.put("notes", tmp_path, Source(other, "notes", "c9"))
+    assert "Plugins you can offer" not in await build_system_prompt(service.store, "owner", "", "")
+    for name in ("telegram", "notes"):
+        _, events = await _offered(service, script, name=name)
+        assert events[1].output.startswith(f"{name} is already installed, not from the extras.")
+        assert not any(isinstance(e, ApprovalRequired) for e in events)
+    # The extras' own state stays "not installed": updates come from the plugin's repository.
+    listing = await contents.kept(service.store, EXTRAS)
+    assert listing and not any(p.installed for p in [*listing.servers, *listing.skills])
 
 
 async def test_no_section_before_the_extras_were_read(service):

@@ -50,6 +50,8 @@ async def offer_plugin(name: str, runtime: ToolRuntime[Context]) -> str:
     # Also how a resumed run ends once the user installed it: the tool runs again from the start.
     if plugin.installed:
         return f"{name} is installed.{await _next_steps(plugin, runtime.context)}"
+    if name in await offers.installed_names(store):
+        return f"{name} is already installed, not from the extras. Its details and settings are in {_IN_THE_APP}."
     if runtime.context.channel not in _APPS:
         channel = runtime.context.channel
         return f"Not offered: {channel} can't show the install. Ask the user to install {name} from {_IN_THE_APP}."
