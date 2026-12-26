@@ -11,7 +11,7 @@
   import CardAction from "./CardAction.svelte";
   import StatusMark from "../subagents/StatusMark.svelte";
 
-  // The side panel's Tasks: all a conversation has in the background, running first, then scheduled, then ended. A
+  // The side panel's Agents and Tasks: what a conversation has in the background, those of the tab, running first, then scheduled, then ended. A
   // compact card each: its title with Stop or Remove, its status with who does it (a coding agent with its folder) and
   // for how long, and in a line what it's doing or what came of it. A card opens its detail as a tab beside the chat; `shown` is the one showing there.
   type Props = {

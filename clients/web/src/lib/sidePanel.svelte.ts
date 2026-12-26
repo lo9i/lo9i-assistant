@@ -1,9 +1,9 @@
-// The one panel at the right of each conversation (ui/chat/RightPanel.svelte): what it has in the background, its
-// files and its context, a tab each. It always shows, whole or collapsed to a strip (sidebar.svelte.ts). The tab each conversation's was left on is kept per browser (storage can be
+// The one panel at the right of each conversation (ui/chat/RightPanel.svelte): its coding agents' work, what
+// else it has in the background, its files and its context, a tab each. It always shows, whole or collapsed to a strip (sidebar.svelte.ts). The tab each conversation's was left on is kept per browser (storage can be
 // unavailable).
 export const NARROW = "(max-width: 900px)";
 
-const TABS = ["tasks", "files", "context"] as const;
+const TABS = ["agents", "tasks", "files", "context"] as const;
 export type SideTab = (typeof TABS)[number];
 
 const KEY = "lo9i.sideTabs";
@@ -16,7 +16,7 @@ class SidePanels {
   #tabs = $state<Record<string, SideTab>>(load());
 
   tab(threadId: string): SideTab {
-    return this.#tabs[threadId] ?? "tasks";
+    return this.#tabs[threadId] ?? "agents";
   }
 
   show(threadId: string, tab: SideTab): void {

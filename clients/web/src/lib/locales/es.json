@@ -280,10 +280,13 @@
     "willAnswer": "Su respuesta va a llegar en la conversación."
   },
   "sidePanel": {
-    "title": "Tareas, archivos y contexto",
+    "title": "Agentes, tareas, archivos y contexto",
+    "agents": "Agentes",
+    "noAgents": "Todavía no hay agentes",
+    "noAgentsHint": "Los agentes de código que trabajan desde esta conversación aparecen acá.",
     "tasks": "Tareas",
     "noTasks": "Todavía no hay tareas",
-    "noTasksHint": "Lo que corre en segundo plano en esta conversación aparece acá.",
+    "noTasksHint": "Los subagentes, las revisiones programadas y las descargas de esta conversación aparecen acá.",
     "expand": "Expandir el panel",
     "collapse": "Contraer el panel"
   },

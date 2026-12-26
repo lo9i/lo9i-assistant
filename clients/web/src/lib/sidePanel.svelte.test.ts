@@ -14,19 +14,19 @@ async function loaded(stored = new Map<string, string>()) {
 describe("the side panel", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("shows the tasks until the files are picked, in that conversation only, and keeps the tab across reloads", async () => {
+  it("shows the agents until another tab is picked, in that conversation only, and keeps the tab across reloads", async () => {
     const { panels, stored } = await loaded();
-    expect(panels.tab("a")).toBe("tasks");
+    expect(panels.tab("a")).toBe("agents");
     panels.show("a", "files");
     const { panels: again } = await loaded(stored);
-    expect([again.tab("a"), again.tab("b")]).toEqual(["files", "tasks"]);
+    expect([again.tab("a"), again.tab("b")]).toEqual(["files", "agents"]);
     again.show("b", "context");
     expect((await loaded(stored)).panels.tab("b")).toBe("context");
   });
 
   it("forgets what was kept while it could be closed", async () => {
     const { panels, stored } = await loaded(new Map([["lo9i.sidePanels", '{"a":{"open":false,"tab":"files","seen":[]}}']]));
-    expect(panels.tab("a")).toBe("tasks");
+    expect(panels.tab("a")).toBe("agents");
     expect(stored.has("lo9i.sidePanels")).toBe(false);
   });
 

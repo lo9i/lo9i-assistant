@@ -96,7 +96,7 @@ afterEach(async () => {
 });
 
 describe("RightPanel", () => {
-  it("lists everything in one place, running first, then scheduled, then ended, a compact card each", () => {
+  it("lists the coding agents' work in Agents and the rest in Tasks, running first, then scheduled, then ended, a compact card each", () => {
     const shown = cards(
       [
         item("v", "done", { title: "Zoo", by: "youtube", ended_at: minutesAgo(1), result: "Saved to /d/Zoo.mp4\nmore" }),
@@ -106,10 +106,13 @@ describe("RightPanel", () => {
       ],
       [fromAgent],
     );
+    const agents = panel(shown, { tab: "agents" });
+    expect(texts(agents.querySelectorAll(".task"))).toEqual(["Fix lint", "Fix the tests"]);
+    expect(texts(agents.querySelectorAll(".line"))).toEqual(["Edit: x.py", "Read: y.py"]);
     const list = panel(shown);
-    expect(texts(list.querySelectorAll(".task"))).toEqual(["Fix lint", "Fix the tests", "Look into it", "Automatic check", "Zoo"]);
-    expect(texts(list.querySelectorAll(".line"))).toEqual(["Edit: x.py", "Read: y.py", "Waiting for your answer", "Saved to /d/Zoo.mp4"]);
-    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Tasks", "Files", "Context"]);
+    expect(texts(list.querySelectorAll(".task"))).toEqual(["Look into it", "Automatic check", "Zoo"]);
+    expect(texts(list.querySelectorAll(".line"))).toEqual(["Waiting for your answer", "Saved to /d/Zoo.mp4"]);
+    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Agents", "Tasks", "Files", "Context"]);
     expect(list.querySelector(".status--done")?.textContent).toContain("4 min");
   });
 
@@ -124,20 +127,20 @@ describe("RightPanel", () => {
     const list = panel(cards([item("v", "running")], []), { onopen, ontab });
     list.querySelector<HTMLElement>(".task")?.click();
     expect(onopen.mock.calls[0][0].key).toBe("plugin:v");
-    list.querySelectorAll<HTMLElement>('[role="tab"]')[1].click();
+    list.querySelectorAll<HTMLElement>('[role="tab"]')[2].click();
     expect(ontab).toHaveBeenCalledWith("files");
   });
 
   it("says a coding session's agent and folder, its whole path on hover", () => {
     const session = { id: "s1", repository: "/Users/me/src/app" } as TaskSession;
-    const list = panel(cards([item("s1", "running", { kind: "coding_task", by: "Claude Code" })], [], [session]));
+    const list = panel(cards([item("s1", "running", { kind: "coding_task", by: "Claude Code" })], [], [session]), { tab: "agents" });
     expect(list.querySelector(".by")?.textContent?.trim()).toBe("Claude Code · app");
     expect(list.querySelector<HTMLElement>(".task")?.title).toContain("/Users/me/src/app");
   });
 
   it("stops one at work once confirmed, without opening it", () => {
     const onopen = vi.fn();
-    const list = panel(cards([item("s1", "running", { kind: "coding_task", by: "Claude Code" })], []), { onopen });
+    const list = panel(cards([item("s1", "running", { kind: "coding_task", by: "Claude Code" })], []), { tab: "agents", onopen });
     const press = (label: string, within: ParentNode) =>
       [...within.querySelectorAll("button")].findLast((b) => b.textContent?.trim() === label)?.click();
     press("Stop", list);
@@ -157,14 +160,18 @@ describe("RightPanel", () => {
     remove?.click();
     await vi.waitFor(() => expect(onremoved).toHaveBeenCalledOnce());
     expect(subagents.remove).toHaveBeenCalledWith("s");
-    expect(panel(cards([item("v", "running")], [fromAgent])).querySelector(".head .btn")).toBeNull();
+    for (const tab of ["agents", "tasks"] as const) {
+      const side = panel(cards([item("v", "running")], [fromAgent]), { tab });
+      expect(side.querySelectorAll(".task")).toHaveLength(1);
+      expect(side.querySelector(".head .btn")).toBeNull();
+    }
   });
 
   it("has its collapse button beside its tabs, on either, and its divider", () => {
     const shown = cards([item("v", "running")], []);
-    for (const tab of ["tasks", "files", "context"] as const) {
+    for (const tab of ["agents", "tasks", "files", "context"] as const) {
       const side = panel(shown, { tab });
-      expect(names(side)).toEqual(["Collapse the panel", "Tasks", "Files", "Context"]);
+      expect(names(side)).toEqual(["Collapse the panel", "Agents", "Tasks", "Files", "Context"]);
       expect(side.querySelector('[role="separator"]')).not.toBeNull();
     }
     expect(panel(shown, { tab: "files" }).textContent).toContain("Home folder");
@@ -184,7 +191,7 @@ describe("RightPanel", () => {
     };
     press("Collapse the panel");
     expect(side.querySelector("aside.strip")).not.toBeNull();
-    expect(names(side)).toEqual(["Expand the panel", "Tasks", "Files", "Context"]);
+    expect(names(side)).toEqual(["Expand the panel", "Agents", "Tasks", "Files", "Context"]);
     expect(side.querySelector(".count")?.textContent).toBe("1");
     expect(side.querySelector('.task, [role="separator"], [role="tab"]')).toBeNull();
     press("Expand the panel");
@@ -194,8 +201,9 @@ describe("RightPanel", () => {
 
   it("shows with no tasks too, saying so once they're read", () => {
     const side = panel([]);
-    expect(names(side)).toEqual(["Collapse the panel", "Tasks", "Files", "Context"]);
+    expect(names(side)).toEqual(["Collapse the panel", "Agents", "Tasks", "Files", "Context"]);
     expect(side.textContent).toContain("No tasks yet");
+    expect(panel([], { tab: "agents" }).textContent).toContain("No agents yet");
     expect(panel([], { loading: true }).textContent).not.toContain("No tasks yet");
   });
 
@@ -205,7 +213,16 @@ describe("RightPanel", () => {
     expect(side.textContent).not.toContain("No tasks yet");
   });
 
+  it("counts each tab's own at work on its icon", () => {
+    sidePanel.toggle();
+    const side = panel(cards([item("v", "running"), item("c", "scheduled", { kind: "follow_up" })], [fromAgent]));
+    const counts = [...side.querySelectorAll(".rail-item")].map((b) => b.querySelector(".count")?.textContent ?? "");
+    expect(counts).toEqual(["1", "1", "", ""]);
+  });
+
   it.each([
+    ["Agents", "agents"],
+    ["Tasks", "tasks"],
     ["Files", "files"],
     ["Context", "context"],
   ])("expands on the tab whose icon is pressed: %s", (label, tab) => {

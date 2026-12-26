@@ -38,6 +38,11 @@ export function working(item: { status: Status }): boolean {
   return item.status === "running" || item.status === "waiting";
 }
 
+/** A coding agent's: its session, or a subagent it sent off itself. */
+export function byAgent(card: Pick<Card, "kind" | "within">): boolean {
+  return card.kind === "coding_task" || card.within !== undefined;
+}
+
 export function ended(item: { status: Status }): boolean {
   return !working(item) && item.status !== "scheduled";
 }

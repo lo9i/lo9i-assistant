@@ -2,8 +2,9 @@
   import FolderTree from "@lucide/svelte/icons/folder-tree";
   import Layers from "@lucide/svelte/icons/layers";
   import ScrollText from "@lucide/svelte/icons/scroll-text";
+  import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import type { Handoff } from "$lib/api/types";
-  import { working, type Card } from "$lib/chat/backgroundWork";
+  import { byAgent, working, type Card } from "$lib/chat/backgroundWork";
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
@@ -13,7 +14,8 @@
   import HandedFolder from "./folder/HandedFolder.svelte";
   import SidePanel from "./SidePanel.svelte";
 
-  // The one panel at the right of a conversation: what it has in the background (Tasks), its files (Files: the folder
+  // The one panel at the right of a conversation: its coding agents' work (Agents), what else it has in
+  // the background (Tasks: subagents, scheduled checks, plugins' downloads), its files (Files: the folder
   // of the agent it's handed to, else the home folder) and what the assistant gets with every message there (Context), a
   // tab each. It always shows; the user collapses it to a strip, as the sidebar, with each tab's icon, which opens it there.
   type Props = {
@@ -35,7 +37,6 @@
   // The file open in Files, which needs more room than a list: each keeps the width it was dragged to.
   let picked = $state<string | null>(null);
   const wide = $derived(!sidePanel.collapsed && tab === "files" && picked !== null);
-  const tasksShown = $derived(!sidePanel.collapsed && tab === "tasks");
   const filesShown = $derived(!sidePanel.collapsed && tab === "files");
   const contextShown = $derived(!sidePanel.collapsed && tab === "context");
   // Read the first time they show, then kept, so going to Tasks, or collapsing the panel, and back loses no place.
@@ -43,7 +44,18 @@
   $effect(() => {
     if (filesShown) filesRead = true;
   });
-  const running = $derived(cards.filter(working).length);
+  const agents = $derived(cards.filter(byAgent));
+  const tasks = $derived(cards.filter((card) => !byAgent(card)));
+  // The cards of the tab shown, null in one without.
+  const listed = $derived(sidePanel.collapsed ? null : tab === "agents" ? agents : tab === "tasks" ? tasks : null);
+
+  type Tab = { id: SideTab; label: string; hint?: string; icon: typeof Layers; running?: number };
+  const tabs = $derived<Tab[]>([
+    { id: "agents", label: t("sidePanel.agents"), icon: SquareTerminal, running: agents.filter(working).length },
+    { id: "tasks", label: t("sidePanel.tasks"), icon: Layers, running: tasks.filter(working).length },
+    { id: "files", label: t("handedFolder.title"), icon: FolderTree },
+    { id: "context", label: t("context.button"), hint: t("context.buttonHint"), icon: ScrollText },
+  ]);
 
   function expand(on: SideTab): void {
     ontab(on);
@@ -61,50 +73,34 @@
 >
   {#snippet header()}
     <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>
-      <button type="button" role="tab" aria-selected={tab === "tasks"} class:active={tab === "tasks"} onclick={() => ontab("tasks")}
-        >{t("sidePanel.tasks")}</button
-      >
-      <button type="button" role="tab" aria-selected={tab === "files"} class:active={tab === "files"} onclick={() => ontab("files")}
-        >{t("handedFolder.title")}</button
-      >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === "context"}
-        class:active={tab === "context"}
-        title={t("context.buttonHint")}
-        onclick={() => ontab("context")}>{t("context.button")}</button
-      >
+      {#each tabs as { id, label, hint } (id)}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          class:active={tab === id}
+          title={hint ?? label}
+          onclick={() => ontab(id)}>{label}</button
+        >
+      {/each}
     </div>
   {/snippet}
   {#snippet rail()}
-    <button type="button" class="rail-item" aria-label={t("sidePanel.tasks")} title={t("sidePanel.tasks")} onclick={() => expand("tasks")}>
-      <Layers size={14} />
-      {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
-    </button>
-    <button
-      type="button"
-      class="rail-item"
-      aria-label={t("handedFolder.title")}
-      title={t("handedFolder.title")}
-      onclick={() => expand("files")}
-    >
-      <FolderTree size={14} />
-    </button>
-    <button
-      type="button"
-      class="rail-item"
-      aria-label={t("context.button")}
-      title={t("context.buttonHint")}
-      onclick={() => expand("context")}
-    >
-      <ScrollText size={14} />
-    </button>
+    {#each tabs as { id, label, hint, icon: Icon, running } (id)}
+      <button type="button" class="rail-item" aria-label={label} title={hint ?? label} onclick={() => expand(id)}>
+        <Icon size={14} />
+        {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
+      </button>
+    {/each}
   {/snippet}
-  {#if tasksShown && cards.length}
-    <BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />
-  {:else if tasksShown && !loading}
-    <EmptyState icon={Layers} title={t("sidePanel.noTasks")} text={t("sidePanel.noTasksHint")} />
+  {#if listed?.length}
+    <BackgroundCards {threadId} cards={listed} {shown} {onopen} {onremoved} />
+  {:else if listed && !loading}
+    {#if tab === "agents"}
+      <EmptyState icon={SquareTerminal} title={t("sidePanel.noAgents")} text={t("sidePanel.noAgentsHint")} />
+    {:else}
+      <EmptyState icon={Layers} title={t("sidePanel.noTasks")} text={t("sidePanel.noTasksHint")} />
+    {/if}
   {/if}
   {#if filesShown || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={!filesShown} />{/if}
   {#if contextShown}<ConversationContext {threadId} />{/if}
@@ -113,11 +109,17 @@
 <style>
   /* Compact tabs: the panel header stays short. */
   .tabs {
+    min-width: 0;
     padding: 2px;
     gap: 2px;
   }
+  /* In a panel dragged narrow their names are cut, so every tab stays in reach. */
   .tabs button {
-    padding: 2px 8px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 6px;
     font-size: 11px;
   }
   /* As the sidebar's icons while it's collapsed, its counts included. */
