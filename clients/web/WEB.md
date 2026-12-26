@@ -62,6 +62,10 @@ drawn live instead of from its result (`src/lib/ui/home/HomeConversations.svelte
 
 Settings-style forms (connecting a service, preferences) stay as cards in the settings page grid.
 
+An icon button's tooltip is lo9i's own (`{@attach tooltip(...)}`, `src/lib/tooltip.ts`), never `title`, which shows late.
+The sidebar's say what each page is for (`nav.about` in the locales): a new page, or an app in the extras with a page
+(`src/lib/ui/navAbout.ts`), gets a line there.
+
 ## Text and languages
 
 The app's own text is in English and Spanish (`src/lib/i18n.svelte.ts`). No text a user reads is written in a

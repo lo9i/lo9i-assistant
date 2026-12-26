@@ -41,6 +41,29 @@ describe("tooltip", () => {
     expect(shown()).toBeUndefined();
   });
 
+  it("says a name, what it's for and a note, each on its line, and describes its button while it shows", () => {
+    detach?.();
+    detach = tooltip({ name: "Hosts", about: "Your servers", note: "Drag to reorder" }, "right")(button);
+    hover();
+    const lines = [...(document.querySelector("[role=tooltip]")?.children ?? [])].map((e) => [e.tagName, e.textContent]);
+    expect(lines).toEqual([
+      ["STRONG", "Hosts"],
+      ["SPAN", "Your servers"],
+      ["SMALL", "Drag to reorder"],
+    ]);
+    expect(button.getAttribute("aria-describedby")).toBe(document.querySelector("[role=tooltip]")?.id);
+    button.dispatchEvent(new MouseEvent("mousedown"));
+    expect(shown()).toBeUndefined();
+    expect(button.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("shows nothing with nothing to say", () => {
+    detach?.();
+    detach = tooltip({}, "right")(button);
+    hover();
+    expect(shown()).toBeUndefined();
+  });
+
   it("goes with a click, and with its button", () => {
     hover();
     button.click();

@@ -131,7 +131,12 @@
     {/if}
   </QuickPanel>
 {/if}
-<FloatingButton label={askHidden ? t("pending.reopen") : t(LABELS[current])} tone={askHidden ? "waiting" : current} onclick={press}>
+<FloatingButton
+  label={askHidden ? t("pending.reopen") : t(LABELS[current])}
+  about={!askHidden && current === "idle" ? t("nav.about.talk") : undefined}
+  tone={askHidden ? "waiting" : current}
+  onclick={press}
+>
   {#if askHidden}
     <MessageCircleQuestion size={18} />
   {:else if current === "listening"}

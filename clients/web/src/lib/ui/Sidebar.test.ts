@@ -99,7 +99,14 @@ describe("Sidebar", () => {
     const { body } = render(Sidebar, { props: { name: "lo9i" } });
     expect(body.match(/class="badge[^"]*"/g)).toHaveLength(1);
     expect(body).toMatch(/aria-label="2 bills due today"[^>]*>2<\/span>/);
-    expect(body).toContain('title="Expenses · 2 bills due today · ');
+  });
+
+  it("names its pages itself, never with the browser's slow title", () => {
+    daemon.open = { chats: [{ key: "", state: state("t1") }], activeKey: "", moving: null };
+    daemon.loaded = { "mcp.servers": [{ name: "hosts", page: true, enabled: true, icon: null }] };
+    const { body } = render(Sidebar, { props: { name: "lo9i" } });
+    expect(body).toContain("Hosts</span>");
+    expect(body).not.toContain(" title=");
   });
 
   it("asks for no counts when no app's plugin counts anything", () => {

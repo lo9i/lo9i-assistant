@@ -1,11 +1,22 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { tooltip } from "$lib/tooltip";
 
   // A quick button in the sidebar's bottom bar.
-  let { label, tone = "", onclick, children }: { label: string; tone?: string; onclick: () => void; children: Snippet } = $props();
+  type Props = {
+    label: string;
+    /** What it's for, in its tooltip under its label. */
+    about?: string;
+    tone?: string;
+    onclick: () => void;
+    children: Snippet;
+  };
+  let { label, about, tone = "", onclick, children }: Props = $props();
 </script>
 
-<button class="bar-item fab {tone}" aria-label={label} title={label} {onclick}>{@render children()}</button>
+<button class="bar-item fab {tone}" aria-label={label} {onclick} {@attach tooltip({ name: label, about }, "right")}
+  >{@render children()}</button
+>
 
 <style>
   .fab.listening {

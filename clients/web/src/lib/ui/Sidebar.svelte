@@ -6,6 +6,7 @@
     const r = (target.closest("li") ?? target).getBoundingClientRect();
     tip = { title, status, color, x: r.right + 10, y: r.top + r.height / 2 };
   }
+  import { MediaQuery } from "svelte/reactivity";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
@@ -45,11 +46,16 @@
   import { CONVERSATION_DRAG, openBeside, startNewHere } from "./openConversation";
   import { OPEN_PAGE, openNow } from "./openNow.svelte";
   import { sidebar } from "$lib/sidebar.svelte";
+  import { tooltip } from "$lib/tooltip";
+  import { appAbout } from "./navAbout";
   import { appOrder } from "$lib/appOrder.svelte";
 
   let { name }: { name: string } = $props();
 
   const { chats, notices } = useDaemon();
+  // Only the icons show, collapsed or on a phone (as the styles below), so an item's tooltip says its name too.
+  const phone = new MediaQuery("max-width: 680px", false);
+  const iconsOnly = $derived(sidebar.collapsed || phone.current);
   // MCP servers that come with a web page, shown in an iframe (routes/pages/[name]).
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
   const pages = $derived(appOrder.sort((servers.data ?? []).filter((s) => s.page && s.enabled)));
@@ -130,11 +136,13 @@
     e.dataTransfer.effectAllowed = "copy";
   }
 
-  type Add = { label: Key; Icon: typeof Plus; run: () => Promise<void> };
+  type Add = { label: Key; about: Key; Icon: typeof Plus; run: () => Promise<void> };
 
   type Item = {
     href: string;
     label: Key;
+    // What the page is for, in its tooltip.
+    about: Key;
     Icon: typeof Plus;
     adds?: Add[];
     count?: () => number;
@@ -155,10 +163,11 @@
     {
       href: CHAT,
       label: "nav.chat",
+      about: "nav.about.chat",
       Icon: MessageCircle,
       adds: [
-        { label: "anonymous.new", Icon: HatGlasses, run: () => startNew(true) },
-        { label: "nav.newConversation", Icon: Plus, run: () => startNew() },
+        { label: "anonymous.new", about: "nav.about.newAnonymous", Icon: HatGlasses, run: () => startNew(true) },
+        { label: "nav.newConversation", about: "nav.about.newConversation", Icon: Plus, run: () => startNew() },
       ],
       exact: true,
       count: () => open.waiting,
@@ -168,19 +177,28 @@
     {
       href: resolve("/subagents"),
       label: "nav.subagents",
+      about: "nav.about.subagents",
       Icon: Bot,
       count: () => subagentsWorking,
       counted: "nav.workingCount",
       news: true,
     },
-    { href: resolve("/files"), label: "nav.files", Icon: Files },
-    { href: resolve("/jobs"), label: "nav.jobs", Icon: CalendarClock },
-    { href: NOTIFICATIONS, label: "nav.notifications", Icon: ListChecks, count: () => unread, news: true },
+    { href: resolve("/files"), label: "nav.files", about: "nav.about.files", Icon: Files },
+    { href: resolve("/jobs"), label: "nav.jobs", about: "nav.about.jobs", Icon: CalendarClock },
+    {
+      href: NOTIFICATIONS,
+      label: "nav.notifications",
+      about: "nav.about.notifications",
+      Icon: ListChecks,
+      count: () => unread,
+      news: true,
+    },
     // About you, Skills, Plugins, MCP servers, Logs and Health are settings tabs with pages of their own; plugin updates
     // show here.
     {
       href: resolve("/settings"),
       label: "nav.settings",
+      about: "nav.about.settings",
       Icon: Settings,
       also: [resolve("/memory"), resolve("/skills"), resolve("/plugins"), resolve("/mcp"), resolve("/logs"), resolve("/doctor")],
       count: () => updates.data?.length ?? 0,
@@ -198,7 +216,12 @@
     {#if putAway.current}
       {@const away = putAway.current}
       {@const said = away.waiting ? `${away.label} (${away.waiting})` : away.label}
-      <button class="away {away.kind}" aria-label={`${said}. ${t("banner.tag.show")}`} title={said} onclick={() => putAway.reopen()}>
+      <button
+        class="away {away.kind}"
+        aria-label={`${said}. ${t("banner.tag.show")}`}
+        onclick={() => putAway.reopen()}
+        {@attach tooltip(said, "right")}
+      >
         {#if away.kind === "lost"}<WifiOff size={10} />{:else}<RefreshCw size={10} />{/if}
       </button>
     {/if}
@@ -208,6 +231,7 @@
       collapsed={sidebar.collapsed}
       label={sidebar.collapsed ? t("nav.expand") : t("nav.collapse")}
       title={t("nav.toggle")}
+      tip="right"
       onclick={() => sidebar.toggle()}
     />
   </div>
@@ -216,20 +240,29 @@
       {@const active = item.exact
         ? page.url.pathname === item.href
         : [item.href, ...(item.also ?? [])].some((href) => page.url.pathname.startsWith(href))}
+      {@const count = item.count?.() ?? 0}
+      {@const counted = count ? t(item.counted ?? "nav.newCount", { count }) : ""}
       <div class="nav-row">
-        <a href={item.href} class="nav-item" aria-current={active ? "page" : undefined} title={t(item.label)}>
+        <a
+          href={item.href}
+          class="nav-item"
+          aria-current={active ? "page" : undefined}
+          aria-label={iconsOnly ? [t(item.label), counted].filter(Boolean).join(", ") : undefined}
+          {@attach tooltip({ name: iconsOnly ? t(item.label) : undefined, about: t(item.about) }, "right")}
+        >
           <item.Icon size={20} />
           <span class="label">{t(item.label)}</span>
-          {#if item.count?.()}<span
-              class="count"
-              class:news={item.news}
-              aria-label={t(item.counted ?? "nav.newCount", { count: item.count() })}>{item.count()}</span
-            >{/if}
+          {#if count}<span class="count" class:news={item.news} aria-label={counted}>{count}</span>{/if}
         </a>
         {#if item.adds}
           <div class="adds">
             {#each item.adds as add (add.label)}
-              <button class="add" aria-label={t(add.label)} title={t(add.label)} onclick={() => add.run()}>
+              <button
+                class="add"
+                aria-label={t(add.label)}
+                onclick={() => add.run()}
+                {@attach tooltip({ name: t(add.label), about: t(add.about) }, "right")}
+              >
                 <add.Icon size={16} />
               </button>
             {/each}
@@ -267,8 +300,8 @@
                 <button
                   class="close beside"
                   aria-label={t("nav.openBeside", { title: entry.title })}
-                  title={t("nav.openBesideHint")}
-                  onclick={() => openBeside(chats, notices, conversationLayout, entry.threadId)}><Columns2 size={14} /></button
+                  onclick={() => openBeside(chats, notices, conversationLayout, entry.threadId)}
+                  {@attach tooltip(t("nav.openBesideHint"), "right")}><Columns2 size={14} /></button
                 >
               {/if}
               {#if entry.key !== null}
@@ -276,8 +309,14 @@
                 <button
                   class="close"
                   aria-label={t("nav.closeConversation", { title: entry.title })}
-                  title={t("common.close")}
-                  onclick={() => open.close(key)}><X size={14} /></button
+                  onclick={() => open.close(key)}
+                  {@attach tooltip(
+                    {
+                      name: t("common.close"),
+                      about: t(isAnonymous(entry.threadId) ? "nav.about.closeAnonymous" : "nav.about.close"),
+                    },
+                    "right",
+                  )}><X size={14} /></button
                 >
               {/if}
             </li>
@@ -290,6 +329,8 @@
       {@const href = resolve("/pages/[name]", { name: p.name })}
       {@const update = appUpdates.get(p.name)}
       {@const badge = badgeOf.get(p.name)}
+      {@const counted = badge ? badge.label || t("nav.pluginCount", { count: badge.count }) : ""}
+      {@const about = appAbout(p.name)}
       <div
         class="nav-row app-row"
         class:drop-target={overApp === p.name && draggingApp !== p.name}
@@ -316,11 +357,19 @@
           class="nav-item"
           draggable="false"
           aria-current={page.url.pathname === href ? "page" : undefined}
-          title={[pluginLabel(p.name), badge?.label, t("nav.dragToReorder")].filter(Boolean).join(" · ")}
+          aria-label={iconsOnly ? [pluginLabel(p.name), counted].filter(Boolean).join(", ") : undefined}
+          {@attach tooltip(
+            {
+              name: iconsOnly ? pluginLabel(p.name) : undefined,
+              about: about && t(about),
+              note: [badge?.label, t("nav.dragToReorder")].filter(Boolean).join(" · "),
+            },
+            "right",
+          )}
         >
           <PluginIcon icon={p.icon} size={20} />
           <span class="label">{pluginLabel(p.name)}</span>
-          {#if badge}<span class="badge" aria-label={badge.label || t("nav.pluginCount", { count: badge.count })}>{badge.count}</span>{/if}
+          {#if badge}<span class="badge" aria-label={counted}>{badge.count}</span>{/if}
         </a>
         {#if update}<AppUpdate {update} />{/if}
       </div>
@@ -335,7 +384,7 @@
         class="bar-item"
         aria-current={page.url.pathname === HOME ? "page" : undefined}
         aria-label={t("nav.home")}
-        title={t("nav.home")}
+        {@attach tooltip({ name: t("nav.home"), about: t("nav.about.home") }, "right")}
       >
         <House size={18} />
       </a>
@@ -344,7 +393,7 @@
         class="bar-item"
         aria-current={page.url.pathname.startsWith(ALERTS) ? "page" : undefined}
         aria-label={t("nav.alerts")}
-        title={t("nav.alerts")}
+        {@attach tooltip({ name: t("nav.alerts"), about: t("nav.about.alerts") }, "right")}
       >
         <Bell size={18} />
         {#if alerts.data?.length}<span class="count" aria-label={t("nav.newCount", { count: alerts.data.length })}

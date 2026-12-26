@@ -402,6 +402,13 @@ kbd {
   line-height: 1.4;
   pointer-events: none;
 }
+.tip > :is(strong, span, small) {
+  display: block;
+}
+.tip > small {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
 
 /* Pills */
 /* A short label: never wrapped, and never squeezed by a long neighbor (a title) in a flex row. */
