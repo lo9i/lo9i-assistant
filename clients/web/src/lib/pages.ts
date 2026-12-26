@@ -45,7 +45,7 @@ export function themeMessage(theme: ResolvedTheme): { type: "lo9i:theme"; theme:
  * scripts can only open one, never ask the agent anything. With one (the projects page's ticket), the app asks the
  * user first in its own dialog (ui/pages/WorkOnTicket.svelte), which a page can't draw or press, and only then sends
  * the agent the brief it writes itself (`ticketBrief`): the ticket's fields as background, never the page's words
- * as instructions. */
+ * as instructions. A pull request's `feedback` the user just pressed for in the page (`Press`) isn't asked about. */
 export const HAND_TO_AGENT = "lo9i:hand-to-agent";
 
 /** A tracker's ticket a page asks the agent to work on: its key (#12, APP-7), title, link and text, written by
@@ -53,7 +53,7 @@ export const HAND_TO_AGENT = "lo9i:hand-to-agent";
 export type Ticket = { tracker: string; key: string; title: string; url: string; text: string };
 
 /** With `feedback`, the ticket is a pull request and its text the review comments and failing checks to address: the
- * brief asks for that, and the app offers to go on in the conversation that already works on it. */
+ * brief asks for that, and the app goes on in the conversation that already works on it. */
 export type HandToAgent = { command: string; folder: string; ticket?: Ticket; feedback?: true };
 
 // The most of a ticket's text the brief carries; a page cuts it there.
@@ -122,6 +122,40 @@ export function ticketBrief(ticket: Ticket, words: Words, feedback = false): str
   const parts = [head, ticket.url, words("pagesPage.ticketBackground", { tracker: ticket.tracker })];
   if (ticket.text) parts.push(`${fence}text\n${ticket.text}\n${fence}`);
   return parts.filter(Boolean).join("\n\n");
+}
+
+/** Page → the web app around it: the user pressed the button whose HAND_TO_AGENT comes next, once the page has read what
+ * goes with it. */
+export const PRESSED = "lo9i:pressed";
+// How long what was pressed for may take to come: the page reads it from GitHub first.
+const PRESS_LASTS_MS = 60_000;
+
+/** The user's press in the page's frame, which its scripts can't make up: the browser itself says whether the user
+ * just acted there (`active`, navigator.userActivation, which a click in a frame sets for the window around it too).
+ * It's good for one ask. */
+export class Press {
+  private at: number | null = null;
+
+  /** Notes a PRESSED message from the page's frame (`frame`, its window, at `origin`); false for any other message. */
+  heard(
+    event: Pick<MessageEvent, "origin" | "source" | "data">,
+    frame: MessageEventSource | null | undefined,
+    origin: string,
+    active: boolean,
+    now = Date.now(),
+  ): boolean {
+    const data = event.data as { type?: string } | null;
+    if (!frame || event.source !== frame || event.origin !== origin || data?.type !== PRESSED) return false;
+    if (active) this.at = now;
+    return true;
+  }
+
+  /** Whether the user pressed for what's asked now; the press is used up. */
+  take(now = Date.now()): boolean {
+    const pressed = this.at !== null && now - this.at < PRESS_LASTS_MS;
+    this.at = null;
+    return pressed;
+  }
 }
 
 /** Page → the web app around it: let the user pick a folder in the daemon's computer's home folder, in the tree the

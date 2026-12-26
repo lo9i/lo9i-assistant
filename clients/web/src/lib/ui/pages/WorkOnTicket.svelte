@@ -5,7 +5,7 @@
 
   // A page asked to work on a ticket (lib/pages.ts, HAND_TO_AGENT): the app asks here, where the page's scripts can't
   // reach, so nothing reaches the agent unless the user says so.
-  // A pull request's feedback (`feedback`) goes on in the conversation that already works on it (`existing`, its title),
+  // A pull request's feedback (`feedback`) is asked about only when the user didn't just press for it in the page. It goes on in the conversation that already works on it (`existing`, its title),
   // unless the user picks a new one.
   export type Answer = "new" | "continue" | null;
   type Props = {

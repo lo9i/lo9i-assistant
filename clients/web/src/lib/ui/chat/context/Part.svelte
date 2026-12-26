@@ -1,5 +1,8 @@
 <script lang="ts" module>
-  const remembered = new Map<string, boolean>();
+  import { SvelteMap } from "svelte/reactivity";
+
+  // Reactive, so `open` follows the user's click too: else a refresh sets it back to the value it had before.
+  const remembered = new SvelteMap<string, boolean>();
 </script>
 
 <script lang="ts">

@@ -15,6 +15,7 @@
     pageUrl,
     themeMessage,
     ticketBrief,
+    Press,
     type FolderPick,
     type HandToAgent,
     type Ticket,
@@ -52,7 +53,10 @@
 
   // The page's Ask card (routes/ask-card), the app's own page framed inside it, opens its conversation here.
   const { chats, client, notices } = useDaemon();
+  const press = new Press();
   function heard(event: MessageEvent): void {
+    const active = navigator.userActivation?.isActive ?? false;
+    if (press.heard(event, frame?.contentWindow, pagesOrigin(window.location), active)) return;
     const threadId = conversationToOpen(event, window.location.origin);
     if (threadId) return void openConversation(chats, notices, threadId);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
@@ -82,17 +86,20 @@
 
   // The page asks to work on a ticket (the projects page's tickets): the app asks the user itself, and only a yes
   // hands a new conversation to the agent with the brief it writes from the ticket (lib/pages.ts, ticketBrief).
+  // Address on a pull request (`feedback`) starts at once, without asking, when the user just pressed it in the page.
   const agents = resource((c) => c.conversations.agents(), ["mcp"]);
   // A pull request's feedback goes on in the conversation that already works on it, if any (`existing`).
   type TicketAsked = HandToAgent & { ticket: Ticket; existing: WorkingOn | null };
   let ticketAsked = $state<TicketAsked | null>(null);
   let looking = false;
   async function askTicket(asked: HandToAgent, ticket: Ticket): Promise<void> {
-    if (ticketAsked || looking) return;
+    if (ticketAsked || looking || handing) return;
     looking = true;
+    const pressed = asked.feedback === true && press.take();
     try {
       const existing = asked.feedback && ticket.url ? await client.conversations.workingOn(ticket.url) : null;
-      ticketAsked = { ...asked, ticket, existing };
+      if (pressed) work({ ...asked, ticket, existing }, existing ? "continue" : "new");
+      else ticketAsked = { ...asked, ticket, existing };
     } catch (e) {
       notices.report(e);
     } finally {
@@ -103,7 +110,10 @@
   function ticketAnswered(answer: Answer): void {
     const asked = ticketAsked;
     ticketAsked = null;
-    if (!asked || !answer) return;
+    if (asked && answer) work(asked, answer);
+  }
+
+  function work(asked: TicketAsked, answer: "new" | "continue"): void {
     const brief = ticketBrief(asked.ticket, t, asked.feedback);
     if (answer === "continue" && asked.existing) void goOn(asked, asked.existing.threadId, brief);
     else void handToAgent(asked.command, asked.folder, brief, asked.feedback ? asked.ticket.url : "");

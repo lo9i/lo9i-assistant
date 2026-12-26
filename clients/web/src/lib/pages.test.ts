@@ -4,6 +4,8 @@ import {
   folderPickAsked,
   folderPicked,
   HAND_TO_AGENT,
+  Press,
+  PRESSED,
   handToAgentAsked,
   pageHref,
   PICK_FOLDER,
@@ -94,6 +96,30 @@ describe("handToAgentAsked", () => {
     expect(asked({ ...ok, ticket: { ...ticket, title: " " } })).toBeNull();
     expect(asked({ ...ok, ticket: { ...ticket, text: "x".repeat(20001) } })).toBeNull();
     expect(asked({ ...ok, ticket: "#12" })).toBeNull();
+  });
+});
+
+describe("Press", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const pressed = { origin, source: frame, data: { type: PRESSED } };
+
+  it("is good for one ask, for a while", () => {
+    const press = new Press();
+    expect(press.take(0)).toBe(false);
+    expect(press.heard(pressed, frame, origin, true, 0)).toBe(true);
+    expect([press.take(5000), press.take(5000)]).toEqual([true, false]);
+    press.heard(pressed, frame, origin, true, 0);
+    expect(press.take(60_000)).toBe(false);
+  });
+
+  it("doesn't count when the user did nothing, or from anywhere else", () => {
+    const press = new Press();
+    expect(press.heard(pressed, frame, origin, false, 0)).toBe(true);
+    expect(press.heard({ ...pressed, origin: "http://evil.example" }, frame, origin, true, 0)).toBe(false);
+    expect(press.heard({ ...pressed, source: {} as MessageEventSource }, frame, origin, true, 0)).toBe(false);
+    expect(press.heard({ ...pressed, data: { type: HAND_TO_AGENT } }, frame, origin, true, 0)).toBe(false);
+    expect(press.take(1)).toBe(false);
   });
 });
 
