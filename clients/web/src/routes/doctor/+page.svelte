@@ -227,9 +227,9 @@
               {#each cause.threads as thread (thread.thread_id)}
                 {#if thread.job}
                   <!-- A scheduled job's run: its conversation isn't listed, the Jobs page shows it. -->
-                  <a class="btn btn--ghost btn--sm" href={`${resolve("/jobs")}${runQuery(thread.job, thread.run_at)}`}>{thread.title}</a>
+                  <a class="btn btn--ghost btn--sm" title={thread.title} href={`${resolve("/jobs")}${runQuery(thread.job, thread.run_at)}`}>{thread.title}</a>
                 {:else}
-                  <button class="btn btn--ghost btn--sm" onclick={() => openConversation(chats, notices, thread.thread_id)}
+                  <button class="btn btn--ghost btn--sm" title={thread.title} onclick={() => openConversation(chats, notices, thread.thread_id)}
                     >{thread.title || t("common.untitled")}</button
                   >
                 {/if}
@@ -325,6 +325,7 @@
     min-width: 0;
     max-height: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -423,6 +424,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
+  }
+  /* A long conversation title is cut with an ellipsis instead of widening the column. */
+  .threads .btn {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .example {
     margin: 0;
