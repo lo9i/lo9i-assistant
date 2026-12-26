@@ -186,7 +186,7 @@
     transition: grid-template-columns 0.18s ease;
   }
   .collapsed {
-    --sidebar-rail: 64px;
+    --sidebar-rail: 52px;
   }
   .main {
     min-width: 0;
@@ -194,7 +194,7 @@
   }
   @media (max-width: 680px) {
     .app-layout {
-      --sidebar-rail: 64px;
+      --sidebar-rail: 52px;
     }
   }
 </style>
