@@ -1325,7 +1325,6 @@
       "newAnonymous": "Sin perfil ni memoria, y se borra al cerrarla",
       "close": "La saca de esta lista; la conversación se conserva",
       "closeAnonymous": "Es anónima: al cerrarla se borra",
-      "type": "Un mensaje rápido desde cualquier página; va a la conversación que corresponde",
       "talk": "Dilo desde cualquier página y escucha la respuesta",
       "hosts": "Tus servidores: estado, terminal y salud",
       "projects": "Tus proyectos de código: estado en git, pull requests y tickets",

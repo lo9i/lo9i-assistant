@@ -96,7 +96,6 @@
 {/if}
 <FloatingButton
   label={askHidden ? t("pending.reopen") : busy ? t("quick.stop") : t("quick.type")}
-  about={askHidden || busy ? undefined : t("nav.about.type")}
   tone={askHidden ? "waiting" : busy ? "thinking" : ""}
   onclick={press}
 >
