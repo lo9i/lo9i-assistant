@@ -55,9 +55,9 @@
     flex-direction: column;
     gap: 8px;
     /* When there isn't room for both, it gives way before the chat (which keeps its least, ChatPanel). */
-    width: 340px;
+    width: 306px;
     flex: 0 1 auto;
-    min-width: 260px;
+    min-width: 234px;
     overflow: hidden;
     min-height: 0;
     height: 100%;
@@ -66,7 +66,7 @@
   }
   /* What it opens (a file's text) needs more room than its list. */
   .panel.wide {
-    width: min(50%, 720px);
+    width: min(45%, 648px);
   }
   /* Dragged to a width of its own: that one, the chat keeping some room whatever the window. */
   .panel.sized {
