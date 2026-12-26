@@ -82,11 +82,12 @@
   oncollapse={() => sidePanel.toggle()}
 >
   {#snippet header()}
-    <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>
+    <div class="icons" role="tablist" aria-label={t("sidePanel.title")}>
       {#each tabs as { id, label, icon, running } (id)}
         <button
           type="button"
           role="tab"
+          class="icon"
           aria-selected={tab === id}
           class:active={tab === id}
           aria-label={label}
@@ -100,13 +101,7 @@
   {/snippet}
   {#snippet rail()}
     {#each tabs as { id, label, icon, running } (id)}
-      <button
-        type="button"
-        class="rail-item"
-        aria-label={label}
-        onclick={() => expand(id)}
-        {@attach tooltip(label, stacked ? "below" : "left")}
-      >
+      <button type="button" class="icon" aria-label={label} onclick={() => expand(id)} {@attach tooltip(label, stacked ? "below" : "left")}>
         {@render mark(icon, running)}
       </button>
     {/each}
@@ -126,20 +121,13 @@
 </SidePanel>
 
 <style>
-  /* The app's tabs, each the icon the strip has for it. */
-  .tabs button {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 24px;
-    padding: 0;
+  .icons {
+    display: flex;
+    gap: 8px;
   }
-  .tabs .count {
-    left: 18px;
-  }
-  /* As the sidebar's icons while it's collapsed, its counts included. */
-  .rail-item {
+  /* A tab's icon, straight on the panel, in its tab bar and in the strip: as the sidebar's while it's collapsed, its
+     counts included. */
+  .icon {
     position: relative;
     display: grid;
     place-items: center;
@@ -156,9 +144,27 @@
       background 0.12s ease,
       color 0.12s ease;
   }
-  .rail-item:hover {
+  .icon:hover {
     background: var(--color-bg-hover-ghost);
     color: var(--color-text-primary);
+  }
+  .icon:focus-visible {
+    outline: 1px solid color-mix(in srgb, var(--color-text-primary) 40%, transparent);
+    outline-offset: -1px;
+  }
+  /* The tab shown: its icon at full strength over a thin line, no box around it. */
+  .icon.active {
+    color: var(--color-text-primary);
+  }
+  .icon.active::after {
+    content: "";
+    position: absolute;
+    bottom: -3px;
+    left: 5px;
+    right: 5px;
+    height: 2px;
+    border-radius: var(--radius-full);
+    background: var(--glow);
   }
   .count {
     position: absolute;

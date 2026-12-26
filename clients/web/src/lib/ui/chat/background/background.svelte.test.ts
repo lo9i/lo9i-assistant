@@ -219,7 +219,7 @@ describe("RightPanel", () => {
     expect(counts('[role="tab"]')).toEqual(["1", "1", "", "", ""]);
     sidePanel.toggle();
     flushSync();
-    expect(counts(".rail-item")).toEqual(["1", "1", "", "", ""]);
+    expect(counts(".icon")).toEqual(["1", "1", "", "", ""]);
   });
 
   it.each([
