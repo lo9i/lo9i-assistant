@@ -83,6 +83,15 @@
 </SidePanel>
 
 <style>
+  /* Compact tabs: the panel header stays short. */
+  .tabs {
+    padding: 2px;
+    gap: 2px;
+  }
+  .tabs button {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
   /* As the sidebar's icons while it's collapsed, its counts included. */
   .rail-item {
     position: relative;
