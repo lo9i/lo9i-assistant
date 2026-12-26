@@ -800,4 +800,17 @@
       align-items: center;
     }
   }
+  /* Collapsed: a narrow rail with smaller icons. */
+  :global(.collapsed) nav {
+    padding-inline: 4px;
+  }
+  :global(.collapsed) .nav-item :global(svg),
+  :global(.collapsed) .bar :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  :global(.collapsed) .bar :global(.bar-item) {
+    width: 28px;
+    height: 28px;
+  }
 </style>
