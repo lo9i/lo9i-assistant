@@ -384,7 +384,7 @@
         class="bar-item"
         aria-current={page.url.pathname === HOME ? "page" : undefined}
         aria-label={t("nav.home")}
-        {@attach tooltip({ name: t("nav.home"), about: t("nav.about.home") }, "right")}
+        {@attach tooltip({ name: t("nav.home"), about: t("nav.about.home") }, "above")}
       >
         <House size={18} />
       </a>
@@ -393,7 +393,7 @@
         class="bar-item"
         aria-current={page.url.pathname.startsWith(ALERTS) ? "page" : undefined}
         aria-label={t("nav.alerts")}
-        {@attach tooltip({ name: t("nav.alerts"), about: t("nav.about.alerts") }, "right")}
+        {@attach tooltip({ name: t("nav.alerts"), about: t("nav.about.alerts") }, "above")}
       >
         <Bell size={18} />
         {#if alerts.data?.length}<span class="count" aria-label={t("nav.newCount", { count: alerts.data.length })}

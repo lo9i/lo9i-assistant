@@ -14,7 +14,7 @@
   let { label, about, tone = "", onclick, children }: Props = $props();
 </script>
 
-<button class="bar-item fab {tone}" aria-label={label} {onclick} {@attach tooltip({ name: label, about }, "right")}
+<button class="bar-item fab {tone}" aria-label={label} {onclick} {@attach tooltip({ name: label, about }, "above")}
   >{@render children()}</button
 >
 

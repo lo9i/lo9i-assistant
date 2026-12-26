@@ -5,7 +5,7 @@
 import type { Attachment } from "svelte/attachments";
 
 /** "right" is past the sidebar holding the button, not over the rest of it. */
-export type TipSide = "left" | "right" | "below";
+export type TipSide = "left" | "right" | "below" | "above";
 export type Tip = { name?: string; about?: string; note?: string };
 
 export const TIP_DELAY_MS = 150;
@@ -77,9 +77,11 @@ function place(tip: HTMLElement, button: HTMLElement, side: TipSide): void {
     left: () => target.left - GAP - width,
     right: () => (button.closest("aside") ?? button).getBoundingClientRect().right + GAP,
     below: () => target.left + (target.width - width) / 2,
+    above: () => target.left + (target.width - width) / 2,
   };
   const left = lefts[side]();
-  const top = side === "below" ? target.bottom + GAP : target.top + (target.height - height) / 2;
+  const top =
+    side === "below" ? target.bottom + GAP : side === "above" ? target.top - GAP - height : target.top + (target.height - height) / 2;
   tip.style.left = `${within(left, window.innerWidth - width)}px`;
   tip.style.top = `${within(top, window.innerHeight - height)}px`;
 }
