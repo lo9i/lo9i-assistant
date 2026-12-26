@@ -109,6 +109,12 @@ type Words = (
   values: Record<string, string>,
 ) => string;
 
+/** Text written by others as a block of a brief, its fence longer than any in it, so it can't end the block. */
+export function fenced(text: string): string {
+  const fence = "`".repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+  return `${fence}text\n${text}\n${fence}`;
+}
+
 /** What the agent is sent for a ticket, in the app's words (`words`, i18n's t): what to do, and the ticket below it
  * as background written by others, fenced so its text can't end the block. With `feedback`, what to do is address the
  * review comments and failing checks of the pull request it is. */
@@ -118,9 +124,8 @@ export function ticketBrief(ticket: Ticket, words: Words, feedback = false): str
     key: ticket.key,
     title: ticket.title,
   });
-  const fence = "`".repeat(Math.max(3, ...[...ticket.text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
   const parts = [head, ticket.url, words("pagesPage.ticketBackground", { tracker: ticket.tracker })];
-  if (ticket.text) parts.push(`${fence}text\n${ticket.text}\n${fence}`);
+  if (ticket.text) parts.push(fenced(ticket.text));
   return parts.filter(Boolean).join("\n\n");
 }
 

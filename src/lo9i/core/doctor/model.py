@@ -121,8 +121,10 @@ class DoctorAlert(BaseModel):
 
 
 class DoctorPage(BaseModel):
-    """The latest report, the causes marked as known, and whether a check runs now."""
+    """The latest report, the causes marked as known, whether a check runs now, and where a cause is fixed."""
 
     report: DoctorReport | None
     known: list[KnownCause]
     checking: bool = False
+    # The git checkout lo9i runs from, where a coding agent addresses a cause; "" for a copy without git.
+    repository: str = ""

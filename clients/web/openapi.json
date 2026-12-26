@@ -8280,7 +8280,7 @@
             "schema": {
               "type": "string",
               "maxLength": 2000,
-              "pattern": "^https://\\S+$",
+              "pattern": "^(https://\\S+|lo9i:cause/[0-9a-f]+)$",
               "title": "Link"
             }
           }
@@ -11822,6 +11822,11 @@
             "type": "boolean",
             "title": "Checking",
             "default": false
+          },
+          "repository": {
+            "type": "string",
+            "title": "Repository",
+            "default": ""
           }
         },
         "type": "object",
@@ -11830,7 +11835,7 @@
           "known"
         ],
         "title": "DoctorPage",
-        "description": "The latest report, the causes marked as known, and whether a check runs now."
+        "description": "The latest report, the causes marked as known, whether a check runs now, and where a cause is fixed."
       },
       "DoctorReport": {
         "properties": {
@@ -13445,7 +13450,7 @@
           "link": {
             "type": "string",
             "maxLength": 2000,
-            "pattern": "^https://\\S+$",
+            "pattern": "^(https://\\S+|lo9i:cause/[0-9a-f]+)$",
             "title": "Link"
           },
           "thread_id": {

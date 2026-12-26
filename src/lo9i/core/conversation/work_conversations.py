@@ -1,6 +1,7 @@
 """The conversation that works on something outside lo9i, by its link: a pull request whose review and checks the user
-asked a coding agent to address from the projects page. A Store record per user and link, so asking again goes on in
-that conversation, where the agent knows what it did, instead of starting over in a new one."""
+asked a coding agent to address from the projects page, or a cause of the health check's. A Store record per user and
+link, so asking again goes on in that conversation, where the agent knows what it did, instead of starting over in a
+new one."""
 
 from langgraph.store.base import BaseStore
 

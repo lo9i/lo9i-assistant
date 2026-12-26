@@ -1,5 +1,6 @@
-"""The conversation that works on something outside lo9i, by its link: a pull request the projects page asks to address
-(clients/web/src/lib/pages.ts). The web app asks before it opens one, to go on in it."""
+"""The conversation that works on something, by its link: a pull request the projects page asks to address
+(clients/web/src/lib/pages.ts), or a cause the health check found (`lo9i:cause/<id>`, clients/web/src/lib/doctor.ts).
+The web app asks before it opens one, to go on in it."""
 
 from typing import Annotated
 
@@ -9,7 +10,7 @@ from pydantic import BaseModel, Field
 from lo9i.core.agent import AssistantService
 from lo9i.core.config import settings
 
-_LINK = r"^https://\S+$"
+_LINK = r"^(https://\S+|lo9i:cause/[0-9a-f]+)$"
 _MAX_LINK = 2000
 
 

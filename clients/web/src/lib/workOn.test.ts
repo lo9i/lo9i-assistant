@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Handoff } from "./api/types";
-import { goOnIn } from "./workOn";
+import { goOnIn, startIn } from "./workOn";
 
 function setup(handed: Handoff | null, shown: "shown" | "gone" = "shown") {
   const queue = vi.fn();
@@ -29,5 +29,33 @@ describe("goOnIn", () => {
     const { queue, go } = setup(claude, "gone");
     expect(await go()).toBe(false);
     expect(queue).not.toHaveBeenCalled();
+  });
+});
+
+describe("startIn", () => {
+  function starting(handTo: () => Promise<Handoff>) {
+    const chat = { getSnapshot: () => ({ threadId: "owner:new" }) as never, send: vi.fn(async () => {}) };
+    const chats = { startNew: async () => chat, closeChat: vi.fn(async () => {}) };
+    const conversations = { handTo: vi.fn(handTo), delete: vi.fn(async () => {}), keepWorkingOn: vi.fn(async () => {}) };
+    const options = { brief: "Fix it", link: "lo9i:cause/c1", report: vi.fn() };
+    return { chat, chats, conversations, go: () => startIn(chats, conversations as never, "claude", "/app", options) };
+  }
+
+  it("hands a new conversation to the agent, keeps what it works on and sends the brief", async () => {
+    const { chat, conversations, go } = starting(async () => claude);
+    expect(await go()).toEqual(claude);
+    expect(conversations.handTo).toHaveBeenCalledWith("owner:new", "claude", "/app");
+    expect(conversations.keepWorkingOn).toHaveBeenCalledWith("lo9i:cause/c1", "owner:new");
+    expect(chat.send).toHaveBeenCalledWith("Fix it", []);
+  });
+
+  it("leaves no empty conversation when the agent can't be handed one", async () => {
+    const { chat, chats, conversations, go } = starting(async () => {
+      throw new Error("No plugin brings /claude.");
+    });
+    await expect(go()).rejects.toThrow("No plugin");
+    expect(chats.closeChat).toHaveBeenCalledWith(chat);
+    expect(conversations.delete).toHaveBeenCalledWith("owner:new");
+    expect(chat.send).not.toHaveBeenCalled();
   });
 });

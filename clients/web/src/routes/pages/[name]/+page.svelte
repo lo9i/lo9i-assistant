@@ -20,7 +20,7 @@
     type HandToAgent,
     type Ticket,
   } from "$lib/pages";
-  import { goOnIn } from "$lib/workOn";
+  import { goOnIn, startIn } from "$lib/workOn";
   import type { WorkingOn } from "$lib/api/client";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
@@ -140,20 +140,10 @@
   async function handToAgent(command: string, folder: string, brief = "", link = ""): Promise<void> {
     if (handing) return;
     handing = true;
-    // One the agent can't be handed (not installed, no such folder) is closed and deleted again, empty.
     try {
-      const started = await chats.startNew();
-      const threadId = started.getSnapshot().threadId;
-      try {
-        const to = await client.conversations.handTo(threadId, command, folder);
-        if (!brief) notices.notify(t("chat.handedTo", { agent: to.name, folder: to.folder, command }));
-      } catch (e) {
-        await chats.closeChat(started);
-        await client.conversations.delete(threadId);
-        throw e;
-      }
-      if (link) await client.conversations.keepWorkingOn(link, threadId);
-      if (brief) void started.send(brief, []).catch((e: unknown) => notices.report(e));
+      const report = (e: unknown) => notices.report(e);
+      const to = await startIn(chats, client.conversations, command, folder, { brief, link, report });
+      if (!brief) notices.notify(t("chat.handedTo", { agent: to.name, folder: to.folder, command }));
       await goto(resolve("/conversations/open"));
     } catch (e) {
       notices.report(e);

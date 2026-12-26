@@ -18,9 +18,11 @@ def system_timezone() -> str:
     return name if name in available_timezones() else "UTC"
 
 
+# Where lo9i's code is: its checkout, or the copy scripts/deploy.sh made.
+CHECKOUT = Path(__file__).resolve().parents[3]
 # The checkout's .env, so `lo9i` linked onto PATH reads it from any folder, and so does the daemon it starts there; one
 # in the folder it runs in goes over it.
-_CHECKOUT_ENV = Path(__file__).resolve().parents[3] / ".env"
+_CHECKOUT_ENV = CHECKOUT / ".env"
 
 
 class Settings(BaseSettings):

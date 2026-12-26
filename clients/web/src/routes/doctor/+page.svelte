@@ -1,21 +1,24 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
+  import EyeOff from "@lucide/svelte/icons/eye-off";
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import Stethoscope from "@lucide/svelte/icons/stethoscope";
+  import Wrench from "@lucide/svelte/icons/wrench";
   import type { Cause, SetupReport } from "$lib/api/types";
   import { compact } from "$lib/conversationStats";
   import { resource, useDaemon } from "$lib/daemon.svelte";
-  import { changeLabel, contextShare, partSize, setupStatus, setupSummary, times } from "$lib/doctor";
+  import { causeBrief, causeLink, changeLabel, contextShare, kindLabel, partSize, setupStatus, setupSummary, times } from "$lib/doctor";
   import { runQuery } from "$lib/jobs";
   import { localTime } from "$lib/health";
   import { formatDate, t } from "$lib/i18n.svelte";
-  import { levelLabel } from "$lib/logs";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import { openConversation } from "$lib/ui/openConversation";
   import TopBar from "$lib/ui/TopBar.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
+  import { goOnIn, startIn } from "$lib/workOn";
 
   // The daemon's health check (core/doctor/): the day's problems in its log and its conversations, grouped by cause,
   // and the context a new conversation starts with, each against the day before. The daemon checks each day once it
@@ -23,8 +26,12 @@
   // The Setup card is the setup check (core/setup_check/): whether lo9i is installed and set up to work, run when
   // asked since it asks the model's provider whether the key works.
   const { client, chats, notices } = useDaemon();
+  // The coding agent that addresses a cause, by its command.
+  const AGENT = "claude";
   const doctor = resource((c) => c.doctor.get(), ["doctor"]);
   const report = $derived(doctor.data?.report ?? null);
+  // Where lo9i's code is fixed; none for a copy without git, which can't take a fix.
+  const repository = $derived(doctor.data?.repository ?? "");
   // Until one is picked: the one an alert opened, or the first.
   let picked = $state<string | null>(page.url.searchParams.get("c"));
   const cause = $derived(report?.causes.find((c) => c.id === picked) ?? report?.causes[0]);
@@ -52,8 +59,26 @@
     }
   }
 
-  function kind(c: Cause): string {
-    return c.kind === "log" ? t("doctorPage.logLevel", { level: levelLabel(c.level).toLowerCase() }) : t("tokens.conversation");
+  // The cause a coding agent is being sent, until its conversation opens.
+  let addressing = $state<string | null>(null);
+
+  /** Has Claude Code fix the cause in lo9i's own checkout, as Address on a pull request does (routes/pages/[name]): in
+   * the conversation that already works on it, else in a new one, opened in Chat. The press is the user's go-ahead. */
+  async function address(c: Cause, folder: string): Promise<void> {
+    if (addressing) return;
+    addressing = c.id;
+    try {
+      const [brief, link] = [causeBrief(c), causeLink(c)];
+      const existing = await client.conversations.workingOn(link);
+      const wentOn = existing && (await goOnIn(chats, client.conversations, existing.threadId, AGENT, folder, brief));
+      const report = (e: unknown) => notices.report(e);
+      if (!wentOn) await startIn(chats, client.conversations, AGENT, folder, { brief, link, report });
+      await goto(resolve("/conversations/open"));
+    } catch (e) {
+      notices.report(e);
+    } finally {
+      addressing = null;
+    }
   }
 
   function checked(): string {
@@ -106,7 +131,7 @@
               <tr
                 ><th>{t("doctorPage.cause")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th>{t("doctorPage.howOften")}</th><th
                   class="hide-narrow">{t("doctorPage.last")}</th
-                ></tr
+                ><th class="quick" aria-label={t("doctorPage.actions")}></th></tr
               >
             </thead>
             <tbody>
@@ -118,9 +143,26 @@
                       {c.title}
                     </button>
                   </td>
-                  <td class="text-label hide-narrow">{kind(c)}</td>
+                  <td class="text-label hide-narrow">{kindLabel(c)}</td>
                   <td class="text-label">{times(c)}</td>
                   <td class="text-label hide-narrow">{localTime(c.last)}</td>
+                  <td class="quick">
+                    {#if repository}
+                      <button
+                        class="btn btn--icon"
+                        aria-label={t("doctorPage.address")}
+                        title={t("doctorPage.address")}
+                        disabled={addressing !== null}
+                        onclick={(e) => (e.stopPropagation(), address(c, repository))}><Wrench size={16} /></button
+                      >
+                    {/if}
+                    <button
+                      class="btn btn--icon"
+                      aria-label={t("doctorPage.ignore")}
+                      title={t("doctorPage.ignore")}
+                      onclick={(e) => (e.stopPropagation(), act(() => client.doctor.markKnown(c.id)))}><EyeOff size={16} /></button
+                    >
+                  </td>
                 </tr>
               {/each}
             </tbody>
@@ -170,7 +212,7 @@
           </header>
           <dl>
             <dt class="micro-label">{t("alerts.kind")}</dt>
-            <dd>{kind(cause)}</dd>
+            <dd>{kindLabel(cause)}</dd>
             {#if cause.where}<dt class="micro-label">{t("doctorPage.where")}</dt>
               <dd class="mono">{cause.where}</dd>{/if}
             <dt class="micro-label">{t("doctorPage.howOften")}</dt>
@@ -332,6 +374,16 @@
     font-weight: 500;
     text-align: left;
     cursor: pointer;
+  }
+  /* Address and Ignore on each row; the negative margin keeps the row as tall as its text. */
+  .quick {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .quick .btn {
+    --btn-icon-size: 28px;
+    margin: -6px 0;
   }
   .details {
     flex: none;

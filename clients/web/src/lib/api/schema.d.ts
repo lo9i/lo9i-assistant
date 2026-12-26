@@ -5377,7 +5377,7 @@ export interface components {
         };
         /**
          * DoctorPage
-         * @description The latest report, the causes marked as known, and whether a check runs now.
+         * @description The latest report, the causes marked as known, whether a check runs now, and where a cause is fixed.
          */
         DoctorPage: {
             report: components["schemas"]["DoctorReport"] | null;
@@ -5388,6 +5388,11 @@ export interface components {
              * @default false
              */
             checking: boolean;
+            /**
+             * Repository
+             * @default
+             */
+            repository: string;
         };
         /** DoctorReport */
         DoctorReport: {

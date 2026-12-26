@@ -43,6 +43,9 @@ async def test_the_conversation_kept_for_a_link_until_its_deleted(http, service,
     assert await work_conversations.current(service.store, "owner", PR) is None
 
 
-async def test_only_https_links(http):
-    answer = await http.put("/work-conversations", json={"link": "javascript:x", "thread_id": "owner:abc"})
-    assert answer.status_code == 422
+async def test_only_https_links_and_the_health_checks_causes(http):
+    for link in ("javascript:x", "lo9i:other/ab12", "lo9i:cause/"):
+        answer = await http.put("/work-conversations", json={"link": link, "thread_id": "owner:abc"})
+        assert answer.status_code == 422
+    answer = await http.put("/work-conversations", json={"link": "lo9i:cause/ab12", "thread_id": "owner:abc"})
+    assert answer.status_code == 200

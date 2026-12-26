@@ -499,7 +499,10 @@ async def test_the_health_check_runs_on_demand_and_known_noise_is_marked(client,
     path.parent.mkdir(parents=True, exist_ok=True)
     local = datetime.now().astimezone()
     path.write_text(f"{local:%Y-%m-%d %H:%M:%S},000 WARNING lo9i.core.channels.telegram: Poll failed\n")
-    assert (await client.doctor.get()).report is None
+    before = await client.doctor.get()
+    assert before.report is None
+    # Where a coding agent fixes a cause: the checkout this code runs from.
+    assert (Path(before.repository) / "src/lo9i/core/doctor").is_dir()
     assert (await client.doctor.check()).checking
     await service.doctor.wait()
     page = await client.doctor.get()

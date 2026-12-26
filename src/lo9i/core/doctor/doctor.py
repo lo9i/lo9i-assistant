@@ -9,6 +9,7 @@ from langgraph.store.base import BaseStore
 
 from lo9i.core import i18n, notifications
 from lo9i.core.bus import EventBus
+from lo9i.core.config import CHECKOUT
 from lo9i.core.doctor import changes, conversation_causes, log_causes, records
 from lo9i.core.doctor.causes import group
 from lo9i.core.doctor.clock import day_of
@@ -48,6 +49,7 @@ class Doctor:
             report=report.model_copy(update={"context": changes.named(report.context, t)}) if report else None,
             known=await records.known(self._store, user_id),
             checking=self._checking is not None,
+            repository=await asyncio.to_thread(_repository),
         )
 
     async def context(self, user_id: str, t: Texts) -> StartingContext:
@@ -145,3 +147,7 @@ class Doctor:
             self._store, self._states(), user_id, day, set(self._running())
         )
         return [*group("log", logged), *group("conversation", talks)]
+
+
+def _repository() -> str:
+    return str(CHECKOUT) if (CHECKOUT / ".git").exists() else ""
