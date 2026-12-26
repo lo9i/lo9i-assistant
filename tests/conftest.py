@@ -350,7 +350,6 @@ class Digests:
         self.answer: asyncio.Event | None = None
         self.result: Callable[[DigestInput], MemoryDigest] = lambda data: MemoryDigest(
             episode_summary=f"episode {len(self.inputs)}",
-            profile=data.profile,
             new_facts=[],
             outdated_fact_ids=[],
         )

@@ -28,7 +28,7 @@ from lo9i.core.events import Error
 from lo9i.core.llm.choice import ModelChoice
 from lo9i.core.llm.errors import too_large
 from lo9i.core.memory.facts import Fact
-from lo9i.core.memory.profile import Profile
+from lo9i.core.memory.profile import Profile, SectionUpdate
 from lo9i.core.subagent import TOO_LARGE
 from tests.conftest import collect
 
@@ -232,7 +232,7 @@ class _HalvingModel:
         first = "a" * 3000 in prompt
         return MemoryDigest(
             episode_summary="talked about a" if first else "talked about b",
-            profile=Profile(goals=["run"] if first else ["run", "swim"]),
+            profile_updates=[SectionUpdate(section="goals", items=["run"] if first else ["run", "swim"])],
             new_facts=["likes a", "likes x"] if first else ["likes b"],
             outdated_fact_ids=["f1"] if first else ["found-1"],
         )
@@ -248,9 +248,13 @@ async def test_a_digest_refused_as_too_large_is_made_in_halves(monkeypatch):
     second_prompt = model.prompts[-1]
     assert "met before" in second_prompt and "talked about a" in second_prompt
     assert "[found-0] likes a" in second_prompt and "f1" not in second_prompt and "[f2]" in second_prompt
+    assert '"run"' in second_prompt
     assert joined == MemoryDigest(
         episode_summary="talked about a\n\ntalked about b",
-        profile=Profile(goals=["run", "swim"]),
+        profile_updates=[
+            SectionUpdate(section="goals", items=["run"]),
+            SectionUpdate(section="goals", items=["run", "swim"]),
+        ],
         new_facts=["likes a", "likes b"],
         outdated_fact_ids=["f1"],
     )
@@ -263,13 +267,13 @@ async def test_a_digest_over_the_limits_is_asked_again_with_the_error(monkeypatc
 
         async def ainvoke(self, messages):
             self.prompts.append(messages[0].text)
-            if len(self.prompts) == 1:
-                Profile(how_to_reply=[str(i) for i in range(9)])
-            return MemoryDigest(episode_summary="s", profile=Profile(), new_facts=[], outdated_fact_ids=[])
+            items = [str(i) for i in range(9 if len(self.prompts) == 1 else 8)]
+            update = SectionUpdate(section="how_to_reply", items=items)
+            return MemoryDigest(episode_summary="s", profile_updates=[update], new_facts=[], outdated_fact_ids=[])
 
     model = _Model()
     monkeypatch.setattr(digest_module, "build_structured", lambda choice, model_name, schema, meter: model)
     digest = build_digester(ModelChoice("anthropic", "m", "w"), cast(Any, None))
     result = await digest(DigestInput("", Profile(), [], "USER: hi"))
-    assert result.episode_summary == "s"
-    assert "rejected" in model.prompts[1] and "too_long" in model.prompts[1]
+    assert len(result.profile_updates[0].items) == 8 and len(model.prompts) == 2
+    assert "rejected" in model.prompts[1] and "how_to_reply has 9 items" in model.prompts[1]

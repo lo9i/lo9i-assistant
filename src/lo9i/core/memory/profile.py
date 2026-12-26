@@ -1,6 +1,7 @@
 """The user profile: one structured document per user, a few short lists the system prompt shows. It is about
 the user's life, never about this assistant (its setup, channels, tools, ids) or the tasks they give it."""
 
+from collections.abc import Sequence
 from typing import Literal
 
 from langgraph.store.base import BaseStore
@@ -13,7 +14,7 @@ Section = Literal["about", "people", "how_to_reply", "routine", "goals", "intere
 # Every item is in every system prompt, so each section stays short. A full section gets items
 # replaced or merged, not appended.
 MAX_ITEMS = 8
-# Items a digest may drop at once whatever the profile's size, so a small profile can still lose an outdated item.
+# Items an update may drop at once whatever the section's size, so a short section can still lose outdated ones.
 _DROPPED_FREELY = 2
 
 _KEY = "profile"
@@ -57,6 +58,25 @@ class Profile(BaseModel):
     )
 
 
+def _sections_guide() -> str:
+    return "\n".join(f"{name}: {info.description}" for name, info in Profile.model_fields.items())
+
+
+class SectionUpdate(BaseModel):
+    """A profile section as a model rewrites it. Its length isn't validated, so one too long is refused on its own
+    (`updated`) instead of failing the whole answer it comes in."""
+
+    section: Section = Field(description=f"The section to change:\n{_sections_guide()}")
+    items: list[str] = Field(
+        description=f"The section's full new list: the items kept, copied as they are, and the new ones. At most "
+        f"{MAX_ITEMS}; it replaces the section."
+    )
+
+    @property
+    def too_long(self) -> bool:
+        return len(self.items) > MAX_ITEMS
+
+
 def namespace(user_id: str) -> tuple[str, ...]:
     return (_NAMESPACE_ROOT, user_id)
 
@@ -70,15 +90,25 @@ async def save(store: BaseStore, user_id: str, profile: Profile) -> None:
     await store.aput(namespace(user_id), _KEY, profile.model_dump())
 
 
-def drops_most_of(before: Profile, after: Profile) -> bool:
-    """Whether `after` has fewer than half of `before`'s items, and more than a couple fewer: a digest returns the
-    whole profile, and one that came back nearly empty would wipe what years of conversations taught."""
-    had, has = _count(before), _count(after)
-    return has * 2 < had and had - has > _DROPPED_FREELY
+def updated(profile: Profile, updates: Sequence[SectionUpdate]) -> tuple[Profile, list[str]]:
+    """The profile with the updates made in order, and why each one refused was left out. A refused one leaves its
+    section as it was and doesn't stop the others."""
+    refused: list[str] = []
+    for update in updates:
+        before: list[str] = getattr(profile, update.section)
+        if update.too_long:
+            refused.append(f"{update.section}: {len(update.items)} items, over the {MAX_ITEMS} allowed")
+        elif _drops_most(before, update.items):
+            refused.append(f"{update.section}: {len(update.items)} items left of {len(before)}")
+        else:
+            profile = profile.model_copy(update={update.section: update.items})
+    return profile, refused
 
 
-def _count(profile: Profile) -> int:
-    return sum(len(items) for _, items in sections(profile))
+def _drops_most(before: list[str], after: list[str]) -> bool:
+    """Whether an update leaves fewer than half of a section's items, and more than a couple fewer: more likely a list
+    the model cut short than one it meant."""
+    return len(after) * 2 < len(before) and len(before) - len(after) > _DROPPED_FREELY
 
 
 def render(profile: Profile) -> str:

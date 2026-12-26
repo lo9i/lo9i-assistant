@@ -489,7 +489,6 @@ async def test_what_a_conversation_leaves_open_becomes_a_loop_and_what_it_shows_
     assert done is not None
     digests.result = lambda data: MemoryDigest(
         episode_summary="e",
-        profile=data.profile,
         new_facts=[],
         outdated_fact_ids=[],
         open_items=[LoopDraft(text="Wait for Ana's answer", due="2026-11-10")],

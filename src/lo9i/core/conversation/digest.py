@@ -19,7 +19,7 @@ from lo9i.core.llm.choice import ModelChoice
 from lo9i.core.llm.errors import too_large
 from lo9i.core.memory.facts import Fact
 from lo9i.core.memory.facts import render as render_facts
-from lo9i.core.memory.profile import Profile
+from lo9i.core.memory.profile import MAX_ITEMS, Profile, SectionUpdate, updated
 from lo9i.core.proactive import loops
 from lo9i.core.proactive.model import LoopDraft, OpenLoop
 from lo9i.core.usage.log import UsageLog
@@ -28,7 +28,11 @@ from lo9i.core.usage.meter import TokenMeter
 
 class MemoryDigest(BaseModel):
     episode_summary: str = Field(description="Summary of the transcript only: topics, decisions, outcomes.")
-    profile: Profile = Field(description="The full updated user profile.")
+    profile_updates: list[SectionUpdate] = Field(
+        default=[],
+        description="Only the profile sections the transcript changes, each once; the others stay as they are. "
+        "Usually none.",
+    )
     new_facts: list[str] = Field(
         description="Lasting details about the user that are not saved yet, as the rules allow; usually none."
     )
@@ -66,15 +70,28 @@ def build_digester(choice: ModelChoice, usage: UsageLog) -> Digester:
     async def _digest(data: DigestInput) -> MemoryDigest:
         prompt = _prompt(data)
         try:
-            return MemoryDigest.model_validate(await llm.ainvoke([HumanMessage(prompt)]))
+            digest = MemoryDigest.model_validate(await llm.ainvoke([HumanMessage(prompt)]))
+            problem = _over_limit(digest)
         except ValidationError as e:
-            # The model broke a limit (most often a profile section over MAX_ITEMS): asked once more with the error.
-            retry = (
-                f"{prompt}\n\nYour previous answer was rejected:\n{e}\nFix it: merge or drop items to fit the limits."
-            )
-            return MemoryDigest.model_validate(await llm.ainvoke([HumanMessage(retry)]))
+            digest, problem = None, str(e)
+        if digest is not None and not problem:
+            return digest
+        # Asked once more with what was wrong. A section still too long is left out when the digest is saved.
+        retry = (
+            f"{prompt}\n\nYour previous answer was rejected:\n{problem}\nFix it: merge or drop items to fit the limits."
+        )
+        return MemoryDigest.model_validate(await llm.ainvoke([HumanMessage(retry)]))
 
     return _in_halves(_digest)
+
+
+def _over_limit(digest: MemoryDigest) -> str:
+    """What's wrong with the profile sections that have too many items; empty when none has."""
+    return "\n".join(
+        f"Profile section {u.section} has {len(u.items)} items; at most {MAX_ITEMS} are allowed."
+        for u in digest.profile_updates
+        if u.too_long
+    )
 
 
 def _in_halves(digest: Digester) -> Digester:
@@ -102,7 +119,8 @@ def _after(data: DigestInput, first: MemoryDigest, transcript: str) -> DigestInp
     found = [Fact(f"{_FOUND}{i}", text) for i, text in enumerate(first.new_facts)]
     before = "\n\n".join(filter(None, [data.previous_summary, first.episode_summary]))
     still_open = [loop for loop in data.open_loops if loop.id not in first.done_loop_ids]
-    return DigestInput(before, first.profile, [*kept, *found], transcript, still_open)
+    learned, _ = updated(data.profile, first.profile_updates)
+    return DigestInput(before, learned, [*kept, *found], transcript, still_open)
 
 
 def _joined(first: MemoryDigest, second: MemoryDigest) -> MemoryDigest:
@@ -111,7 +129,7 @@ def _joined(first: MemoryDigest, second: MemoryDigest) -> MemoryDigest:
     found = [text for i, text in enumerate(first.new_facts) if f"{_FOUND}{i}" not in outdated]
     return MemoryDigest(
         episode_summary=f"{first.episode_summary}\n\n{second.episode_summary}",
-        profile=second.profile,
+        profile_updates=[*first.profile_updates, *second.profile_updates],
         new_facts=[*found, *second.new_facts],
         outdated_fact_ids=[
             *first.outdated_fact_ids,

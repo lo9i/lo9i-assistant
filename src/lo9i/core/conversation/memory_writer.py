@@ -40,16 +40,6 @@ _RELATED_PER_MESSAGE = 3
 _MESSAGES_LOOKED_UP = 20
 
 
-class ProfileDroppedError(Exception):
-    """The digest gave back a profile missing most of the saved one. Nothing of the part is saved, so it stays and
-    is digested again later."""
-
-    def __init__(self, thread_id: str) -> None:
-        super().__init__(
-            f"The digest of conversation {thread_id} dropped most of the profile; it is tried again later."
-        )
-
-
 class RelatedFacts(Protocol):
     async def facts_near(self, user_id: str, texts: Sequence[str], limit_each: int) -> list[Fact]: ...
 
@@ -130,9 +120,7 @@ class MemoryWriter:
             return []
 
     async def _save(self, user_id: str, part: PendingPart, digest: MemoryDigest) -> None:
-        if profile.drops_most_of(await profile.load(self._store, user_id), digest.profile):
-            raise ProfileDroppedError(part.thread_id)
-        await profile.save(self._store, user_id, digest.profile)
+        await self._update_profile(user_id, part, digest)
         for text in digest.new_facts:
             await facts.add(self._store, user_id, text)
         for fact_id in digest.outdated_fact_ids:
@@ -141,6 +129,18 @@ class MemoryWriter:
             self._store, user_id, episodes.Episode(part.started_at, part.ended_at, digest.episode_summary)
         )
         await self._keep_loops(user_id, part, digest)
+
+    async def _update_profile(self, user_id: str, part: PendingPart, digest: MemoryDigest) -> None:
+        """An update that's refused is only logged: the rest of the digest is saved, and the part isn't tried again,
+        as the model would likely answer the same."""
+        if not digest.profile_updates:
+            return
+        current = await profile.load(self._store, user_id)
+        changed, refused = profile.updated(current, digest.profile_updates)
+        if changed != current:
+            await profile.save(self._store, user_id, changed)
+        if refused:
+            logger.warning("Left out profile updates from conversation %s: %s", part.thread_id, "; ".join(refused))
 
     async def _keep_loops(self, user_id: str, part: PendingPart, digest: MemoryDigest) -> None:
         """What the part left open becomes open loops of its conversation; what it shows done is closed."""

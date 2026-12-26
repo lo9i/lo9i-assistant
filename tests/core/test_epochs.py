@@ -11,8 +11,10 @@ from lo9i.core.config import settings
 from lo9i.core.conversation import pending, summaries
 from lo9i.core.conversation.digest import MemoryDigest
 from lo9i.core.conversation.epochs import cut_index, estimate_tokens, usage_anchor
-from lo9i.core.memory import profile
-from lo9i.core.memory.profile import Profile
+from lo9i.core.memory import facts, profile
+from lo9i.core.memory.profile import MAX_ITEMS, Profile, SectionUpdate, updated
+from lo9i.core.proactive import loops
+from lo9i.core.proactive.model import LoopDraft
 from tests.conftest import collect
 
 
@@ -65,7 +67,7 @@ async def test_a_new_epoch_waits_only_for_the_summary(service, script, digests, 
 async def test_the_memory_writer_digests_the_archived_part(service, script, digests, small_epochs):
     digests.result = lambda data: MemoryDigest(
         episode_summary="talked about agents",
-        profile=data.profile.model_copy(update={"work": ["software engineer"]}),
+        profile_updates=[SectionUpdate(section="work", items=["software engineer"])],
         new_facts=["dentist on Friday"],
         outdated_fact_ids=[],
     )
@@ -87,41 +89,47 @@ async def test_a_failed_digest_is_tried_again(service, script, digests, small_ep
     digests.result = lambda data: (_ for _ in ()).throw(RuntimeError("model down"))
     await service.memory_writer.write_all()
     assert len(await pending.load_all(service.store, "u")) == 1
-    digests.result = lambda data: MemoryDigest(
-        episode_summary="later", profile=data.profile, new_facts=[], outdated_fact_ids=[]
-    )
+    digests.result = lambda data: MemoryDigest(episode_summary="later", new_facts=[], outdated_fact_ids=[])
     await service.memory_writer.write_all()
     assert (await service.memory_snapshot("u")).episodes == ["later"]
 
 
-async def test_a_digest_that_empties_the_profile_is_not_saved_and_tried_again(service, script, digests, small_epochs):
-    full = Profile(about=["Name: Ana", "Lives in Rome"], work=["Engineer"], interests=["Chess", "Opera"])
+async def test_a_refused_profile_update_is_left_out_and_the_rest_saved(service, script, digests, small_epochs, caplog):
+    full = Profile(about=["Name: Ana"], work=["Engineer"], interests=["Chess", "Opera", "Tennis", "Tea"])
     await profile.save(service.store, "u", full)
+    old = await facts.add(service.store, "u", "lives in Rome")
     session = await service.session("u", "cli")
     await collect(service.send(session, "one"))
     await collect(service.send(session, "two"))
     digests.result = lambda data: MemoryDigest(
-        episode_summary="lost", profile=Profile(goals=["A collar"]), new_facts=["kept?"], outdated_fact_ids=[]
+        episode_summary="kept",
+        profile_updates=[
+            SectionUpdate(section="interests", items=["Chess"]),
+            SectionUpdate(section="how_to_reply", items=[str(i) for i in range(MAX_ITEMS + 1)]),
+            SectionUpdate(section="work", items=["Architect"]),
+        ],
+        new_facts=["lives in Oslo"],
+        outdated_fact_ids=[old],
+        open_items=[LoopDraft(text="Call Ana")],
     )
     await service.memory_writer.write_all()
+    assert await profile.load(service.store, "u") == full.model_copy(update={"work": ["Architect"]})
     memory = await service.memory_snapshot("u")
-    assert await profile.load(service.store, "u") == full and memory.episodes == [] and memory.facts == []
-    assert len(await pending.load_all(service.store, "u")) == 1
-    digests.result = lambda data: MemoryDigest(
-        episode_summary="later",
-        profile=data.profile.model_copy(update={"work": []}),
-        new_facts=[],
-        outdated_fact_ids=[],
-    )
-    await service.memory_writer.write_all()
-    assert (await profile.load(service.store, "u")).work == [] and await pending.load_all(service.store, "u") == []
+    assert memory.episodes == ["kept"] and memory.facts == ["lives in Oslo"]
+    assert [loop.text for loop in await loops.open_loops(service.store, "u")] == ["Call Ana"]
+    assert await pending.load_all(service.store, "u") == []
+    [record] = [r for r in caplog.records if r.name.endswith("memory_writer")]
+    assert record.levelname == "WARNING" and record.exc_info is None
+    assert "interests" in record.getMessage() and "how_to_reply" in record.getMessage()
 
 
-def test_a_profile_may_lose_a_few_items_or_less_than_half():
-    big = Profile(about=["a", "b", "c", "d"], work=["e", "f"])
-    assert not profile.drops_most_of(big, Profile(about=["a", "b", "c"]))
-    assert profile.drops_most_of(big, Profile(about=["a", "b"]))
-    assert not profile.drops_most_of(Profile(about=["a", "b"]), Profile())
+def test_a_section_may_lose_a_couple_of_items_or_up_to_half():
+    def refused(before: int, after: int) -> bool:
+        items = [str(i) for i in range(before)]
+        return bool(updated(Profile(work=items), [SectionUpdate(section="work", items=items[:after])])[1])
+
+    assert not refused(2, 0) and not refused(8, 4)
+    assert refused(3, 0) and refused(8, 3)
 
 
 async def test_a_deleted_conversation_leaves_nothing_to_digest(service, script, digests, small_epochs):
