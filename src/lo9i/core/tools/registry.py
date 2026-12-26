@@ -24,6 +24,11 @@ OnlyReads = Callable[[Mapping[str, Any]], bool]
 # In a tool's metadata: a run that read content from outside calls it without asking (core/untrusted.py), always or
 # for the calls that only read.
 _FREE_WHEN_TAINTED = "lo9i_free_when_tainted"
+# Whether a tool's call, by its arguments, sends text out of this computer.
+SendsOut = Callable[[Mapping[str, Any]], bool]
+# In a tool's metadata: a run that read content from outside and this computer's files asks before calling it, though
+# it's free when tainted.
+_SENDS_OUT = "lo9i_sends_out"
 
 # Tool modules live next to this one.
 _PACKAGE = __name__.rpartition(".")[0]
@@ -35,13 +40,16 @@ def register(
     subagents: bool = False,
     group: str = "",
     free_when_tainted: bool | OnlyReads = False,
+    sends_out: SendsOut | None = None,
     reads_past: bool = False,
 ) -> Callable[[BaseTool], BaseTool]:
     """Add a tool to the registry under a toolset name. With `subagents`, subagents get it too. With `group`, a
     conversation gets it once it loads the group; subagents, which load nothing, get it all the same. Without
     `free_when_tainted`, for a tool that only reads or asks the user anyway, a run that read content from outside
     asks the user before calling it (core/untrusted.py), so a new tool asks unless it says otherwise;
-    a function there says it of each call, by its arguments.
+    a function there says it of each call, by its arguments. `sends_out`, for one free then, says which of its calls
+    send what they're given out of this computer (a page's address, a search): they ask once the run may have read
+    this computer's files too.
     `reads_past`, for a tool outside the memory toolset that tells of other conversations: an anonymous one doesn't get
     it (core/memoryless.py)."""
 
@@ -55,6 +63,8 @@ def register(
             _GROUPS[tool.name] = group
         if reads_past:
             _READS_PAST.add(tool.name)
+        if sends_out is not None:
+            tool.metadata = {**(tool.metadata or {}), _SENDS_OUT: sends_out}
         return free(tool, free_when_tainted) if free_when_tainted else tool
 
     return _decorator
@@ -69,6 +79,11 @@ def free(tool: BaseTool, when: bool | OnlyReads = True) -> BaseTool:
 def is_free_when_tainted(tool: BaseTool, arguments: Mapping[str, Any] | None = None) -> bool:
     free = (tool.metadata or {}).get(_FREE_WHEN_TAINTED, False)
     return bool(free(arguments or {}) if callable(free) else free)
+
+
+def sends_out(tool: BaseTool, arguments: Mapping[str, Any]) -> bool:
+    sends = (tool.metadata or {}).get(_SENDS_OUT)
+    return bool(sends(arguments)) if callable(sends) else False
 
 
 def uses_memory(name: str) -> bool:

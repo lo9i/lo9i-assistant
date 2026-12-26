@@ -3,7 +3,7 @@
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
-from lo9i.core import untrusted
+from lo9i.core import own_pages, untrusted
 from lo9i.core.context import Context, require_secrets, require_store
 from lo9i.core.internet import brave_key
 from lo9i.core.internet.fetch import FetchError
@@ -18,7 +18,7 @@ _MAX_RESULTS = 10
 _web = WebService()
 
 
-@register("web", subagents=True, free_when_tainted=True)
+@register("web", subagents=True, free_when_tainted=True, sends_out=lambda arguments: True)
 @tool
 async def web_search(query: str, runtime: ToolRuntime[Context], limit: int = 5) -> str:
     """Search the web. Returns titles, URLs and short snippets. Use web_extract to read a result."""
@@ -33,7 +33,12 @@ async def web_search(query: str, runtime: ToolRuntime[Context], limit: int = 5) 
     return untrusted.wrap(_format(outcome), "web_search")
 
 
-@register("web", subagents=True, free_when_tainted=True)
+@register(
+    "web",
+    subagents=True,
+    free_when_tainted=True,
+    sends_out=lambda arguments: not own_pages.is_local(str(arguments.get("url") or "")),
+)
 @tool
 async def web_extract(url: str) -> str:
     """Read a web page as text. Long pages are shortened; the full text is saved in the workspace."""

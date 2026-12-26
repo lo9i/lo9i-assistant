@@ -2,6 +2,8 @@
 ports. What the browser reads there doesn't taint the run (core/untrusted.py), though it's still marked as data."""
 
 import json
+import re
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -14,6 +16,21 @@ _LOCAL = ("localhost", "127.0.0.1", "::1")
 # someone outside wrote (an issue's, a feed's).
 _BROWSER = "browser"
 _READERS = ("open_page", "read_page", "scroll", "list_tabs")
+
+
+# Only an address plainly of this computer: a browser and Python may read an odd one (a backslash, a user name) as
+# different hosts.
+_LOCAL_ADDRESS = re.compile(r"https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]\S*)?", re.IGNORECASE)
+
+
+def is_local(url: str) -> bool:
+    """Whether opening this address stays on this computer."""
+    return _LOCAL_ADDRESS.fullmatch(url) is not None
+
+
+def opens_local(server: str, tool: str, arguments: Mapping[str, Any]) -> bool:
+    """Whether a call has the browser open a page of this computer."""
+    return server == _BROWSER and tool == "open_page" and is_local(str(arguments.get("url") or ""))
 
 
 def is_own(url: str) -> bool:

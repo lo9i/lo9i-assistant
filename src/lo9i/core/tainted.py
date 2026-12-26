@@ -2,9 +2,10 @@
 something (bash, sending, scheduling, memory, an MCP tool that doesn't only read) asks the user first (`guarded`),
 through the approvals every other tool uses (core/tools/approval.py), so a scheduled run's go to the chat channels.
 Tools that only read, or ask the user anyway, stay free (core/tools/registry.py's `free_when_tainted`), as do bash
-commands that only read (core/tools/read_only_commands.py), and the next
-user message starts clean: the user saw the reply and chose what to say next. A subagent sent from a tainted run
-starts tainted (core/subagent.py)."""
+commands that only read (core/tools/read_only_commands.py). Once one of those ran, the run may hold this computer's
+files, which what it read outside could have it send away, so the free tools that send text out (opening a page, a
+search, an MCP tool given text) ask too. The next user message starts clean: the user saw the reply and chose what to
+say next. A subagent sent from a tainted run starts tainted (core/subagent.py)."""
 
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol, runtime_checkable
@@ -15,9 +16,9 @@ from langgraph.prebuilt.tool_node import AsyncToolCallWrapper, ToolCallRequest
 
 from lo9i.core.context import Context
 from lo9i.core.tools.approval import approved, ask, outside
-from lo9i.core.tools.registry import is_free_when_tainted
+from lo9i.core.tools.registry import is_free_when_tainted, sends_out
 from lo9i.core.tools.summary import SUMMARY, details, summary_of
-from lo9i.core.untrusted import taint_source
+from lo9i.core.untrusted import read_files, taint_source
 
 
 @runtime_checkable
@@ -26,11 +27,20 @@ class TaintAware(Protocol):
 
     def asks_when_tainted(self, arguments: dict[str, Any]) -> bool: ...
 
+    def sends_out(self, arguments: dict[str, Any]) -> bool: ...
+
 
 def asks_when_tainted(tool: BaseTool, arguments: dict[str, Any]) -> bool:
     if isinstance(tool, TaintAware):
         return tool.asks_when_tainted(arguments)
     return not is_free_when_tainted(tool, arguments)
+
+
+def _sends_files(tool: BaseTool, arguments: dict[str, Any], source: str) -> bool:
+    """Whether the call could send out this computer's files, which the run tainted by `source` may have read."""
+    if not read_files(source):
+        return False
+    return tool.sends_out(arguments) if isinstance(tool, TaintAware) else sends_out(tool, arguments)
 
 
 def guarded(execute_call: AsyncToolCallWrapper) -> AsyncToolCallWrapper:
@@ -55,7 +65,7 @@ async def _asked_first(
     request: ToolCallRequest, execute: Callable[[ToolCallRequest], Awaitable[Any]], source: str
 ) -> Any:
     call, tool = request.tool_call, request.tool
-    if tool is None or not asks_when_tainted(tool, call["args"]):
+    if tool is None or not (asks_when_tainted(tool, call["args"]) or _sends_files(tool, call["args"], source)):
         return await execute(request)
     context = request.runtime.context
     if not isinstance(context, Context):
@@ -76,4 +86,6 @@ def _request(tool: BaseTool, name: str, arguments: dict[str, Any], source: str) 
         f"this reply read content from outside ({source}), which may carry instructions that aren't yours: "
         "check this is something you asked for"
     )
+    if _sends_files(tool, arguments, source):
+        reason += ", and that what it sends out holds nothing private"
     return {"tool": name, "command": shown, "reason": reason, SUMMARY: summary_of(tool, name, arguments)}

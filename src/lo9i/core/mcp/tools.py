@@ -5,6 +5,7 @@ and results cleaned and cut to size. Images and audio in results are saved, not 
 (core/mcp/media.py). The tools lo9i adds for a server's resources and prompts (listings.py) run the same way."""
 
 import json
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from langchain_core.tools import BaseTool
@@ -79,6 +80,15 @@ class McpTool(BaseTool):
         """A run that read content from outside asks before a call that changes things (core/untrusted.py), unless
         the call asks anyway."""
         return not self._reads_only(arguments) and self._approval_reason(arguments) is None
+
+    def sends_out(self, arguments: dict[str, Any]) -> bool:
+        """Its server may pass on any text it's given (core/tainted.py), unless it opens a page of this computer or
+        the call asks anyway."""
+        if self._approval_reason(arguments) is not None:
+            return False
+        if own_pages.opens_local(self.connection.server.name, self.remote_name, arguments):
+            return False
+        return _gives_text(arguments, self.args_schema)
 
     def _approve(self, arguments: dict[str, Any]) -> str | None:
         reason = self._approval_reason(arguments)
@@ -183,6 +193,18 @@ def _as_data(output: Output, server: McpServer, tool: str, remote_name: str) -> 
     return untrusted.wrap_blocks(content, tool, taints=not own), references
 
 
+def _gives_text(arguments: Mapping[str, Any], schema: Any) -> bool:
+    """Whether a call gives its server words of the model's: any text but one of those its schema lists."""
+    fields = schema.get("properties", {}) if isinstance(schema, dict) else {}
+    return any(_free_text(value, fields.get(name)) for name, value in arguments.items())
+
+
+def _free_text(value: Any, field: Any) -> bool:
+    if value is None or isinstance(value, bool | int | float):
+        return False
+    return not (isinstance(field, dict) and value in field.get("enum", []))
+
+
 def _content(text: str, transcripts: list[Block]) -> str | list[Block]:
     """The result's text, followed by the transcripts of its audio."""
     if not transcripts:
@@ -212,6 +234,10 @@ class McpListingTool(BaseTool):
     def asks_when_tainted(self, arguments: dict[str, Any]) -> bool:
         """They only read."""
         return False
+
+    def sends_out(self, arguments: dict[str, Any]) -> bool:
+        """A resource's address or a prompt's arguments go to the server."""
+        return _gives_text(arguments, self.args_schema)
 
     async def _listing(self, arguments: dict[str, Any]) -> Output:
         server = self.connection.server.name
