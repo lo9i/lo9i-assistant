@@ -112,10 +112,9 @@
 </SidePanel>
 
 <style>
-  /* Compact tabs: the panel header stays short, and the five names fit its first width in either language. */
+  /* The app's tabs, closer together: the five names fit the panel's first width in either language. */
   .tabs {
     min-width: 0;
-    padding: 2px 1px;
     gap: 0;
   }
   /* In a panel dragged narrow their names are cut, so every tab stays in reach. */
@@ -124,7 +123,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 2px 3px;
+    padding: 4px;
     font-size: 11px;
   }
   /* As the sidebar's icons while it's collapsed, its counts included. */
