@@ -1352,6 +1352,12 @@
     "workOnTicket": "¿Trabajar en {key}?",
     "workOnTicketIn": "{agent} trabaja en él en {folder}, en una conversación nueva.",
     "workOnIt": "Trabajar en ello",
+    "feedbackBrief": "Resuelve los comentarios de revisión y los checks que fallan del pull request {key} de {tracker}: {title}\n\nTrabaja en la rama del pull request. Si esta carpeta está en otra rama o tiene cambios sin commit, déjala como está y usa un git worktree aparte. Lee el resto con gh: los logs de los checks que fallan y cualquier comentario más nuevo que los de abajo. Contrasta cada comentario con el código: corrige lo que sea correcto y dime por qué en lo que no. Corre los tests de lo que cambies. Haz commit al terminar, pero pregúntame antes de hacer push o responder en {tracker}.",
+    "address": "¿Resolver los comentarios y checks de {key}?",
+    "continueIn": "{agent} sigue en «{title}», la conversación que ya trabaja en él.",
+    "inNew": "Conversación nueva",
+    "continue": "Continuar",
+    "addressIt": "Resolverlos",
     "noText": "Sin descripción."
   },
   "pair": {

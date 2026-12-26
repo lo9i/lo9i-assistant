@@ -19,11 +19,13 @@
     type HandToAgent,
     type Ticket,
   } from "$lib/pages";
+  import { goOnIn } from "$lib/workOn";
+  import type { WorkingOn } from "$lib/api/client";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
-  import WorkOnTicket from "$lib/ui/pages/WorkOnTicket.svelte";
+  import WorkOnTicket, { type Answer } from "$lib/ui/pages/WorkOnTicket.svelte";
   import { openConversation } from "$lib/ui/openConversation";
 
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
@@ -54,7 +56,7 @@
     const threadId = conversationToOpen(event, window.location.origin);
     if (threadId) return void openConversation(chats, notices, threadId);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
-    if (asked) return void (asked.ticket ? askTicket(asked) : handToAgent(asked.command, asked.folder));
+    if (asked) return void (asked.ticket ? askTicket(asked, asked.ticket) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (pick) pickFolder(pick);
   }
@@ -81,22 +83,51 @@
   // The page asks to work on a ticket (the projects page's tickets): the app asks the user itself, and only a yes
   // hands a new conversation to the agent with the brief it writes from the ticket (lib/pages.ts, ticketBrief).
   const agents = resource((c) => c.conversations.agents(), ["mcp"]);
-  let ticketAsked = $state<(HandToAgent & { ticket: Ticket }) | null>(null);
-  function askTicket(asked: HandToAgent): void {
-    if (!ticketAsked && asked.ticket) ticketAsked = { ...asked, ticket: asked.ticket };
+  // A pull request's feedback goes on in the conversation that already works on it, if any (`existing`).
+  type TicketAsked = HandToAgent & { ticket: Ticket; existing: WorkingOn | null };
+  let ticketAsked = $state<TicketAsked | null>(null);
+  let looking = false;
+  async function askTicket(asked: HandToAgent, ticket: Ticket): Promise<void> {
+    if (ticketAsked || looking) return;
+    looking = true;
+    try {
+      const existing = asked.feedback && ticket.url ? await client.conversations.workingOn(ticket.url) : null;
+      ticketAsked = { ...asked, ticket, existing };
+    } catch (e) {
+      notices.report(e);
+    } finally {
+      looking = false;
+    }
   }
 
-  function ticketAnswered(yes: boolean): void {
+  function ticketAnswered(answer: Answer): void {
     const asked = ticketAsked;
     ticketAsked = null;
-    if (yes && asked) void handToAgent(asked.command, asked.folder, ticketBrief(asked.ticket, t));
+    if (!asked || !answer) return;
+    const brief = ticketBrief(asked.ticket, t, asked.feedback);
+    if (answer === "continue" && asked.existing) void goOn(asked, asked.existing.threadId, brief);
+    else void handToAgent(asked.command, asked.folder, brief, asked.feedback ? asked.ticket.url : "");
+  }
+
+  async function goOn(asked: TicketAsked, threadId: string, brief: string): Promise<void> {
+    if (handing) return;
+    handing = true;
+    try {
+      const there = await goOnIn(chats, client.conversations, threadId, asked.command, asked.folder, brief);
+      if (!there) return notices.notify(t("controller.deleted"), "warning");
+      await goto(resolve("/conversations/open"));
+    } catch (e) {
+      notices.report(e);
+    } finally {
+      handing = false;
+    }
   }
 
   // The page asks for a new conversation handed to a coding agent in a folder (a project's "Work on it"): it opens
   // here, empty, and the agent answers from the user's first message in it; or from `brief`, sent as that message
-  // once the user said yes to a ticket.
+  // once the user said yes to a ticket. `link`, a pull request's, is kept with the conversation, to go on in it.
   let handing = false;
-  async function handToAgent(command: string, folder: string, brief = ""): Promise<void> {
+  async function handToAgent(command: string, folder: string, brief = "", link = ""): Promise<void> {
     if (handing) return;
     handing = true;
     // One the agent can't be handed (not installed, no such folder) is closed and deleted again, empty.
@@ -111,6 +142,7 @@
         await client.conversations.delete(threadId);
         throw e;
       }
+      if (link) await client.conversations.keepWorkingOn(link, threadId);
       if (brief) void started.send(brief, []).catch((e: unknown) => notices.report(e));
       await goto(resolve("/conversations/open"));
     } catch (e) {
@@ -142,6 +174,8 @@
     ticket={ticketAsked.ticket}
     agent={agents.data?.find((a) => a.command === ticketAsked?.command)?.name ?? ticketAsked.command}
     folder={ticketAsked.folder}
+    feedback={ticketAsked.feedback}
+    existing={ticketAsked.existing?.title ?? null}
     onanswer={ticketAnswered}
   />
 {/if}

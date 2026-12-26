@@ -1352,6 +1352,12 @@
     "workOnTicket": "Work on {key}?",
     "workOnTicketIn": "{agent} works on it in {folder}, in a new conversation.",
     "workOnIt": "Work on it",
+    "feedbackBrief": "Address the review comments and failing checks of {tracker} pull request {key}: {title}\n\nWork on the pull request's own branch. If this folder is on another branch or has uncommitted changes, leave it as it is and use a separate git worktree. Read the rest with gh: the failed checks' logs, and any comment newer than those below. Check each comment against the code: fix what's right, and tell me why for what isn't. Run the tests of what you change. Commit when it's done, but ask me before you push or reply on {tracker}.",
+    "address": "Address the comments and checks of {key}?",
+    "continueIn": "{agent} goes on in “{title}”, the conversation already working on it.",
+    "inNew": "New conversation",
+    "continue": "Continue",
+    "addressIt": "Address them",
     "noText": "No description."
   },
   "pair": {

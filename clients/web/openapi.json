@@ -8224,6 +8224,84 @@
         }
       }
     },
+    "/work-conversations": {
+      "get": {
+        "summary": "Work Conversation",
+        "operationId": "work_conversation_work_conversations_get",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000,
+              "pattern": "^https://\\S+$",
+              "title": "Link"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkConversation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Keep Work Conversation",
+        "description": "From now on `thread_id` works on `link`, in place of the one before. Answers as asking for it does: none\nuntil something is written there.",
+        "operationId": "keep_work_conversation_work_conversations_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepWorkConversation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkConversation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/plugins/{name}/notices": {
       "post": {
         "summary": "Send Notice",
@@ -13318,6 +13396,28 @@
         "title": "JobRunReply",
         "description": "A job run's whole reply; its record keeps only the end of it."
       },
+      "KeepWorkConversation": {
+        "properties": {
+          "link": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^https://\\S+$",
+            "title": "Link"
+          },
+          "thread_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Thread Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link",
+          "thread_id"
+        ],
+        "title": "KeepWorkConversation"
+      },
       "KeptKeys": {
         "properties": {
           "plugin": {
@@ -18405,6 +18505,29 @@
         ],
         "title": "WebSearchStatus",
         "description": "What a settings screen shows. Never includes the key."
+      },
+      "WorkConversation": {
+        "properties": {
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "WorkConversation",
+        "description": "None while no conversation works on it."
       }
     }
   }

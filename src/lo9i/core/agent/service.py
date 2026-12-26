@@ -62,6 +62,7 @@ from lo9i.core.agent.threads import ThreadsMixin
 from lo9i.core.agent.usage import UsageMixin
 from lo9i.core.agent.voice_calls import VoiceCallsMixin
 from lo9i.core.agent.web_search import WebSearchMixin
+from lo9i.core.agent.work_conversations import WorkConversationsMixin
 from lo9i.core.agent_tasks.beside import TasksBeside
 from lo9i.core.agent_tasks.ends import TaskEnds
 from lo9i.core.agent_tasks.reports import TaskReports
@@ -192,6 +193,7 @@ class AssistantService(
     UsageMixin,
     VoiceCallsMixin,
     PageQuestionsMixin,
+    WorkConversationsMixin,
     MessagingMixin,
     RunsMixin,
     LockingMixin,

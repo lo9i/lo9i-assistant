@@ -81,6 +81,13 @@ describe("handToAgentAsked", () => {
     expect(got?.ticket).toEqual({ ...ticket, title: "Fix the login" });
   });
 
+  it("takes a pull request's feedback to address, only with its ticket", () => {
+    const ok = { type: HAND_TO_AGENT, command: "claude", folder: "/app" };
+    expect(asked({ ...ok, ticket, feedback: true })?.feedback).toBe(true);
+    expect(asked({ ...ok, ticket, feedback: "yes" })).not.toHaveProperty("feedback");
+    expect(asked({ ...ok, feedback: true })).toEqual({ command: "claude", folder: "/app" });
+  });
+
   it("refuses the whole ask for a ticket that isn't one", () => {
     const ok = { type: HAND_TO_AGENT, command: "claude", folder: "/app" };
     expect(asked({ ...ok, ticket: { ...ticket, url: "javascript:alert(1)" } })).toBeNull();
@@ -101,6 +108,10 @@ describe("ticketBrief", () => {
     expect(ticketBrief({ ...ticket, url: "", text: "" }, words)).toBe(
       "pagesPage.ticketBrief:Jira|APP-7|Crash\n\npagesPage.ticketBackground:Jira",
     );
+  });
+
+  it("asks to address a pull request's feedback", () => {
+    expect(ticketBrief(ticket, words, true)).toMatch(/^pagesPage\.feedbackBrief:Jira\|APP-7\|Crash\n/);
   });
 
   it("previews the first lines", () => {

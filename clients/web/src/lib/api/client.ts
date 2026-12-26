@@ -141,6 +141,9 @@ const BUS_RECONNECT: ReconnectPolicy = { delayMs: 2000 };
 // An Ask card's answer waits out a dropped connection a few times, then says so.
 const PAGE_RUN_RECONNECT: ReconnectPolicy = { delayMs: 2000, attempts: 5 };
 
+/** A conversation that works on something outside, by its link. */
+export type WorkingOn = { threadId: string; title: string };
+
 export class ConversationsGroup {
   constructor(private readonly transport: Transport) {}
 
@@ -291,6 +294,18 @@ export class ConversationsGroup {
   async handTo(threadId: string, command: string, folder: string): Promise<Handoff> {
     const found = await this.transport.request<Schemas["ConversationAgent"]>("PUT", this.agentPath(threadId), { command, folder });
     return found.handoff as Handoff;
+  }
+
+  /** The conversation that works on `link` (a pull request); null while there's none. */
+  async workingOn(link: string): Promise<WorkingOn | null> {
+    const path = `/work-conversations?link=${encodeURIComponent(link)}`;
+    const { thread_id, title } = await this.transport.request<Schemas["WorkConversation"]>("GET", path);
+    return thread_id ? { threadId: thread_id, title: title ?? "" } : null;
+  }
+
+  /** From now on `threadId` works on `link`, in place of the one before. */
+  async keepWorkingOn(link: string, threadId: string): Promise<void> {
+    await this.transport.request("PUT", "/work-conversations", { link, thread_id: threadId });
   }
 
   /** The assistant answers again from the next message. */

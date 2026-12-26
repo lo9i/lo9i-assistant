@@ -5,12 +5,22 @@
 
   // A page asked to work on a ticket (lib/pages.ts, HAND_TO_AGENT): the app asks here, where the page's scripts can't
   // reach, so nothing reaches the agent unless the user says so.
-  type Props = { ticket: Ticket; agent: string; folder: string; onanswer: (yes: boolean) => void };
-  let { ticket, agent, folder, onanswer }: Props = $props();
+  // A pull request's feedback (`feedback`) goes on in the conversation that already works on it (`existing`, its title),
+  // unless the user picks a new one.
+  export type Answer = "new" | "continue" | null;
+  type Props = {
+    ticket: Ticket;
+    agent: string;
+    folder: string;
+    feedback?: boolean;
+    existing?: string | null;
+    onanswer: (answer: Answer) => void;
+  };
+  let { ticket, agent, folder, feedback = false, existing = null, onanswer }: Props = $props();
   const preview = $derived(ticketPreview(ticket.text));
 </script>
 
-<Modal title={t("pagesPage.workOnTicket", { key: ticket.key })} width={460} onclose={() => onanswer(false)}>
+<Modal title={t(feedback ? "pagesPage.address" : "pagesPage.workOnTicket", { key: ticket.key })} width={460} onclose={() => onanswer(null)}>
   <p class="title">
     {#if ticket.url}
       <a href={ticket.url} target="_blank" rel="noopener noreferrer">{ticket.title}</a>
@@ -20,11 +30,18 @@
   </p>
   <p class="text-caption meta">{ticket.tracker} · <span class="mono">{ticket.key}</span></p>
   <p class="text-label preview" class:none={!preview}>{preview || t("pagesPage.noText")}</p>
-  <p class="text-caption">{t("pagesPage.workOnTicketIn", { agent, folder })}</p>
+  <p class="text-caption">
+    {existing === null ? t("pagesPage.workOnTicketIn", { agent, folder }) : t("pagesPage.continueIn", { agent, title: existing })}
+  </p>
   {#snippet footer()}
-    <button class="btn btn--ghost" onclick={() => onanswer(false)}>{t("common.cancel")}</button>
+    <button class="btn btn--ghost" onclick={() => onanswer(null)}>{t("common.cancel")}</button>
+    {#if existing !== null}
+      <button class="btn btn--ghost" onclick={() => onanswer("new")}>{t("pagesPage.inNew")}</button>
+    {/if}
     <!-- svelte-ignore a11y_autofocus -->
-    <button class="btn btn--primary" onclick={() => onanswer(true)} autofocus>{t("pagesPage.workOnIt")}</button>
+    <button class="btn btn--primary" onclick={() => onanswer(existing === null ? "new" : "continue")} autofocus>
+      {existing !== null ? t("pagesPage.continue") : t(feedback ? "pagesPage.addressIt" : "pagesPage.workOnIt")}
+    </button>
   {/snippet}
 </Modal>
 

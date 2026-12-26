@@ -200,6 +200,7 @@ from lo9i.daemon.shutdown import Ending
 from lo9i.daemon.sign_in import add_sign_in_routes
 from lo9i.daemon.voice_calls import VoiceCalls
 from lo9i.daemon.web_ui import BUILD_DIR, add_web_ui, frame_ancestors, is_web_ui
+from lo9i.daemon.work_conversations import add_work_conversation_routes
 from lo9i.protocol import (
     CLIENT_HEADER,
     CLIENT_ID_HEADER,
@@ -854,6 +855,7 @@ def create_app(
     _add_speech_routes(app, service)
     _add_voice_call_routes(app, service, voice_calls or VoiceCalls(service, hub))
     add_page_question_routes(app, service, hub)
+    add_work_conversation_routes(app, service)
     add_plugin_notice_routes(app, service)
     add_plugin_call_routes(app, service)
     _add_log_level_routes(app, service)

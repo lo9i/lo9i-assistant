@@ -23,6 +23,7 @@ from lo9i.core.conversation import (
     queued,
     relevant,
     summaries,
+    work_conversations,
 )
 from lo9i.core.i18n import said
 from lo9i.core.proactive import loops
@@ -126,6 +127,7 @@ class ThreadsMixin(ArchiveMixin, ThreadFilesMixin):
             await summaries.forget(self._storage.store, user_id, thread_id)
             await file_index.forget(self._storage.store, user_id, thread_id)
             await handoffs.forget(self._storage.store, user_id, thread_id)
+            await work_conversations.forget(self._storage.store, user_id, thread_id)
             await beside_records.forget(self._storage.store, user_id, thread_id)
             await ended.forget(self._storage.store, user_id, thread_id)
             await moved.forget(self._storage.store, user_id, thread_id)

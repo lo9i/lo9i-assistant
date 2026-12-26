@@ -52,7 +52,9 @@ export const HAND_TO_AGENT = "lo9i:hand-to-agent";
  * others, so data. */
 export type Ticket = { tracker: string; key: string; title: string; url: string; text: string };
 
-export type HandToAgent = { command: string; folder: string; ticket?: Ticket };
+/** With `feedback`, the ticket is a pull request and its text the review comments and failing checks to address: the
+ * brief asks for that, and the app offers to go on in the conversation that already works on it. */
+export type HandToAgent = { command: string; folder: string; ticket?: Ticket; feedback?: true };
 
 // The most of a ticket's text the brief carries; a page cuts it there.
 export const TICKET_TEXT_MAX = 20000;
@@ -65,14 +67,15 @@ export function handToAgentAsked(
   frame: MessageEventSource | null | undefined,
   origin: string,
 ): HandToAgent | null {
-  const data = event.data as { type?: string; command?: unknown; folder?: unknown; ticket?: unknown } | null;
+  const data = event.data as { type?: string; command?: unknown; folder?: unknown; ticket?: unknown; feedback?: unknown } | null;
   if (!frame || event.source !== frame || event.origin !== origin || data?.type !== HAND_TO_AGENT) return null;
   const { command, folder } = data;
   if (typeof command !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(command)) return null;
   if (typeof folder !== "string" || folder.length > 4096 || !/^(\/|~\/|~$)/.test(folder)) return null;
   if (data.ticket === undefined) return { command, folder };
   const ticket = ticketOf(data.ticket);
-  return ticket ? { command, folder, ticket } : null;
+  if (!ticket) return null;
+  return data.feedback === true ? { command, folder, ticket, feedback: true } : { command, folder, ticket };
 }
 
 function ticketOf(value: unknown): Ticket | null {
@@ -101,12 +104,20 @@ export function ticketPreview(text: string, lines = 6, most = 600): string {
   return first.length > most ? `${first.slice(0, most).trimEnd()}…` : first;
 }
 
-type Words = (key: "pagesPage.ticketBrief" | "pagesPage.ticketBackground", values: Record<string, string>) => string;
+type Words = (
+  key: "pagesPage.ticketBrief" | "pagesPage.feedbackBrief" | "pagesPage.ticketBackground",
+  values: Record<string, string>,
+) => string;
 
 /** What the agent is sent for a ticket, in the app's words (`words`, i18n's t): what to do, and the ticket below it
- * as background written by others, fenced so its text can't end the block. */
-export function ticketBrief(ticket: Ticket, words: Words): string {
-  const head = words("pagesPage.ticketBrief", { tracker: ticket.tracker, key: ticket.key, title: ticket.title });
+ * as background written by others, fenced so its text can't end the block. With `feedback`, what to do is address the
+ * review comments and failing checks of the pull request it is. */
+export function ticketBrief(ticket: Ticket, words: Words, feedback = false): string {
+  const head = words(feedback ? "pagesPage.feedbackBrief" : "pagesPage.ticketBrief", {
+    tracker: ticket.tracker,
+    key: ticket.key,
+    title: ticket.title,
+  });
   const fence = "`".repeat(Math.max(3, ...[...ticket.text.matchAll(/`+/g)].map((m) => m[0].length + 1)));
   const parts = [head, ticket.url, words("pagesPage.ticketBackground", { tracker: ticket.tracker })];
   if (ticket.text) parts.push(`${fence}text\n${ticket.text}\n${fence}`);

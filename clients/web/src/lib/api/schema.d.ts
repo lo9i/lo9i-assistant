@@ -3636,6 +3636,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/work-conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work Conversation */
+        get: operations["work_conversation_work_conversations_get"];
+        /**
+         * Keep Work Conversation
+         * @description From now on `thread_id` works on `link`, in place of the one before. Answers as asking for it does: none
+         *     until something is written there.
+         */
+        put: operations["keep_work_conversation_work_conversations_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plugins/{name}/notices": {
         parameters: {
             query?: never;
@@ -6194,6 +6216,13 @@ export interface components {
         JobRunReply: {
             /** Text */
             text: string;
+        };
+        /** KeepWorkConversation */
+        KeepWorkConversation: {
+            /** Link */
+            link: string;
+            /** Thread Id */
+            thread_id: string;
         };
         /**
          * KeptKeys
@@ -8843,6 +8872,19 @@ export interface components {
         WebSearchStatus: {
             /** Brave Key Set */
             brave_key_set: boolean;
+        };
+        /**
+         * WorkConversation
+         * @description None while no conversation works on it.
+         */
+        WorkConversation: {
+            /** Thread Id */
+            thread_id?: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
     };
     responses: never;
@@ -15228,6 +15270,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageQuestionStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    work_conversation_work_conversations_get: {
+        parameters: {
+            query: {
+                link: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkConversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_work_conversation_work_conversations_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepWorkConversation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkConversation"];
                 };
             };
             /** @description Validation Error */
