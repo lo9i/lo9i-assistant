@@ -53,13 +53,13 @@
   // The cards of the tab shown, null in one without.
   const listed = $derived(sidePanel.collapsed ? null : tab === "agents" ? agents : tab === "tasks" ? tasks : null);
 
-  type Tab = { id: SideTab; label: string; hint?: string; icon: typeof Layers; running?: number };
+  type Tab = { id: SideTab; label: string; icon: typeof Layers; running?: number };
   const tabs = $derived<Tab[]>([
     { id: "agents", label: t("sidePanel.agents"), icon: SquareTerminal, running: agents.filter(working).length },
     { id: "tasks", label: t("sidePanel.tasks"), icon: Layers, running: tasks.filter(working).length },
     { id: "files", label: t("handedFolder.title"), icon: FolderTree },
     { id: "attachments", label: t("sidePanel.attachments"), icon: Paperclip },
-    { id: "context", label: t("context.button"), hint: t("context.buttonHint"), icon: ScrollText },
+    { id: "context", label: t("context.button"), icon: ScrollText },
   ]);
 
   function expand(on: SideTab): void {
@@ -67,6 +67,11 @@
     sidePanel.toggle();
   }
 </script>
+
+{#snippet mark(Icon: typeof Layers, running?: number)}
+  <Icon size={14} />
+  {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
+{/snippet}
 
 <SidePanel
   name={wide ? "folder.file" : "side"}
@@ -78,20 +83,23 @@
 >
   {#snippet header()}
     <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>
-      {#each tabs as { id, label, hint } (id)}
+      {#each tabs as { id, label, icon, running } (id)}
         <button
           type="button"
           role="tab"
           aria-selected={tab === id}
           class:active={tab === id}
-          title={hint ?? label}
-          onclick={() => ontab(id)}>{label}</button
+          aria-label={label}
+          onclick={() => ontab(id)}
+          {@attach tooltip(label, "below")}
         >
+          {@render mark(icon, running)}
+        </button>
       {/each}
     </div>
   {/snippet}
   {#snippet rail()}
-    {#each tabs as { id, label, icon: Icon, running } (id)}
+    {#each tabs as { id, label, icon, running } (id)}
       <button
         type="button"
         class="rail-item"
@@ -99,8 +107,7 @@
         onclick={() => expand(id)}
         {@attach tooltip(label, stacked ? "below" : "left")}
       >
-        <Icon size={14} />
-        {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
+        {@render mark(icon, running)}
       </button>
     {/each}
   {/snippet}
@@ -119,19 +126,17 @@
 </SidePanel>
 
 <style>
-  /* The app's tabs, closer together: the five names fit the panel's first width in either language. */
-  .tabs {
-    min-width: 0;
-    gap: 0;
-  }
-  /* In a panel dragged narrow their names are cut, so every tab stays in reach. */
+  /* The app's tabs, each the icon the strip has for it. */
   .tabs button {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 4px;
-    font-size: 11px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 24px;
+    padding: 0;
+  }
+  .tabs .count {
+    left: 18px;
   }
   /* As the sidebar's icons while it's collapsed, its counts included. */
   .rail-item {

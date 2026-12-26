@@ -2146,7 +2146,6 @@
     "raw": "Texto exacto",
     "notSaved": "Este mensaje todavía no está guardado en la conversación. Prueba de nuevo cuando empiece su respuesta.",
     "button": "Contexto",
-    "buttonHint": "Lo que recibe el asistente con cada mensaje aquí: su prompt de sistema, herramientas y habilidades fijadas",
     "conversationTitle": "Contexto de la conversación",
     "conversationDescription": "Lo que se aplica a la próxima respuesta de esta conversación, además de sus mensajes.",
     "stale": "Parte de esto cambió desde que se armó el prompt de esta conversación. Hasta que empiece una parte nueva, el modelo recibe el texto exacto del final.",

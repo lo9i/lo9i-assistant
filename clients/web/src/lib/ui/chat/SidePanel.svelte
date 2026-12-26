@@ -60,7 +60,7 @@
     flex-direction: column;
     gap: 8px;
     /* When there isn't room for both, it gives way before the chat (which keeps its least, ChatPanel). */
-    width: 330px;
+    width: 306px;
     flex: 0 1 auto;
     min-width: 234px;
     overflow: hidden;

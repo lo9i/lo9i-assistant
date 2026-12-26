@@ -112,7 +112,6 @@ describe("RightPanel", () => {
     const list = panel(shown);
     expect(texts(list.querySelectorAll(".task"))).toEqual(["Look into it", "Automatic check", "Zoo"]);
     expect(texts(list.querySelectorAll(".line"))).toEqual(["Waiting for your answer", "Saved to /d/Zoo.mp4"]);
-    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Agents", "Tasks", "Files", "Attachments", "Context"]);
     expect(list.querySelector(".status--done")?.textContent).toContain("4 min");
   });
 
@@ -214,10 +213,13 @@ describe("RightPanel", () => {
   });
 
   it("counts each tab's own at work on its icon", () => {
-    sidePanel.toggle();
     const side = panel(cards([item("v", "running"), item("c", "scheduled", { kind: "follow_up" })], [fromAgent]));
-    const counts = [...side.querySelectorAll(".rail-item")].map((b) => b.querySelector(".count")?.textContent ?? "");
-    expect(counts).toEqual(["1", "1", "", "", ""]);
+    const counts = (icons: string) =>
+      [...side.querySelectorAll(icons)].map((b) => b.querySelector("svg") && (b.querySelector(".count")?.textContent ?? ""));
+    expect(counts('[role="tab"]')).toEqual(["1", "1", "", "", ""]);
+    sidePanel.toggle();
+    flushSync();
+    expect(counts(".rail-item")).toEqual(["1", "1", "", "", ""]);
   });
 
   it.each([
