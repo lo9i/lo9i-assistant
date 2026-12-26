@@ -13,14 +13,16 @@
   const REFRESH_MS = 4000;
   const { client, notices } = useDaemon();
   const tree = resource((c) => c.processes.tree(), []);
-  let collapsed = $state(new Set<number>());
+  // Rows open only when the user opens them: the card shows just the top-level processes at first, and new ones come folded.
+  let expanded = $state(new Set<number>());
   // The command of the row pointed at, or whose name has the keyboard's focus, shown whole under it; the row whose Kill waits for
   // the user to confirm.
   let tip = $state<{ pid: number; command: string; x: number; y: number } | null>(null);
   let confirming = $state<number | null>(null);
   let killing = $state<number | null>(null);
-  const rows = $derived(tree.data ? visible(tree.data.processes, collapsed) : []);
   const folding = $derived(tree.data ? parents(tree.data.processes) : new Set<number>());
+  const collapsed = $derived(new Set([...folding].filter((pid) => !expanded.has(pid))));
+  const rows = $derived(tree.data ? visible(tree.data.processes, collapsed) : []);
 
   $effect(() => {
     const timer = setInterval(() => {
@@ -36,9 +38,9 @@
   }
 
   function fold(pid: number): void {
-    const next = new Set(collapsed);
+    const next = new Set(expanded);
     if (!next.delete(pid)) next.add(pid);
-    collapsed = next;
+    expanded = next;
   }
 
   async function kill(row: ProcessRow): Promise<void> {
