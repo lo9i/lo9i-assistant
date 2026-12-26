@@ -74,7 +74,7 @@
   {wide}
   {stacked}
   collapsed={sidePanel.collapsed}
-  ontoggle={() => sidePanel.toggle()}
+  oncollapse={() => sidePanel.toggle()}
 >
   {#snippet header()}
     <div class="tabs" role="tablist" aria-label={t("sidePanel.title")}>

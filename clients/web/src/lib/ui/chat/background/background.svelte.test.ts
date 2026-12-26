@@ -191,10 +191,10 @@ describe("RightPanel", () => {
     };
     press("Collapse the panel");
     expect(side.querySelector("aside.strip")).not.toBeNull();
-    expect(names(side)).toEqual(["Expand the panel", "Agents", "Tasks", "Files", "Attachments", "Context"]);
+    expect(names(side)).toEqual(["Agents", "Tasks", "Files", "Attachments", "Context"]);
     expect(side.querySelector(".count")?.textContent).toBe("1");
     expect(side.querySelector('.task, [role="separator"], [role="tab"]')).toBeNull();
-    press("Expand the panel");
+    press("Tasks");
     expect(side.querySelector("aside.strip")).toBeNull();
     expect(texts(side.querySelectorAll(".task"))).toEqual(["v", "d"]);
   });

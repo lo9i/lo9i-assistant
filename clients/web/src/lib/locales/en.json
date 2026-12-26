@@ -290,7 +290,6 @@
     "attachments": "Attachments",
     "noAttachments": "No attachments yet",
     "noAttachmentsHint": "Files you send in this conversation, and the ones tools bring in, show here.",
-    "expand": "Expand the panel",
     "collapse": "Collapse the panel"
   },
   "detailTabs": {

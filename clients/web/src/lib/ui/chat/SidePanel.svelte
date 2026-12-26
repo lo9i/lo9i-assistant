@@ -7,7 +7,7 @@
 
   // The panel at the right of the chat, in ChatPanel's row, which RightPanel fills. The divider before it drags it wider
   // or narrower, its width kept under `name`; its header holds the button that collapses it, as the sidebar's,
-  // then what `header` gives. Collapsed, it's a strip with that button and `rail`: at the right, or a bar above the chat.
+  // then what `header` gives. Collapsed, it's a strip with only `rail`, whose icons expand it: at the right, or a bar above the chat.
   type Props = {
     name: string;
     label: string;
@@ -16,13 +16,13 @@
     /** Without room beside the chat: above it. */
     stacked?: boolean;
     collapsed: boolean;
-    ontoggle: () => void;
+    oncollapse: () => void;
     header: Snippet;
     /** In place of the header's, while it's collapsed. */
     rail: Snippet;
     children: Snippet;
   };
-  let { name, label, wide = false, stacked = false, collapsed, ontoggle, header, rail, children }: Props = $props();
+  let { name, label, wide = false, stacked = false, collapsed, oncollapse, header, rail, children }: Props = $props();
   const width = $derived(panelWidth(name));
 </script>
 
@@ -38,14 +38,18 @@
   aria-label={label}
 >
   <header>
-    <CollapseButton
-      edge={stacked ? "top" : "right"}
-      {collapsed}
-      label={collapsed ? t("sidePanel.expand") : t("sidePanel.collapse")}
-      tip={stacked ? "below" : "left"}
-      onclick={ontoggle}
-    />
-    {#if collapsed}{@render rail()}{:else}{@render header()}{/if}
+    {#if collapsed}
+      {@render rail()}
+    {:else}
+      <CollapseButton
+        edge={stacked ? "top" : "right"}
+        {collapsed}
+        label={t("sidePanel.collapse")}
+        tip={stacked ? "below" : "left"}
+        onclick={oncollapse}
+      />
+      {@render header()}
+    {/if}
   </header>
   {@render children()}
 </aside>
@@ -85,7 +89,7 @@
     padding: 0 0 0 4px;
     color: var(--color-text-muted);
   }
-  /* Collapsed: as wide as the sidebar's strip, what it holds under its button. */
+  /* Collapsed: as wide as the sidebar's strip, its icons one under another. */
   .panel.strip {
     flex: none;
     width: 32px;

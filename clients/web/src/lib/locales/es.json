@@ -290,7 +290,6 @@
     "attachments": "Adjuntos",
     "noAttachments": "Todavía no hay adjuntos",
     "noAttachmentsHint": "Los archivos que envías en esta conversación, y los que traen las herramientas, aparecen acá.",
-    "expand": "Expandir el panel",
     "collapse": "Contraer el panel"
   },
   "detailTabs": {
