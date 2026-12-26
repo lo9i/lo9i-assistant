@@ -31,7 +31,8 @@ def _this_computer(device: Device) -> str:
 def _passkeys(passkeys: list[Passkey]) -> str:
     if not passkeys:
         return t(
-            "No passkeys. One is added in that browser, on the web app's Devices page, to sign in there without a code."
+            "No passkeys. One is added in that browser, in the web app's Settings → Devices, to sign in there "
+            "without a code."
         )
     lines = [f"**{t('Passkeys')}**", ""]
     for passkey in passkeys:

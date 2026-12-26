@@ -1,30 +1,25 @@
 """Tokens, and tool and skill calls, today or over the last 7 or 30 days."""
 
 from datetime import datetime
-from typing import ClassVar
 
 from textual import on
 from textual.app import ComposeResult
-from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, Markdown
 
 from lo9i.client.daemon_client import UsageApi
-from lo9i_terminal.i18n import t, translatable
+from lo9i_terminal.i18n import t
 from lo9i_terminal.tui.daemon_errors import reports_daemon_unavailable
-from lo9i_terminal.tui.page import PageScreen
+from lo9i_terminal.tui.section import SettingsSection
 from lo9i_terminal.usage_text import describe, start_of_today
 
 
-class UsageScreen(PageScreen[None]):
-    PAGE = "usage"
-    BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "dismiss", translatable("Close"))]
-
+class UsageSection(SettingsSection):
     def __init__(self, usage: UsageApi) -> None:
         super().__init__()
         self._usage = usage
 
-    def compose_page(self) -> ComposeResult:
+    def compose(self) -> ComposeResult:
         with Vertical(id="usage"):
             with VerticalScroll(id="usage-scroll"):
                 yield Markdown(id="usage-body")
@@ -40,7 +35,7 @@ class UsageScreen(PageScreen[None]):
 
     @on(Button.Pressed, "#close")
     def _close(self) -> None:
-        self.dismiss()
+        self.close()
 
     @on(Button.Pressed, "#today")
     @reports_daemon_unavailable

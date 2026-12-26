@@ -15,7 +15,7 @@ from lo9i_terminal.tui.screens.channel_setup import ChannelSetupScreen
 from lo9i_terminal.tui.screens.confirm import ConfirmScreen
 from lo9i_terminal.tui.screens.context_parts import ContextPartsSection
 from lo9i_terminal.tui.screens.conversations import ConversationsScreen
-from lo9i_terminal.tui.screens.devices import DevicesScreen
+from lo9i_terminal.tui.screens.devices import DevicesSection
 from lo9i_terminal.tui.screens.doctor import DoctorSection
 from lo9i_terminal.tui.screens.email import EmailScreen
 from lo9i_terminal.tui.screens.email_recipients import EmailRecipientsSection
@@ -47,7 +47,7 @@ from lo9i_terminal.tui.screens.skills import SkillsSection
 from lo9i_terminal.tui.screens.spending import SpendingLimitsSection
 from lo9i_terminal.tui.screens.startup import StartupSection
 from lo9i_terminal.tui.screens.subagents import SubagentsScreen
-from lo9i_terminal.tui.screens.usage import UsageScreen
+from lo9i_terminal.tui.screens.usage import UsageSection
 from lo9i_terminal.tui.screens.web_search import WebSearchSection
 
 __all__ = [
@@ -61,7 +61,7 @@ __all__ = [
     "ConfirmScreen",
     "ContextPartsSection",
     "ConversationsScreen",
-    "DevicesScreen",
+    "DevicesSection",
     "DoctorSection",
     "EmailRecipientsSection",
     "EmailScreen",
@@ -96,6 +96,6 @@ __all__ = [
     "StartupSection",
     "SubagentsScreen",
     "SuggestedPluginsScreen",
-    "UsageScreen",
+    "UsageSection",
     "WebSearchSection",
 ]

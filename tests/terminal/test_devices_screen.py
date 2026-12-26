@@ -4,8 +4,8 @@ confirming."""
 from textual.widgets import Button, Markdown
 
 from lo9i.client import clipboard
-from lo9i_terminal.tui.screens import ConfirmScreen, DevicesScreen
-from tests.terminal.conftest import wait_for
+from lo9i_terminal.tui.screens import ConfirmScreen, DevicesSection
+from tests.terminal.conftest import wait_for, wait_for_section
 
 
 async def test_pair_a_browser_and_revoke_a_device(app, client, monkeypatch):
@@ -19,8 +19,7 @@ async def test_pair_a_browser_and_revoke_a_device(app, client, monkeypatch):
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.click("#prompt")
         await pilot.press(*"/devices", "enter")
-        await wait_for(pilot, lambda: isinstance(app.screen, DevicesScreen))
-        screen = app.screen
+        screen = await wait_for_section(pilot, app, DevicesSection)
 
         def body() -> str:
             return screen.query_one("#device-body", Markdown).source
@@ -42,8 +41,7 @@ async def test_a_devices_passkeys_show_with_it_and_are_removed_after_confirming(
     async with app.run_test(size=(120, 40)) as pilot:
         await pilot.click("#prompt")
         await pilot.press(*"/devices", "enter")
-        await wait_for(pilot, lambda: isinstance(app.screen, DevicesScreen))
-        screen = app.screen
+        screen = await wait_for_section(pilot, app, DevicesSection)
 
         def body() -> str:
             return screen.query_one("#device-body", Markdown).source
@@ -61,8 +59,7 @@ async def test_a_device_is_marked_as_this_computers_browser_and_unmarked(app, cl
     async with app.run_test(size=(140, 40)) as pilot:
         await pilot.click("#prompt")
         await pilot.press(*"/devices", "enter")
-        await wait_for(pilot, lambda: isinstance(app.screen, DevicesScreen))
-        screen = app.screen
+        screen = await wait_for_section(pilot, app, DevicesSection)
 
         def body() -> str:
             return screen.query_one("#device-body", Markdown).source

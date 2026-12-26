@@ -12,6 +12,7 @@ from lo9i_terminal.tui.page import PageScreen
 from lo9i_terminal.tui.screens import (
     BackupModelsSection,
     BriefingSection,
+    DevicesSection,
     EmailRecipientsSection,
     HostSection,
     KeptKeysListSection,
@@ -22,6 +23,7 @@ from lo9i_terminal.tui.screens import (
     ProfileSection,
     SettingsScreen,
     SpendingLimitsSection,
+    UsageSection,
 )
 from lo9i_terminal.tui.sidebar import Sidebar
 from tests.terminal.conftest import section_shown, wait_for, wait_for_section
@@ -88,6 +90,22 @@ async def test_settings_shows_its_sections_as_tabs(app, client):
         await wait_for_section(pilot, app, KeptKeysListSection)
         assert section_shown(app, HostSection) is not None  # stacked above it, as the web app's cards
         assert app.screen is settings
+
+
+async def test_devices_and_usage_are_tabs_of_settings_not_pages(app, client):
+    async with app.run_test(size=(160, 40)) as pilot:
+        lines = _lines(app.screen.query_one(Sidebar))
+        assert not any("Devices" in line or "Usage" in line for line in lines)
+        for command, kind in (("/devices", DevicesSection), ("/usage", UsageSection)):
+            await app._commands[command]("")
+            section = await wait_for_section(pilot, app, kind)
+            settings = app.screen
+            assert isinstance(settings, SettingsScreen) and settings.shown == command.removeprefix("/")
+            close = section.query_one("#close", Button)
+            await wait_for(pilot, lambda close=close: close.region.height > 0)  # its buttons fit in the tab
+        assert sum(isinstance(s, PageScreen) for s in app.screen_stack) == 1  # both in the same Settings
+        app.screen.query_one("#usage #close", Button).press()
+        await wait_for(pilot, lambda: app.screen is app.screen_stack[0])
 
 
 async def test_a_tab_of_several_sections_stacks_them_as_cards_with_one_close(app, client):

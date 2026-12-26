@@ -432,9 +432,7 @@
     "unreadHint": "Llegó una respuesta sola (una revisión automática) desde que la abriste por última vez",
     "archivedHint": "Se conserva para leerla; los mensajes nuevos no se envían a ella",
     "archived": "Archivada",
-    "continueThis": "Continuar esta conversación",
-    "allHint": "Todas las conversaciones, las más recientes primero",
-    "all": "Todas las conversaciones"
+    "continueThis": "Continuar esta conversación"
   },
   "board": {
     "list": "Lista",
@@ -459,7 +457,6 @@
     "commandsInChat": "Los comandos se usan en la conversación: ábrela para usar {name}.",
     "sideBySide": "Lado a lado",
     "openBeside": "Abrir al lado",
-    "openBesideHint": "Mostrar otra conversación junto a esta",
     "openBesideOf": "Elige la conversación que se muestra junto a {title}.",
     "openBesideCard": "Abrirla en el chat, junto a la conversación que se muestra ahí",
     "noneBeside": "No hay otras conversaciones para mostrar al lado.",
@@ -472,6 +469,7 @@
     }
   },
   "devices": {
+    "pairBrowser": "Vincular un navegador",
     "browserOn": "{browser} en {system}",
     "browser": "Navegador",
     "unknownSystem": "un sistema desconocido",
@@ -1279,11 +1277,8 @@
       "other": "{count} para ver"
     },
     "files": "Archivos",
-    "usage": "Uso",
     "sessions": "Sesiones activas",
     "jobs": "Programadas",
-    "devices": "Dispositivos",
-    "pairBrowser": "Vincular un navegador",
     "notifications": "Notificaciones",
     "settings": "Ajustes",
     "expand": "Expandir la barra lateral",
@@ -1365,7 +1360,7 @@
   "pair": {
     "title": "Vincular este navegador",
     "howBefore": "En un dispositivo que ya usa el asistente, crea un código:",
-    "howAfter": "en la app de terminal, o la página Dispositivos en un navegador vinculado. Luego ingrésalo aquí.",
+    "howAfter": "en la app de terminal, o Ajustes → Dispositivos en un navegador vinculado. Luego ingrésalo aquí.",
     "codePlaceholder": "Código, como K7QM-2XPD",
     "code": "Código de vinculación",
     "namePlaceholder": "Nombre para este dispositivo",
@@ -1583,6 +1578,8 @@
       "skills": "Skills",
       "system": "Sistema",
       "clients": "Clientes",
+      "devices": "Dispositivos",
+      "usage": "Uso",
       "logs": "Logs",
       "doctor": "Salud"
     },

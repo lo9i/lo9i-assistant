@@ -14,12 +14,10 @@
   import TextButton from "./quick/TextButton.svelte";
   import VoiceButton from "./quick/VoiceButton.svelte";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
-  import ChartColumn from "@lucide/svelte/icons/chart-column";
   import Columns2 from "@lucide/svelte/icons/columns-2";
   import Files from "@lucide/svelte/icons/files";
   import HatGlasses from "@lucide/svelte/icons/hat-glasses";
   import House from "@lucide/svelte/icons/house";
-  import Laptop from "@lucide/svelte/icons/laptop";
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import ListChecks from "@lucide/svelte/icons/list-checks";
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
@@ -134,11 +132,6 @@
 
   type Add = { label: Key; Icon: typeof Plus; run: () => Promise<void> };
 
-  // The devices page opens a pairing code when it sees ?pair.
-  async function pairBrowser(): Promise<void> {
-    await goto(`${resolve("/devices")}?pair`);
-  }
-
   type Item = {
     href: string;
     label: Key;
@@ -181,9 +174,7 @@
       news: true,
     },
     { href: resolve("/files"), label: "nav.files", Icon: Files },
-    { href: resolve("/usage"), label: "nav.usage", Icon: ChartColumn },
     { href: resolve("/jobs"), label: "nav.jobs", Icon: CalendarClock },
-    { href: resolve("/devices"), label: "nav.devices", Icon: Laptop, adds: [{ label: "nav.pairBrowser", Icon: Plus, run: pairBrowser }] },
     { href: NOTIFICATIONS, label: "nav.notifications", Icon: ListChecks, count: () => unread, news: true },
     // About you, Skills, Plugins, MCP servers, Logs and Health are settings tabs with pages of their own; plugin updates
     // show here.

@@ -8,7 +8,7 @@ Give the user the exact steps below for the channel in the latest turn header (`
 Where things are:
 
 - Terminal app: slash commands typed in the message box. Typing `/` lists them.
-- Web UI: http://127.0.0.1:8765/app/ in a browser on the computer running the assistant; from other devices, its HTTPS address (`HTTPS_HOST` and `HTTPS_PORT` in its `.env`), after pairing the browser once with a code from `/devices`, or signing in there with a passkey or a link emailed to the user's address (an email account's, or the one in About you). The very first browser, before any is paired, enters the setup code instead (on an appliance, printed on its label; otherwise in `~/.lo9i/setup-code`). Settings is in the sidebar, with the tabs General, About you, Audio, Plugins, MCP servers and Skills.
+- Web UI: http://127.0.0.1:8765/app/ in a browser on the computer running the assistant; from other devices, its HTTPS address (`HTTPS_HOST` and `HTTPS_PORT` in its `.env`), after pairing the browser once with a code from `/devices`, or signing in there with a passkey or a link emailed to the user's address (an email account's, or the one in About you). The very first browser, before any is paired, enters the setup code instead (on an appliance, printed on its label; otherwise in `~/.lo9i/setup-code`). Settings is in the sidebar, with the tabs General, About you, Model, Context, Audio, Plugins, MCP servers, Skills, System, Clients, Devices, Usage, Logs and Health.
 - Telegram: only chatting, `/clear` (start a new conversation) and `/start`. Nothing can be set up from Telegram; send the user to the terminal app or the web UI.
 - Slack: only chatting in the app's DM, and `/clear` (start a new conversation). Nothing can be set up from Slack; send the user to the terminal app or the web UI.
 
@@ -53,10 +53,10 @@ Setting up the OAuth app (once, for signing in with Google or Microsoft):
 
 Every browser has to be paired once, including one on the same machine; only the terminal app on the host is trusted without it. Opening the web UI in a browser that isn't paired shows a "Pair this browser" page.
 
-1. Create a code on a device that already uses the assistant: `/devices` → Pair a browser in the terminal app, or Devices (in the sidebar) → Pair a browser in a paired browser. The first code has to come from the terminal app on the host (directly or over SSH).
+1. Create a code on a device that already uses the assistant: `/devices` → Pair a browser in the terminal app, or Settings → Devices → Pair a browser in a paired browser. The first code has to come from the terminal app on the host (directly or over SSH).
 2. In the new browser, open the web UI, enter the code (it works once, for 10 minutes) and a name for the device, and press Pair.
 
-Paired devices are listed in `/devices` and on the Devices page in the web UI sidebar, with where and when they were last used. Revoke one there (or Log out for the current browser); it then needs a new code. Too many wrong codes from one address are blocked for a few minutes.
+Paired devices are listed in `/devices` and in Settings → Devices in the web UI, with where and when they were last used. Revoke one there (or Log out for the current browser); it then needs a new code. Too many wrong codes from one address are blocked for a few minutes.
 
 ## Telegram
 

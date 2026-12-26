@@ -1,4 +1,5 @@
 <script lang="ts">
+  // What the model calls took, and the tools and skills used, over a period, in Settings → Usage.
   import ChartColumn from "@lucide/svelte/icons/chart-column";
   import type { ToolUsage } from "$lib/api/types";
   import { resource } from "$lib/daemon.svelte";
@@ -8,7 +9,6 @@
   import Pager from "$lib/ui/Pager.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import TokenUsage from "$lib/ui/TokenUsage.svelte";
-  import TopBar from "$lib/ui/TopBar.svelte";
   import { USAGE_PERIODS, usageRange, type UsagePeriod } from "$lib/usagePeriod";
 
   type Kind = "tool" | "skill";
@@ -59,19 +59,14 @@
   }
 </script>
 
-<TopBar title={t("nav.usage")}>
-  {#snippet actions()}
-    <div class="tabs" role="radiogroup" aria-label={t("usagePage.period")}>
-      {#each USAGE_PERIODS as p (p)}
-        <button role="radio" aria-checked={p === period} class:active={p === period} onclick={() => (period = p)}
-          >{p === "today" ? t("usagePage.today") : t("usagePage.days", { days: p })}</button
-        >
-      {/each}
-    </div>
-  {/snippet}
-</TopBar>
-
-<div class="shell">
+<div class="stack">
+  <div class="tabs" role="radiogroup" aria-label={t("usagePage.period")}>
+    {#each USAGE_PERIODS as p (p)}
+      <button role="radio" aria-checked={p === period} class:active={p === period} onclick={() => (period = p)}
+        >{p === "today" ? t("usagePage.today") : t("usagePage.days", { days: p })}</button
+      >
+    {/each}
+  </div>
   <TokenUsage {period} />
   <section class="table-card surface--glass">
     <header class="toolbar">
@@ -149,13 +144,11 @@
 </div>
 
 <style>
-  .shell {
+  .stack {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    padding: 0 16px 40px;
-    max-width: 1600px;
-    margin: 0 auto;
+    min-width: 0;
   }
   .table-card {
     overflow: hidden;

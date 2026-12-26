@@ -707,7 +707,7 @@ ModalScreen Input, ModalScreen OptionList, ModalScreen MarkdownHeader, PageScree
     border: round $line-focus;
 }
 
-JobsScreen, ConversationsScreen, DevicesScreen, HomeScreen, UsageScreen, NotificationsScreen, SubagentsScreen {
+JobsScreen, ConversationsScreen, HomeScreen, NotificationsScreen, SubagentsScreen {
     align: center middle;
 }
 

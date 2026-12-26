@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { goto } from "$app/navigation";
+  // The browsers allowed in over the network, their passkeys and pairing a new one, in Settings → Devices.
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import KeyRound from "@lucide/svelte/icons/key-round";
@@ -13,7 +13,6 @@
   import Confirm from "$lib/ui/Confirm.svelte";
   import { clientLabel, conversationLabel } from "$lib/sessions";
   import EmptyState from "$lib/ui/EmptyState.svelte";
-  import TopBar from "$lib/ui/TopBar.svelte";
 
   const { client, notices } = useDaemon();
   const devices = resource((c) => c.devices.list(), ["devices"]);
@@ -22,7 +21,7 @@
   const me = resource((c) => c.auth.me(), []);
   const clients = resource((c) => c.clients.list(), ["clients"]);
   const conversations = resource((c) => c.conversations.list(), ["conversations"]);
-  // Links from other pages (Active sessions, Conversations) pick a device with ?d=<device id>.
+  // Links from elsewhere (Clients, Conversations) pick a device with ?d=<device id>.
   let picked = $state<string | null>(page.url.searchParams.get("d"));
   let code = $state<PairingCode | null>(null);
   let revoking = $state<Device | null>(null);
@@ -65,13 +64,6 @@
     if (canAdd && me.data?.device) prepared.prepare();
   });
 
-  // The sidebar's + links here with ?pair: open a code, then drop the parameter so a reload doesn't open another.
-  $effect(() => {
-    if (!page.url.searchParams.has("pair")) return;
-    void pair();
-    void goto(resolve("/devices"), { replaceState: true });
-  });
-
   async function addHere(): Promise<void> {
     adding = true;
     try {
@@ -104,12 +96,6 @@
   }
 </script>
 
-<TopBar title={t("nav.devices")}>
-  {#snippet actions()}
-    <button class="btn btn--primary" onclick={pair}><Link size={16} /><span class="hide-narrow">{t("nav.pairBrowser")}</span></button>
-  {/snippet}
-</TopBar>
-
 <div class="screen">
   <section class="table-card surface--glass">
     <header class="toolbar">
@@ -117,7 +103,12 @@
         <h2 class="text-heading">{t("devices.title")}</h2>
         <p class="text-meta">{t("devices.hint")}</p>
       </div>
-      {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
+      <div class="actions">
+        {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
+        <button class="btn btn--primary btn--sm" aria-label={t("devices.pairBrowser")} onclick={pair}>
+          <Link size={16} /><span class="hide-narrow">{t("devices.pairBrowser")}</span>
+        </button>
+      </div>
     </header>
     <div class="scroll">
       {#if devices.error}
@@ -277,10 +268,8 @@
     /* Cards take the height of their content, up to the screen; long lists scroll inside. */
     align-items: flex-start;
     gap: 16px;
-    padding: 0 16px 8px;
-    height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
+    /* Below the title bar, the settings tabs and the gaps around them. */
+    height: calc(100dvh - var(--top-bar-height) - 96px);
   }
   /* The table takes three quarters of the width, the device the rest. */
   .table-card {
@@ -310,6 +299,11 @@
   }
   .toolbar p {
     margin: 4px 0 0;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .scroll {
     overflow-y: auto;

@@ -1,8 +1,5 @@
 <script lang="ts">
-  import { goto } from "$app/navigation";
-  import { resolve } from "$app/paths";
   import Columns2 from "@lucide/svelte/icons/columns-2";
-  import List from "@lucide/svelte/icons/list";
   import Rows2 from "@lucide/svelte/icons/rows-2";
   import Plus from "@lucide/svelte/icons/plus";
   import { besideOf, columnsOf, rearranged } from "$lib/chat/cardLayout";
@@ -71,13 +68,13 @@
           ></button
         >
       {/if}
-      <button class="btn btn--ghost" title={t("board.openBesideHint")} onclick={() => (picking = true)}
-        ><Columns2 size={16} /><span class="hide-narrow">{t("board.openBeside")}</span></button
+      <button
+        class="btn btn--ghost btn--icon"
+        aria-label={t("board.openBeside")}
+        title={t("board.openBeside")}
+        onclick={() => (picking = true)}><Columns2 size={16} /></button
       >
       <OpenSwitcher />
-      <button class="btn btn--ghost" title={t("conversations.allHint")} onclick={() => goto(resolve("/conversations"))}
-        ><List size={16} /><span class="hide-narrow">{t("conversations.all")}</span></button
-      >
       <NewAnonymousButton compact onclick={() => startNew(true)} />
       <button class="btn btn--primary" onclick={() => startNew()}
         ><Plus size={16} /><span class="hide-narrow">{t("nav.newConversation")}</span></button

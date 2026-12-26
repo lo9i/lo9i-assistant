@@ -10,6 +10,7 @@
   import KeptKeysCard from "$lib/ui/settings/KeptKeysCard.svelte";
   import MicrophoneCard from "$lib/ui/settings/MicrophoneCard.svelte";
   import MoveCard from "$lib/ui/settings/MoveCard.svelte";
+  import DevicesTab from "$lib/ui/settings/DevicesTab.svelte";
   import DiskCard from "$lib/ui/settings/DiskCard.svelte";
   import ProcessesCard from "$lib/ui/settings/ProcessesCard.svelte";
   import ApprovalsCard from "$lib/ui/settings/ApprovalsCard.svelte";
@@ -26,12 +27,13 @@
   import VoiceCallsCard from "$lib/ui/settings/VoiceCallsCard.svelte";
   import WebSearchCard from "$lib/ui/settings/WebSearchCard.svelte";
   import SandboxCard from "$lib/ui/settings/SandboxCard.svelte";
+  import UsageTab from "$lib/ui/settings/UsageTab.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
   import { theme, type ThemePreference } from "$lib/theme.svelte";
 
-  const TABS = ["general", "model", "context", "audio", "system", "clients"];
+  const TABS = ["general", "model", "context", "audio", "system", "clients", "devices", "usage"];
   const THEMES: Array<[ThemePreference, Key]> = [
     ["dark", "settings.dark"],
     ["light", "settings.light"],
@@ -113,6 +115,10 @@
   {:else if tab === "clients"}
     <!-- The whole width: the table needs room. -->
     <SessionsCard />
+  {:else if tab === "devices"}
+    <DevicesTab />
+  {:else if tab === "usage"}
+    <UsageTab />
   {:else}
     <div class="grid">
       <div class="stack">

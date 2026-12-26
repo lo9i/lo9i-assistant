@@ -49,7 +49,7 @@
             </td>
             <td>
               {#if c.device_id}
-                <a href="{resolve('/devices')}?d={c.device_id}">{deviceLabel(c, devices.data)}</a>
+                <a href="{resolve('/settings')}?tab=devices&d={c.device_id}">{deviceLabel(c, devices.data)}</a>
               {:else}
                 <span class="text-label">{deviceLabel(c, devices.data)}</span>
               {/if}

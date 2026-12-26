@@ -4,8 +4,8 @@ Conventions for the web UI (SvelteKit, `web/`).
 
 ## Default page layout: list and details
 
-A page that shows a collection (jobs, conversations, devices) uses the list-and-details layout.
-References: `src/routes/jobs/+page.svelte`, `src/routes/devices/+page.svelte`,
+A page that shows a collection (jobs, conversations, files) uses the list-and-details layout.
+References: `src/routes/jobs/+page.svelte`, `src/lib/ui/settings/DevicesTab.svelte` (a settings tab),
 `src/routes/conversations/+page.svelte`.
 
 - `TopBar` with the page title. The page's main action (New conversation, Pair a browser) goes in

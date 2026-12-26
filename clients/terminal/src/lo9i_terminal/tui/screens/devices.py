@@ -7,7 +7,6 @@ from typing import ClassVar
 
 from textual import on, work
 from textual.app import ComposeResult
-from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, Markdown, OptionList, Static
 from textual.widgets.option_list import Option
@@ -18,15 +17,13 @@ from lo9i.core.agent import Device, DeviceError, PairingCode, Passkey, PasskeyEr
 from lo9i_terminal.devices_text import describe, pairing
 from lo9i_terminal.i18n import t, translatable
 from lo9i_terminal.tui.daemon_errors import reports_daemon_unavailable
-from lo9i_terminal.tui.page import PageScreen
 from lo9i_terminal.tui.screens.confirm import ConfirmScreen
+from lo9i_terminal.tui.section import SettingsSection
 
 _EMPTY = translatable("No devices paired yet. Pair a browser to use the assistant from another computer.")
 
 
-class DevicesScreen(PageScreen[None]):
-    PAGE = "devices"
-    BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "dismiss", translatable("Close"))]
+class DevicesSection(SettingsSection):
     RELOADS_ON: ClassVar[frozenset[str]] = frozenset({"devices"})
 
     def __init__(self, devices: DevicesApi) -> None:
@@ -38,7 +35,7 @@ class DevicesScreen(PageScreen[None]):
         # The code shown, while it is.
         self._code: PairingCode | None = None
 
-    def compose_page(self) -> ComposeResult:
+    def compose(self) -> ComposeResult:
         with Vertical(id="devices"):
             yield Static(t("Devices"), id="devices-title")
             with Horizontal(id="devices-main"):
@@ -141,7 +138,7 @@ class DevicesScreen(PageScreen[None]):
 
     @on(Button.Pressed, "#close")
     def _close(self) -> None:
-        self.dismiss()
+        self.close()
 
     @work
     @reports_daemon_unavailable

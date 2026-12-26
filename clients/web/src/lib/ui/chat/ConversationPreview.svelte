@@ -68,7 +68,7 @@
             <span class="session">
               {clientLabel(s)} ·
               {#if s.device_id}
-                <a href="{resolve('/devices')}?d={s.device_id}">{deviceLabel(s, devices)}</a>
+                <a href="{resolve('/settings')}?tab=devices&d={s.device_id}">{deviceLabel(s, devices)}</a>
               {:else}
                 {deviceLabel(s, devices)}
               {/if}

@@ -10,17 +10,10 @@ from lo9i_terminal.tui.screens import (
     SkillImportsSection,
     SkillsSection,
     SpendingLimitsSection,
-    UsageScreen,
+    UsageSection,
 )
 from lo9i_terminal.tui.section import SettingsSection
 from tests.terminal.conftest import FakeSkills, FakeUsage, section_shown, wait_for, wait_for_section
-
-
-async def _open(pilot, app, command, screen_type):
-    await pilot.click("#prompt")
-    await pilot.press(*command, "enter")
-    await wait_for(pilot, lambda: isinstance(app.screen, screen_type))
-    return app.screen
 
 
 async def _open_section[T: SettingsSection](pilot, app, command: str, kind: type[T]) -> T:
@@ -68,7 +61,7 @@ async def test_skills_screen_shows_failing_skills_and_problems(app, client):
 
 async def test_usage_screen_shows_tools_and_skills(app, client):
     async with app.run_test(size=(120, 40)) as pilot:
-        screen = await _open(pilot, app, "/usage", UsageScreen)
+        screen = await _open_section(pilot, app, "/usage", UsageSection)
 
         def body() -> str:
             return screen.query_one("#usage-body", Markdown).source

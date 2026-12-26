@@ -18,6 +18,8 @@
     { id: "skills", label: "settings.tabs.skills", href: resolve("/skills") },
     { id: "system", label: "settings.tabs.system", href: `${resolve("/settings")}?tab=system` },
     { id: "clients", label: "settings.tabs.clients", href: `${resolve("/settings")}?tab=clients` },
+    { id: "devices", label: "settings.tabs.devices", href: `${resolve("/settings")}?tab=devices` },
+    { id: "usage", label: "settings.tabs.usage", href: `${resolve("/settings")}?tab=usage` },
     { id: "logs", label: "settings.tabs.logs", href: resolve("/logs") },
     { id: "doctor", label: "settings.tabs.doctor", href: resolve("/doctor") },
   ];
@@ -36,6 +38,10 @@
 </nav>
 
 <style>
+  /* More tabs than a narrow screen fits go on another row. */
+  .tabs {
+    flex-wrap: wrap;
+  }
   .count {
     margin-left: 4px;
     padding: 0 6px;

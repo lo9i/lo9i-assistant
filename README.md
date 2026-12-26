@@ -88,7 +88,7 @@ Everything else is set up from inside the app, not in `.env`. Secrets are typed 
 | Email (send and read, new-mail alerts): install the provider's plugin, then add accounts in its details | `/plugins` | Settings → Plugins |
 | MCP servers | `/mcp` | MCP servers |
 | Start at boot | `/startup` | Settings → General |
-| Browsers on other computers | `/devices` | Devices |
+| Browsers on other computers | `/devices` | Settings → Devices |
 
 Type `/` in the terminal app to list every command. You can also ask the assistant how to set something up.
 

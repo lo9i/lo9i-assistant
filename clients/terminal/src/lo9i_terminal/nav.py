@@ -31,9 +31,7 @@ PAGES: tuple[Page, ...] = (
     Page("conversations", translatable("Conversations"), "≡"),
     Page("subagents", translatable("Subagents"), "◈"),
     Page("files", translatable("Files"), "▤"),
-    Page("usage", translatable("Usage"), "▥"),
     Page("jobs", translatable("Jobs"), "◷"),
-    Page("devices", translatable("Devices"), "▣"),
     Page("notifications", translatable("Notifications"), "✉"),
     Page("alerts", translatable("Alerts"), "!"),
     Page(SETTINGS, translatable("Settings"), "✱"),
@@ -78,6 +76,8 @@ SETTINGS_TABS: tuple[SettingsTab, ...] = (
     SettingsTab("skills", translatable("Skills"), (("skills", "import-skills"),)),
     SettingsTab("system", translatable("System"), (("host",), ("keys",))),
     SettingsTab("clients", translatable("Clients"), _alone("sessions"), card=True),
+    SettingsTab("devices", translatable("Devices"), _alone("devices")),
+    SettingsTab("usage", translatable("Usage"), _alone("usage")),
     SettingsTab("logs", translatable("Logs"), _alone("logs")),
     SettingsTab("doctor", translatable("Health"), _alone("doctor")),
 )

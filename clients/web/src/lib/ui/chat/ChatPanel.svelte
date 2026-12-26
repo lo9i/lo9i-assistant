@@ -405,7 +405,7 @@
       case "/import-skills":
         return void goto(`${resolve("/skills")}#import`);
       case "/usage":
-        return void goto(resolve("/usage"));
+        return void goto(`${resolve("/settings")}?tab=usage`);
       case "/profile":
         return void goto(resolve("/memory"));
       case "/name":

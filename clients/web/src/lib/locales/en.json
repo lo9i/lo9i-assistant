@@ -432,9 +432,7 @@
     "unreadHint": "A reply came by itself (an automatic check) since you last opened it",
     "archivedHint": "Kept to read; new messages aren't routed to it",
     "archived": "Archived",
-    "continueThis": "Continue this conversation",
-    "allHint": "Every conversation, newest first",
-    "all": "All conversations"
+    "continueThis": "Continue this conversation"
   },
   "board": {
     "list": "List",
@@ -459,7 +457,6 @@
     "commandsInChat": "Commands run in the conversation: open it to use {name}.",
     "sideBySide": "Side by side",
     "openBeside": "Open beside",
-    "openBesideHint": "Show another conversation next to this one",
     "openBesideOf": "Pick the conversation to show next to {title}.",
     "openBesideCard": "Open it in Chat, next to the conversation shown there",
     "noneBeside": "No other conversations to show beside it.",
@@ -472,6 +469,7 @@
     }
   },
   "devices": {
+    "pairBrowser": "Pair a browser",
     "browserOn": "{browser} on {system}",
     "browser": "Browser",
     "unknownSystem": "an unknown system",
@@ -1279,11 +1277,8 @@
       "other": "{count} to see"
     },
     "files": "Files",
-    "usage": "Usage",
     "sessions": "Active sessions",
     "jobs": "Scheduled",
-    "devices": "Devices",
-    "pairBrowser": "Pair a browser",
     "notifications": "Notifications",
     "settings": "Settings",
     "expand": "Expand sidebar",
@@ -1365,7 +1360,7 @@
   "pair": {
     "title": "Pair this browser",
     "howBefore": "On a device that already uses the assistant, create a code:",
-    "howAfter": "in the terminal app, or the Devices page in a paired browser. Then enter it here.",
+    "howAfter": "in the terminal app, or Settings → Devices in a paired browser. Then enter it here.",
     "codePlaceholder": "Code, like K7QM-2XPD",
     "code": "Pairing code",
     "namePlaceholder": "Name for this device",
@@ -1583,6 +1578,8 @@
       "skills": "Skills",
       "system": "System",
       "clients": "Clients",
+      "devices": "Devices",
+      "usage": "Usage",
       "logs": "Logs",
       "doctor": "Health"
     },

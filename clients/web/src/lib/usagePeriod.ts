@@ -1,4 +1,4 @@
-/** A period the Usage page shows: today, from local midnight, or the last so many days. */
+/** A period Settings → Usage shows: today, from local midnight, or the last so many days. */
 export type UsagePeriod = "today" | number;
 
 export const USAGE_PERIODS: UsagePeriod[] = ["today", 7, 30, 90];

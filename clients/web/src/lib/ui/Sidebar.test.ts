@@ -70,6 +70,13 @@ describe("Sidebar", () => {
     expect(body).toContain('href="/app/subagents"');
   });
 
+  it("leaves Devices and Usage to Settings, whose tabs they are", () => {
+    daemon.open = { chats: [], activeKey: null, moving: null };
+    const { body } = render(Sidebar, { props: { name: "lo9i" } });
+    expect(body).toContain('href="/app/settings"');
+    expect(body).not.toMatch(/href="\/app\/(devices|usage)"/);
+  });
+
   it("offers an app's update on its icon, saying the versions", () => {
     daemon.open = { chats: [], activeKey: null, moving: null };
     daemon.loaded = {

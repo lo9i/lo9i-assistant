@@ -79,7 +79,7 @@ from lo9i_terminal.tui.screens import (
     ChannelSetupScreen,
     ContextPartsSection,
     ConversationsScreen,
-    DevicesScreen,
+    DevicesSection,
     DoctorSection,
     EmailRecipientsSection,
     EmailScreen,
@@ -114,7 +114,7 @@ from lo9i_terminal.tui.screens import (
     StartupSection,
     SubagentsScreen,
     SuggestedPluginsScreen,
-    UsageScreen,
+    UsageSection,
     WebSearchSection,
 )
 from lo9i_terminal.tui.screens.home_section import HomePlugins
@@ -233,10 +233,8 @@ class AssistantApp(App):
             "/subagents": self._command_subagents,
             "/attach": self._command_attach,
             "/jobs": self._command_jobs,
-            "/devices": self._command_devices,
             "/files": self._command_files,
             "/folder": self._command_folder,
-            "/usage": self._command_usage,
             "/home": self._command_home,
             "/name": self._command_name,
             **{f"/{key}": self._settings_command(key) for key in SETTINGS_SECTIONS},
@@ -959,6 +957,8 @@ class AssistantApp(App):
             "context": lambda: ContextPartsSection(s.doctor),
             "keys": lambda: KeptKeysListSection(s.repositories),
             "sessions": lambda: SessionsSection(s.clients),
+            "devices": lambda: DevicesSection(s.devices),
+            "usage": lambda: UsageSection(s.usage),
             "logs": lambda: LogsSection(s.logs),
             "doctor": lambda: DoctorSection(s.doctor, s.setup_check),
         }
@@ -1376,9 +1376,6 @@ class AssistantApp(App):
     async def _command_jobs(self, _: str) -> None:
         await self._show_page(JobsScreen(self._service.jobs))
 
-    async def _command_devices(self, _: str) -> None:
-        await self._show_page(DevicesScreen(self._service.devices))
-
     async def _command_files(self, _: str) -> None:
         await self._show_page(FilesScreen(self._service.files))
 
@@ -1394,9 +1391,6 @@ class AssistantApp(App):
             else t("Your home folder")
         )
         await self._show_page(FolderScreen(folder, folders, title))
-
-    async def _command_usage(self, _: str) -> None:
-        await self._show_page(UsageScreen(self._service.usage))
 
     async def _command_home(self, _: str) -> None:
         await self._show_page(HomeScreen(self._service.home, self._plugins_with_tools, self._service.proactive))
