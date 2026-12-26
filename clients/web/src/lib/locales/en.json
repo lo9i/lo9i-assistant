@@ -1325,6 +1325,7 @@
       "newAnonymous": "No profile or memory, and it's deleted when you close it",
       "close": "Takes it off this list; the conversation is kept",
       "closeAnonymous": "It's anonymous, so closing it deletes it",
+      "type": "Starts or resumes a conversation",
       "talk": "Say it from any page and hear the reply",
       "hosts": "Your servers: status, terminal and health",
       "projects": "Your code projects: git status, pull requests and tickets",
