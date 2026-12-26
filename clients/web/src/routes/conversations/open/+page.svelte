@@ -68,14 +68,16 @@
           ></button
         >
       {/if}
-      <button
-        class="btn btn--ghost btn--icon"
-        aria-label={t("board.openBeside")}
-        title={t("board.openBeside")}
-        onclick={() => (picking = true)}><Columns2 size={16} /></button
-      >
-      <OpenSwitcher />
-      <NewAnonymousButton compact onclick={() => startNew(true)} />
+      <div class="icons">
+        <button
+          class="btn btn--ghost btn--icon"
+          aria-label={t("board.openBeside")}
+          title={t("board.openBeside")}
+          onclick={() => (picking = true)}><Columns2 size={16} /></button
+        >
+        <OpenSwitcher />
+        <NewAnonymousButton compact onclick={() => startNew(true)} />
+      </div>
       <button class="btn btn--primary" onclick={() => startNew()}
         ><Plus size={16} /><span class="hide-narrow">{t("nav.newConversation")}</span></button
       >
@@ -88,6 +90,11 @@
 {/if}
 
 <style>
+  .icons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
   /* 10px from the sidebar, and 8px from the right edge, as the sidebar is from the left. */
   .screen {
     padding: 0 8px 8px 0;
