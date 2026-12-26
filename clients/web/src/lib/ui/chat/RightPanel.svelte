@@ -1,21 +1,26 @@
 <script lang="ts">
   import FolderTree from "@lucide/svelte/icons/folder-tree";
   import Layers from "@lucide/svelte/icons/layers";
+  import ScrollText from "@lucide/svelte/icons/scroll-text";
   import type { Handoff } from "$lib/api/types";
   import { working, type Card } from "$lib/chat/backgroundWork";
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
+  import EmptyState from "../EmptyState.svelte";
   import BackgroundCards from "./background/BackgroundCards.svelte";
+  import ConversationContext from "./context/ConversationContext.svelte";
   import HandedFolder from "./folder/HandedFolder.svelte";
   import SidePanel from "./SidePanel.svelte";
 
-  // The one panel at the right of a conversation: what it has in the background (Tasks) and its files (Files: the folder
-  // of the agent it's handed to, else the home folder), a tab each. ChatPanel shows it for as long as there's something in
-  // the background; the user collapses it to a strip, as the sidebar, with each tab's icon, which opens it there.
+  // The one panel at the right of a conversation: what it has in the background (Tasks), its files (Files: the folder
+  // of the agent it's handed to, else the home folder) and what the assistant gets with every message there (Context), a
+  // tab each. It always shows; the user collapses it to a strip, as the sidebar, with each tab's icon, which opens it there.
   type Props = {
     threadId: string;
     cards: Card[];
+    /** The cards aren't read yet, so none doesn't mean there are none. */
+    loading?: boolean;
     /** The card whose detail shows beside the chat. */
     shown: string | null;
     handoff: Handoff | null;
@@ -26,12 +31,13 @@
     /** Without room beside the chat: above it. */
     stacked?: boolean;
   };
-  let { threadId, cards, shown, handoff, tab, ontab, onopen, onremoved, stacked = false }: Props = $props();
+  let { threadId, cards, loading = false, shown, handoff, tab, ontab, onopen, onremoved, stacked = false }: Props = $props();
   // The file open in Files, which needs more room than a list: each keeps the width it was dragged to.
   let picked = $state<string | null>(null);
   const wide = $derived(!sidePanel.collapsed && tab === "files" && picked !== null);
   const tasksShown = $derived(!sidePanel.collapsed && tab === "tasks");
   const filesShown = $derived(!sidePanel.collapsed && tab === "files");
+  const contextShown = $derived(!sidePanel.collapsed && tab === "context");
   // Read the first time they show, then kept, so going to Tasks, or collapsing the panel, and back loses no place.
   let filesRead = $state(false);
   $effect(() => {
@@ -61,6 +67,14 @@
       <button type="button" role="tab" aria-selected={tab === "files"} class:active={tab === "files"} onclick={() => ontab("files")}
         >{t("handedFolder.title")}</button
       >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === "context"}
+        class:active={tab === "context"}
+        title={t("context.buttonHint")}
+        onclick={() => ontab("context")}>{t("context.button")}</button
+      >
     </div>
   {/snippet}
   {#snippet rail()}
@@ -77,9 +91,23 @@
     >
       <FolderTree size={14} />
     </button>
+    <button
+      type="button"
+      class="rail-item"
+      aria-label={t("context.button")}
+      title={t("context.buttonHint")}
+      onclick={() => expand("context")}
+    >
+      <ScrollText size={14} />
+    </button>
   {/snippet}
-  {#if tasksShown}<BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />{/if}
+  {#if tasksShown && cards.length}
+    <BackgroundCards {threadId} {cards} {shown} {onopen} {onremoved} />
+  {:else if tasksShown && !loading}
+    <EmptyState icon={Layers} title={t("sidePanel.noTasks")} text={t("sidePanel.noTasksHint")} />
+  {/if}
   {#if filesShown || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={!filesShown} />{/if}
+  {#if contextShown}<ConversationContext {threadId} />{/if}
 </SidePanel>
 
 <style>

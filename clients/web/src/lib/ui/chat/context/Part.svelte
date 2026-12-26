@@ -17,7 +17,7 @@
   };
   let { label, meta = "", open = false, text, children }: Props = $props();
 
-  // Which parts the user opened or closed, by label, kept across reloads of the sheet: the context is read again
+  // Which parts the user opened or closed, by label, kept across reloads: the context is read again
   // after every turn, and an opened part shouldn't close by itself then.
   const key = $derived(label);
   const isOpen = $derived(remembered.get(key) ?? open);

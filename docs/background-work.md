@@ -96,6 +96,6 @@ outside a request (the 2026-07-28 protocol over HTTP has none), and then they do
 that goes on in the background, running first, then scheduled, then ended: its subagents, its coding agents'
 sessions, the MCP servers' work whose `work_started` gave its `origin` (`core/mcp/works.py`, the latest 20 ended kept
 per conversation) and the checks the assistant scheduled for itself, those that ran included
-(`core/conversation/checks.py`). The web app lists them in the conversation's side panel, which shows
-for as long as there's something in it; a card opens its detail in a tab beside the chat. A local server's work still running when its process ends shows as stopped. Work sent without `origin` at
+(`core/conversation/checks.py`). The web app lists them in the conversation's side panel, under Tasks;
+a card opens its detail in a tab beside the chat. A local server's work still running when its process ends shows as stopped. Work sent without `origin` at
 its start isn't listed; its end is told all the same.

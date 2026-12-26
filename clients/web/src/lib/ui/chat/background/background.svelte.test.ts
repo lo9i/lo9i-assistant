@@ -3,6 +3,7 @@ import { flushSync, mount, unmount, type Component } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentSubagent, BackgroundItem, TaskSession } from "$lib/api/types";
 import { cards, type Card } from "$lib/chat/backgroundWork";
+import type { SideTab } from "$lib/sidePanel.svelte";
 import { sidePanel } from "$lib/sidebar.svelte";
 import DetailTabs from "../DetailTabs.svelte";
 import RightPanel from "../RightPanel.svelte";
@@ -61,7 +62,8 @@ function show<P extends Record<string, unknown>>(component: Component<P, Record<
 function panel(
   shown: Card[],
   fields: {
-    tab?: "tasks" | "files";
+    tab?: SideTab;
+    loading?: boolean;
     stacked?: boolean;
     ontab?: () => void;
     onopen?: (card: Card) => void;
@@ -107,7 +109,7 @@ describe("RightPanel", () => {
     const list = panel(shown);
     expect(texts(list.querySelectorAll(".task"))).toEqual(["Fix lint", "Fix the tests", "Look into it", "Automatic check", "Zoo"]);
     expect(texts(list.querySelectorAll(".line"))).toEqual(["Edit: x.py", "Read: y.py", "Waiting for your answer", "Saved to /d/Zoo.mp4"]);
-    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Tasks", "Files"]);
+    expect(texts(list.querySelectorAll('[role="tab"]'))).toEqual(["Tasks", "Files", "Context"]);
     expect(list.querySelector(".status--done")?.textContent).toContain("4 min");
   });
 
@@ -160,9 +162,9 @@ describe("RightPanel", () => {
 
   it("has its collapse button beside its tabs, on either, and its divider", () => {
     const shown = cards([item("v", "running")], []);
-    for (const tab of ["tasks", "files"] as const) {
+    for (const tab of ["tasks", "files", "context"] as const) {
       const side = panel(shown, { tab });
-      expect(names(side)).toEqual(["Collapse the panel", "Tasks", "Files"]);
+      expect(names(side)).toEqual(["Collapse the panel", "Tasks", "Files", "Context"]);
       expect(side.querySelector('[role="separator"]')).not.toBeNull();
     }
     expect(panel(shown, { tab: "files" }).textContent).toContain("Home folder");
@@ -182,7 +184,7 @@ describe("RightPanel", () => {
     };
     press("Collapse the panel");
     expect(side.querySelector("aside.strip")).not.toBeNull();
-    expect(names(side)).toEqual(["Expand the panel", "Tasks", "Files"]);
+    expect(names(side)).toEqual(["Expand the panel", "Tasks", "Files", "Context"]);
     expect(side.querySelector(".count")?.textContent).toBe("1");
     expect(side.querySelector('.task, [role="separator"], [role="tab"]')).toBeNull();
     press("Expand the panel");
@@ -190,12 +192,28 @@ describe("RightPanel", () => {
     expect(texts(side.querySelectorAll(".task"))).toEqual(["v", "d"]);
   });
 
-  it("expands on the tab whose icon is pressed", () => {
+  it("shows with no tasks too, saying so once they're read", () => {
+    const side = panel([]);
+    expect(names(side)).toEqual(["Collapse the panel", "Tasks", "Files", "Context"]);
+    expect(side.textContent).toContain("No tasks yet");
+    expect(panel([], { loading: true }).textContent).not.toContain("No tasks yet");
+  });
+
+  it("shows the conversation's context in its tab", () => {
+    const side = panel([], { tab: "context" });
+    expect(side.querySelector('[role="region"][aria-label="Conversation context"]')).not.toBeNull();
+    expect(side.textContent).not.toContain("No tasks yet");
+  });
+
+  it.each([
+    ["Files", "files"],
+    ["Context", "context"],
+  ])("expands on the tab whose icon is pressed: %s", (label, tab) => {
     sidePanel.toggle();
     const ontab = vi.fn();
     const side = panel(cards([item("v", "running")], []), { ontab });
-    side.querySelector<HTMLElement>('header [aria-label="Files"]')?.click();
-    expect(ontab).toHaveBeenCalledWith("files");
+    side.querySelector<HTMLElement>(`header [aria-label="${label}"]`)?.click();
+    expect(ontab).toHaveBeenCalledWith(tab);
     expect(sidePanel.collapsed).toBe(false);
   });
 });

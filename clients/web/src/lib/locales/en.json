@@ -280,8 +280,10 @@
     "willAnswer": "Its answer will come in the conversation."
   },
   "sidePanel": {
-    "title": "Tasks and files",
+    "title": "Tasks, files and context",
     "tasks": "Tasks",
+    "noTasks": "No tasks yet",
+    "noTasksHint": "What runs in the background of this conversation shows here.",
     "expand": "Expand the panel",
     "collapse": "Collapse the panel"
   },

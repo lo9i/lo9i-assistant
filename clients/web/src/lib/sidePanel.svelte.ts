@@ -1,10 +1,10 @@
-// The one panel at the right of each conversation (ui/chat/RightPanel.svelte): what it has in the background and, as
-// its second tab, its files. It shows for as long as the conversation has something in the background, whole or
-// collapsed to a strip (sidebar.svelte.ts). The tab each conversation's was left on is kept per browser (storage can be
+// The one panel at the right of each conversation (ui/chat/RightPanel.svelte): what it has in the background, its
+// files and its context, a tab each. It always shows, whole or collapsed to a strip (sidebar.svelte.ts). The tab each conversation's was left on is kept per browser (storage can be
 // unavailable).
 export const NARROW = "(max-width: 900px)";
 
-export type SideTab = "tasks" | "files";
+const TABS = ["tasks", "files", "context"] as const;
+export type SideTab = (typeof TABS)[number];
 
 const KEY = "lo9i.sideTabs";
 // What was kept while the panel could be closed.
@@ -37,7 +37,7 @@ function load(): Record<string, SideTab> {
     localStorage.removeItem(OLD_KEY);
     const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     if (typeof kept !== "object" || kept === null) return {};
-    return Object.fromEntries(Object.entries(kept).filter(([, tab]) => tab === "tasks" || tab === "files"));
+    return Object.fromEntries(Object.entries(kept).filter(([, tab]) => TABS.includes(tab)));
   } catch {
     return {};
   }

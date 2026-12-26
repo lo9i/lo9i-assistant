@@ -20,6 +20,8 @@ describe("the side panel", () => {
     panels.show("a", "files");
     const { panels: again } = await loaded(stored);
     expect([again.tab("a"), again.tab("b")]).toEqual(["files", "tasks"]);
+    again.show("b", "context");
+    expect((await loaded(stored)).panels.tab("b")).toBe("context");
   });
 
   it("forgets what was kept while it could be closed", async () => {

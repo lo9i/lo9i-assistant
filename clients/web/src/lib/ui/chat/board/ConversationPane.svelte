@@ -10,7 +10,6 @@
   import { external, useDaemon } from "$lib/daemon.svelte";
   import AnonymousPill from "../AnonymousPill.svelte";
   import ChatPanel from "../ChatPanel.svelte";
-  import ContextButton from "../context/ContextButton.svelte";
   import StatusPill from "./StatusPill.svelte";
 
   type Props = {
@@ -45,7 +44,6 @@
     <AnonymousPill threadId={snapshot.current.threadId} />
     <StatusPill {status} />
     <span class="spacer"></span>
-    <ContextButton threadId={snapshot.current.threadId} compact />
     {#if onopen}
       <button class="btn btn--ghost btn--icon btn--sm" aria-label={t("board.openFull")} title={t("board.openFull")} onclick={onopen}
         ><ExternalLink size={14} /></button

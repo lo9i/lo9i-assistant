@@ -148,7 +148,7 @@
   );
   const inBackground = $derived(background.data?.threadId === threadId ? background.data.items : []);
   const cards = $derived(backgroundCards(inBackground, fromAgents, taskSessions));
-  // The side panel shows while there's something there; with no room beside the chat for both, above it.
+  // With no room beside the chat for the side panel, it sits above it.
   const STACKED_BELOW = 600;
   let rowWidth = $state(0);
   const stacked = $derived(rowWidth > 0 && rowWidth < STACKED_BELOW);
@@ -526,21 +526,20 @@
       {/if}
     </div>
   </div>
-  {#if cards.length}
-    {#key threadId}
-      <RightPanel
-        {threadId}
-        {cards}
-        shown={detail?.key ?? null}
-        handoff={handoff.data ?? null}
-        tab={sidePanels.tab(threadId)}
-        {stacked}
-        ontab={(tab) => sidePanels.show(threadId, tab)}
-        onopen={openCard}
-        onremoved={(card) => detailTabs.close(threadId, card.key)}
-      />
-    {/key}
-  {/if}
+  {#key threadId}
+    <RightPanel
+      {threadId}
+      {cards}
+      loading={background.data?.threadId !== threadId}
+      shown={detail?.key ?? null}
+      handoff={handoff.data ?? null}
+      tab={sidePanels.tab(threadId)}
+      {stacked}
+      ontab={(tab) => sidePanels.show(threadId, tab)}
+      onopen={openCard}
+      onremoved={(card) => detailTabs.close(threadId, card.key)}
+    />
+  {/key}
 </div>
 
 {#snippet handedTo()}

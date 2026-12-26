@@ -1,31 +1,22 @@
 <script lang="ts">
-  import type { ConversationContext } from "$lib/api/types";
-  import { describe } from "$lib/notices";
+  import { resource } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import Part from "./Part.svelte";
-  import SideSheet from "./SideSheet.svelte";
 
-  type Props = {
-    load: () => Promise<ConversationContext>;
-    onclose: () => void;
-  };
-  let { load, onclose }: Props = $props();
+  // The side panel's Context: what the assistant gets with every message of the conversation. Read again after each
+  // reply and when its pinned skills change.
+  let { threadId }: { threadId: string } = $props();
 
-  let context = $state<ConversationContext | null>(null);
-  let problem = $state("");
+  const found = resource((c) => c.conversations.context(threadId), ["run_finished", "pinned_skills"]);
+  const context = $derived(found.data);
   const loaded = $derived(context?.loaded ?? []);
   const pinned = $derived(context?.pinned ?? []);
-  $effect(() => {
-    load().then(
-      (found) => (context = found),
-      (e: unknown) => (problem = describe(e)),
-    );
-  });
 </script>
 
-<SideSheet title={t("context.conversationTitle")} description={t("context.conversationDescription")} {onclose}>
-  {#if problem}
-    <p class="error-text">{problem}</p>
+<div class="context" role="region" aria-label={t("context.conversationTitle")}>
+  <p class="text-meta">{t("context.conversationDescription")}</p>
+  {#if found.error}
+    <p class="error-text">{found.error}</p>
   {:else if context}
     {#if !context.current}<p class="stale text-meta">{t("context.stale")}</p>{/if}
     {#if pinned.length}
@@ -50,9 +41,19 @@
   {:else}
     <p class="text-meta">{t("common.loading")}</p>
   {/if}
-</SideSheet>
+</div>
 
 <style>
+  .context {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  }
   h3 {
     margin: 8px 2px 0;
   }

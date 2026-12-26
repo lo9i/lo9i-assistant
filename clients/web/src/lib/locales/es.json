@@ -280,8 +280,10 @@
     "willAnswer": "Su respuesta va a llegar en la conversación."
   },
   "sidePanel": {
-    "title": "Tareas y archivos",
+    "title": "Tareas, archivos y contexto",
     "tasks": "Tareas",
+    "noTasks": "Todavía no hay tareas",
+    "noTasksHint": "Lo que corre en segundo plano en esta conversación aparece acá.",
     "expand": "Expandir el panel",
     "collapse": "Contraer el panel"
   },
