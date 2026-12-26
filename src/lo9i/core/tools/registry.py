@@ -4,7 +4,8 @@ would be in every request otherwise, for tools most conversations never use."""
 
 import importlib
 import pkgutil
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
 
 from langchain_core.tools import BaseTool
 
@@ -18,7 +19,10 @@ _GROUPS: dict[str, str] = {}
 # The toolset whose tools read or change what lo9i remembers, and the others that read past conversations.
 _MEMORY_TOOLSET = "memory"
 _READS_PAST: set[str] = set()
-# In a tool's metadata: a run that read content from outside calls it without asking (core/untrusted.py).
+# Whether a tool's call, by its arguments, only reads.
+OnlyReads = Callable[[Mapping[str, Any]], bool]
+# In a tool's metadata: a run that read content from outside calls it without asking (core/untrusted.py), always or
+# for the calls that only read.
 _FREE_WHEN_TAINTED = "lo9i_free_when_tainted"
 
 # Tool modules live next to this one.
@@ -26,12 +30,18 @@ _PACKAGE = __name__.rpartition(".")[0]
 
 
 def register(
-    toolset: str, *, subagents: bool = False, group: str = "", free_when_tainted: bool = False, reads_past: bool = False
+    toolset: str,
+    *,
+    subagents: bool = False,
+    group: str = "",
+    free_when_tainted: bool | OnlyReads = False,
+    reads_past: bool = False,
 ) -> Callable[[BaseTool], BaseTool]:
     """Add a tool to the registry under a toolset name. With `subagents`, subagents get it too. With `group`, a
     conversation gets it once it loads the group; subagents, which load nothing, get it all the same. Without
     `free_when_tainted`, for a tool that only reads or asks the user anyway, a run that read content from outside
-    asks the user before calling it (core/untrusted.py), so a new tool asks unless it says otherwise.
+    asks the user before calling it (core/untrusted.py), so a new tool asks unless it says otherwise;
+    a function there says it of each call, by its arguments.
     `reads_past`, for a tool outside the memory toolset that tells of other conversations: an anonymous one doesn't get
     it (core/memoryless.py)."""
 
@@ -45,19 +55,20 @@ def register(
             _GROUPS[tool.name] = group
         if reads_past:
             _READS_PAST.add(tool.name)
-        return free(tool) if free_when_tainted else tool
+        return free(tool, free_when_tainted) if free_when_tainted else tool
 
     return _decorator
 
 
-def free(tool: BaseTool) -> BaseTool:
-    """Marks a tool a run that read content from outside calls without asking."""
-    tool.metadata = {**(tool.metadata or {}), _FREE_WHEN_TAINTED: True}
+def free(tool: BaseTool, when: bool | OnlyReads = True) -> BaseTool:
+    """Marks a tool a run that read content from outside calls without asking, or does `when` its arguments say."""
+    tool.metadata = {**(tool.metadata or {}), _FREE_WHEN_TAINTED: when}
     return tool
 
 
-def is_free_when_tainted(tool: BaseTool) -> bool:
-    return bool((tool.metadata or {}).get(_FREE_WHEN_TAINTED))
+def is_free_when_tainted(tool: BaseTool, arguments: Mapping[str, Any] | None = None) -> bool:
+    free = (tool.metadata or {}).get(_FREE_WHEN_TAINTED, False)
+    return bool(free(arguments or {}) if callable(free) else free)
 
 
 def uses_memory(name: str) -> bool:

@@ -111,13 +111,15 @@ class ShownCall:
     name: str
     args: dict[str, Any]
     output: str
-    # Its output is data from outside (core/untrusted.py), which reading it again keeps marked.
+    # Its output is data from outside (core/untrusted.py), which reading it again keeps marked, and whether it
+    # taints the run that reads it.
     outside: bool = False
+    taints: bool = False
 
 
 def _shown_call(name: str, args: dict[str, Any], output: str) -> ShownCall:
     """Its output without the markers the model reads, which `outside` keeps."""
-    return ShownCall(name, args, untrusted.shown(output), untrusted.holds(output))
+    return ShownCall(name, args, untrusted.shown(output), untrusted.holds(output), untrusted.taints(output))
 
 
 def shown(messages: Sequence[BaseMessage]) -> list[ShownMessage]:

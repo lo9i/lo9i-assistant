@@ -1,7 +1,8 @@
 """What a run that read text from outside (core/untrusted.py) may do: while it's tainted, a tool that changes
 something (bash, sending, scheduling, memory, an MCP tool that doesn't only read) asks the user first (`guarded`),
 through the approvals every other tool uses (core/tools/approval.py), so a scheduled run's go to the chat channels.
-Tools that only read, or ask the user anyway, stay free (core/tools/registry.py's `free_when_tainted`), and the next
+Tools that only read, or ask the user anyway, stay free (core/tools/registry.py's `free_when_tainted`), as do bash
+commands that only read (core/tools/read_only_commands.py), and the next
 user message starts clean: the user saw the reply and chose what to say next. A subagent sent from a tainted run
 starts tainted (core/subagent.py)."""
 
@@ -29,7 +30,7 @@ class TaintAware(Protocol):
 def asks_when_tainted(tool: BaseTool, arguments: dict[str, Any]) -> bool:
     if isinstance(tool, TaintAware):
         return tool.asks_when_tainted(arguments)
-    return not is_free_when_tainted(tool)
+    return not is_free_when_tainted(tool, arguments)
 
 
 def guarded(execute_call: AsyncToolCallWrapper) -> AsyncToolCallWrapper:

@@ -296,10 +296,11 @@ def render(found: FoundTask) -> str:
     lines = [_summary(found), f"Repository: {task.repository}", f"Asked: {_short(task.prompt, 500)}"]
     if task.follow_up_of:
         lines.append(f"Follows up on: {task.follow_up_of}")
-    # What the agent did and says is data from outside (core/untrusted.py): it read pages and files on its own.
+    # What the agent did and says is marked as data (core/untrusted.py): it read pages and files on its own. It
+    # doesn't taint the run: the task is lo9i's own, and the user follows it.
     agent = found.agent.name
     if steps := [text for step in found.state.progress if (text := line(step))]:
-        lines += ["", "Latest steps:", untrusted.wrap("\n".join(f"- {text}" for text in steps), agent)]
+        lines += ["", "Latest steps:", untrusted.wrap("\n".join(f"- {text}" for text in steps), agent, taints=False)]
     lines += ["", *_ending(found.state, agent)]
     return "\n".join(lines).rstrip()
 
@@ -312,7 +313,7 @@ def _ending(state: TaskState, agent: str) -> list[str]:
         return [] if state.status == "stopped" else ["Still working."]
     cost = [f"Cost: ${outcome.cost_usd:.2f}"] if outcome.cost_usd is not None else []
     follow = f'To continue this work, call start_task with follow_up_of="{state.task.id}".'
-    said = untrusted.wrap(_short(outcome.text, _MAX_RESULT), agent)
+    said = untrusted.wrap(_short(outcome.text, _MAX_RESULT), agent, taints=False)
     return ["Result:" if outcome.ok else "Failed:", said, *cost, "", follow]
 
 

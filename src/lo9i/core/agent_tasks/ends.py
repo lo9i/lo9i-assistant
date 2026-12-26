@@ -96,10 +96,10 @@ def ended(found: FoundTask) -> Ended:
     asked = short(task.prompt, _ASKED_NOTE)
     note = f'{agent}\'s task {task.id} in {task.repository}, asked "{asked}", is {state.status}'
     if result:
-        # Data from outside (core/untrusted.py), so the run following it up is tainted; only what lo9i says of a
-        # worker that never answered isn't.
+        # Marked as data (core/untrusted.py), but for what lo9i says of a worker that never answered; the task is
+        # lo9i's own, so the run following it up isn't tainted.
         told = short(result, _RESULT_NOTE)
-        note += f": {told if lost(state) else untrusted.wrap(told, agent)}"
+        note += f": {told if lost(state) else untrusted.wrap(told, agent, taints=False)}"
     # The user watched it beside the conversation; the assistant tells what came of it there at once.
     return Ended(note_key(task.id), state.status == "done", notice, note, follow_up=True, plugin=found.agent.server)
 

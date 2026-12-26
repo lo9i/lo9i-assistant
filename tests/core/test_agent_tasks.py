@@ -115,7 +115,8 @@ async def test_status_shows_steps_and_stop_stops_a_running_task(service, tmp_pat
     await tasks.wait(done.id, 30)
     status = await _call(service, "task_status", task_id=done.id)
     assert "- Read: README.md\n- Ran: pytest" in untrusted.shown(status) and "Result:" in status
-    assert untrusted.holds(status)  # what the agent did and says is data from outside
+    assert untrusted.holds(status)  # what the agent did and says is marked as data
+    assert not untrusted.taints(status)
     running = await tasks.start("claude-code", str(tmp_path), "sleep")
     pid = folders.data("claude-code") / "tasks" / running.id / "pid"
     for _ in range(200):

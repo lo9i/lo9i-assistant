@@ -162,7 +162,7 @@ async def read_tool_output(
         return f"No part {part}: this output has {parts} part{'s' if parts > 1 else ''}."
     shown = call.output[(part - 1) * _PART : part * _PART] or "(no output)"
     # Data from outside is marked again: the copy the apps load has no markers.
-    return f"{_heading(call, part, parts)}\n{untrusted.wrap(shown, call.name) if call.outside else shown}"
+    return f"{_heading(call, part, parts)}\n{untrusted.wrap(shown, call.name, call.taints) if call.outside else shown}"
 
 
 def _heading(call: ShownCall, part: int, parts: int) -> str:

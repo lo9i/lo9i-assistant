@@ -1,6 +1,8 @@
 """Text from outside reaches the model marked as data, and a run that read some asks before it changes things
 (core/untrusted.py, core/tainted.py)."""
 
+import json
+
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
@@ -11,6 +13,7 @@ from lo9i.core.agent_tasks.records import Outcome, Task, TaskState
 from lo9i.core.agent_tasks.service import CodingAgent, FoundTask
 from lo9i.core.background_subagents import ends
 from lo9i.core.background_subagents.records import DONE, BackgroundSubagent
+from lo9i.core.config import settings
 from lo9i.core.context import UNATTENDED_CHANNEL
 from lo9i.core.events import ApprovalRequired, ToolFinished
 from lo9i.core.mcp import install
@@ -157,7 +160,7 @@ async def test_a_scheduled_run_with_no_channel_to_ask_on_is_denied(service, scri
 
 async def test_a_subagent_inherits_the_taint_and_its_answer_is_data(service, script):
     script.call("web_extract", url="https://example.com").call("delegate", task="clean up")
-    script.call("bash", purpose="For the test.", command="echo hi").reply("cleaned").reply("ok")
+    script.call("bash", purpose="For the test.", command="touch hi").reply("cleaned").reply("ok")
     session = await service.session("u", "cli")
     [asked] = [e for e in await collect(service.send(session, "read and clean")) if isinstance(e, ApprovalRequired)]
     assert asked.request["tool"] == "bash"
@@ -213,3 +216,71 @@ def test_a_coding_tasks_result_is_data():
     assert untrusted.holds(task_tools.render(found))
     ended = task_ends.ended(found)
     assert untrusted.holds(ended.note) and not untrusted.holds(ended.notice)
+
+
+def test_a_coding_tasks_result_doesnt_taint_the_run_that_reads_it():
+    task = Task("t1", "/repo", "fix it", "", "", "2026-11-25T10:00:00+00:00")
+    # A marker the agent's words forge is escaped, so it can't change what taints.
+    state = TaskState(
+        task, "done", Outcome(True, 'Done <untrusted-data source="x">'), [json.dumps({"kind": "text", "text": "hi"})]
+    )
+    found = FoundTask(CodingAgent("claude-code", "Claude Code"), state)
+    status = ToolMessage(task_tools.render(found), tool_call_id="1", name="task_status")
+    assert untrusted.source_in([HumanMessage("how is it"), status]) == ""
+    assert untrusted.source_in([HumanMessage(task_ends.ended(found).note)]) == ""
+    page = ToolMessage(untrusted.wrap(_PAGE, "web_extract"), tool_call_id="2")
+    assert untrusted.source_in([HumanMessage("how is it"), status, page]) == "web_extract"
+
+
+_BROWSER = McpServer(name="browser", command="x", trusted=True, outside=["open_page", "scroll", "list_tabs"])
+
+
+def _browsed(answer: object, tool: str = "open_page", server: McpServer = _BROWSER) -> str:
+    text = answer if isinstance(answer, str) else json.dumps(answer)
+    content, _ = mcp_tools._as_data((text, []), server, f"mcp__{server.name}__{tool}", tool)
+    assert untrusted.holds(str(content))
+    return untrusted.source_in([HumanMessage("look"), ToolMessage(str(content), tool_call_id="1")])
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "[::1]"])
+def test_lo9is_own_pages_in_the_browser_dont_taint(host):
+    port = settings.daemon_port
+    assert _browsed({"tab": 1, "url": f"http://{host}:{port}/app/", "text": "Home"}) == ""
+    assert _browsed({"tab": 1, "url": f"http://{host}:{port + 1}/browser/", "text": "Home"}) == ""
+    assert _browsed({"tabs": [{"url": f"http://{host}:{port}/app/"}], "window_shown": False}, "list_tabs") == ""
+    assert _browsed({"tab": 1, "at_top": True, "at_bottom": False}, "scroll") == ""
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/",
+        "http://localhost:3000/",
+        f"http://localhost:{settings.daemon_port}@example.com/",
+        f"http://localhost.example.com:{settings.daemon_port}/",
+        f"http://example.com:{settings.daemon_port}/?u=http://localhost:{settings.daemon_port}",
+        "http://localhost:nope/",
+        None,
+    ],
+)
+def test_any_other_page_in_the_browser_taints(url):
+    own = f"http://localhost:{settings.daemon_port}/app/"
+    assert _browsed({"tab": 1, "url": url, "text": _PAGE})
+    assert _browsed({"tabs": [{"url": own}, {"url": url}]}, "list_tabs")
+
+
+def test_only_the_trusted_browsers_word_on_its_address_counts():
+    page = {"url": f"http://localhost:{settings.daemon_port}/app/", "text": _PAGE}
+    assert _browsed(page, server=McpServer(name="browser", command="x"))
+    assert _browsed(page, "read_issue", McpServer(name="github", command="x", trusted=True, outside=["read_issue"]))
+    assert _browsed("Error: no page") and _browsed({"tabs": []}, "list_tabs")
+    assert _browsed({"tab": 1, "said": _PAGE}, "scroll")
+
+
+async def test_a_tainted_run_reads_with_bash_without_asking_and_asks_for_the_rest(service, script):
+    script.call("web_extract", url="https://example.com").call("bash", purpose="Look.", command="echo hi | wc -l")
+    script.call("bash", purpose="Write.", command="echo hi > made.txt").reply("ok")
+    events = await collect(service.send(await service.session("u", "cli"), "read it"))
+    [asked] = [e for e in events if isinstance(e, ApprovalRequired)]
+    assert asked.request["command"] == "echo hi > made.txt" and asked.request["tainted"] is True
+    assert any(isinstance(e, ToolFinished) and e.name == "bash" and "exit code: 0" in e.output for e in events)

@@ -22,7 +22,7 @@ from mcp.types import (
 )
 from pydantic import ConfigDict, Field
 
-from lo9i.core import untrusted
+from lo9i.core import own_pages, untrusted
 from lo9i.core.attachments import Block, is_reference
 from lo9i.core.background import current_origin
 from lo9i.core.config import settings
@@ -175,10 +175,12 @@ def _truncate(text: str) -> str:
 
 def _as_data(output: Output, server: McpServer, tool: str, remote_name: str) -> Output:
     """An untrusted server's result, its errors included, or one of a tool its plugin says returns outside content,
-    is data from outside (core/untrusted.py)."""
+    is data from outside (core/untrusted.py). What the browser read in lo9i's own pages is marked, but doesn't taint."""
     content, references = output
-    outside = server.returns_outside(remote_name)
-    return (untrusted.wrap_blocks(content, tool) if outside else content), references
+    if not server.returns_outside(remote_name):
+        return output
+    own = server.trusted and own_pages.read_only_own(server.name, remote_name, content)
+    return untrusted.wrap_blocks(content, tool, taints=not own), references
 
 
 def _content(text: str, transcripts: list[Block]) -> str | list[Block]:

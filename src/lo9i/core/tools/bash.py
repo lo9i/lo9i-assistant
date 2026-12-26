@@ -20,6 +20,7 @@ from lo9i.core.sandbox import runtime as runtimes
 from lo9i.core.sandbox import setting as sandbox_setting
 from lo9i.core.tools.approval import ask
 from lo9i.core.tools.bash_guard import find_danger
+from lo9i.core.tools.read_only_commands import only_reads
 from lo9i.core.tools.registry import register
 from lo9i.core.tools.summary import SUMMARY, Summary, line, summarized, summary
 
@@ -34,7 +35,9 @@ _GITHUB_HELPER = "credential.https://github.com.helper"
 Artifact = dict[str, int | None] | None
 
 
-@register("terminal", subagents=True)
+@register(
+    "terminal", subagents=True, free_when_tainted=lambda arguments: only_reads(str(arguments.get("command") or ""))
+)
 @summarized(lambda arguments: _summary(arguments.get("command"), arguments.get("purpose")))
 @tool(response_format="content_and_artifact")
 async def bash(command: str, purpose: str, runtime: ToolRuntime[Context]) -> tuple[str, Artifact]:
