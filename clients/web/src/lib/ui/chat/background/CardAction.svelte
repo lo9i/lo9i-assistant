@@ -53,7 +53,7 @@
 {/if}
 
 <style>
-  /* Small, and over the card's own button, which covers the card (BackgroundCards). */
+  /* Small, and over the card's own button, which covers the card (PanelCard). */
   button {
     position: relative;
     z-index: 1;

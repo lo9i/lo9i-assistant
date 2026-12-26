@@ -64,7 +64,7 @@ describe("Attachments", () => {
   it("lists the conversation's files with their size, and the tool that brought one", async () => {
     const list = await show([file("a.pdf", "application/pdf"), file("b.txt", "text/plain", { tool: "mcp__charts__draw" })]);
     expect(files.ofConversation).toHaveBeenCalledWith("t");
-    expect([...list.querySelectorAll(".name")].map((e) => e.textContent)).toEqual(["a.pdf", "b.txt"]);
+    expect([...list.querySelectorAll(".card .task")].map((e) => e.textContent)).toEqual(["a.pdf", "b.txt"]);
     expect(list.textContent).toContain("2.0 KB");
     expect(list.textContent).toContain("charts: draw");
     // Only images are fetched before they're opened.
@@ -77,7 +77,7 @@ describe("Attachments", () => {
     expect(files.content).toHaveBeenCalledWith({ path: "id/shot.png" });
   });
 
-  it("opens one under its row, to open or download, and closes it", async () => {
+  it("opens one under its card, to open or download, and closes it", async () => {
     const list = await show([file("a.pdf", "application/pdf")]);
     const row = list.querySelector<HTMLElement>("li button");
     row?.click();

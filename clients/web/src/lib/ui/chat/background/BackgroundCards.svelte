@@ -8,6 +8,8 @@
   import { clock } from "$lib/clock.svelte";
   import { duration } from "$lib/duration";
   import { t } from "$lib/i18n.svelte";
+  import PanelCard from "../PanelCard.svelte";
+  import PanelCards from "../PanelCards.svelte";
   import CardAction from "./CardAction.svelte";
   import StatusMark from "../subagents/StatusMark.svelte";
 
@@ -37,104 +39,46 @@
   }
 </script>
 
-<ul class="cards">
+<PanelCards>
   {#each cards as card (card.key)}
     {@const Icon = ICONS[card.kind]}
-    <li>
-      <div class="card status--{card.status}" class:shown={card.key === shown}>
-        <span class="head">
-          <button type="button" class="task" aria-current={card.key === shown} title={hint(card)} onclick={() => onopen(card)}
-            >{card.title}</button
-          >
-          <CardAction {threadId} {card} {onremoved} />
-        </span>
-        <span class="top">
-          {#if card.status === "scheduled"}
-            <Clock size={13} aria-hidden="true" />
-            <span class="status">{t("backgroundWork.at", { time: checkTime(card.startedAt) })}</span>
-          {:else if card.folder}
-            <!-- Its folder takes the word's room: the mark says it. -->
-            {@const status = t(`subagents.status.${card.status}`)}
-            <span class="mark" role="img" title={status} aria-label={status}><StatusMark status={card.status} /></span>
-          {:else}
-            <StatusMark status={card.status} />
-            <span class="status">{t(`subagents.status.${card.status}`)}</span>
-          {/if}
-          <span class="by" class:wide={card.folder !== ""}><Icon size={12} aria-hidden="true" /> {who(card)}</span>
-          {#if working(card) || (ended(card) && card.endedAt)}
-            <span class="time">{duration(card.startedAt, card.endedAt || time.now)}</span>
-          {/if}
-        </span>
-        {#if card.line}<span class="line">{card.line}</span>{/if}
-      </div>
-    </li>
+    <PanelCard
+      title={card.title}
+      hint={hint(card)}
+      status={card.status}
+      current={card.key === shown}
+      line={card.line}
+      onopen={() => onopen(card)}
+    >
+      {#snippet action()}<CardAction {threadId} {card} {onremoved} />{/snippet}
+      {#snippet meta()}
+        {#if card.status === "scheduled"}
+          <Clock size={13} aria-hidden="true" />
+          <span class="status">{t("backgroundWork.at", { time: checkTime(card.startedAt) })}</span>
+        {:else if card.folder}
+          <!-- Its folder takes the word's room: the mark says it. -->
+          {@const status = t(`subagents.status.${card.status}`)}
+          <span class="mark" role="img" title={status} aria-label={status}><StatusMark status={card.status} /></span>
+        {:else}
+          <StatusMark status={card.status} />
+          <span class="status">{t(`subagents.status.${card.status}`)}</span>
+        {/if}
+        <span class="by" class:wide={card.folder !== ""}><Icon size={12} aria-hidden="true" /> {who(card)}</span>
+        {#if working(card) || (ended(card) && card.endedAt)}
+          <span class="time">{duration(card.startedAt, card.endedAt || time.now)}</span>
+        {/if}
+      {/snippet}
+    </PanelCard>
   {/each}
-</ul>
+</PanelCards>
 
 <style>
-  .cards {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    list-style: none;
-    margin: 0;
-    padding: 6px 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 10px;
-    border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-    border-left: 3px solid var(--mark);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
-    --mark: var(--color-text-faint);
-  }
-  .card:hover,
-  .card.shown {
-    background: var(--color-bg-hover-ghost);
-  }
-  .status--running {
-    --mark: var(--color-accent);
-  }
-  .status--waiting {
-    --mark: var(--color-warn);
-  }
-  .status--done {
-    --mark: var(--color-success);
-  }
-  .status--stopped {
-    --mark: var(--color-text-muted);
-  }
-  .status--failed {
-    --mark: var(--color-danger);
-  }
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
   .status {
     flex: 1 0 auto;
     max-width: 100%;
   }
   .status,
-  .by,
-  .task,
-  .line {
+  .by {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -155,40 +99,5 @@
   }
   .time {
     flex: none;
-  }
-  .task {
-    flex: 1;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: var(--font-size-sm);
-  }
-  /* The whole card opens it. */
-  .task::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-sm);
-  }
-  .task:focus-visible {
-    outline: none;
-  }
-  .task:focus-visible::after {
-    outline: 2px solid var(--color-accent);
-  }
-  .line {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-  .status--waiting .line {
-    color: var(--color-warn);
-  }
-  .status--failed .line {
-    color: var(--color-danger);
   }
 </style>
