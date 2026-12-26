@@ -358,7 +358,7 @@
 </aside>
 
 {#if tip}
-  <div class="conv-tip" role="tooltip" style="left: {tip.x}px; top: {tip.y}px">
+  <div class="tip conv-tip" role="tooltip" style="left: {tip.x}px; top: {tip.y}px">
     <span class="tip-title"><i style="background: {tip.color}"></i>{tip.title}</span>
     {#if tip.status}<span class="tip-status">{tip.status}</span>{/if}
   </div>
@@ -366,21 +366,10 @@
 
 <style>
   .conv-tip {
-    position: fixed;
     transform: translateY(-50%);
-    z-index: 100;
-    max-width: 280px;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 8px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-bg-page);
-    box-shadow: var(--shadow-popover);
-    font-size: 12px;
-    line-height: 1.4;
-    pointer-events: none;
     animation: tip-in 0.12s ease;
   }
   @keyframes tip-in {
@@ -737,6 +726,17 @@
   }
   :global(.collapsed) .adds {
     display: none;
+  }
+  /* Collapsed, the icon sits centred: counts hang off its top right corner, inside the narrow rail. */
+  :global(.collapsed) .nav-item .count,
+  :global(.collapsed) .badge {
+    top: 2px;
+    left: calc(50% + 2px);
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 9px;
+    line-height: 14px;
   }
   @media (max-width: 680px) {
     .label,

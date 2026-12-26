@@ -1,13 +1,31 @@
 <script lang="ts">
   import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+  import { tooltip, type TipSide } from "$lib/tooltip";
 
   // Collapses the sidebar or the side panel to its strip, and expands it again: the chevron points where it goes, to
   // the edge (`edge`) it sits against, and away from it once collapsed.
-  type Props = { edge: "left" | "right" | "top"; collapsed: boolean; label: string; title?: string; onclick: () => void };
-  let { edge, collapsed, label, title = label, onclick }: Props = $props();
+  type Props = {
+    edge: "left" | "right" | "top";
+    collapsed: boolean;
+    label: string;
+    title?: string;
+    /** Shows its title as lo9i's tooltip, on that side, in place of the browser's. */
+    tip?: TipSide;
+    onclick: () => void;
+  };
+  let { edge, collapsed, label, title = label, tip, onclick }: Props = $props();
 </script>
 
-<button type="button" class="collapse {edge}" class:turned={collapsed} aria-label={label} aria-expanded={!collapsed} {title} {onclick}>
+<button
+  type="button"
+  class="collapse {edge}"
+  class:turned={collapsed}
+  aria-label={label}
+  aria-expanded={!collapsed}
+  title={tip ? undefined : title}
+  {onclick}
+  {@attach tip && tooltip(title, tip)}
+>
   <ChevronLeft size={18} />
 </button>
 

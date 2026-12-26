@@ -9,6 +9,7 @@
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
+  import { tooltip } from "$lib/tooltip";
   import EmptyState from "../EmptyState.svelte";
   import Attachments from "./attachments/Attachments.svelte";
   import BackgroundCards from "./background/BackgroundCards.svelte";
@@ -90,8 +91,14 @@
     </div>
   {/snippet}
   {#snippet rail()}
-    {#each tabs as { id, label, hint, icon: Icon, running } (id)}
-      <button type="button" class="rail-item" aria-label={label} title={hint ?? label} onclick={() => expand(id)}>
+    {#each tabs as { id, label, icon: Icon, running } (id)}
+      <button
+        type="button"
+        class="rail-item"
+        aria-label={label}
+        onclick={() => expand(id)}
+        {@attach tooltip(label, stacked ? "below" : "left")}
+      >
         <Icon size={14} />
         {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
       </button>

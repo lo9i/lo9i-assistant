@@ -42,6 +42,7 @@
       edge={stacked ? "top" : "right"}
       {collapsed}
       label={collapsed ? t("sidePanel.expand") : t("sidePanel.collapse")}
+      tip={stacked ? "below" : "left"}
       onclick={ontoggle}
     />
     {#if collapsed}{@render rail()}{:else}{@render header()}{/if}
