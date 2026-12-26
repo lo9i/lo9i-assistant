@@ -853,4 +853,14 @@
     width: 28px;
     height: 28px;
   }
+  /* Collapsed, the alerts count shrinks like the nav counts so it stays inside the narrow rail. */
+  :global(.collapsed) .bar .count {
+    top: -2px;
+    left: calc(50% + 1px);
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 9px;
+    line-height: 14px;
+  }
 </style>
