@@ -1326,7 +1326,7 @@
       "close": "La saca de esta lista; la conversación se conserva",
       "closeAnonymous": "Es anónima: al cerrarla se borra",
       "type": "Inicia o reanuda una conversación",
-      "talk": "Dilo desde cualquier página y escucha la respuesta",
+      "talk": "Inicia o reanuda una conversación por voz",
       "hosts": "Tus servidores: estado, terminal y salud",
       "projects": "Tus proyectos de código: estado en git, pull requests y tickets",
       "expenses": "Tus facturas y pagos recurrentes por mes, y tus bienes",
