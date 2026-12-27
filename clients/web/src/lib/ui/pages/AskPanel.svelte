@@ -175,7 +175,7 @@
           {#if item.kind === "user"}
             <p class="mine">{item.text}</p>
           {:else if item.kind === "assistant" && said(item)}
-            <div class="reply"><Markdown text={said(item)} /></div>
+            <div class="prose reply"><Markdown text={said(item)} /></div>
           {:else if item.kind === "error"}
             <p class="error-text">{item.message}</p>
           {:else if item.kind === "notice"}
@@ -287,7 +287,7 @@
     background: var(--color-accent);
   }
   .panel {
-    top: 0;
+    top: 8px;
     right: 8px;
     bottom: 8px;
     width: min(360px, calc(100% - 16px));
