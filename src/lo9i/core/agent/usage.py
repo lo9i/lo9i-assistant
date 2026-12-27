@@ -9,6 +9,7 @@ from lo9i.core.agent.conversations import ConversationsMixin
 from lo9i.core.config import settings
 from lo9i.core.conversation import handoffs, own_model
 from lo9i.core.conversation.epochs import estimate_tokens
+from lo9i.core.jobs import store as jobs
 from lo9i.core.usage import limits
 from lo9i.core.usage.limits import SpendingLimits
 from lo9i.core.usage.log import TokenReport, UsageReport
@@ -62,12 +63,15 @@ class UsageMixin(ConversationsMixin):
         return await self._storage.usage.report(days, since)
 
     async def token_report(self, days: int = 7, since: datetime | None = None) -> TokenReport:
-        """Tokens and cost by day, model, purpose, channel, conversation (with titles), job, skill and tool, over the
+        """Tokens and cost by day, model, purpose, channel, conversation and job (with titles), skill and tool, over the
         last `days` days or since `since`."""
         report = await self._storage.usage.token_report(days, since)
         titles = {c.thread_id: c.title for c in await conversations.recent(self._storage.store, settings.owner_id)}
         for row in report.by_conversation:
             row.label = titles.get(row.name, "")
+        job_titles = await jobs.titles(self._storage.store, settings.owner_id)
+        for row in report.by_job:
+            row.label = job_titles.get(row.name, "")
         return report
 
     async def conversation_stats(self, user_id: str, thread_id: str) -> ConversationStats:

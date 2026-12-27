@@ -6291,11 +6291,21 @@ export interface components {
              * @default false
              */
             on_new_mail: boolean;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
-        /** JobChange */
+        /**
+         * JobChange
+         * @description What's left out stays as it is.
+         */
         JobChange: {
             /** Enabled */
-            enabled: boolean;
+            enabled?: boolean | null;
+            /** Title */
+            title?: string | null;
         };
         /**
          * JobRunReply

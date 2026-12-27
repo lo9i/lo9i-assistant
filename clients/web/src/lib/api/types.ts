@@ -334,7 +334,7 @@ export type SentOn = { client_id: string; from_thread_id: string; run_id: string
 export type BusEvent = { kind: string; data: Record<string, unknown> };
 
 /** A `job` bus event: a scheduled job finished a run. */
-export type JobFinished = { name: string; status: string; summary: string };
+export type JobFinished = { name: string; title: string; status: string; summary: string };
 
 /** A `background_ended` bus event: background work started in a conversation ended (core/background.py). */
 export type BackgroundEnded = { thread_id: string; channel: string; ok: boolean; text: string };

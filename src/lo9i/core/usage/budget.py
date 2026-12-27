@@ -18,6 +18,7 @@ from langgraph.store.base import BaseStore
 
 from lo9i.core.config import settings
 from lo9i.core.i18n import said
+from lo9i.core.jobs import store as jobs
 from lo9i.core.usage import limits as spending_limits
 from lo9i.core.usage import warned
 from lo9i.core.usage.limits import Kind, SpendingLimits
@@ -41,6 +42,8 @@ class Spending:
     thread_id: str = ""
     # What it's counted over, for telling it once: the day for a daily limit, the run or conversation otherwise.
     period: str = ""
+    # What the user sees the job called; "" for none, or a job deleted since.
+    job_title: str = ""
 
     @property
     def reached(self) -> bool:
@@ -91,10 +94,14 @@ class Budget:
         job = job_of(thread_id) or ""
         found: list[Spending] = []
         if job:
+            listed = await jobs.load(self._store, settings.owner_id, job)
+            title = listed.title if listed else ""
             found += await self._measured(
-                limits, Spending("job_run", 0, 0, job, thread_id, thread_id), thread_id=thread_id
+                limits, Spending("job_run", 0, 0, job, thread_id, thread_id, title), thread_id=thread_id
             )
-            found += await self._measured(limits, Spending("job_day", 0, 0, job, period=today), since=since, job=job)
+            found += await self._measured(
+                limits, Spending("job_day", 0, 0, job, period=today, job_title=title), since=since, job=job
+            )
         elif thread_id:
             conversation = Spending("conversation", 0, 0, thread_id=thread_id, period=thread_id)
             found += await self._measured(limits, conversation, thread_id=thread_id)
@@ -112,7 +119,11 @@ class Budget:
 
 def over_text(spending: Spending) -> str:
     """What the run ends with when the limit is reached."""
-    values = {"spent": dollars(spending.spent), "limit": dollars(spending.limit), "job": spending.job}
+    values = {
+        "spent": dollars(spending.spent),
+        "limit": dollars(spending.limit),
+        "job": spending.job_title or spending.job,
+    }
     if spending.kind == "job_run":
         return said("This run of the job {job} spent {spent}, its limit per run is {limit}: it stopped here.", **values)
     if spending.kind == "job_day":

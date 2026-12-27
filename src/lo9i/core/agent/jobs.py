@@ -19,13 +19,14 @@ class JobsMixin(ServiceBase):
     async def list_jobs(self, user_id: str) -> list[Job]:
         return await store.list_jobs(self._storage.store, user_id)
 
-    async def set_job_enabled(self, user_id: str, name: str, enabled: bool) -> Job:
-        """Pause or resume. A resumed job runs next at its next time from now, not at a time
-        that passed while it was paused. Raises JobError."""
+    async def change_job(self, user_id: str, name: str, enabled: bool | None = None, title: str | None = None) -> Job:
+        """Pause or resume it, or change its title; None leaves each as it is. A resumed job runs next at its next
+        time from now, not at a time that passed while it was paused. Raises JobError."""
         job = await self._job(user_id, name)
         if enabled and not job.enabled:
             _resume(job, datetime.now(UTC))
-        job.enabled = enabled
+        job.enabled = job.enabled if enabled is None else enabled
+        job.title = job.title if title is None else title.strip()
         await store.save(self._storage.store, job)
         return job
 
@@ -63,5 +64,5 @@ def _resume(job: Job, now: datetime) -> None:
         job.next_run_at = cron.next_runs(job.schedule, job.timezone, now)[0].astimezone(UTC).isoformat()
     elif datetime.fromisoformat(job.next_run_at) <= now:
         raise JobError(
-            said("{name} was due once and that time has passed. Ask the assistant for a new time.", name=job.name)
+            said("{name} was due once and that time has passed. Ask the assistant for a new time.", name=job.label)
         )

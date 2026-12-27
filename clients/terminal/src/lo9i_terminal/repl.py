@@ -409,7 +409,7 @@ class Repl:
 
     async def _jobs(self, _: str) -> None:
         jobs = await self._service.jobs.list()
-        print("\n".join(f"{j.name}: {jobs_summary(j)}" for j in jobs) or t("No scheduled jobs."))
+        print("\n".join(f"{j.label}: {jobs_summary(j)}" for j in jobs) or t("No scheduled jobs."))
 
     async def _usage(self, arg: str) -> None:
         """/usage [days|today]"""

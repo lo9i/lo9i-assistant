@@ -57,7 +57,7 @@ def describe(job: Job) -> str:
     """Markdown: the job's task, timing and recent runs, newest first."""
     runs = "\n".join(_run(r, job.timezone) for r in reversed(job.runs)) or t("Not run yet.")
     when = f"**{t('Runs:')}** {timing(job)}, {state(job)}"
-    return f"### {job.name}\n\n{job.task}\n\n{when}\n\n**{t('Recent runs')}**\n\n{runs}"
+    return f"### {job.label}\n\n{job.task}\n\n{when}\n\n**{t('Recent runs')}**\n\n{runs}"
 
 
 def with_reply(job: Job, at: str, reply: str) -> str:

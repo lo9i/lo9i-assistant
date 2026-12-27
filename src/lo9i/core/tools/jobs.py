@@ -35,9 +35,11 @@ async def schedule_job(
     at: str = "",
     on_new_mail: bool = False,
     timezone: str = "",
+    title: str = "",
 ) -> str:
     """Schedule a job that runs by itself, with nobody watching; replaces one with the same name. `name`: a
-    slug. Give one of `schedule` (cron in the user's time zone, "0 9 * * *"), `at` (one local date and time,
+    slug. `title`: always give one, short and readable, in the user's language ("Dentist reminder"): it's what the
+    user sees. Give one of `schedule` (cron in the user's time zone, "0 9 * * *"), `at` (one local date and time,
     "2026-09-30T14:05") or `on_new_mail`. `task`: what to do, for yourself with nothing of this conversation.
     How to write it, and approvals: the scheduling-jobs skill."""
     timezone = timezone or settings.timezone
@@ -45,6 +47,7 @@ async def schedule_job(
     try:
         store.check_name(name)
         job = _new_job(name, runtime.context.user_id, task, _Timing(schedule, at, on_new_mail), timezone, now)
+        job.title = title.strip()
     except (JobError, ScheduleError) as e:
         return str(e)
     await store.save(require_store(runtime.store), job)
@@ -61,9 +64,11 @@ async def update_job(
     on_new_mail: bool = False,
     task: str = "",
     enabled: bool | None = None,
+    title: str = "",
 ) -> str:
     """Change when a job runs (cron `schedule`, one run `at` a local date and time, or
-    `on_new_mail`), its task, or pause/resume it (enabled=false/true). Empty fields stay as they are."""
+    `on_new_mail`), its task, its `title` (short and readable, in the user's language; give one
+    when it has none), or pause/resume it (enabled=false/true). Empty fields stay as they are."""
     job = await store.load(require_store(runtime.store), runtime.context.user_id, name)
     if job is None:
         return f"No job named {name}."
@@ -73,6 +78,7 @@ async def update_job(
     except ScheduleError as e:
         return str(e)
     job.task = task or job.task
+    job.title = title.strip() or job.title
     job.enabled = job.enabled if enabled is None else enabled
     await store.save(require_store(runtime.store), job)
     return f"Updated {name} ({job.state}): {_timing(job, now)}."
@@ -156,7 +162,8 @@ def _group(state: JobState, jobs: list[Job]) -> str:
 
 
 def _describe(job: Job) -> str:
-    return f"{job.name}: {_when(job)}. Task: {job.task}{_last_run(job)}"
+    title = f" ({job.title})" if job.title else ""
+    return f"{job.name}{title}: {_when(job)}. Task: {job.task}{_last_run(job)}"
 
 
 def _when(job: Job) -> str:

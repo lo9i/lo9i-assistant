@@ -5,6 +5,11 @@ import type { Job } from "./api/types";
 import { dayOf } from "./home";
 import { language, t } from "./i18n.svelte";
 
+/** What the user sees it called: its title, or its name when it has none. */
+export function label(job: Job): string {
+  return job.title || job.name;
+}
+
 /** How often it runs, in words: "Every day at 09:00", "At 08:00, Monday through Friday". */
 export function every(job: Job): string {
   if (job.on_new_mail) return t("jobs.onEachEmail");

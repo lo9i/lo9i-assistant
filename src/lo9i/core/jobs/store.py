@@ -43,6 +43,13 @@ class Job:
     one_time: bool = False
     # Runs when new mail arrives, with the new messages. `schedule` and `next_run_at` are empty.
     on_new_mail: bool = False
+    # What the apps call it, in the user's language; "" shows its name.
+    title: str = ""
+
+    @property
+    def label(self) -> str:
+        """What the user sees it called."""
+        return self.title or self.name
 
     @property
     def state(self) -> JobState:
@@ -73,6 +80,11 @@ async def load(store: BaseStore, user_id: str, name: str) -> Job | None:
 async def list_jobs(store: BaseStore, user_id: str) -> list[Job]:
     items = await store.asearch(namespace(user_id), limit=1000)
     return sorted((from_value(i.value) for i in items), key=lambda j: j.name)
+
+
+async def titles(store: BaseStore, user_id: str) -> dict[str, str]:
+    """What the user sees each job called, by its name."""
+    return {job.name: job.label for job in await list_jobs(store, user_id)}
 
 
 async def all_jobs(store: BaseStore) -> list[Job]:

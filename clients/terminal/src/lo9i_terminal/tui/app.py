@@ -378,7 +378,10 @@ class AssistantApp(App):
 
     def show_job(self, job: dict[str, Any]) -> None:
         severity = "information" if job["status"] == "ok" else "warning"
-        self.notify(t("Job {name}: {status}", name=job["name"], status=job_status(job["status"])), severity=severity)
+        self.notify(
+            t("Job {name}: {status}", name=job["title"] or job["name"], status=job_status(job["status"])),
+            severity=severity,
+        )
 
     def show_background_ended(self, ended: dict[str, Any]) -> None:
         """A toast can't be opened: /notifications opens the conversation it ended in."""

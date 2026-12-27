@@ -68,7 +68,7 @@
   $effect(() =>
     hub.on(["job"], (data) => {
       const job = data as JobFinished;
-      notices.notify(t("app.jobFinished", { name: job.name, status: job.status }), job.status === "ok" ? "info" : "warning");
+      notices.notify(t("app.jobFinished", { name: job.title || job.name, status: job.status }), job.status === "ok" ? "info" : "warning");
     }),
   );
   // Work started in a conversation opens it; a scheduled job's run is no conversation to open, nor the inbox, which

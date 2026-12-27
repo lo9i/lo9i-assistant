@@ -5,6 +5,11 @@ description: Scheduling a job: its timing, a task that runs unattended, approval
 
 A job runs with nobody watching, in a conversation of its own, and only while the assistant's service runs.
 
+## Name and title
+
+- `name`: the job's key, a short slug like `dentist-reminder`. It stays the same for the job's whole life.
+- `title`: what the user sees in the apps. Always give one: a few words in the user's language, written as a person would ("Recordatorio dentista"), without the time, which is shown beside it.
+
 ## Timing
 
 Give exactly one of:
@@ -29,4 +34,4 @@ Actions that need approval (a dangerous command, an email to someone outside the
 
 ## Changing jobs
 
-schedule_job with an existing name replaces that job. update_job changes one's timing or task, or pauses and resumes it (`enabled`); list_jobs shows them, active, paused and done.
+schedule_job with an existing name replaces that job. update_job changes one's timing, task or title, or pauses and resumes it (`enabled`); list_jobs shows them, active, paused and done.

@@ -37,6 +37,13 @@ async def test_list_pause_resume_and_delete(service, client):
         await client.jobs.delete("news")
 
 
+async def test_changing_the_title_leaves_the_rest(service, client):
+    await store.save(service.store, Job("news", "owner", "0 9 * * *", "UTC", "t", _LONG_AGO, enabled=False))
+    changed = await service.change_job("owner", "news", title=" Noticias ")
+    assert (changed.title, changed.enabled, changed.next_run_at) == ("Noticias", False, _LONG_AGO)
+    assert (await client.jobs.set_enabled("news", True)).title == "Noticias"
+
+
 async def test_a_finished_one_time_job_cant_be_resumed(service, client):
     job = Job("stretch", "owner", "", "UTC", "say stretch", _LONG_AGO, enabled=False, one_time=True)
     await store.save(service.store, job)

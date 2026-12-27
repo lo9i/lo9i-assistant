@@ -221,7 +221,7 @@ class Scheduler:
     async def _ask(self, job: Job, approval: ApprovalRequired, outcome: _Outcome) -> dict:
         minutes = settings.job_approval_minutes
         decision = await self._service.approvals.ask(
-            approval.interrupt_id, f"The job {job.name}", approval.request, minutes * 60
+            approval.interrupt_id, f"The job {job.label}", approval.request, minutes * 60
         )
         if decision is not None:
             return decision
@@ -242,7 +242,7 @@ class Scheduler:
         await store.save(self._store, current)
         if run.status != "skipped":
             await _notify(self._store, job, run, late)
-        self._service.bus.publish("job", name=job.name, status=run.status, summary=run.summary)
+        self._service.bus.publish("job", name=job.name, title=current.title, status=run.status, summary=run.summary)
         logger.info("Job %s: %s", job.name, run.status)
 
 
@@ -251,7 +251,7 @@ async def _notify(saved: BaseStore, job: Job, run: RunRecord, late: str = "") ->
     why it failed or didn't run, opening on the job."""
     ok, t = run.status == "ok", await i18n.chosen(saved)
     text = run.summary if ok else t(_NOT_OK.get(run.status, "{summary}"), summary=t.shown(run.summary))
-    await notifications.add_job_run(saved, job.user_id, job.name, run.at, f"{t.shown(late)}{text}", ok)
+    await notifications.add_job_run(saved, job, run.at, f"{t.shown(late)}{text}", ok)
 
 
 def _lateness(run: ActiveRun) -> str:

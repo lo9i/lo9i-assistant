@@ -13528,6 +13528,11 @@
             "type": "boolean",
             "title": "On New Mail",
             "default": false
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
           }
         },
         "type": "object",
@@ -13544,15 +13549,31 @@
       "JobChange": {
         "properties": {
           "enabled": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Enabled"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "type": "object",
-        "required": [
-          "enabled"
-        ],
-        "title": "JobChange"
+        "title": "JobChange",
+        "description": "What's left out stays as it is."
       },
       "JobRunReply": {
         "properties": {

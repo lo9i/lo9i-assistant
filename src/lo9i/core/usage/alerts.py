@@ -27,7 +27,11 @@ class SpendingAlerts:
         await sent.tell_every_channel(self._store, self._outbox, self._user_id, text, datetime.now(UTC))
 
     async def _text(self, t: Texts, spending: Spending) -> str:
-        values = {"spent": dollars(spending.spent), "limit": dollars(spending.limit), "job": spending.job}
+        values = {
+            "spent": dollars(spending.spent),
+            "limit": dollars(spending.limit),
+            "job": spending.job_title or spending.job,
+        }
         if spending.kind == "job_run":
             nearly = t("A run of the job {job} has spent {spent} of its {limit} limit per run.", **values)
         elif spending.kind == "job_day":

@@ -63,8 +63,8 @@ class JobsScreen(PageScreen[None]):
         self._shown = {j.name: j for j in jobs}
         options = self.query_one("#jobs-list", OptionList)
         options.clear_options()
-        # Only names; when it runs and the rest are in the detail next to the list.
-        options.add_options([Option(j.name, id=j.name) for j in jobs])
+        # Only titles; when it runs and the rest are in the detail next to the list.
+        options.add_options([Option(j.label, id=j.name) for j in jobs])
         # Empty: just the message, and the dialog shrinks to fit.
         self.query_one("#jobs").set_class(not jobs, "empty")
         for button in ("#reply", "#toggle", "#delete"):
@@ -110,10 +110,11 @@ class JobsScreen(PageScreen[None]):
     @work
     @reports_daemon_unavailable
     async def _confirm_delete(self, name: str) -> None:
-        if not await self.app.push_screen_wait(ConfirmScreen(t("Delete the job {name}?", name=name), t("Delete"))):
+        label = self._shown[name].label
+        if not await self.app.push_screen_wait(ConfirmScreen(t("Delete the job {name}?", name=label), t("Delete"))):
             return
         if await self._change(lambda: self._jobs.delete(name)):
-            self.notify(t("Deleted job {name}.", name=name))
+            self.notify(t("Deleted job {name}.", name=label))
 
     async def _change(self, action: Callable[[], Awaitable[object]]) -> bool:
         """Runs a change and shows the result. False (with the reason shown) when it wasn't possible."""

@@ -538,7 +538,10 @@ class RepositoryInstall(BaseModel):
 
 
 class JobChange(BaseModel):
-    enabled: bool
+    """What's left out stays as it is."""
+
+    enabled: bool | None = None
+    title: str | None = None
 
 
 class CancelledRuns(BaseModel):
@@ -2552,7 +2555,7 @@ def _add_job_routes(app: FastAPI, service: AssistantService) -> None:
     @app.patch("/jobs/{name}")
     async def change_job(name: str, body: JobChange) -> Job:
         try:
-            return await service.set_job_enabled(settings.owner_id, name, body.enabled)
+            return await service.change_job(settings.owner_id, name, body.enabled, body.title)
         except JobError as e:
             raise HTTPException(400, message(e)) from e
 

@@ -127,6 +127,20 @@ async def test_list_update_and_delete(service, script):
     assert outputs[2] == "Deleted daily-news."
 
 
+async def test_a_job_has_a_title_shown_in_place_of_its_name(service, script):
+    await _schedule(service, script, name="daily-news", schedule="0 9 * * *", task="t", title="Noticias del día")
+    assert await store.titles(service.store, "owner") == {"daily-news": "Noticias del día"}
+    script.call("update_job", name="daily-news", title="Noticias").call(
+        "update_job", name="daily-news", task="u"
+    ).reply("ok")
+    await collect(service.send(await service.session("owner", "cli"), "retitle"))
+    job = await store.load(service.store, "owner", "daily-news")
+    assert job is not None and (job.name, job.label, job.task) == ("daily-news", "Noticias", "u")
+    assert "- daily-news (Noticias): " in await _list(service, script)
+    job.title = ""
+    assert job.label == "daily-news"
+
+
 async def _list(service, script, **args) -> str:
     script.call("list_jobs", **args).reply("ok")
     events = await collect(service.send(await service.session("owner", "cli"), "which jobs?"))

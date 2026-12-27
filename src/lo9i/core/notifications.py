@@ -15,6 +15,8 @@ from uuid import uuid4
 
 from langgraph.store.base import BaseStore, PutOp
 
+from lo9i.core.jobs.store import Job
+
 _KEPT = 200
 _SCAN_LIMIT = 10_000
 
@@ -62,14 +64,12 @@ async def add(
     return await _save(store, user_id, notification)
 
 
-async def add_job_run(
-    store: BaseStore, user_id: str, job: str, run_at: str, text: str, ok: bool
-) -> Notification | None:
+async def add_job_run(store: BaseStore, job: Job, run_at: str, text: str, ok: bool) -> Notification | None:
     """A scheduled job's run, which opens on the Jobs page: its run isn't a conversation the user opens. None: the
     feed doesn't keep it."""
     at = datetime.now(UTC).isoformat()
-    notification = Notification(uuid4().hex, at, "job", f"Job {job}", text, ok, job=job, run_at=run_at)
-    return await _save(store, user_id, notification)
+    notification = Notification(uuid4().hex, at, "job", f"Job {job.label}", text, ok, job=job.name, run_at=run_at)
+    return await _save(store, job.user_id, notification)
 
 
 async def _save(store: BaseStore, user_id: str, notification: Notification) -> Notification | None:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Job } from "./api/types";
-import { byNextRun, every, local, runQuery, runsToday, summary } from "./jobs";
+import { byNextRun, every, label, local, runQuery, runsToday, summary } from "./jobs";
 
 const job = (change: Partial<Job>): Job => ({
   name: "news",
@@ -13,6 +13,7 @@ const job = (change: Partial<Job>): Job => ({
   runs: [],
   one_time: false,
   on_new_mail: false,
+  title: "",
   ...change,
 });
 
@@ -30,6 +31,13 @@ describe("job text", () => {
       runs: [{ at: "2026-09-30T07:00:00+00:00", status: "ok", summary: "", thread_id: "" }],
     });
     expect(summary(done)).toBe("once at Wed 30 Sep 09:00 · done");
+  });
+});
+
+describe("label", () => {
+  it("is the job's title, or its name without one", () => {
+    expect(label(job({ title: "Noticias" }))).toBe("Noticias");
+    expect(label(job({ title: "" }))).toBe("news");
   });
 });
 

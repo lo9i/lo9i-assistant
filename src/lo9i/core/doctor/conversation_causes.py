@@ -57,10 +57,10 @@ async def _conversations(store: BaseStore, user_id: str, day: date) -> list[Thre
 
 async def _job_runs(store: BaseStore, user_id: str, day: date) -> list[ThreadRef]:
     """The scheduled jobs' runs started on `day` or after, each in a conversation of its own that isn't listed."""
-    runs = [(job.name, run) for job in await jobs.list_jobs(store, user_id) for run in job.runs]
+    runs = [(job, run) for job in await jobs.list_jobs(store, user_id) for run in job.runs]
     return [
-        ThreadRef(thread_id=run.thread_id, title=f"Job {name}", job=name, run_at=run.at)
-        for name, run in runs
+        ThreadRef(thread_id=run.thread_id, title=f"Job {job.label}", job=job.name, run_at=run.at)
+        for job, run in runs
         if run.thread_id and day_of(datetime.fromisoformat(run.at)) >= day
     ]
 

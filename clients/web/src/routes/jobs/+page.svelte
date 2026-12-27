@@ -5,7 +5,7 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import type { Job } from "$lib/api/types";
   import { resource, useDaemon } from "$lib/daemon.svelte";
-  import { byNextRun, every, local, runsToday, state as jobState, timing } from "$lib/jobs";
+  import { byNextRun, every, label, local, runsToday, state as jobState, timing } from "$lib/jobs";
   import { t, type Key } from "$lib/i18n.svelte";
   import { markdown } from "$lib/markdown";
   import Markdown from "$lib/ui/Markdown.svelte";
@@ -24,8 +24,8 @@
   let reply = $state<{ at: string; text: string } | null>(null);
   let query = $state("");
   const sorted = $derived(byNextRun(jobs.data ?? []));
-  // By name or task.
-  const shown = $derived(sorted.filter((j) => `${j.name} ${j.task}`.toLowerCase().includes(query.trim().toLowerCase())));
+  // By title, name or task.
+  const shown = $derived(sorted.filter((j) => `${label(j)} ${j.name} ${j.task}`.toLowerCase().includes(query.trim().toLowerCase())));
   let confirming = $state(false);
   const job = $derived(sorted.find((j) => j.name === picked) ?? sorted.at(0));
   const runs = $derived([...(job?.runs ?? [])].reverse());
@@ -116,7 +116,7 @@
               <tr class:selected={j.name === job.name} onclick={() => pick(j.name)}>
                 <td>
                   <span class="state">
-                    <button class="row-button" onclick={() => pick(j.name)}>{j.name}</button>
+                    <button class="row-button" onclick={() => pick(j.name)}>{label(j)}</button>
                     {#if runsToday(j)}<span class="pill pill--accent">{t("home.today")}</span>{/if}
                   </span>
                 </td>
@@ -145,7 +145,7 @@
     {#if job}
       <section class="details surface--glass">
         <header>
-          <h2 class="text-heading">{job.name}</h2>
+          <h2 class="text-heading">{label(job)}</h2>
           <Toggle
             checked={job.enabled}
             label={job.enabled ? t("jobsPage.pause") : t("jobsPage.resume")}
@@ -202,7 +202,7 @@
 
 {#if confirming && job}
   <Confirm
-    title={t("skills.deleteTitle", { name: job.name })}
+    title={t("skills.deleteTitle", { name: label(job) })}
     text={t("jobsPage.deleteText")}
     action={t("common.delete")}
     onanswer={(yes) => {

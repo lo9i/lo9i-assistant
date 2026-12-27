@@ -7,6 +7,7 @@ from langgraph.store.base import BaseStore
 
 from lo9i.core import conversations, inbox
 from lo9i.core.approval_log.records import CODING_TASK, CONVERSATION, JOB, OTHER, Source
+from lo9i.core.jobs import store as jobs
 from lo9i.core.tools.summary import SUMMARY
 
 # A scheduled run's thread (daemon/scheduler.py): job:<name>:<when it started>.
@@ -19,7 +20,8 @@ _INBOX = "Inbox"
 
 async def source(store: BaseStore, user_id: str, thread_id: str, request: dict[str, Any]) -> Source:
     if job := _JOB_THREAD.match(thread_id):
-        return Source(JOB, job["name"], job["name"])
+        found = await jobs.load(store, user_id, job["name"])
+        return Source(JOB, job["name"], found.label if found else job["name"])
     if not thread_id:
         return Source(OTHER)
     title = await _title(store, user_id, thread_id)
