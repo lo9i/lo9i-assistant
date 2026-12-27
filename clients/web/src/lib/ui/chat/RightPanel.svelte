@@ -5,7 +5,7 @@
   import ScrollText from "@lucide/svelte/icons/scroll-text";
   import SquareTerminal from "@lucide/svelte/icons/square-terminal";
   import type { Handoff } from "$lib/api/types";
-  import { agentsStatus, byAgent, working, type AgentsStatus, type Card } from "$lib/chat/backgroundWork";
+  import { agentsStatus, byAgent, working, type Card } from "$lib/chat/backgroundWork";
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
@@ -16,13 +16,12 @@
   import ConversationContext from "./context/ConversationContext.svelte";
   import HandedFolder from "./folder/HandedFolder.svelte";
   import SidePanel from "./SidePanel.svelte";
-  import StatusMark from "./subagents/StatusMark.svelte";
 
   // The one panel at the right of a conversation: its coding agents' work (Agents), what else it has in
   // the background (Tasks: subagents, scheduled checks, plugins' downloads), its files (Files: the folder
   // of the agent it's handed to, else the home folder), the files sent and brought there (Attachments) and what the assistant gets with every message there (Context), a
   // tab each. It always shows; the user collapses it to a strip, as the sidebar, with each tab's icon, which opens it there.
-  // Agents says beside its icon how they're doing, whichever tab shows.
+  // Agents' icon pulses while one works, whichever tab shows; its tooltip says how they're doing.
   type Props = {
     threadId: string;
     cards: Card[];
@@ -55,11 +54,17 @@
   // The cards of the tab shown, null in one without.
   const listed = $derived(sidePanel.collapsed ? null : tab === "agents" ? agents : tab === "tasks" ? tasks : null);
 
-  type Tab = { id: SideTab; label: string; icon: typeof Layers; running?: number; status?: AgentsStatus };
+  type Tab = { id: SideTab; label: string; icon: typeof Layers; running?: number; pulsing?: boolean };
   const status = $derived(agentsStatus(agents));
   const agentsLabel = $derived(t("sidePanel.agents") + (status ? ` · ${t(`subagents.status.${status}`)}` : ""));
   const tabs = $derived<Tab[]>([
-    { id: "agents", label: agentsLabel, icon: SquareTerminal, running: agents.filter(working).length, status },
+    {
+      id: "agents",
+      label: agentsLabel,
+      icon: SquareTerminal,
+      running: agents.filter(working).length,
+      pulsing: agents.some((c) => c.status === "running"),
+    },
     { id: "tasks", label: t("sidePanel.tasks"), icon: Layers, running: tasks.filter(working).length },
     { id: "files", label: t("handedFolder.title"), icon: FolderTree },
     { id: "attachments", label: t("sidePanel.attachments"), icon: Paperclip },
@@ -72,10 +77,9 @@
   }
 </script>
 
-{#snippet mark({ icon: Icon, running, status }: Tab)}
-  <Icon size={14} />
+{#snippet mark({ icon: Icon, running, pulsing }: Tab)}
+  <Icon size={14} class={pulsing ? "pulsing" : undefined} />
   {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
-  {#if status}<StatusMark {status} />{/if}
 {/snippet}
 
 <SidePanel
@@ -108,14 +112,7 @@
   {#snippet rail()}
     {#each tabs as entry (entry.id)}
       {@const { id, label } = entry}
-      <button
-        type="button"
-        class="icon"
-        class:upright={!stacked}
-        aria-label={label}
-        onclick={() => expand(id)}
-        {@attach tooltip(label, stacked ? "below" : "left")}
-      >
+      <button type="button" class="icon" aria-label={label} onclick={() => expand(id)} {@attach tooltip(label, stacked ? "below" : "left")}>
         {@render mark(entry)}
       </button>
     {/each}
@@ -143,14 +140,12 @@
      counts included. */
   .icon {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
+    display: grid;
+    place-items: center;
     flex: none;
-    min-width: 24px;
-    min-height: 24px;
-    padding: 0 5px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
     border: 0;
     border-radius: var(--radius-md);
     background: none;
@@ -159,12 +154,6 @@
     transition:
       background 0.12s ease,
       color 0.12s ease;
-  }
-  /* In the strip at the right, one icon wide: how it's doing goes under it. */
-  .icon.upright {
-    flex-direction: column;
-    gap: 4px;
-    padding: 5px 0;
   }
   .icon:hover {
     background: var(--color-bg-hover-ghost);
@@ -187,6 +176,28 @@
     height: 2px;
     border-radius: var(--radius-full);
     background: var(--glow);
+  }
+  /* An agent works: its icon goes between the theme's colours, as a slow heartbeat. */
+  .icon :global(svg.pulsing) {
+    color: var(--color-accent);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,
+    100% {
+      color: var(--color-accent);
+    }
+    50% {
+      color: var(--glow);
+    }
+    75% {
+      color: color-mix(in srgb, var(--color-accent) 45%, var(--color-text-primary));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .icon :global(svg.pulsing) {
+      animation: none;
+    }
   }
   .count {
     position: absolute;

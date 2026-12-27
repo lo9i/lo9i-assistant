@@ -222,23 +222,25 @@ describe("RightPanel", () => {
     expect(counts(".icon")).toEqual(["1", "1", "", "", ""]);
   });
 
-  it("says how the agents are doing on their icon, whichever tab shows, open or collapsed", () => {
-    const session = (id: string, status: BackgroundItem["status"], minutes = 1) =>
-      item(id, status, { kind: "coding_task", ended_at: status === "running" ? "" : minutesAgo(minutes) });
-    const marks = (items: BackgroundItem[], agents: AgentSubagent[] = []) =>
-      [...panel(cards(items, agents)).querySelectorAll("header .mark")].map((m) => m.className.match(/mark--(\w+)/)?.[1]);
+  it("pulses the agents' icon while one works, whichever tab shows, open or collapsed, its name saying how they're doing", () => {
+    const session = (id: string, status: BackgroundItem["status"]) => item(id, status, { kind: "coding_task" });
+    const agents = (items: BackgroundItem[]) => {
+      const side = panel(cards(items, []));
+      expect(side.querySelector("header .mark")).toBeNull();
+      return [names(side).find((name) => name?.startsWith("Agents")), side.querySelectorAll("header .pulsing").length];
+    };
     const each = () => {
-      expect(marks([session("a", "failed"), session("b", "running")])).toEqual(["running"]);
-      expect(marks([session("a", "running"), session("b", "waiting")])).toEqual(["waiting"]);
-      expect(marks([session("a", "failed", 9), session("b", "done", 1)])).toEqual(["done"]);
-      expect(marks([session("a", "failed")])).toEqual(["failed"]);
-      expect(marks([item("v", "running")])).toEqual([]);
+      expect(agents([session("a", "failed"), session("b", "running")])).toEqual(["Agents · Working", 1]);
+      expect(agents([session("a", "running"), session("b", "waiting")])).toEqual(["Agents · Waiting for you", 1]);
+      expect(agents([session("a", "waiting")])).toEqual(["Agents · Waiting for you", 0]);
+      expect(agents([session("a", "done")])).toEqual(["Agents · Done", 0]);
+      expect(agents([session("a", "failed")])).toEqual(["Agents · Failed", 0]);
+      expect(agents([item("v", "running")])).toEqual(["Agents", 0]);
     };
     each();
     sidePanel.toggle();
     flushSync();
     each();
-    expect(names(panel(cards([session("a", "running")], [])))[0]).toBe("Agents · Working");
   });
 
   it.each([
