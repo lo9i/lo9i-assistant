@@ -21,7 +21,8 @@ server.yaml: the trips plugin keeps the trips the user turned that on for in the
 
 Those run without asking, since no conversation is there to ask in: the plugin calls them only for what the user turned
 on in it. A tool that asks first even on a trusted server (`approve:`) and one only lo9i calls are refused all the
-same, and each change is logged.
+same, and each change is logged. `lo9i: [send_email]` is one of lo9i's own tools, held to its own limits
+(own_tools.py).
 
 A daemon that didn't know `calls:` would run the plugin without them, so its page would fail; format 9 keeps it from
 being installed there."""
@@ -37,9 +38,11 @@ from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult
 
 from lo9i.core.i18n import message, said
-from lo9i.core.mcp import servers
+from lo9i.core.integrations.email.errors import EmailError
+from lo9i.core.mcp import own_tools, servers
 from lo9i.core.mcp.connection import ConnectionLostError, NotConnectedError
 from lo9i.core.mcp.servers import McpServer, McpServerError
+from lo9i.core.secret_store import SecretBox
 
 logger = logging.getLogger(__name__)
 
@@ -112,13 +115,16 @@ def declared_change(server: McpServer, plugin: str, tool: str) -> bool:
 
 
 class PluginCalls:
-    def __init__(self, store: BaseStore, tools: Tools) -> None:
+    def __init__(self, store: BaseStore, tools: Tools, secrets: SecretBox) -> None:
         self._store = store
+        self._secrets = secrets
         self._tools = tools
 
     async def call(self, caller: str, plugin: str, tool: str, arguments: dict[str, Any]) -> CallResult:
         """Raises CallRefusedError when `caller` may not make it, CallUnavailableError when it can't be made now, and
         TimeoutError past `CALL_SECONDS`."""
+        if plugin == own_tools.LO9I:
+            return await self._own(caller, tool, arguments)
         await self._check(caller, plugin, tool, arguments)
         try:
             async with asyncio.timeout(CALL_SECONDS):
@@ -128,6 +134,26 @@ class PluginCalls:
         except MCPError as e:
             return CallResult(True, e.error.message, None)
         return _result(result)
+
+    async def _own(self, caller: str, tool: str, arguments: dict[str, Any]) -> CallResult:
+        calling = await _enabled(self._store, caller)
+        if calling is None or tool != own_tools.SEND_EMAIL or not declared_change(calling, own_tools.LO9I, tool):
+            raise CallRefusedError(
+                said(
+                    "{caller} doesn't declare it calls {plugin}'s {tool}.",
+                    caller=caller,
+                    plugin=own_tools.LO9I,
+                    tool=tool,
+                )
+            )
+        logger.info("%s sends an email", caller)
+        try:
+            async with asyncio.timeout(CALL_SECONDS):
+                return CallResult(
+                    False, await own_tools.send_email(self._store, self._secrets, caller, arguments), None
+                )
+        except EmailError as e:
+            return CallResult(True, message(e), None)
 
     async def _check(self, caller: str, plugin: str, tool: str, arguments: dict[str, Any]) -> None:
         calling = await _enabled(self._store, caller)

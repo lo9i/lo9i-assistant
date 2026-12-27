@@ -252,7 +252,7 @@ class AssistantService(
         self.today_lists = TodayLists(storage.store, self.mcp)
         self.ssh_hosts = SshHosts(storage.store, self.mcp)
         self.badges = Badges(storage.store, self.mcp)
-        self.plugin_calls = PluginCalls(storage.store, self.mcp)
+        self.plugin_calls = PluginCalls(storage.store, self.mcp, secrets)
         self.home_refresh = HomeRefresh(
             storage.store, bus, lambda: self._home_builder, self._plugin_tools, coded, self.today_lists
         )

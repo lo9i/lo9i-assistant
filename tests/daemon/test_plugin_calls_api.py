@@ -7,7 +7,8 @@ import httpx
 import pytest
 
 from lo9i.core.agent import ServerValues
-from lo9i.core.mcp import calls, plugin_token, servers, user
+from lo9i.core.integrations.email.accounts import EmailConfig
+from lo9i.core.mcp import calls, own_tools, plugin_token, servers, user
 from lo9i.core.mcp.calls import CallRefusedError, CallResult, CallUnavailableError, PluginCalls
 from lo9i.core.mcp.servers import McpServer
 from lo9i.daemon.api import create_app
@@ -122,3 +123,40 @@ async def test_a_calls_section_needs_format_9_and_is_kept_on_the_install(service
     assert "its calls must map plugin names to lists of tool names" in problems
     await service.install_from_repository(URL, [], [ServerValues("projects")])
     assert (await servers.load(service.store, "projects")).calls == {"github": ["my_issues", "get_issue"]}
+
+
+async def test_a_plugin_that_declares_it_sends_an_email_with_its_own_files(service, monkeypatch, tmp_path):
+    """core/mcp/own_tools.py: never for one that doesn't, nor with a file from outside its data folder."""
+    sent = []
+
+    async def send(config, to, subject, body, attachments=()):
+        sent.append((to, subject, body, [a.name for a in attachments]))
+
+    async def load(store, box, name=""):
+        return EmailConfig(host="smtp.example.com", sender="me@example.com")
+
+    monkeypatch.setattr(own_tools.smtp, "send", send)
+    monkeypatch.setattr(own_tools.accounts, "load", load)
+    monkeypatch.setattr(own_tools.folders, "data", lambda name: tmp_path / name)
+    (tmp_path / "trips").mkdir()
+    pdf, outside = tmp_path / "trips" / "chile.pdf", tmp_path / "secret.txt"
+    pdf.write_bytes(b"%PDF")
+    outside.write_text("secret")
+    await servers.save(service.store, McpServer("trips", command="uv", changes={"lo9i": ["send_email"]}))
+    await servers.save(service.store, McpServer("projects", command="uv", calls={"lo9i": ["send_email"]}))
+    email = {"to": ["ana@example.com"], "subject": "Chile", "body": "Look", "attachments": [str(pdf)]}
+    done = await service.plugin_calls.call("trips", "lo9i", "send_email", email)
+    assert not done.is_error and sent == [(["ana@example.com"], "Chile", "Look", ["chile.pdf"])]
+    for wrong in (
+        {"attachments": [str(outside)]},
+        {"attachments": [str(tmp_path / "trips" / ".." / "secret.txt")]},
+        {"to": ["ana"]},
+        {"to": []},
+        {"to": [f"a{n}@example.com" for n in range(11)]},
+        {"subject": "Chile\nBcc: x@example.com"},
+    ):
+        assert (await service.plugin_calls.call("trips", "lo9i", "send_email", email | wrong)).is_error, wrong
+    for caller, tool in (("projects", "send_email"), ("trips", "bash"), ("gone", "send_email")):
+        with pytest.raises(CallRefusedError):
+            await service.plugin_calls.call(caller, "lo9i", tool, email)
+    assert len(sent) == 1

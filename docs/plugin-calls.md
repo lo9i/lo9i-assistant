@@ -34,6 +34,22 @@ what the user turned on in it (the trips page's Calendar switch, off for every t
 it made itself. lo9i refuses (403) a tool that asks first even on a trusted plugin (`approve:`), one only lo9i calls
 and one it doesn't know yet, and logs each change.
 
+### Sending an email
+
+`lo9i` in place of a plugin's name is lo9i itself, with one tool, `send_email`, declared the same way. The trips page
+sends a trip's PDF to the people the user picks with it:
+
+```yaml
+changes:
+  lo9i: [send_email]
+```
+
+Its arguments are `{"to": [...], "subject": "...", "body": "...", "attachments": [...]}`: plain text, from the user's
+default account, to at most 10 addresses, all of them seeing each other. `attachments` are paths of files in the
+plugin's own data folder (`{data}`); any other is refused, so a plugin can't send out the user's files. What went wrong
+comes back as a tool's error (`is_error`, `text`). Call it only when the user pressed send, having seen who it goes to
+(`core/mcp/own_tools.py`).
+
 ## Calling
 
 Every process lo9i runs for the plugin (its MCP server, its page, its channel) gets three variables, as a plugin that
