@@ -86,7 +86,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 0 0 7px 4px;
+    margin: 0 -8px;
+    padding: 0 8px 7px 12px;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
     color: var(--color-text-muted);
   }
@@ -99,6 +100,7 @@
   .strip header {
     flex-direction: column;
     justify-content: flex-start;
+    margin: 0;
     padding: 0;
     border-bottom: 0;
   }
