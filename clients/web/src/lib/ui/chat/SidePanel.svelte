@@ -86,7 +86,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 0 0 0 4px;
+    padding: 0 0 7px 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
     color: var(--color-text-muted);
   }
   /* Collapsed: as wide as the sidebar's strip, its icons one under another. */
@@ -99,6 +100,7 @@
     flex-direction: column;
     justify-content: flex-start;
     padding: 0;
+    border-bottom: 0;
   }
   /* Above the chat, which keeps most of the height. */
   .panel.stacked {
