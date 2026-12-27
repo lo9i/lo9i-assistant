@@ -18,6 +18,22 @@ calls:
 A daemon from before `calls:` would run the plugin without them, so its calls would fail; `format: 9` keeps it from
 being listed or installed there until lo9i is updated.
 
+## Changing things
+
+A tool that doesn't only read is declared apart, in `changes:`, with `format: 11`. The trips plugin keeps the user's
+trips in their calendar with it:
+
+```yaml
+format: 11
+changes:
+  calendar: [create_event, update_event, delete_event]
+```
+
+It's called the same way, and runs without asking: no conversation is there to ask in. So a plugin calls one only for
+what the user turned on in it (the trips page's Calendar switch, off for every trip until then), and changes only what
+it made itself. lo9i refuses (403) a tool that asks first even on a trusted plugin (`approve:`), one only lo9i calls
+and one it doesn't know yet, and logs each change.
+
 ## Calling
 
 Every process lo9i runs for the plugin (its MCP server, its page, its channel) gets three variables, as a plugin that
@@ -39,7 +55,7 @@ X-Lo9i-Client: projects
 The answer is the tool's: `{"is_error": false, "text": "...", "structured": {...}}`, `structured` null when the tool
 gives none, `is_error` true with what went wrong in `text` when the tool failed.
 
-lo9i refuses with 403 a call the plugin doesn't declare, a tool that doesn't only read with those arguments (its
+lo9i refuses with 403 a call the plugin doesn't declare, a tool in `calls:` that doesn't only read with those arguments (its
 `readOnlyHint`, or `lo9i/read_only_with` for those arguments; never one that asks first or that only lo9i calls) and
 one it doesn't know yet (the other plugin never connected). It answers 503 while the other plugin is missing, off or
 can't start, and 504 when it takes over `CALL_SECONDS` (60 s).

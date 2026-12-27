@@ -216,6 +216,16 @@ class McpHub(McpStarts):
         allowed = read_only_with(running.connection.server, found)
         return allowed is not None and {k for k, v in arguments.items() if v is not None} <= allowed
 
+    def may_change(self, server: str, tool: str) -> bool:
+        """Whether a plugin that declared it (core/mcp/calls.py) may call this tool, which changes things: one the
+        server has, that doesn't ask first however it's trusted, and that isn't lo9i's alone."""
+        running = self._running.get(server)
+        if running is None or running.connection.server.only_lo9i_calls(tool):
+            return False
+        return not running.connection.server.asks_first(tool) and any(
+            t.name == tool and listings.kind(t) is None for t in running.connection.state.tools
+        )
+
     def unavailable(self, name: str) -> str:
         """Why a tool this epoch offers can't run now, for the model."""
         for running in self._running.values():

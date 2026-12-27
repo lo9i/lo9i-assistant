@@ -80,6 +80,28 @@ def test_a_plugin_that_calls_others_gets_the_address_and_its_token():
     assert not calls.declared(McpServer("projects", calls={"github": ["my_issues"]}), "github", "close_issue")
 
 
+_CHANGER = """
+description: Trips
+format: 11
+command: trips-mcp
+changes:
+  calendar: [create_event]
+"""
+
+
+async def test_a_changes_section_needs_format_11_and_is_kept_on_the_install(service, repo):  # noqa: F811
+    _write(repo / "other" / "general" / "old", {"server.yaml": _CHANGER.replace("format: 11", "format: 10")})
+    _write(repo / "other" / "general" / "loose", {"server.yaml": _CHANGER.replace("[create_event]", "create_event")})
+    _write(repo / "other" / "general" / "trips", {"server.yaml": _CHANGER})
+    problems = await _problems(service)
+    assert "it changes things with other plugins' tools (changes:), which needs format: 11" in problems
+    assert "its changes must map plugin names to lists of tool names" in problems
+    await service.install_from_repository(URL, [], [ServerValues("trips")])
+    saved = await servers.load(service.store, "trips")
+    assert saved.changes == {"calendar": ["create_event"]} and not saved.calls
+    assert plugin_token.TOKEN_ENV in user.with_user(saved).env
+
+
 _CALLER = """
 description: Projects
 format: 9

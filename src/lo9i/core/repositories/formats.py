@@ -18,7 +18,9 @@ from lo9i.core.i18n import said
 #    know it would run the plugin without them.
 # 10: `keep_alive`, an MCP server that keeps running while idle (core/mcp/on_demand.py): a daemon that didn't know it
 #    would stop it, and what it does between calls with it.
-CURRENT = 10
+# 11: `changes`, other plugins' tools that change things its processes call through lo9i (core/mcp/calls.py): a daemon
+#    that didn't know it would run the plugin without them.
+CURRENT = 11
 
 
 def parse(value: object) -> int:

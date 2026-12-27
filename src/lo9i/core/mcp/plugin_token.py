@@ -40,7 +40,7 @@ def _mac(plugin: str) -> str:
 
 def with_token(server: McpServer) -> McpServer:
     """The server with the daemon's address and its token in its env, when it sends notices or calls other plugins."""
-    if not (server.notify or server.calls):
+    if not (server.notify or server.calls or server.changes):
         return server
     env = {URL_ENV: f"http://127.0.0.1:{settings.daemon_port}", PLUGIN_ENV: server.name, TOKEN_ENV: token(server.name)}
     return replace(server, env={**server.env, **env})

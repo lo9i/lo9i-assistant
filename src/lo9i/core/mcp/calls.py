@@ -13,10 +13,21 @@ when the plugin declared it, the other plugin is installed and on, and the tool 
 The call is lo9i's, not the model's: no approval and no selection apply, as for a badge (badges.py), and its result
 goes back to the plugin as it came, data from outside that the plugin shows as such (escaped, never run).
 
+Tools that change things are declared apart (format 11), so what a plugin may change is plain to read in its
+server.yaml: the trips plugin keeps the trips the user turned that on for in their calendar.
+
+    changes:
+      calendar: [create_event, update_event, delete_event]
+
+Those run without asking, since no conversation is there to ask in: the plugin calls them only for what the user turned
+on in it. A tool that asks first even on a trusted server (`approve:`) and one only lo9i calls are refused all the
+same, and each change is logged.
+
 A daemon that didn't know `calls:` would run the plugin without them, so its page would fail; format 9 keeps it from
 being installed there."""
 
 import asyncio
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -30,11 +41,14 @@ from lo9i.core.mcp import servers
 from lo9i.core.mcp.connection import ConnectionLostError, NotConnectedError
 from lo9i.core.mcp.servers import McpServer, McpServerError
 
+logger = logging.getLogger(__name__)
+
 # How long a call may take: a page waits for it.
 CALL_SECONDS = 60
 _NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,23}$")
 _TOOL = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 _SHAPE = said("its calls must map plugin names to lists of tool names")
+_CHANGES_SHAPE = said("its changes must map plugin names to lists of tool names")
 
 
 class CallRefusedError(Exception):
@@ -59,28 +73,42 @@ class Tools(Protocol):
 
     def reads_only(self, server: str, tool: str, arguments: dict[str, Any]) -> bool: ...
 
+    def may_change(self, server: str, tool: str) -> bool: ...
+
     async def call(self, server: str, tool: str, arguments: dict[str, Any]) -> CallToolResult: ...
 
 
 def parse(value: object) -> dict[str, Any]:
     """The `calls:` section as the server's field; none without one. Raises ValueError for one that can't be used."""
-    if value is None:
-        return {}
+    return {} if value is None else {"calls": _by_plugin(value, _SHAPE)}
+
+
+def parse_changes(value: object) -> dict[str, Any]:
+    """The `changes:` section, as `parse`."""
+    return {} if value is None else {"changes": _by_plugin(value, _CHANGES_SHAPE)}
+
+
+def _by_plugin(value: object, wrong: str) -> dict[str, list[str]]:
     if not isinstance(value, dict) or not value:
-        raise ValueError(_SHAPE)
-    calls: dict[str, list[str]] = {}
+        raise ValueError(wrong)
+    found: dict[str, list[str]] = {}
     for plugin, tools in value.items():
         if not isinstance(plugin, str) or not _NAME.match(plugin) or not isinstance(tools, list) or not tools:
-            raise ValueError(_SHAPE)
+            raise ValueError(wrong)
         if not all(isinstance(t, str) and _TOOL.match(t) for t in tools):
-            raise ValueError(_SHAPE)
-        calls[plugin] = list(dict.fromkeys(tools))
-    return {"calls": calls}
+            raise ValueError(wrong)
+        found[plugin] = list(dict.fromkeys(tools))
+    return found
 
 
 def declared(server: McpServer, plugin: str, tool: str) -> bool:
     """Whether the server's plugin declared it calls this tool of that plugin."""
     return tool in server.calls.get(plugin, [])
+
+
+def declared_change(server: McpServer, plugin: str, tool: str) -> bool:
+    """Whether it declared it changes things with this tool of that plugin."""
+    return tool in server.changes.get(plugin, [])
 
 
 class PluginCalls:
@@ -103,12 +131,20 @@ class PluginCalls:
 
     async def _check(self, caller: str, plugin: str, tool: str, arguments: dict[str, Any]) -> None:
         calling = await _enabled(self._store, caller)
-        if calling is None or not declared(calling, plugin, tool):
+        changing = calling is not None and declared_change(calling, plugin, tool)
+        if calling is None or not (changing or declared(calling, plugin, tool)):
             raise CallRefusedError(
                 said("{caller} doesn't declare it calls {plugin}'s {tool}.", caller=caller, plugin=plugin, tool=tool)
             )
         if await _enabled(self._store, plugin) is None:
             raise CallUnavailableError(said("{plugin} isn't installed, or is off.", plugin=plugin))
+        if changing:
+            if not self._tools.may_change(plugin, tool):
+                raise CallRefusedError(
+                    said("{plugin}'s {tool} asks the user first, or isn't known yet.", plugin=plugin, tool=tool)
+                )
+            logger.info("%s changes things with %s's %s", caller, plugin, tool)
+            return
         if not self._tools.reads_only(plugin, tool, arguments):
             raise CallRefusedError(
                 said("{plugin}'s {tool} doesn't only read, or isn't known yet.", plugin=plugin, tool=tool)

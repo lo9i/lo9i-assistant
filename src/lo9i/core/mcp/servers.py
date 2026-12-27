@@ -79,6 +79,8 @@ class McpServer:
     notify: bool = False
     # Other plugins' read-only tools its processes may call through lo9i (core/mcp/calls.py): tool names by plugin.
     calls: dict[str, list[str]] = field(default_factory=dict)
+    # Other plugins' tools that change things its processes may call the same way, as `calls`.
+    changes: dict[str, list[str]] = field(default_factory=dict)
     # Its processes get a key of its own for encrypting its data (core/mcp/data_key.py).
     data_key: bool = False
     # A named subagent it brings (core/mcp/subagents.py): its name ("" for none), what it's for, its prompt file in

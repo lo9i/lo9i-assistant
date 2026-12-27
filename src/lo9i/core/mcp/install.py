@@ -80,6 +80,8 @@ code from it. In its commands, arguments and env values:
       tool: task_environment       # calls itself as each starts (task_environment.py, docs/task-environments.md)
     calls:                         # optional, format 9: other plugins' read-only tools its processes may call through
       github: [my_issues, get_issue]   # lo9i, by plugin (calls.py, docs/plugin-calls.md)
+    changes:                       # optional, format 11: other plugins' tools that change things, called the same way
+      calendar: [create_event]     # and without asking, for what the user turned on in the plugin
     keep_alive: true               # optional, format 10: its MCP server keeps running instead of stopping while idle
                                    # (on_demand.py): for one whose process does something between calls that it
                                    # doesn't report as background work (docs/background-work.md)
@@ -569,6 +571,8 @@ def _parse(data: dict[str, Any], name: str, root: Path, folder: Path) -> Candida
         raise ValueError(said("its task_environment is a tool, which needs an MCP server (command or url)"))
     if version < 9 and template.calls:
         raise ValueError(said("it calls other plugins' tools (calls:), which needs format: 9"))
+    if version < 11 and template.changes:
+        raise ValueError(said("it changes things with other plugins' tools (changes:), which needs format: 11"))
     if version < 10 and template.keep_alive:
         raise ValueError(said("it keeps its server running (keep_alive:), which needs format: 10"))
     if template.keep_alive and not template.command:
@@ -611,6 +615,7 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
         **ssh_hosts.parse(data.get("ssh_hosts")),
         **task_environment.parse(data.get("task_environment")),
         **calls.parse(data.get("calls")),
+        **calls.parse_changes(data.get("changes")),
     )
 
 

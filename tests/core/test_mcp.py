@@ -2,6 +2,7 @@
 cleaned, and retried only when that's safe. The server runs in-process."""
 
 import asyncio
+import dataclasses
 import base64
 import json
 from collections.abc import AsyncIterator
@@ -685,6 +686,23 @@ async def test_a_call_to_a_server_on_demand_that_cant_start_fails_at_once(notes)
     assert connection.state.status == "failed" and len(connection.state.tools) == 3
     stop.set()
     await running
+
+
+async def test_a_plugin_changes_things_only_with_the_tools_it_declares_for_that(service, notes):
+    """core/mcp/calls.py's `changes:`: never one that asks first, nor one declared nowhere."""
+    await _add(service)
+    await servers.save(
+        service.store, McpServer("trips", agent_worker="worker", changes={"notes": ["add_note", "gone"]})
+    )
+    done = await service.plugin_calls.call("trips", "notes", "add_note", {"text": "eggs"})
+    assert not done.is_error
+    for tool in ("gone", "read_notes"):
+        with pytest.raises(calls.CallRefusedError):
+            await service.plugin_calls.call("trips", "notes", tool, {})
+    connection = service.mcp._running["notes"].connection
+    connection.server = dataclasses.replace(connection.server, approve=["add_note"])
+    with pytest.raises(calls.CallRefusedError):
+        await service.plugin_calls.call("trips", "notes", "add_note", {"text": "milk"})
 
 
 async def test_a_plugin_calls_only_the_read_only_tools_it_declares_of_another(service, notes):
