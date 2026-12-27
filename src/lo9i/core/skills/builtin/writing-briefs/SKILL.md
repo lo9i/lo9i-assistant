@@ -31,4 +31,5 @@ Say everything it needs, as if to someone who wasn't there:
 - The names, ids, paths, URLs, accounts and versions involved, exactly as they were given.
 - What's already known or was tried, and what was decided so far (and what was ruled out).
 - What the user just asked, in their words when they matter.
+- For work on lo9i or its plugins: to read lo9i's docs/index.md first (its full path is in the working-on-lo9i skill) and reuse what exists.
 - What to return: the format, how long, what to leave out ("the three cheapest, each with its price and link").

@@ -3,12 +3,24 @@ and the system prompt holds it for a skill pinned to the conversation (core/conv
 
 import sys
 
+from lo9i.core.config import CHECKOUT
 from lo9i.core.skills import store
 from lo9i.core.skills.store import Skill
 
+# What lo9i offers, in one place for the assistant and for coding agents working on lo9i or its plugins.
+INDEX = CHECKOUT / "docs" / "index.md"
+
 
 def render(skill: Skill) -> str:
-    return f"{_problems_note(skill)}{skill.instructions}{_files_note(skill)}"
+    return f"{_problems_note(skill)}{_instructions(skill)}{_files_note(skill)}"
+
+
+def _instructions(skill: Skill) -> str:
+    """Its instructions; a built-in one's with where lo9i's code is and the index of what it offers filled in."""
+    if not skill.builtin:
+        return skill.instructions
+    text = skill.instructions.replace("{lo9i_checkout}", str(CHECKOUT))
+    return text.replace("{lo9i_index}", INDEX.read_text(encoding="utf-8").strip()) if "{lo9i_index}" in text else text
 
 
 def _problems_note(skill: Skill) -> str:

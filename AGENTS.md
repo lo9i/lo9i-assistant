@@ -101,6 +101,13 @@ clients/         the apps, each a daemon client
   web/           the web app (SvelteKit); `npm run build` writes it into src/lo9i/daemon/webui, served at /app/
 ```
 
+## What already exists
+
+Read `docs/index.md` first: one line per thing lo9i already offers plugins, their pages and conversations. Reuse it before
+adding something new, and add there whatever others can reuse (`tests/core/test_docs_index.py` fails when a doc, a page
+message or a server.yaml section is missing). The built-in `working-on-lo9i` skill gives it to the assistant
+(`core/skills/instructions.py`), which briefs coding agents to read it.
+
 ## Architecture rules
 
 - The daemon is the only process that opens storage or runs the agent. Clients never import `core.agent.AssistantService`; they use `DaemonClient` over HTTP. Conversation calls (`session`, `new_thread`, `send`, `resume`, `events`) sit on the client; every other area is a group named after the part of the daemon it changes (`client.channels.press(name, action)`). New routes go in their area's group, or a new group. Screens receive only the group they use.

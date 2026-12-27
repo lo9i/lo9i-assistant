@@ -130,7 +130,7 @@ The official plugins live in [lo9i-assistant-extras](https://github.com/lo9i/lo9
 | Subagents | researcher, coder |
 | Computers and web | hosts, browser (one of the assistant's own), Wi-Fi radar (macOS only) |
 
-New plugins are welcome. To write your own, start from the ones in that repository. These documents cover what a plugin can do with lo9i:
+New plugins are welcome. To write your own, start from the ones in that repository. [docs/index.md](docs/index.md) lists everything lo9i already offers; these documents cover what a plugin can do with it:
 
 - [Agent plugins](docs/agent-plugins.md) and [task environments](docs/task-environments.md): bring a coding agent, or set the variables its tasks run with
 - [Channel plugins](docs/channel-plugins.md): bring a chat channel

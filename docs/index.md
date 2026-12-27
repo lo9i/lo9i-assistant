@@ -1,0 +1,49 @@
+# What lo9i already offers
+
+Read this before adding anything to lo9i or a plugin, and reuse what's here. One line each; the file named says how it
+works (docs in this folder; `core/` and `daemon/` are in `src/lo9i/`, `lib/` in `clients/web/src/`). Something not
+listed may still exist: search the code, and `AGENTS.md` for how lo9i itself works, before saying it doesn't.
+`tests/core/test_docs_index.py` fails when a doc, a page message or a server.yaml section is missing here.
+
+## Plugin pages (`page:` in server.yaml)
+
+A page is framed in the web app from its own origin, so it can't call lo9i's API. It asks for things with
+`window.parent.postMessage({type, ...}, "*")`; the app's side is `lib/pages.ts` and `routes/pages/[name]`.
+
+- **Ask card**: a question box on the page, whose conversation knows what the page shows and answers approvals and questions in place. `/_lo9i/ask-card.js`, then `lo9i.mountAskCard(element, {getContext})` ([ask-card.md](ask-card.md)). It talks to lo9i itself with `lo9i:ask-card:size`, `lo9i:ask-card:context` and `lo9i:ask-card:conversation`.
+- **Open a conversation**: the Ask card's own link (`lo9i:open-conversation`, taken only from the card, not from a page's scripts). A page opens the one working on a link with `lo9i:open-work` `{link}`.
+- **Hand work to a coding agent**: `lo9i:hand-to-agent` `{command, folder}` opens a conversation handed to it; with `ticket` `{tracker, key, title, url, text}` the agent works on it once the user says yes; with `feedback: true` too, it addresses a pull request, at once if `lo9i:pressed` was sent from the user's click.
+- **How that work goes**: `lo9i:work-states` `{links}`, answered with the same type and `{states}` by link.
+- **Pick a folder**: `lo9i:pick-folder` `{id, start}` opens lo9i's folder tree, answered with `lo9i:folder-picked` `{id, folder}` (null when cancelled).
+- **Theme**: `?theme=light|dark` on the first address, then `lo9i:theme` `{theme}` messages when it changes.
+- **Language**: `?lang=en|es` on the address; the page is loaded again when it changes.
+- **Open at a place**: `/pages/<name>?path=titles/12`; a tool that gives `page_path` gets Home's items linked there (`core/home/model.py`).
+- **Streams and WebSockets** pass through with no time limit (`daemon/pages.py`, `daemon/page_sockets.py`).
+- **Count in the sidebar**: `badge:` ([plugin-badges.md](plugin-badges.md)).
+
+## A plugin's server.yaml
+
+The format, with an example of every section, is at the top of `core/mcp/install.py`; format numbers are in
+`core/repositories/formats.py`.
+
+- **What it is**: `name`, `description`, `version`, `category`, `icon`, `platforms`, `format`, `steps`, `translations`.
+- **Its MCP server**: `command`, `args`, `env`, or `url` and `headers`; `keep_alive` to stay running while idle.
+- **Its tools**: `include`, `exclude`, `trusted`; `approve` asks before each call; `outside` marks results as text from others.
+- **Its settings**: `fields` (secret, optional), encrypted and edited in the apps; `check` tries them before saving ([plugin-checks.md](plugin-checks.md)); `oauth` signs in with Google (`core/mcp/plugin_oauth.py`).
+- **Its page**: `page`, `badge` (above).
+- **The user's day**: `today` feeds the briefing, the nightly review and Home without a model ([today-lists.md](today-lists.md)).
+- **Telling the user something on its own**: `notify`, by chat or email ([plugin-notices.md](plugin-notices.md)).
+- **Work that goes on after a tool answers**: `work_started` and `work_finished` notifications ([background-work.md](background-work.md)).
+- **Other plugins' tools**: `calls` for those that only read, `changes` for those that change things ([plugin-calls.md](plugin-calls.md)).
+- **A chat channel**: `channel` ([channel-plugins.md](channel-plugins.md)). **Mail providers**: `email` (`core/integrations/email/providers.py`).
+- **A coding agent**: `agent` ([agent-plugins.md](agent-plugins.md)); `task_environment` sets a folder's variables for its tasks ([task-environments.md](task-environments.md)). **A named subagent**: `subagent` (`core/mcp/subagents.py`).
+- **Logins and keys of lo9i's**: `model_login` (Copilot's), `ssh_agent`, `data_key` to encrypt its data (`core/mcp/data_key.py`).
+- **This computer**: `login_session` opens apps on the Mac's screen ([login-session.md](login-session.md)); `downloads` counts its files in Disk use ([plugin-downloads.md](plugin-downloads.md)); `ssh_hosts` gives lo9i the hosts it keeps (`core/mcp/ssh_hosts.py`).
+- **A skill**: a `SKILL.md` beside server.yaml comes and goes with the plugin.
+
+## In a conversation
+
+- **Ask the user**: approvals (`core/tools/approval.py`), options (`ask_user`), a form or a link from an MCP server (`core/mcp/elicitation.py`), buttons under a reply (the choices marker, `core/conversation/choices.py`).
+- **Work in the background**: subagents (`delegate`), coding tasks (`start_task`), checks for later (`follow_up`), scheduled jobs (`core/jobs/`).
+- **Files**: attachments, files a tool returns, and the folder panel (`core/attachments.py`, `core/handed_folder/`).
+- **Memory and search**: saved facts and past conversations (`search_memory`), open loops and reminders (`core/proactive/`).
