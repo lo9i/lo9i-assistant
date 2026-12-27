@@ -18,6 +18,5 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
   }
 </style>
