@@ -2,6 +2,7 @@
 import cronstrue from "cronstrue";
 import "cronstrue/locales/es";
 import type { Job } from "./api/types";
+import { dayOf } from "./home";
 import { language, t } from "./i18n.svelte";
 
 /** How often it runs, in words: "Every day at 09:00", "At 08:00, Monday through Friday". */
@@ -33,6 +34,23 @@ export function state(job: Job): string {
   if (job.enabled && job.on_new_mail) return t("jobs.waitingForMail");
   if (job.enabled) return t("jobs.next", { when: local(job.next_run_at, job.timezone) });
   return job.one_time && job.runs?.length ? t("jobs.done") : t("jobs.paused");
+}
+
+/** When it runs next, in milliseconds; Infinity for a job with no next run (paused, done or waiting for mail). */
+function nextRun(job: Job): number {
+  return job.enabled && !job.on_new_mail && job.next_run_at ? Date.parse(job.next_run_at) : Infinity;
+}
+
+/** The jobs by when they run next, soonest first, those with no next run last. */
+export function byNextRun(jobs: Job[]): Job[] {
+  const compare = (a: number, b: number) => (a === b ? 0 : a < b ? -1 : 1);
+  return [...jobs].sort((a, b) => compare(nextRun(a), nextRun(b)));
+}
+
+/** Whether it runs next today, in the user's time zone. */
+export function runsToday(job: Job, now = new Date()): boolean {
+  const next = nextRun(job);
+  return next !== Infinity && dayOf(new Date(next)) === dayOf(now);
 }
 
 /** A time in the job's own time zone, like "Wed 30 Sep 09:00". */

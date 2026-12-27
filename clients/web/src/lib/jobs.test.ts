@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Job } from "./api/types";
-import { every, local, runQuery, summary } from "./jobs";
+import { byNextRun, every, local, runQuery, runsToday, summary } from "./jobs";
 
 const job = (change: Partial<Job>): Job => ({
   name: "news",
@@ -46,6 +46,27 @@ describe("every", () => {
     expect(every(mail)).toBe("On each new email");
     expect(summary(mail)).toBe("on each new email · waiting for mail");
     expect(summary({ ...mail, enabled: false })).toBe("on each new email · paused");
+  });
+});
+
+describe("next run", () => {
+  it("orders jobs soonest first, those with no next run last", () => {
+    const jobs = [
+      job({ name: "paused", enabled: false, next_run_at: "2026-09-01T07:00:00+00:00" }),
+      job({ name: "mail", on_new_mail: true, next_run_at: "" }),
+      job({ name: "later", next_run_at: "2026-10-02T07:00:00+00:00" }),
+      job({ name: "soon", next_run_at: "2026-09-30T09:00:00+02:00" }),
+    ];
+    expect(byNextRun(jobs).map((j) => j.name)).toEqual(["soon", "later", "paused", "mail"]);
+  });
+
+  it("says whether a job runs today, in the user's time zone", () => {
+    const now = new Date(2026, 8, 30, 12);
+    const at = (day: number, hour: number) => new Date(2026, 8, day, hour).toISOString();
+    expect(runsToday(job({ next_run_at: at(30, 23) }), now)).toBe(true);
+    expect(runsToday(job({ next_run_at: at(31, 0) }), now)).toBe(false);
+    expect(runsToday(job({ next_run_at: at(30, 23), enabled: false }), now)).toBe(false);
+    expect(runsToday(job({ on_new_mail: true, next_run_at: "" }), now)).toBe(false);
   });
 });
 
