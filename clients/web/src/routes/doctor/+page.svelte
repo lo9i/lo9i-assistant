@@ -227,10 +227,14 @@
               {#each cause.threads as thread (thread.thread_id)}
                 {#if thread.job}
                   <!-- A scheduled job's run: its conversation isn't listed, the Jobs page shows it. -->
-                  <a class="btn btn--ghost btn--sm" title={thread.title} href={`${resolve("/jobs")}${runQuery(thread.job, thread.run_at)}`}>{thread.title}</a>
+                  <a class="btn btn--ghost btn--sm" title={thread.title} href={`${resolve("/jobs")}${runQuery(thread.job, thread.run_at)}`}
+                    >{thread.title}</a
+                  >
                 {:else}
-                  <button class="btn btn--ghost btn--sm" title={thread.title} onclick={() => openConversation(chats, notices, thread.thread_id)}
-                    >{thread.title || t("common.untitled")}</button
+                  <button
+                    class="btn btn--ghost btn--sm"
+                    title={thread.title}
+                    onclick={() => openConversation(chats, notices, thread.thread_id)}>{thread.title || t("common.untitled")}</button
                   >
                 {/if}
               {/each}
