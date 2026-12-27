@@ -8,6 +8,7 @@ const APPS = new Map<string, Key>([
   ["expenses", "nav.about.expenses"],
   ["billing", "nav.about.billing"],
   ["watchlist", "nav.about.watchlist"],
+  ["trips", "nav.about.trips"],
   ["wifi-radar", "nav.about.wifiRadar"],
   ["browser", "nav.about.browser"],
   ["factory", "nav.about.factory"],

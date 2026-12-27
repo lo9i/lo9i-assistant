@@ -13,6 +13,7 @@ from lo9i.core.repositories.folders import subfolders
 CATEGORIES = (
     "apps/finance",
     "apps/media",
+    "apps/travel",
     "assistant/agents",
     "assistant/modes",
     "communications/chat",

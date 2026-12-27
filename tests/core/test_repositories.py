@@ -484,7 +484,8 @@ async def test_a_category_that_disagrees_with_its_folder_is_refused(service, rep
 async def test_a_category_not_in_the_list_is_refused(service, repo):
     _write(repo / "tasks2", {"server.yaml": "url: https://tasks.example.com/mcp\ncategory: chat"})
     assert re.search(
-        "its category 'chat' isn't one of apps/finance, apps/media, assistant/agents", await _problems(service)
+        "its category 'chat' isn't one of apps/finance, apps/media, apps/travel, assistant/agents",
+        await _problems(service),
     )
 
 

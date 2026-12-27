@@ -203,6 +203,7 @@ _CATEGORY_PARTS = {
     "productivity": translatable("Productivity"),
     "remote": translatable("Remote"),
     "software": translatable("Software"),
+    "travel": translatable("Travel"),
     "video": translatable("Video"),
     "web": translatable("Web"),
 }

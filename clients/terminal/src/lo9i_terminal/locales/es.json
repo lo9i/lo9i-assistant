@@ -707,6 +707,7 @@
   "Tool and skill usage": "Uso de herramientas y habilidades",
   "Tool calls": "Llamadas a herramientas",
   "Tools the assistant gets are checked. Read-only tools are marked (read-only), tools that always ask for your approval (asks first).": "Las herramientas que recibe el asistente están marcadas. Las de solo lectura dicen (solo lectura), las que siempre piden tu aprobación (pregunta antes).",
+  "Travel": "Viajes",
   "Trust": "Confiar",
   "Trusted: its tools run without asking.": "De confianza: sus herramientas se ejecutan sin preguntar.",
   "Trusted: its tools run without asking, but those marked (asks first).": "De confianza: sus herramientas se ejecutan sin preguntar, salvo las marcadas (pregunta antes).",

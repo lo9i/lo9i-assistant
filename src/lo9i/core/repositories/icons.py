@@ -26,6 +26,7 @@ MAX_SVG_BYTES = 32 * 1024
 CATEGORY_ICONS = {
     "apps/finance": "wallet",
     "apps/media": "clapperboard",
+    "apps/travel": "luggage",
     "assistant/agents": "bot",
     "assistant/modes": "sliders-horizontal",
     "communications/chat": "message-circle",

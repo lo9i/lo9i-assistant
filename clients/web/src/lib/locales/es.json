@@ -211,6 +211,7 @@
     "productivity": "Productividad",
     "remote": "Remoto",
     "software": "Software",
+    "travel": "Viajes",
     "video": "Video",
     "web": "Web"
   },
@@ -1332,6 +1333,7 @@
       "expenses": "Tus facturas y pagos recurrentes por mes, y tus bienes",
       "billing": "Facturas electrónicas argentinas (Factura A) y tus clientes",
       "watchlist": "Películas, series y canales de YouTube que sigues, y por dónde vas",
+      "trips": "Tus viajes: itinerario, reservas y presupuesto",
       "wifiRadar": "Las redes Wi-Fi a tu alrededor: señal, canales y dispositivos",
       "browser": "El navegador propio del asistente, en vivo, para iniciar sesión en sitios",
       "factory": "Un equipo de modelos debate una tarea de programación y un agente la construye"
