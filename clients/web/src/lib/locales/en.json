@@ -142,7 +142,9 @@
     "send": "Ask",
     "thinking": "Thinking…",
     "usingTool": "Looking into it…",
-    "waiting": "It needs your answer: open the conversation.",
+    "waiting": "It needs you in its conversation: open it to go on.",
+    "orWrite": "Or write something else…",
+    "answeredElsewhere": "That was answered elsewhere.",
     "open": "Open conversation",
     "new": "New",
     "newTitle": "Start a new conversation for this page",
@@ -154,7 +156,8 @@
     "unreachable": "Can't reach the assistant right now. It may be restarting; try again in a moment.",
     "openItsConversation": "Open its conversation",
     "jobFinished": "Job {name}: {status}",
-    "subagentWaiting": "A subagent is waiting for your answer."
+    "subagentWaiting": "A subagent is waiting for your answer.",
+    "conversationWaiting": "“{title}” is waiting for your answer: {asks}"
   },
   "assistant": {
     "saved": "Saved: {name}. It applies from the next message.",

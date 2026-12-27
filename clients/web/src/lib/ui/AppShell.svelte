@@ -14,6 +14,8 @@
     SignedOut,
     SubagentChanged,
   } from "$lib/api/types";
+  import { askCardShown } from "$lib/askCardShown.svelte";
+  import { askTitle } from "$lib/chat/asked";
   import { saveOpen, saveThread } from "$lib/chat/tabThread";
   import { external, provideDaemon, resource, type Daemon } from "$lib/daemon.svelte";
   import { failingNotice, signedOutNotice } from "$lib/health";
@@ -85,12 +87,12 @@
   );
   // A background subagent starts waiting for the user's answer: its conversation's side panel has it. Once per wait,
   // not again for each request it waits on or when the daemon starts again.
-  const subagentStatus = new Map<string, string>();
+  const subagentStatus = new Map<string, { status: string; threadId: string }>();
   $effect(() =>
     hub.on(["subagents"], (data) => {
       const changed = data as SubagentChanged;
-      const before = subagentStatus.get(changed.id);
-      subagentStatus.set(changed.id, changed.status);
+      const before = subagentStatus.get(changed.id)?.status;
+      subagentStatus.set(changed.id, { status: changed.status, threadId: changed.thread_id });
       if (changed.status !== "waiting" || before === "waiting") return;
       const open = { label: t("app.openItsConversation"), run: () => void openConversation(chats, notices, changed.thread_id) };
       notices.notify(t("app.subagentWaiting"), "warning", open);
@@ -119,15 +121,28 @@
     hub.on(["asking"], (data) => {
       const asked = data as Asking;
       if (telling(asked.thread_id)) void notify(asked.thread_id, askingNotice(asked, name.data || "lo9i"));
+      void sayAsking(asked);
     }),
   );
 
-  /** The conversations on screen: those Chat shows (the one shown and any beside it), and a quick panel's while open. */
+  /** In the app too, whatever the browser allows: a conversation not on screen waits for the user, with a button to
+   * it. Not the inbox, whose quick buttons ask over any page, nor a background subagent's wait, said already. */
+  async function sayAsking(asked: Asking): Promise<void> {
+    const threadId = asked.thread_id;
+    if (asked.chat_only || !threadId || threadId === chats.inboxId || inView().includes(threadId)) return;
+    if ([...subagentStatus.values()].some((s) => s.status === "waiting" && s.threadId === threadId)) return;
+    const title = await conversationTitle(threadId, t("common.untitled"));
+    const open = { label: t("app.openItsConversation"), run: () => void openConversation(chats, notices, threadId) };
+    notices.notify(t("app.conversationWaiting", { title, asks: askTitle(asked.request) }), "warning", open);
+  }
+
+  /** The conversations on screen: those Chat shows (the one shown and any beside it), the Ask card's of the plugin page
+   * shown, and a quick panel's while open. */
   function inView(): string[] {
     const current = chats.current?.getSnapshot().threadId;
     const shown = page.url.pathname === OPEN_PAGE && current ? columnsOf(conversationLayout.current, current) : [];
     const quick = quickPanel.open === "text" ? textThreadId.current : quickPanel.open === "voice" ? voiceThreadId.current : null;
-    return quick ? [...shown, quick] : shown;
+    return [...shown, askCardShown.threadId, quick].filter((id) => id !== null);
   }
   $effect(() => followPermission(window));
 

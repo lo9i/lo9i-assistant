@@ -9,6 +9,7 @@ This holds while the graph keeps no DeltaChannel, whose value is rebuilt from ol
 (tests/core/test_checkpoints.py checks it).
 """
 
+from langgraph.checkpoint.serde.types import INTERRUPT
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 # For each row, the latest checkpoint of its thread and namespace. Checkpoint ids are time-ordered
@@ -22,6 +23,7 @@ _OLD_CHECKPOINTS = (
 )
 _OLD_WRITES = f"DELETE FROM writes WHERE thread_id = ? AND checkpoint_id < {_LATEST.format(table='writes')}"
 _SUBGRAPHS = "SELECT DISTINCT checkpoint_ns FROM checkpoints WHERE thread_id = ? AND checkpoint_ns != '' ORDER BY 1"
+_INTERRUPTED = "SELECT DISTINCT thread_id FROM writes WHERE channel = ?"
 _PRUNABLE = "SELECT DISTINCT thread_id FROM checkpoints GROUP BY thread_id, checkpoint_ns HAVING COUNT(*) > 1"
 
 
@@ -39,6 +41,12 @@ async def prune(saver: AsyncSqliteSaver, thread_id: str) -> int:
 async def prunable(saver: AsyncSqliteSaver) -> list[str]:
     """Conversations with checkpoints to prune: those saved before pruning existed."""
     async with saver.lock, saver.conn.execute(_PRUNABLE) as cursor:
+        return [row[0] for row in await cursor.fetchall()]
+
+
+async def interrupted(saver: AsyncSqliteSaver) -> list[str]:
+    """Threads whose checkpoints hold an interrupt: a run that stopped for the user's answer, maybe answered since."""
+    async with saver.lock, saver.conn.execute(_INTERRUPTED, (INTERRUPT,)) as cursor:
         return [row[0] for row in await cursor.fetchall()]
 
 

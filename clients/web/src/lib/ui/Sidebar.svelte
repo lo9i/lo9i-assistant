@@ -19,6 +19,7 @@
   import Files from "@lucide/svelte/icons/files";
   import HatGlasses from "@lucide/svelte/icons/hat-glasses";
   import House from "@lucide/svelte/icons/house";
+  import MessageCircleQuestion from "@lucide/svelte/icons/message-circle-question-mark";
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import ListChecks from "@lucide/svelte/icons/list-checks";
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
@@ -104,7 +105,7 @@
   const subagentsWorking = $derived(counts(subagents.data ?? []).working + (taskSessions.data ?? []).filter(taskWorking).length);
 
   // Chat is the list of conversations. Under it: the ones open in this tab, side by side, and any other with
-  // a reply or a coding task running, whoever started it. Open one to show it; the others keep going. Open beside, or
+  // a reply or a coding task running or waiting for the user's answer, whoever started it. Open one to show it; the others keep going. Open beside, or
   // dragging one onto the conversation page, shows it next to the conversation shown there.
   const CHAT = resolve("/conversations");
   const OPEN = OPEN_PAGE;
@@ -286,7 +287,8 @@
                 onblur={() => (tip = null)}
                 onclick={() => open.show(entry)}
               >
-                {#if entry.running}<LoaderCircle size={14} class="spin" aria-label={t("nav.working")} />
+                {#if entry.waiting}<MessageCircleQuestion size={14} class="asks" aria-hidden="true" />
+                {:else if entry.running}<LoaderCircle size={14} class="spin" aria-label={t("nav.working")} />
                 {:else if together.length > 1 && together.includes(entry.threadId)}<Columns2
                     size={14}
                     aria-label={t("nav.shownTogether")}
@@ -706,6 +708,9 @@
   .branch-item :global(svg) {
     flex: none;
     color: var(--color-text-muted);
+  }
+  .branch-item :global(svg.asks) {
+    color: var(--color-accent);
   }
   .waiting {
     flex: none;

@@ -1,6 +1,6 @@
 """The terminal app's open conversations, as the web app's sidebar lists them under Chat (its lib/chat/openList.ts):
 the ones opened here, in the order they were, then every other one with something working in it (a reply, a coding
-task), whoever started it. Never the inbox."""
+task) or waiting for the user's answer, whoever started it. Never the inbox."""
 
 from dataclasses import dataclass
 
@@ -45,7 +45,8 @@ def open_list(
 
     shown = [item(i, True) for i in opened if i not in inboxes]
     listed = {i.thread_id for i in shown}
-    elsewhere = [item(c.thread_id, False) for c in conversations if c.thread_id in working - inboxes - listed]
+    others = (working | waiting) - inboxes - listed
+    elsewhere = [item(c.thread_id, False) for c in conversations if c.thread_id in others]
     return [*shown, *elsewhere]
 
 

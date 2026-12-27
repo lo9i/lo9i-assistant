@@ -14,6 +14,7 @@ const conversation = (thread_id: string, title: string): Conversation => ({
   archived: false,
   home_of: "",
   unread: false,
+  waiting: false,
   inbox: false,
   anonymous: false,
 });

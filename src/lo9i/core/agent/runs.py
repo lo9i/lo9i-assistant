@@ -114,6 +114,7 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
                 return
             with self._open_run():
                 await self._mark_start(session.thread_id)
+                await self._mark_waiting(session.user_id, session.thread_id, False)
                 # Nothing is awaited from here until `cancel` can stop the run, so one ending the conversation does.
                 if session.thread_id in self._ended_anonymous:
                     events = self._anonymous_ended
@@ -128,7 +129,26 @@ class RunsMixin(LockingMixin, SearchMixin, ThreadFilesMixin):
     async def _anonymous_ended(self) -> AsyncIterator[Event]:
         yield Error((await i18n.chosen(self._storage.store)).shown(ANONYMOUS_ENDED))
 
+    async def _mark_waiting(self, user_id: str, thread_id: str, waiting: bool) -> bool:
+        async with self._conversations_lock:
+            return await conversations.mark_waiting(self._storage.store, user_id, thread_id, waiting)
+
+    async def settle_waiting(self, user_id: str) -> int:
+        """Marks the conversations waiting for the user's answer as they are now: those that stopped before the mark
+        existed, or whose run a stop of the daemon cut short. Returns how many changed."""
+        store = self._storage.store
+        listed = [*await conversations.recent(store, user_id), *await conversations.anonymous(store, user_id)]
+        interrupted = set(await checkpoints.interrupted(self._storage.checkpointer))
+        changed = 0
+        for thread_id in [c.thread_id for c in listed if c.waiting or c.thread_id in interrupted]:
+            async with self._thread_lock(thread_id):
+                waiting = bool(await self.pending_approvals(thread_id))
+                changed += await self._mark_waiting(user_id, thread_id, waiting)
+        return changed
+
     async def _after_run(self, session: Session) -> None:
+        waiting = bool(await self.pending_approvals(session.thread_id))
+        await self._mark_waiting(session.user_id, session.thread_id, waiting)
         if is_anonymous(session.thread_id):
             # Its time without activity (core/agent/anonymous.py) counts from the reply, not from the message.
             async with self._conversations_lock:

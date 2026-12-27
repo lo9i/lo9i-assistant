@@ -1183,6 +1183,11 @@ export class PageQuestionsGroup {
     return this.transport.request("POST", `${page(plugin)}/questions`, { text, context });
   }
 
+  /** Answers what the run in the page's conversation waits for, by interrupt id; the run goes on as a new one. */
+  answer(threadId: string, decisions: Record<string, Decision>): Promise<Schemas["RunStarted"]> {
+    return this.transport.request("POST", `/threads/${encodeURIComponent(threadId)}/approvals`, { channel: "web", decisions });
+  }
+
   /** The run's events from its first until its last, on a stream of their own: the card has no event stream. */
   async *events(runId: string, signal: AbortSignal): AsyncGenerator<RunEvent> {
     const path = `/runs/${encodeURIComponent(runId)}/events`;

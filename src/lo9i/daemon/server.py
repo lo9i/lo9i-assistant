@@ -268,6 +268,14 @@ async def _prune(service: AssistantService) -> None:
         logger.exception("Couldn't prune old checkpoints")
 
 
+async def _settle_waiting(service: AssistantService) -> None:
+    """Marks the conversations left waiting for the user's answer before this start (a catch-up)."""
+    try:
+        await service.settle_waiting(settings.owner_id)
+    except Exception:
+        logger.exception("Couldn't check which conversations wait for an answer")
+
+
 async def _index_conversations(service: AssistantService) -> None:
     """Lists conversations saved before the conversation list existed, records the channels of
     those listed before channels were, the summaries of those summarized before summaries were kept
@@ -297,6 +305,7 @@ async def _index_conversations(service: AssistantService) -> None:
 async def _catch_up_conversations(service: AssistantService) -> None:
     """The conversations' catch-up, titling last: it waits on the worker model, which may not answer."""
     await _index_conversations(service)
+    await _settle_waiting(service)
     await _title_untitled(service)
 
 

@@ -4,7 +4,8 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
-  import { conversationToOpen } from "$lib/askCard";
+  import { cardConversation, conversationToOpen } from "$lib/askCard";
+  import { askCardShown } from "$lib/askCardShown.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
   import {
@@ -59,6 +60,8 @@
   function heard(event: MessageEvent): void {
     const active = navigator.userActivation?.isActive ?? false;
     if (press.heard(event, frame?.contentWindow, pagesOrigin(window.location), active)) return;
+    const card = cardConversation(event, window.location.origin);
+    if (card) return cardOn(card.threadId, card.asked);
     const threadId = conversationToOpen(event, window.location.origin);
     if (threadId) return void openConversation(chats, notices, threadId);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
@@ -68,6 +71,17 @@
     const work = workAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (work) void ("open" in work ? openWork(work.open) : tellStates(work.links));
   }
+
+  // What the card asks shows in it, so the app doesn't announce it; what the user writes there is listed under Chat
+  // with the open conversations, without leaving the page.
+  function cardOn(threadId: string | null, asked: boolean): void {
+    askCardShown.threadId = threadId;
+    if (asked && threadId) chats.opened(threadId).catch((e: unknown) => notices.report(e));
+  }
+  $effect(() => {
+    void name;
+    return () => (askCardShown.threadId = null);
+  });
 
   // The page shows how the work on its pull requests goes, and asks again while one runs. One that can't be read is
   // left as it shows: the page asks again.

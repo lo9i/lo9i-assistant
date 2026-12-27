@@ -10,7 +10,7 @@ import { openConversation } from "./openConversation";
 
 export type OpenNow = {
   readonly items: OpenItem[];
-  // The open ones whose run waits for an answer.
+  // How many of them wait for the user's answer.
   readonly waiting: number;
   // Each listed conversation's colour while there are colours left (lib/chat/tints.ts).
   tint(threadId: string): string;
@@ -30,11 +30,16 @@ export function openNow(): OpenNow {
   const subagents = resource((c) => c.subagents.list(), ["subagents"]);
   const open = external(chats.subscribe, chats.getSnapshot);
   const items = $derived(
-    openList(open.current, conversations.data ?? [], [
-      ...(runs.data ?? []).map((r) => r.thread_id),
-      ...(tasks.data ?? []).map((t) => t.thread_id),
-      ...(subagents.data ?? []).filter(working).map((s) => s.thread_id),
-    ]),
+    openList(
+      open.current,
+      conversations.data ?? [],
+      [
+        ...(runs.data ?? []).map((r) => r.thread_id),
+        ...(tasks.data ?? []).map((t) => t.thread_id),
+        ...(subagents.data ?? []).filter(working).map((s) => s.thread_id),
+      ],
+      (subagents.data ?? []).filter((s) => s.status === "waiting").map((s) => s.thread_id),
+    ),
   );
   // An anonymous one that ended (left idle) goes from here too.
   $effect(() => {
@@ -46,7 +51,7 @@ export function openNow(): OpenNow {
       return items;
     },
     get waiting() {
-      return open.current.chats.filter((c) => c.state.approval !== null).length;
+      return items.filter((i) => i.waiting).length;
     },
     tint: (threadId) => tintOf[threadId] ?? TINTS[0],
     async show(item) {

@@ -54,5 +54,20 @@ The card asks the daemon (`daemon/page_questions.py`):
 The question runs as a message of that conversation, on channel `web` (`core/agent/page_questions.py`). Its turn header
 says it was asked from the plugin's page, and gives the context as data from outside the user
 (`core/conversation/page_conversations.py`, `core/untrusted.py`). A page shows what others can name, like a Wi-Fi
-network, so the run asks the user before anything that changes things. When the assistant needs an answer (an
-approval, a question), the card says to open the conversation, which asks there.
+network, so the run asks the user before anything that changes things.
+
+## When the assistant needs an answer
+
+An approval, a question or a server's form shows in the card, under what the assistant said, and is answered there
+(`POST /threads/<id>/approvals`): the same dialogs as in Chat, drawn in place (`lib/ui/inlineDialogs.ts`). Writing
+something else instead declines it, as in Chat, and a reply's choices show as buttons. The card shows what waits when
+the page opens again too, and before sending an answer it checks that it still waits, since it may have been answered
+in the conversation. Only a plugin to install or set up is left to the conversation, which has room for it.
+
+The buttons are the web app's, so the page's scripts can't press them. A page could still cover or move the card to
+mislead a click, as any page that frames another could; plugins are code the user installed, and a page must escape
+the data it shows.
+
+The card tells the web app around the page which conversation it's on (`lo9i:ask-card:conversation`): what's asked in
+it isn't announced again while it's on screen, and a conversation the user wrote in from the card is listed in the
+sidebar with the open ones, without leaving the page.

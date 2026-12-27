@@ -5255,6 +5255,11 @@ export interface components {
              */
             unread: boolean;
             /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
+            /**
              * Inbox
              * @default false
              */

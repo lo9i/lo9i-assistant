@@ -75,6 +75,7 @@
                   >{c.title || t("common.untitled")}</button
                 >
                 <AnonymousPill threadId={c.thread_id} />
+                {#if c.waiting}<span class="pill pill--accent">{t("nav.waiting")}</span>{/if}
                 {#if c.unread}<span class="pill pill--accent" title={t("conversations.unreadHint")}>{t("conversations.unread")}</span>{/if}
                 {#if c.archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
                 {#if open.includes(c.thread_id)}<span class="pill pill--accent">{t("conversations.open")}</span>{/if}

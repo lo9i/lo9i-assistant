@@ -42,6 +42,18 @@ describe("openList", () => {
     ]);
   });
 
+  it("lists one waiting for the user's answer though nothing runs there, open here or not", () => {
+    const open = { chats: [{ key: "a", state: state("t1") }], activeKey: "a" };
+    const asks = (id: string, title: string) => ({ ...conversation(id, title), waiting: true });
+    const conversations = [asks("t1", "Trip"), asks("t2", "Flights"), conversation("t3", "Taxes"), conversation("t4", "Garden")];
+    const items = openList(open, conversations, ["t3"], ["t3"]);
+    expect(items.map((i) => [i.key, i.title, i.running, i.waiting])).toEqual([
+      ["a", "Trip", false, true],
+      [null, "Flights", false, true],
+      [null, "Taxes", true, true],
+    ]);
+  });
+
   it("names an anonymous conversation with no messages yet", () => {
     const open = { chats: [{ key: "a", state: state("owner:anon-0123456789ab") }], activeKey: "a" };
     expect(openList(open, [], []).map((i) => i.title)).toEqual(["Anonymous conversation"]);

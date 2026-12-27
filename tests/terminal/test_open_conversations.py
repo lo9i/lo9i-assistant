@@ -30,12 +30,15 @@ def test_the_list_is_the_ones_opened_then_the_others_working_never_the_inbox():
         _conversation("a", "Trip"),
         _conversation("b", "Taxes"),
         _conversation("c", "Garden"),
+        _conversation("d", "Flights"),
     ]
-    items = open_list(["b", "new", "inbox"], "b", "inbox", conversations, {"c", "inbox", "new"}, {"new"})
+    items = open_list(["b", "new", "inbox"], "b", "inbox", conversations, {"c", "inbox", "new"}, {"new", "d"})
     assert items == [
         OpenItem("b", "Taxes", opened=True, current=True, running=False, waiting=False),
         OpenItem("new", "new conversation", opened=True, current=False, running=True, waiting=True),
         OpenItem("c", "Garden", opened=False, current=False, running=True, waiting=False),
+        # Its run stopped to ask, so nothing runs there: listed until it's answered.
+        OpenItem("d", "Flights", opened=False, current=False, running=False, waiting=True),
     ]
     assert line(items[0]) == "  Taxes  [dim](shown)[/dim]"
     assert line(items[1]) == "? new conversation  [dim](waiting for you)[/dim]"

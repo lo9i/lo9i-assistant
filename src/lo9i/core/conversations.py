@@ -36,6 +36,8 @@ class Conversation:
     home_of: str = ""
     # A reply came while nobody asked (an automatic check, core/conversation/checks.py) and the user hasn't opened it.
     unread: bool = False
+    # Its run stopped for the user's answer (an approval, a question): set as the run ends, cleared as the next starts.
+    waiting: bool = False
     # Whether it's the inbox (core/inbox.py). Set when listed, not stored.
     inbox: bool = False
     # Whether it's anonymous (core/anonymous.py). Its id says so; not stored.
@@ -108,6 +110,16 @@ async def mark_unread(store: BaseStore, user_id: str, thread_id: str, unread: bo
     if conversation is None or conversation.unread == unread:
         return False
     conversation.unread = unread
+    await save(store, user_id, conversation)
+    return True
+
+
+async def mark_waiting(store: BaseStore, user_id: str, thread_id: str, waiting: bool) -> bool:
+    """False when it's unlisted (a scheduled job's run) or already so."""
+    conversation = await load(store, user_id, thread_id)
+    if conversation is None or conversation.waiting == waiting:
+        return False
+    conversation.waiting = waiting
     await save(store, user_id, conversation)
     return True
 

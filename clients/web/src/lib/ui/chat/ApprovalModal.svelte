@@ -2,6 +2,7 @@
   import type { ApprovalRequired, Decision } from "$lib/api/types";
   import { approvalAbout, approvalTitle, summaryLabel } from "$lib/chat/asked";
   import { t } from "$lib/i18n.svelte";
+  import { inlineDialogs } from "../inlineDialogs";
   import Modal from "../Modal.svelte";
   import PluginOfferModal from "./PluginOfferModal.svelte";
   import PluginSetupModal from "./PluginSetupModal.svelte";
@@ -14,6 +15,8 @@
   type Props = { approval: ApprovalRequired; onanswer: (d: Decision) => void; onhide: () => void; hidden?: boolean };
   let { approval, onanswer, onhide, hidden = false }: Props = $props();
   let reason = $state("");
+  // In place it mustn't take the focus from what the user is typing around it.
+  const focused = !inlineDialogs();
   const request = $derived(approval.request);
   // An MCP tool's call comes in words (core/mcp/described.py): its title and why it asks, then what it does.
   const call = $derived(request.call);
@@ -101,7 +104,9 @@
           >
         {/if}
         <!-- svelte-ignore a11y_autofocus -->
-        <button class="btn btn--primary" onclick={() => onanswer({ approved: true, reason: null })} autofocus>{t("chat.approve")}</button>
+        <button class="btn btn--primary" onclick={() => onanswer({ approved: true, reason: null })} autofocus={focused}
+          >{t("chat.approve")}</button
+        >
       </div>
     {/snippet}
   </Modal>

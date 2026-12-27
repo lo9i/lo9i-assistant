@@ -1108,7 +1108,8 @@ class FakeConversations:
         return await self.tool_call(thread_id, f"{call_id}#{index}")
 
     async def recent(self):
-        return list(self.items)
+        """As the daemon: each marked while its run waits for an answer."""
+        return [replace(c, waiting=bool(self.waiting.get(c.thread_id))) for c in self.items]
 
     async def containing(self, text):
         """As the daemon: every word of `text` starts a word of the conversation's messages."""

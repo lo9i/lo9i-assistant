@@ -11523,6 +11523,11 @@
             "title": "Unread",
             "default": false
           },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "default": false
+          },
           "inbox": {
             "type": "boolean",
             "title": "Inbox",

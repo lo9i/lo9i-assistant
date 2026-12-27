@@ -142,7 +142,9 @@
     "send": "Preguntar",
     "thinking": "Pensando…",
     "usingTool": "Revisando…",
-    "waiting": "Necesita tu respuesta: abre la conversación.",
+    "waiting": "Te necesita en su conversación: ábrela para seguir.",
+    "orWrite": "O escribe otra cosa…",
+    "answeredElsewhere": "Eso ya se respondió en otro lado.",
     "open": "Abrir conversación",
     "new": "Nueva",
     "newTitle": "Empezar una conversación nueva para esta página",
@@ -154,7 +156,8 @@
     "unreachable": "No se puede contactar al asistente en este momento. Puede que se esté reiniciando; vuelve a intentarlo en un momento.",
     "openItsConversation": "Abrir su conversación",
     "jobFinished": "Tarea programada {name}: {status}",
-    "subagentWaiting": "Un subagente espera tu respuesta."
+    "subagentWaiting": "Un subagente espera tu respuesta.",
+    "conversationWaiting": "“{title}” espera tu respuesta: {asks}"
   },
   "assistant": {
     "saved": "Guardado: {name}. Se aplica desde el próximo mensaje.",

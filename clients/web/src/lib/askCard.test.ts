@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { answered, askPage, CONTEXT, conversationToOpen, NO_ANSWER, OPEN_CONVERSATION } from "./askCard";
+import { answered, askPage, cardConversation, CONTEXT, CONVERSATION, conversationToOpen, NO_ANSWER, OPEN_CONVERSATION } from "./askCard";
 
 describe("answered", () => {
   it("streams the text, shows tools, and ends", () => {
@@ -54,5 +54,15 @@ describe("conversationToOpen", () => {
     const data = { type: OPEN_CONVERSATION, threadId: "t1" };
     expect(conversationToOpen({ origin: "http://localhost:8000", data }, "http://localhost:8000")).toBe("t1");
     expect(conversationToOpen({ origin: "http://localhost:8001", data }, "http://localhost:8000")).toBeNull();
+  });
+});
+
+describe("cardConversation", () => {
+  it("is heard only from the app's own documents", () => {
+    const data = { type: CONVERSATION, threadId: "t1", asked: true };
+    expect(cardConversation({ origin: "http://localhost:8000", data }, "http://localhost:8000")).toEqual({ threadId: "t1", asked: true });
+    expect(cardConversation({ origin: "http://localhost:8001", data }, "http://localhost:8000")).toBeNull();
+    const none = { type: CONVERSATION, threadId: null, asked: false };
+    expect(cardConversation({ origin: "o", data: none }, "o")).toEqual({ threadId: null, asked: false });
   });
 });
