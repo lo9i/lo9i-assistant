@@ -2,12 +2,12 @@
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import CircleStop from "@lucide/svelte/icons/circle-stop";
   import CircleX from "@lucide/svelte/icons/circle-x";
-  import Hand from "@lucide/svelte/icons/hand";
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
+  import MessageCircleQuestion from "@lucide/svelte/icons/message-circle-question-mark";
   import type { BackgroundSubagent } from "$lib/api/types";
 
-  // A background subagent's status as an icon in its colour: a spinner while it works, a raised hand while it waits
-  // for the user. Its words go beside it.
+  // A background subagent's status as an icon in its colour: a spinner while it works, the sidebar's question while
+  // it waits for the user. Its words go beside it.
   let { status }: { status: BackgroundSubagent["status"] } = $props();
 </script>
 
@@ -15,7 +15,7 @@
   {#if status === "running"}
     <LoaderCircle size={13} class="spin" />
   {:else if status === "waiting"}
-    <Hand size={13} />
+    <MessageCircleQuestion size={13} />
   {:else if status === "done"}
     <CircleCheck size={13} />
   {:else if status === "failed"}
@@ -31,11 +31,9 @@
     flex: none;
     color: var(--color-text-faint);
   }
-  .mark--running {
-    color: var(--color-accent);
-  }
+  .mark--running,
   .mark--waiting {
-    color: var(--color-warn);
+    color: var(--color-accent);
   }
   .mark--done {
     color: var(--color-success);

@@ -5,6 +5,8 @@ import { t } from "$lib/i18n.svelte";
 import { agentDoing, agentKey } from "./subagents";
 
 type Status = BackgroundItem["status"];
+/** An agent's work is never scheduled. */
+export type AgentsStatus = Exclude<Status, "scheduled">;
 
 /** One item as its card shows it. */
 export type Card = {
@@ -41,6 +43,13 @@ export function working(item: { status: Status }): boolean {
 /** A coding agent's: its session, or a subagent it sent off itself. */
 export function byAgent(card: Pick<Card, "kind" | "within">): boolean {
   return card.kind === "coding_task" || card.within !== undefined;
+}
+
+/** How a conversation's coding agents are doing, in one status: waiting for the user if any is, else working if any
+ * is, else how the session that ended last did. `agents` in the order of `cards`; undefined with none. */
+export function agentsStatus(agents: readonly Card[]): AgentsStatus | undefined {
+  const at = agents.find((c) => c.status === "waiting") ?? agents.find(working) ?? agents.find((c) => c.kind === "coding_task");
+  return at?.status === "scheduled" ? undefined : at?.status;
 }
 
 export function ended(item: { status: Status }): boolean {

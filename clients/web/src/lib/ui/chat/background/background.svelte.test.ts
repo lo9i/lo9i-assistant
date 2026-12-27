@@ -222,6 +222,25 @@ describe("RightPanel", () => {
     expect(counts(".icon")).toEqual(["1", "1", "", "", ""]);
   });
 
+  it("says how the agents are doing on their icon, whichever tab shows, open or collapsed", () => {
+    const session = (id: string, status: BackgroundItem["status"], minutes = 1) =>
+      item(id, status, { kind: "coding_task", ended_at: status === "running" ? "" : minutesAgo(minutes) });
+    const marks = (items: BackgroundItem[], agents: AgentSubagent[] = []) =>
+      [...panel(cards(items, agents)).querySelectorAll("header .mark")].map((m) => m.className.match(/mark--(\w+)/)?.[1]);
+    const each = () => {
+      expect(marks([session("a", "failed"), session("b", "running")])).toEqual(["running"]);
+      expect(marks([session("a", "running"), session("b", "waiting")])).toEqual(["waiting"]);
+      expect(marks([session("a", "failed", 9), session("b", "done", 1)])).toEqual(["done"]);
+      expect(marks([session("a", "failed")])).toEqual(["failed"]);
+      expect(marks([item("v", "running")])).toEqual([]);
+    };
+    each();
+    sidePanel.toggle();
+    flushSync();
+    each();
+    expect(names(panel(cards([session("a", "running")], [])))[0]).toBe("Agents · Working");
+  });
+
   it.each([
     ["Agents", "agents"],
     ["Tasks", "tasks"],
