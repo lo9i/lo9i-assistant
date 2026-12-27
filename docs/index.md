@@ -10,8 +10,8 @@ listed may still exist: search the code, and `AGENTS.md` for how lo9i itself wor
 A page is framed in the web app from its own origin, so it can't call lo9i's API. It asks for things with
 `window.parent.postMessage({type, ...}, "*")`; the app's side is `lib/pages.ts` and `routes/pages/[name]`.
 
-- **Ask card**: a question box on the page, whose conversation knows what the page shows and answers approvals and questions in place. `/_lo9i/ask-card.js`, then `lo9i.mountAskCard(element, {getContext})` ([ask-card.md](ask-card.md)). It talks to lo9i itself with `lo9i:ask-card:size`, `lo9i:ask-card:context` and `lo9i:ask-card:conversation`.
-- **Open a conversation**: the Ask card's own link (`lo9i:open-conversation`, taken only from the card, not from a page's scripts). A page opens the one working on a link with `lo9i:open-work` `{link}`.
+- **Ask card**: a tab at the page's right edge, drawn by the web app in the same place on every page, that opens a panel to ask about what the page shows; approvals and questions are answered there. `/_lo9i/ask-card.js`, then `lo9i.offerAsk({about, getContext})` ([ask-card.md](ask-card.md)). The script talks to the app with `lo9i:ask-card:offer`, `lo9i:ask-card:gone` and `lo9i:ask-card:context`.
+- **Open a conversation**: the page's own from its Ask card; the one working on a link with `lo9i:open-work` `{link}`.
 - **Hand work to a coding agent**: `lo9i:hand-to-agent` `{command, folder}` opens a conversation handed to it; with `ticket` `{tracker, key, title, url, text}` the agent works on it once the user says yes; with `feedback: true` too, it addresses a pull request, at once if `lo9i:pressed` was sent from the user's click.
 - **How that work goes**: `lo9i:work-states` `{links}`, answered with the same type and `{states}` by link.
 - **Pick a folder**: `lo9i:pick-folder` `{id, start}` opens lo9i's folder tree, answered with `lo9i:folder-picked` `{id, folder}` (null when cancelled).

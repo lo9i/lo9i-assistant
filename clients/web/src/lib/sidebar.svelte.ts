@@ -1,13 +1,13 @@
 // Whether what sits at each side of the app shows whole or as a thin strip: the sidebar at the left (labels or only
-// icons) and the side panel at the right of a conversation (ui/chat/RightPanel.svelte). Each is kept per browser;
-// storage can be unavailable.
+// icons), the side panel at the right of a conversation (ui/chat/RightPanel.svelte), and the Ask card at the right of a
+// plugin's page (ui/pages/AskPanel.svelte), closed until opened. Each is kept per browser; storage can be unavailable.
 class Collapsible {
   #key: string;
   collapsed = $state(false);
 
-  constructor(key: string) {
+  constructor(key: string, collapsed = false) {
     this.#key = key;
-    this.collapsed = read(key);
+    this.collapsed = read(key) ?? collapsed;
   }
 
   toggle(): void {
@@ -20,13 +20,16 @@ class Collapsible {
   }
 }
 
-function read(key: string): boolean {
+/** As it was left, null when it never was. */
+function read(key: string): boolean | null {
   try {
-    return localStorage.getItem(key) === "collapsed";
+    const kept = localStorage.getItem(key);
+    return kept === null ? null : kept === "collapsed";
   } catch {
-    return false;
+    return null;
   }
 }
 
 export const sidebar = new Collapsible("lo9i.sidebar");
 export const sidePanel = new Collapsible("lo9i.sidePanel");
+export const askPanel = new Collapsible("lo9i.askPanel", true);

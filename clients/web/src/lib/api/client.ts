@@ -138,8 +138,6 @@ type Schemas = components["schemas"];
 
 // The web UI keeps the bus stream for its whole session, so it waits out a daemon restart.
 const BUS_RECONNECT: ReconnectPolicy = { delayMs: 2000 };
-// An Ask card's answer waits out a dropped connection a few times, then says so.
-const PAGE_RUN_RECONNECT: ReconnectPolicy = { delayMs: 2000, attempts: 5 };
 
 /** A conversation that works on something outside, by its link. */
 export type WorkingOn = { threadId: string; title: string };
@@ -1186,15 +1184,6 @@ export class PageQuestionsGroup {
   /** Answers what the run in the page's conversation waits for, by interrupt id; the run goes on as a new one. */
   answer(threadId: string, decisions: Record<string, Decision>): Promise<Schemas["RunStarted"]> {
     return this.transport.request("POST", `/threads/${encodeURIComponent(threadId)}/approvals`, { channel: "web", decisions });
-  }
-
-  /** The run's events from its first until its last, on a stream of their own: the card has no event stream. */
-  async *events(runId: string, signal: AbortSignal): AsyncGenerator<RunEvent> {
-    const path = `/runs/${encodeURIComponent(runId)}/events`;
-    for await (const event of resumableEvents(this.transport, path, PAGE_RUN_RECONNECT, signal, "0")) {
-      if (event.event === "end") return;
-      yield JSON.parse(event.data) as RunEvent;
-    }
   }
 }
 

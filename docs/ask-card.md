@@ -1,54 +1,49 @@
 # The Ask card
 
-A plugin's web page can show lo9i's Ask card: a small question box. Its questions go to the assistant as a normal
-conversation, one per plugin page, with a short text of what the page shows now. The answer streams in the card,
-with a link that opens the whole conversation in the web app. Follow-up questions go on in the same conversation until
-the user presses **New**. The inbox never sees them.
+A plugin's web page can offer lo9i's Ask card: questions about what the page shows, asked without leaving it. The web
+app draws it, in the same place on every page: a small tab at the page's right edge, which opens a narrow panel over the
+page without moving it. Its questions go to the assistant as a normal conversation, one per plugin page, with a short
+text of what the page shows now. The panel shows that conversation, with links to open it whole in Chat and to start a
+new one. The inbox never sees it.
 
 ## Using it
 
-Include lo9i's script, served to every page at `/_lo9i/ask-card.js`, and mount the card where it should go:
+Include lo9i's script, served to every page at `/_lo9i/ask-card.js`, and say the page can be asked about:
 
 ```html
-<div id="ask"></div>
 <script src="/_lo9i/ask-card.js"></script>
 <script>
-  lo9i.mountAskCard(document.getElementById("ask"), {
+  const ask = window.lo9i?.offerAsk?.({
+    about: state.network,
     getContext: () => `On ${state.network}, ${state.devices.length} devices, last test: ${state.verdict}`,
   });
+  // When what the page shows changes (another trip or host picked):
+  ask?.about(state.network);
 </script>
 ```
 
-`mountAskCard(element, options)` puts the card in `element`, replacing what's there, and returns `{ frame, destroy }`.
+- `about`: a few words naming what the page shows now (the trip, the host picked), for the panel's header. Without it,
+  the header says the plugin's name. `ask.about(text)` changes it.
+- `getContext`: a function returning, or resolving to, a short text of what the page shows now. It's called before each
+  question. Keep it to a few lines of facts (up to 4000 characters are sent). Optional.
 
-- `getContext`: a function returning, or resolving to, a short text of what the page shows now. The card calls it
-  before each question. Keep it to a few lines of facts (up to 4000 characters are sent). Optional.
-- `plugin`: the plugin whose conversation it is. By default, the page's own (the first part of its path, as lo9i
-  serves it under `/<plugin>/`).
-
-The card's frame stays hidden until the card has drawn, so a page shows nothing there while it loads or when lo9i
-can't be reached. It sizes its frame to its content and follows the app's theme and language by itself. The card is a card of its own,
-as the extras' pages draw theirs (their glass background, border and 16px radius) with a small title, "Ask the
-assistant": put it where the page's cards go and give `element` the width it should take, with no frame around it.
-
-The script's address is absolute (`/_lo9i/...`, not under the page's prefix). Include it as it is, without a `?v=`:
-lo9i serves it `no-cache`, so a lo9i update reaches every page.
+There's nothing to place or style, and a page that doesn't call it has no tab. The tab covers some 24px of the page's right
+edge, halfway down: keep controls out of there. The script's address is absolute (`/_lo9i/...`, not under the page's
+prefix). Include it as it is, without a `?v=`: lo9i serves it `no-cache`, so a lo9i update reaches every page.
 
 ## How it works
 
-The card isn't drawn by the page. `ask-card.js` frames the web app's own `/app/ask-card` inside the page. Only the
-pages' origins and the web app's may frame it (`daemon/web_ui.py`): a browser checks every ancestor, and the page
-is itself framed by the web app. So what the user types is the web app's, and the page's scripts, like
-anything injected through data shown on the page, can't read it or send a question as the user. The page answers only
-the card's request for its context (`lo9i:ask-card:context`) and hears the card's height (`lo9i:ask-card:size`)
-(`clients/web/src/lib/askCard.ts`).
+The panel is the web app's own (`clients/web/src/lib/ui/pages/AskPanel.svelte`), around the page's frame, on another
+origin. So what the user types and the buttons they press are the web app's, and the page's scripts, like anything
+injected through data shown on the page, can't read them, send a question as the user, or cover the panel. The script
+only tells the app that the page offers the card and what it's about (`lo9i:ask-card:offer`), that the page is going away
+(`lo9i:ask-card:gone`), and what it shows when the app asks (`lo9i:ask-card:context`) (`clients/web/src/lib/askCard.ts`).
 
-The card asks the daemon (`daemon/page_questions.py`):
+The panel asks the daemon (`clients/web/src/lib/askExchange.svelte.ts`, `daemon/page_questions.py`):
 
 - `GET /pages/<plugin>/conversation`: the page's conversation, or null.
 - `POST /pages/<plugin>/questions` with `{text, context}`: sends the question to the page's conversation, a new one the
-  first time, and answers `{thread_id, run_id}`. The card follows the run at `/runs/<id>/events`. 404 when the plugin
-  has no page.
+  first time, and answers `{thread_id, run_id}`. The panel follows the run as Chat does. 404 when the plugin has no page.
 - `DELETE /pages/<plugin>/conversation`: the next question starts a new conversation. The old one stays in the list.
 
 The question runs as a message of that conversation, on channel `web` (`core/agent/page_questions.py`). Its turn header
@@ -56,18 +51,17 @@ says it was asked from the plugin's page, and gives the context as data from out
 (`core/conversation/page_conversations.py`, `core/untrusted.py`). A page shows what others can name, like a Wi-Fi
 network, so the run asks the user before anything that changes things.
 
+The panel stays open or closed across pages and reloads, kept per browser. × closes it, and so does Esc, unless the page
+has the focus: then Esc is the page's.
+
 ## When the assistant needs an answer
 
-An approval, a question or a server's form shows in the card, under what the assistant said, and is answered there
+An approval, a question or a server's form shows in the panel, under what the assistant said, and is answered there
 (`POST /threads/<id>/approvals`): the same dialogs as in Chat, drawn in place (`lib/ui/inlineDialogs.ts`). Writing
-something else instead declines it, as in Chat, and a reply's choices show as buttons. The card shows what waits when
-the page opens again too, and before sending an answer it checks that it still waits, since it may have been answered
-in the conversation. Only a plugin to install or set up is left to the conversation, which has room for it.
+something else instead declines it, as in Chat, and a reply's choices show as buttons. Before sending an answer the panel
+checks that it still waits, since it may have been answered in the conversation. Only a plugin to install or set up is
+left to the conversation, which has room for it.
 
-The buttons are the web app's, so the page's scripts can't press them. A page could still cover or move the card to
-mislead a click, as any page that frames another could; plugins are code the user installed, and a page must escape
-the data it shows.
-
-The card tells the web app around the page which conversation it's on (`lo9i:ask-card:conversation`): what's asked in
-it isn't announced again while it's on screen, and a conversation the user wrote in from the card is listed in the
-sidebar with the open ones, without leaving the page.
+While the conversation waits for the user, wherever it was asked, the tab has a dot. What's asked there isn't announced
+again while the panel is open, and a conversation the user wrote in from the panel is listed in the sidebar with the open
+ones, without leaving the page.

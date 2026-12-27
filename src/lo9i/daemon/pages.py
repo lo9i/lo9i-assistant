@@ -17,7 +17,8 @@ and then no time limit, so it can stream (Server-Sent Events, a long download). 
 is a WebSocket to the same path, passed through for as long as it lasts (daemon/page_sockets.py). Either one
 ends when its device is revoked, as the API's event streams do.
 
-lo9i's own files for every page are at /_lo9i/<file> (`SHARED`): the Ask card's script (docs/ask-card.md).
+lo9i's own files for every page are at /_lo9i/<file> (`SHARED`): the script a page offers the Ask card with
+(docs/ask-card.md).
 """
 
 import asyncio

@@ -289,6 +289,6 @@ async def test_every_page_may_include_lo9is_ask_card_only_on_a_paired_device(ser
         assert (await http.get("/_lo9i/ask-card.js")).status_code == 401
     async with _http(service, await _paired(service)) as http:
         answer = await http.get("/_lo9i/ask-card.js")
-        assert answer.status_code == 200 and "mountAskCard" in answer.text
+        assert answer.status_code == 200 and "offerAsk" in answer.text
         assert "javascript" in answer.headers["content-type"]
         assert (await http.get("/_lo9i/other.js")).status_code == 404

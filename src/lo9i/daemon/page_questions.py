@@ -1,7 +1,6 @@
-"""Questions asked from a plugin's web page, in its Ask card (docs/ask-card.md): the card is the web app's own page
-(/app/ask-card), framed inside the plugin's, so only it, not the plugin page's scripts, calls these. Each plugin page
-has its conversation (core/agent/page_questions.py); a question runs there as any message, followed at
-/runs/<id>/events."""
+"""Questions asked from a plugin's web page, in its Ask card (docs/ask-card.md): the web app draws the card over the
+page, so only it, not the plugin page's scripts, calls these. Each plugin page has its conversation
+(core/agent/page_questions.py); a question runs there as any message, followed as any run."""
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field

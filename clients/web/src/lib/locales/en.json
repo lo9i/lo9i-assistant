@@ -137,6 +137,7 @@
     "failed": "failed"
   },
   "askCard": {
+    "tab": "Ask",
     "title": "Ask the assistant",
     "placeholder": "Ask about this page…",
     "send": "Ask",
@@ -146,9 +147,7 @@
     "orWrite": "Or write something else…",
     "answeredElsewhere": "That was answered elsewhere.",
     "open": "Open conversation",
-    "new": "New",
-    "newTitle": "Start a new conversation for this page",
-    "notPaired": "Open this page from lo9i's web app on a paired device."
+    "newTitle": "Start a new conversation for this page"
   },
   "app": {
     "tryingAgain": "Trying again…",

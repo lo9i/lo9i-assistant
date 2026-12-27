@@ -4,8 +4,6 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
-  import { cardConversation, conversationToOpen } from "$lib/askCard";
-  import { askCardShown } from "$lib/askCardShown.svelte";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
   import {
@@ -29,6 +27,7 @@
   import { theme } from "$lib/theme.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
+  import AskPanel from "$lib/ui/pages/AskPanel.svelte";
   import WorkOnTicket, { type Answer } from "$lib/ui/pages/WorkOnTicket.svelte";
   import { openConversation } from "$lib/ui/openConversation";
 
@@ -54,16 +53,12 @@
     frame?.contentWindow?.postMessage(themeMessage(theme.resolved), pagesOrigin(window.location));
   });
 
-  // The page's Ask card (routes/ask-card), the app's own page framed inside it, opens its conversation here.
+  // What the page asks of the app around it; its Ask card is AskPanel's.
   const { chats, client, notices } = useDaemon();
   const press = new Press();
   function heard(event: MessageEvent): void {
     const active = navigator.userActivation?.isActive ?? false;
     if (press.heard(event, frame?.contentWindow, pagesOrigin(window.location), active)) return;
-    const card = cardConversation(event, window.location.origin);
-    if (card) return cardOn(card.threadId, card.asked);
-    const threadId = conversationToOpen(event, window.location.origin);
-    if (threadId) return void openConversation(chats, notices, threadId);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (asked) return void (asked.ticket ? askTicket(asked, asked.ticket) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
@@ -71,17 +66,6 @@
     const work = workAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (work) void ("open" in work ? openWork(work.open) : tellStates(work.links));
   }
-
-  // What the card asks shows in it, so the app doesn't announce it; what the user writes there is listed under Chat
-  // with the open conversations, without leaving the page.
-  function cardOn(threadId: string | null, asked: boolean): void {
-    askCardShown.threadId = threadId;
-    if (asked && threadId) chats.opened(threadId).catch((e: unknown) => notices.report(e));
-  }
-  $effect(() => {
-    void name;
-    return () => (askCardShown.threadId = null);
-  });
 
   // The page shows how the work on its pull requests goes, and asks again while one runs. One that can't be read is
   // left as it shows: the page asks again.
@@ -202,6 +186,7 @@
   {:else}
     <!-- The page's own origin (daemon/pages.py): it can't reach the web app or its API. -->
     <iframe bind:this={frame} title={pluginLabel(name)} {src}></iframe>
+    {#key name}<AskPanel plugin={name} {frame} />{/key}
   {/if}
 </div>
 
@@ -223,11 +208,12 @@
 <style>
   /* The page fills the space beside the sidebar and lays itself out, like the app's own pages. */
   .frame-shell {
+    position: relative;
     height: 100dvh;
     padding-top: 8px;
     box-sizing: border-box;
   }
-  .frame-shell > :global(:not(iframe)) {
+  .frame-shell > :global(:not(iframe, .layer)) {
     max-width: 1600px;
     margin: 0 auto;
     padding: 16px;
