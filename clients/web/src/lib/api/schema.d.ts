@@ -3678,6 +3678,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/work-conversations/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask For Work
+         * @description Sends `text` to the agent in the conversation that works on `link`, else in a new one handed to it in
+         *     `folder`; nothing while its agent works on it already. 400: no plugin brings that agent, or the folder doesn't
+         *     exist.
+         */
+        post: operations["ask_for_work_work_conversations_work_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/work-conversations/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work States
+         * @description How the agent's latest work on each link goes; those nothing was asked for are left out. Only reads.
+         */
+        post: operations["work_states_work_conversations_states_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plugins/{name}/notices": {
         parameters: {
             query?: never;
@@ -4585,6 +4627,27 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+        };
+        /** AskForWork */
+        AskForWork: {
+            /** Link */
+            link: string;
+            /** Command */
+            command: string;
+            /** Folder */
+            folder: string;
+            /** Text */
+            text: string;
+            /**
+             * Channel
+             * @default web
+             */
+            channel: string;
+            /**
+             * New
+             * @default false
+             */
+            new: boolean;
         };
         /** AssistantName */
         AssistantName: {
@@ -6339,6 +6402,23 @@ export interface components {
             token: string;
             /** Name */
             name: string;
+        };
+        /** LinkWork */
+        LinkWork: {
+            /** Link */
+            link: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed" | "stopped";
+            /** At */
+            at: string;
+        };
+        /** LinksAsked */
+        LinksAsked: {
+            /** Links */
+            links: string[];
         };
         /**
          * ListedFolder
@@ -8902,6 +8982,13 @@ export interface components {
         WebSearchStatus: {
             /** Brave Key Set */
             brave_key_set: boolean;
+        };
+        /** WorkAsked */
+        WorkAsked: {
+            /** Thread Id */
+            thread_id: string;
+            /** Started */
+            started: boolean;
         };
         /**
          * WorkConversation
@@ -15395,6 +15482,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkConversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_work_work_conversations_work_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskForWork"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAsked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    work_states_work_conversations_states_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinksAsked"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkWork"][];
                 };
             };
             /** @description Validation Error */

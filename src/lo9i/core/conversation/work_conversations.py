@@ -14,13 +14,19 @@ def _namespace(user_id: str) -> tuple[str, ...]:
 
 
 async def current(store: BaseStore, user_id: str, link: str) -> str | None:
+    return (await asked(store, user_id, link))[0]
+
+
+async def asked(store: BaseStore, user_id: str, link: str) -> tuple[str | None, str]:
+    """The conversation, and when its agent was last asked to work on the link there (ISO 8601); "" when that isn't
+    known."""
     item = await store.aget(_namespace(user_id), link)
-    return item.value["thread_id"] if item else None
+    return (item.value["thread_id"], item.value.get("asked_at", "")) if item else (None, "")
 
 
-async def keep(store: BaseStore, user_id: str, link: str, thread_id: str) -> None:
+async def keep(store: BaseStore, user_id: str, link: str, thread_id: str, asked_at: str = "") -> None:
     """In place of the one before, which stays, listed as any other."""
-    await store.aput(_namespace(user_id), link, {"thread_id": thread_id})
+    await store.aput(_namespace(user_id), link, {"thread_id": thread_id, "asked_at": asked_at})
 
 
 async def forget(store: BaseStore, user_id: str, thread_id: str) -> None:

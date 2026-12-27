@@ -855,7 +855,7 @@ def create_app(
     _add_speech_routes(app, service)
     _add_voice_call_routes(app, service, voice_calls or VoiceCalls(service, hub))
     add_page_question_routes(app, service, hub)
-    add_work_conversation_routes(app, service)
+    add_work_conversation_routes(app, service, hub)
     add_plugin_notice_routes(app, service)
     add_plugin_call_routes(app, service)
     _add_log_level_routes(app, service)

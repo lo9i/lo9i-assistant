@@ -140,6 +140,7 @@ from lo9i.core.voice.tool_calls import ToolCalls
 
 
 class AssistantService(
+    WorkConversationsMixin,
     SkillHomesMixin,
     ChannelThreadsMixin,
     AnonymousMixin,
@@ -194,7 +195,6 @@ class AssistantService(
     UsageMixin,
     VoiceCallsMixin,
     PageQuestionsMixin,
-    WorkConversationsMixin,
     MessagingMixin,
     RunsMixin,
     LockingMixin,

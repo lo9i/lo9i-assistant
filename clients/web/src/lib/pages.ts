@@ -163,6 +163,37 @@ export class Press {
   }
 }
 
+/** Page → the web app around it: how the agent's work on these `links` (pull requests it addresses) goes. The app
+ * answers the frame alone with the same type and `states`, by link; those nothing was asked for are left out. */
+export const WORK_STATES = "lo9i:work-states";
+/** Page → the web app around it: open the conversation that works on `link`. */
+export const OPEN_WORK = "lo9i:open-work";
+
+const MOST_LINKS = 100;
+const isLink = (value: unknown): value is string => typeof value === "string" && value.length <= 2000 && /^https:\/\/\S+$/.test(value);
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) asks for with WORK_STATES (`links`) or
+ * OPEN_WORK (`open`); null for anything else or from anywhere else. */
+export function workAsked(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): { links: string[] } | { open: string } | null {
+  const data = event.data as { type?: string; links?: unknown; link?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin) return null;
+  if (data?.type === OPEN_WORK) return isLink(data.link) ? { open: data.link } : null;
+  if (data?.type !== WORK_STATES || !Array.isArray(data.links)) return null;
+  return { links: data.links.filter(isLink).slice(0, MOST_LINKS) };
+}
+
+/** What the frame is sent back for WORK_STATES. */
+export function workStates(found: { link: string; status: string; at: string }[]): {
+  type: typeof WORK_STATES;
+  states: Record<string, { status: string; at: string }>;
+} {
+  return { type: WORK_STATES, states: Object.fromEntries(found.map(({ link, status, at }) => [link, { status, at }])) };
+}
+
 /** Page → the web app around it: let the user pick a folder in the daemon's computer's home folder, in the tree the
  * folder panel shows (ui/chat/folder/FolderPicker.svelte), opening at `start` when given (`~/projects`). The app answers the frame alone
  * with FOLDER_PICKED: the same `id` and the folder's full path, or null when the user cancelled. */

@@ -15,12 +15,14 @@
     pageUrl,
     themeMessage,
     ticketBrief,
+    workAsked,
+    workStates,
     Press,
     type FolderPick,
     type HandToAgent,
     type Ticket,
   } from "$lib/pages";
-  import { goOnIn, startIn } from "$lib/workOn";
+  import { startIn } from "$lib/workOn";
   import type { WorkingOn } from "$lib/api/client";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
@@ -62,7 +64,26 @@
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (asked) return void (asked.ticket ? askTicket(asked, asked.ticket) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
-    if (pick) pickFolder(pick);
+    if (pick) return pickFolder(pick);
+    const work = workAsked(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (work) void ("open" in work ? openWork(work.open) : tellStates(work.links));
+  }
+
+  // The page shows how the work on its pull requests goes, and asks again while one runs. One that can't be read is
+  // left as it shows: the page asks again.
+  async function tellStates(links: string[]): Promise<void> {
+    const found = await client.conversations.workStates(links).catch(() => null);
+    if (found) frame?.contentWindow?.postMessage(workStates(found), pagesOrigin(window.location));
+  }
+
+  async function openWork(link: string): Promise<void> {
+    try {
+      const working = await client.conversations.workingOn(link);
+      if (!working) return notices.notify(t("controller.deleted"), "warning");
+      await openConversation(chats, notices, working.threadId);
+    } catch (e) {
+      notices.report(e);
+    }
   }
 
   // The page asks for a folder (a project's "Add"): the home folder's tree, as the folder panel shows it, opens
@@ -115,17 +136,18 @@
 
   function work(asked: TicketAsked, answer: "new" | "continue"): void {
     const brief = ticketBrief(asked.ticket, t, asked.feedback);
-    if (answer === "continue" && asked.existing) void goOn(asked, asked.existing.threadId, brief);
-    else void handToAgent(asked.command, asked.folder, brief, asked.feedback ? asked.ticket.url : "");
+    if (asked.feedback && asked.ticket.url) void address(asked, asked.ticket.url, brief, answer === "new");
+    else void handToAgent(asked.command, asked.folder, brief);
   }
 
-  async function goOn(asked: TicketAsked, threadId: string, brief: string): Promise<void> {
+  // The daemon starts it, one at a time per pull request: while the agent works on it already, its conversation opens
+  // and nothing is sent.
+  async function address(asked: TicketAsked, link: string, brief: string, fresh: boolean): Promise<void> {
     if (handing) return;
     handing = true;
     try {
-      const there = await goOnIn(chats, client.conversations, threadId, asked.command, asked.folder, brief);
-      if (!there) return notices.notify(t("controller.deleted"), "warning");
-      await goto(resolve("/conversations/open"));
+      const { threadId } = await client.conversations.askForWork(link, asked.command, asked.folder, brief, fresh);
+      await openConversation(chats, notices, threadId);
     } catch (e) {
       notices.report(e);
     } finally {
@@ -135,14 +157,14 @@
 
   // The page asks for a new conversation handed to a coding agent in a folder (a project's "Work on it"): it opens
   // here, empty, and the agent answers from the user's first message in it; or from `brief`, sent as that message
-  // once the user said yes to a ticket. `link`, a pull request's, is kept with the conversation, to go on in it.
+  // once the user said yes to a ticket.
   let handing = false;
-  async function handToAgent(command: string, folder: string, brief = "", link = ""): Promise<void> {
+  async function handToAgent(command: string, folder: string, brief = ""): Promise<void> {
     if (handing) return;
     handing = true;
     try {
       const report = (e: unknown) => notices.report(e);
-      const to = await startIn(chats, client.conversations, command, folder, { brief, link, report });
+      const to = await startIn(chats, client.conversations, command, folder, { brief, report });
       if (!brief) notices.notify(t("chat.handedTo", { agent: to.name, folder: to.folder, command }));
       await goto(resolve("/conversations/open"));
     } catch (e) {

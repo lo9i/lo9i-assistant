@@ -55,4 +55,10 @@ background. With `feedback: true` beside the ticket, which is then a pull reques
 failing checks, the brief asks to address them, and the app goes on in the conversation that already works on that
 link. Send `lo9i:pressed` as the user presses the button, before reading the feedback, and it starts at once, without
 the dialog: the browser tells the app whether the user really acted in the page, and each press is good for one ask,
-within a minute.
+within a minute. One task at a time works on a link: asked for again while it runs, from another tab too, nothing is
+sent and its conversation opens (`daemon/work_conversations.py`, `POST /work-conversations/work`).
+
+A page shows how that work goes by sending `{type: "lo9i:work-states", links: [...]}` (at most 100, https). The app
+answers with the same type and `states`, by link: `{status, at}`, `status` one of `running`, `done`, `failed` and
+`stopped`, `at` when it ended; links nothing was asked for are left out. It only reads lo9i's own records, so a page may
+ask every few seconds while one runs. `{type: "lo9i:open-work", link}` opens the conversation that works on it.

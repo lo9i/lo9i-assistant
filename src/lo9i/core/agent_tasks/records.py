@@ -168,8 +168,10 @@ class TaskStore:
         task = self.get(task_id)
         folder = self.folder(task_id)
         outcome, alive = self._ended(task)
-        steps = [line for line in _tail(folder / _PROGRESS, None) if not streamed(line)]
-        progress = steps[-progress_lines:] if progress_lines else []
+        progress: list[str] = []
+        if progress_lines:
+            steps = [line for line in _tail(folder / _PROGRESS, None) if not streamed(line)]
+            progress = steps[-progress_lines:]
         status = self._status(task, outcome, alive)
         ended_at = "" if status == "running" else self._ended_at(task_id, outcome)
         return TaskState(task, status, outcome, progress, ended_at)

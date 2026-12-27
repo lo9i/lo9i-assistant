@@ -143,6 +143,8 @@ const PAGE_RUN_RECONNECT: ReconnectPolicy = { delayMs: 2000, attempts: 5 };
 
 /** A conversation that works on something outside, by its link. */
 export type WorkingOn = { threadId: string; title: string };
+/** How the agent's latest work on a link goes; `at` is when it ended, or was asked for while it runs ("" unknown). */
+export type LinkWork = Schemas["LinkWork"];
 
 export class ConversationsGroup {
   constructor(private readonly transport: Transport) {}
@@ -306,6 +308,26 @@ export class ConversationsGroup {
   /** From now on `threadId` works on `link`, in place of the one before. */
   async keepWorkingOn(link: string, threadId: string): Promise<void> {
     await this.transport.request("PUT", "/work-conversations", { link, thread_id: threadId });
+  }
+
+  /** Has the agent `command` work on `link`, told `text`, in the conversation that works on it, or in a new one handed
+   * to it in `folder` (none, or `fresh`). `started` is false when it was working on it already: nothing was sent, and
+   * `threadId` is where it does. Throws ApiError (400) for an unknown agent or folder. */
+  async askForWork(
+    link: string,
+    command: string,
+    folder: string,
+    text: string,
+    fresh = false,
+  ): Promise<{ threadId: string; started: boolean }> {
+    const body = { link, command, folder, text, new: fresh };
+    const asked = await this.transport.request<Schemas["WorkAsked"]>("POST", "/work-conversations/work", body);
+    return { threadId: asked.thread_id, started: asked.started };
+  }
+
+  /** How the agent's work on each link goes; those nothing was asked for are left out. */
+  workStates(links: string[]): Promise<LinkWork[]> {
+    return this.transport.request("POST", "/work-conversations/states", { links });
   }
 
   /** The assistant answers again from the next message. */

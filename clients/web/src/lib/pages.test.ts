@@ -13,6 +13,8 @@ import {
   themeMessage,
   ticketBrief,
   ticketPreview,
+  workAsked,
+  workStates,
 } from "./pages";
 
 describe("pageUrl", () => {
@@ -96,6 +98,26 @@ describe("handToAgentAsked", () => {
     expect(asked({ ...ok, ticket: { ...ticket, title: " " } })).toBeNull();
     expect(asked({ ...ok, ticket: { ...ticket, text: "x".repeat(20001) } })).toBeNull();
     expect(asked({ ...ok, ticket: "#12" })).toBeNull();
+  });
+});
+
+describe("workAsked", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const asked = (data: unknown, source = frame) => workAsked({ origin, source, data }, frame, origin);
+  const pr = "https://github.com/me/app/pull/9";
+
+  it("takes the pull requests asked about, and the one to open, from the page's own frame", () => {
+    expect(asked({ type: "lo9i:work-states", links: [pr, "javascript:x", 3] })).toEqual({ links: [pr] });
+    expect(asked({ type: "lo9i:open-work", link: pr })).toEqual({ open: pr });
+    expect(asked({ type: "lo9i:open-work", link: "/x" })).toBeNull();
+    expect(asked({ type: "lo9i:work-states", links: pr })).toBeNull();
+    expect(asked({ type: "lo9i:work-states", links: [pr] }, {} as MessageEventSource)).toBeNull();
+  });
+
+  it("answers by link", () => {
+    const states = { [pr]: { status: "done", at: "2026-12-26T23:58:00+00:00" } };
+    expect(workStates([{ link: pr, ...states[pr] }])).toEqual({ type: "lo9i:work-states", states });
   });
 });
 

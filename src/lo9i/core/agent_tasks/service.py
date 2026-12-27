@@ -245,12 +245,16 @@ class AgentTasks:
 
     async def working_in(self, agent: str, conversation: str, folder: str) -> str:
         """The id of the task running for the conversation in `folder`; "" when none is."""
+        last = await self.last_in(agent, conversation, folder)
+        return last.task.id if last is not None and last.status == "running" else ""
+
+    async def last_in(self, agent: str, conversation: str, folder: str) -> TaskState | None:
+        """The state of the conversation's latest task in `folder`, without its steps; None before there's one. Raises
+        AgentTaskError for an unknown agent."""
         server = self._agent(agent)
         tasks = _tasks(server)
         last = await asyncio.to_thread(_sessions(server).last, conversation, folder, tasks)
-        if last is None or (await asyncio.to_thread(tasks.state, last.id, 0)).status != "running":
-            return ""
-        return last.id
+        return await asyncio.to_thread(tasks.state, last.id, 0) if last else None
 
     async def converse(
         self, agent: str, conversation: str, folder: str, message: str, report: Report, measured: Measured

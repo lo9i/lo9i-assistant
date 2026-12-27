@@ -8346,6 +8346,88 @@
         }
       }
     },
+    "/work-conversations/work": {
+      "post": {
+        "summary": "Ask For Work",
+        "description": "Sends `text` to the agent in the conversation that works on `link`, else in a new one handed to it in\n`folder`; nothing while its agent works on it already. 400: no plugin brings that agent, or the folder doesn't\nexist.",
+        "operationId": "ask_for_work_work_conversations_work_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskForWork"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkAsked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/work-conversations/states": {
+      "post": {
+        "summary": "Work States",
+        "description": "How the agent's latest work on each link goes; those nothing was asked for are left out. Only reads.",
+        "operationId": "work_states_work_conversations_states_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinksAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkWork"
+                  },
+                  "type": "array",
+                  "title": "Response Work States Work Conversations States Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/plugins/{name}/notices": {
       "post": {
         "summary": "Send Notice",
@@ -10256,6 +10338,47 @@
           "decisions"
         ],
         "title": "Approvals"
+      },
+      "AskForWork": {
+        "properties": {
+          "link": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^(https://\\S+|lo9i:cause/[0-9a-f]+)$",
+            "title": "Link"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel",
+            "default": "web"
+          },
+          "new": {
+            "type": "boolean",
+            "title": "New",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "link",
+          "command",
+          "folder",
+          "text"
+        ],
+        "title": "AskForWork"
       },
       "AssistantName": {
         "properties": {
@@ -13644,6 +13767,54 @@
           "name"
         ],
         "title": "LinkSignIn"
+      },
+      "LinkWork": {
+        "properties": {
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "title": "Status"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link",
+          "status",
+          "at"
+        ],
+        "title": "LinkWork"
+      },
+      "LinksAsked": {
+        "properties": {
+          "links": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000,
+              "pattern": "^(https://\\S+|lo9i:cause/[0-9a-f]+)$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "links"
+        ],
+        "title": "LinksAsked"
       },
       "ListedFolder": {
         "properties": {
@@ -18559,6 +18730,24 @@
         ],
         "title": "WebSearchStatus",
         "description": "What a settings screen shows. Never includes the key."
+      },
+      "WorkAsked": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "started": {
+            "type": "boolean",
+            "title": "Started"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "started"
+        ],
+        "title": "WorkAsked"
       },
       "WorkConversation": {
         "properties": {
