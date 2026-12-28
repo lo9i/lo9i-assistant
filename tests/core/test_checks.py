@@ -1,6 +1,7 @@
 """The assistant's own checks (core/conversation/checks.py): the follow_up tool, the backstop for a reply that still
 asks the user to come back, and the check running later as a turn of the same conversation."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -143,6 +144,68 @@ async def test_cancelling_a_check_of_another_conversation_does_nothing(service, 
     assert not await service.cancel_follow_up_check("owner", "owner:other", check.id)
     assert await service.cancel_follow_up_check("owner", session.thread_id, check.id)
     assert await service.follow_up_checks("owner", session.thread_id) == []
+
+
+def _answers(script) -> list[str]:
+    """What the tools answered in the last model call's messages."""
+    return [m.text for m in script.requests[-1] if isinstance(m, ToolMessage)]
+
+
+async def test_follow_up_answers_with_its_id_and_the_checks_already_pending(service, script):
+    session = await _conversation(service, script)
+    script.call("follow_up", in_minutes=30, what_to_check="the old log", label="the log").reply("Ok.")
+    await collect(service.send(session, "go"))
+    [old] = await service.follow_up_checks("owner", session.thread_id)
+    assert old.id in _answers(script)[-1] and "pending" not in _answers(script)[-1]
+    later = datetime.now(UTC) + timedelta(hours=1)
+    other = await checks.schedule(service.store, "owner", "owner:other", "web", later, "elsewhere", 1)
+    script.call("follow_up", in_minutes=60, what_to_check="the new log", label="the log").reply("Ok.")
+    await collect(service.send(session, "again"))
+    [_, new] = await service.follow_up_checks("owner", session.thread_id)
+    scheduled, pending = _answers(script)[-1].split("\n\n")
+    assert new.id in scheduled and "in 60 minutes (" in scheduled
+    assert old.id in pending and "the old log" in pending
+    assert new.id not in pending and other.id not in pending
+
+
+async def test_the_assistant_cancels_a_pending_check_and_the_apps_are_told(service, script):
+    session = await _conversation(service, script)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    old = await checks.schedule(service.store, "owner", session.thread_id, "web", later, "old", 1)
+    new = await checks.schedule(service.store, "owner", session.thread_id, "web", later, "new", 1)
+    before = service.bus.last_id
+    script.call("cancel_follow_up", follow_up_id=old.id).reply("Dropped it.")
+    await collect(service.send(session, "drop the old one"))
+    assert _answers(script)[-1].startswith("Cancelled")
+    assert await service.follow_up_checks("owner", session.thread_id) == [new]
+    async with asyncio.timeout(1):
+        await anext(event async for event in service.bus.subscribe(before) if event.kind == "follow_up_checks")
+
+
+async def test_the_assistant_cant_cancel_an_unknown_check_or_another_conversations(service, script):
+    session = await _conversation(service, script)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    other = await checks.schedule(service.store, "owner", "owner:other", "web", later, "elsewhere", 1)
+    script.call("cancel_follow_up", follow_up_id=other.id).reply("Hm.")
+    await collect(service.send(session, "drop it"))
+    assert _answers(script)[-1].startswith("Not cancelled") and "None is pending here." in _answers(script)[-1]
+    assert await service.follow_up_checks("owner", "owner:other") == [other]
+    mine = await checks.schedule(service.store, "owner", session.thread_id, "web", later, "the log", 1)
+    script.call("cancel_follow_up", follow_up_id="nope").reply("Hm.")
+    await collect(service.send(session, "drop it"))
+    assert mine.id in _answers(script)[-1] and "elsewhere" not in _answers(script)[-1]
+    assert await service.follow_up_checks("owner", session.thread_id) == [mine]
+
+
+async def test_a_pending_check_from_outside_content_is_listed_as_data(service, script):
+    session = await _conversation(service, script)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    what = untrusted.wrap("see the page " + "x" * 500, "web_extract")
+    await checks.schedule(service.store, "owner", session.thread_id, "web", later, what, 1)
+    script.call("follow_up", in_minutes=60, what_to_check="the log", label="the log").reply("Ok.")
+    await collect(service.send(session, "go"))
+    [(source, text)] = untrusted.found(_answers(script)[-1])
+    assert source == "web_extract" and text.startswith("see the page x") and text.endswith("…")
 
 
 async def test_a_reply_asking_the_user_to_come_back_schedules_a_check_and_loses_the_sentence(service, script):

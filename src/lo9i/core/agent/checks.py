@@ -41,11 +41,7 @@ class ChecksMixin(RunsMixin, ConversationsMixin):
 
     async def cancel_follow_up_check(self, user_id: str, thread_id: str, check_id: str) -> bool:
         """False when the conversation has no such check."""
-        if not any(check.id == check_id for check in await self.follow_up_checks(user_id, thread_id)):
-            return False
-        await checks.remove(self._storage.store, user_id, check_id)
-        self.bus.publish("follow_up_checks")
-        return True
+        return await checks.cancel(self._storage.store, user_id, thread_id, check_id) is not None
 
     async def queue_due_checks(self, user_id: str, now: datetime) -> list[Check]:
         """The checks due by `now` go to their conversations' queues (core/conversation/queued.py), to run once

@@ -44,6 +44,6 @@ The format, with an example of every section, is at the top of `core/mcp/install
 ## In a conversation
 
 - **Ask the user**: approvals (`core/tools/approval.py`), options (`ask_user`), a form or a link from an MCP server (`core/mcp/elicitation.py`), buttons under a reply (the choices marker, `core/conversation/choices.py`).
-- **Work in the background**: subagents (`delegate`), coding tasks (`start_task`), checks for later (`follow_up`), scheduled jobs (`core/jobs/`).
+- **Work in the background**: subagents (`delegate`), coding tasks (`start_task`), checks for later (`follow_up`, taken back with `cancel_follow_up`), scheduled jobs (`core/jobs/`).
 - **Files**: attachments, files a tool returns, and the folder panel (`core/attachments.py`, `core/handed_folder/`).
 - **Memory and search**: saved facts and past conversations (`search_memory`), open loops and reminders (`core/proactive/`).

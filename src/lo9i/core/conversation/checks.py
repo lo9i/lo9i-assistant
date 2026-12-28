@@ -121,6 +121,15 @@ async def remove(store: BaseStore, user_id: str, check_id: str) -> Check | None:
     return Check(**item.value)
 
 
+async def cancel(store: BaseStore, user_id: str, thread_id: str, check_id: str) -> Check | None:
+    """Takes back a check still to run in the conversation, whoever asks (the user in the apps, the assistant with
+    cancel_follow_up); the store's `follow_up_checks` event tells the apps. None when the conversation has no such
+    check: it ran or was cancelled already, or is another conversation's."""
+    if not any(check.id == check_id for check in await of_thread(store, user_id, thread_id)):
+        return None
+    return await remove(store, user_id, check_id)
+
+
 async def forget(store: BaseStore, user_id: str, thread_id: str) -> None:
     """For a deleted conversation."""
     for check in await of_thread(store, user_id, thread_id):
