@@ -50,6 +50,9 @@ code from it. In its commands, arguments and env values:
       args: [--socket, "{socket}"]
       shown: without_screen        # optional: only on a computer without a screen, where it stands in for a
                                    # window (page_shown.py); `always` if absent
+      own_data: true               # optional: what the page gives with a question from its Ask card is only the
+                                   # user's own data, nothing others can write, so the question runs as one in
+                                   # Chat; else it's data from outside (page_data.py, docs/ask-card.md)
     channel:                       # optional: a chat channel (core/channels/), with or without `command`
       command: "{bin}/my-channel"
       style: A phone chat. Short messages.   # how to write there, for the system prompt
@@ -140,6 +143,7 @@ from lo9i.core.mcp import (
     keys,
     logins,
     notices,
+    page_data,
     page_shown,
     plugin_oauth,
     servers,
@@ -542,6 +546,7 @@ def _parse(data: dict[str, Any], name: str, root: Path, folder: Path) -> Candida
         raise ValueError(
             said("it uses libraries:, which lo9i doesn't install: a plugin has all its code in its folder")
         )
+    page_data.parse(data.get("page", {}).get("own_data"))
     systems = platforms.parse(data.get("platforms"))
     version = formats.parse(data.get("format"))
     if version < 2 and any(environment.PLACEHOLDER in text for text in _commands(template)):

@@ -48,8 +48,28 @@ The panel asks the daemon (`clients/web/src/lib/askExchange.svelte.ts`, `daemon/
 
 The question runs as a message of that conversation, on channel `web` (`core/agent/page_questions.py`). Its turn header
 says it was asked from the plugin's page, and gives the context as data from outside the user
-(`core/conversation/page_conversations.py`, `core/untrusted.py`). A page shows what others can name, like a Wi-Fi
-network, so the run asks the user before anything that changes things.
+(`core/conversation/page_conversations.py`, `core/untrusted.py`). A page may show what others can name, like a Wi-Fi
+network, so the run asks the user before anything that changes things, unless the plugin says the data is the user's own.
+
+## A page of the user's own data
+
+A plugin whose page shows only what the user keeps there (their trips) says so in its `server.yaml`:
+
+```yaml
+page:
+  command: "{bin}/trips-web"
+  args: [--socket, "{socket}"]
+  own_data: true
+```
+
+Its context is then given as the user's own, not as data from outside, and the question runs as one written in Chat:
+nothing asks for approval only because it came from the page. What asks in Chat asks here too: a tool in `approve:`, one
+that changes things on a plugin that isn't trusted, or anything after the reply reads text from outside.
+
+Declare it only when nobody else can put text in what `getContext` returns: no names of networks or devices, output of
+commands, messages, mail or web pages. Without it, or with a `server.yaml` lo9i can't read, the context stays data from
+outside. lo9i reads it from the installed plugin's folder at each question (`core/mcp/page_data.py`), so it applies once
+the plugin is updated; an older lo9i ignores it and goes on asking, so it needs no new `format:`.
 
 Questions are written in Chat's own message box (`lib/ui/chat/Composer.svelte`), so an image pasted, files dropped on the
 panel and files attached show and go with the question as in Chat. They can be sent without text.

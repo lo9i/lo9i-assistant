@@ -333,6 +333,11 @@ async def test_a_page_shown_another_way_isnt_read(service, repo):
     assert re.search("shown must be always or without_screen", await _problems(service))
 
 
+async def test_a_page_says_its_data_is_the_users_with_true_or_false(service, repo):
+    _write(repo / "other" / "general" / "ledger", {"server.yaml": _WITH_PAGE + "  own_data: mine\n"})
+    assert re.search("own_data must be true or false", await _problems(service))
+
+
 async def test_a_server_that_runs_with_uv_needs_uv(service, repo, monkeypatch):
     from lo9i.core.mcp import install as server_install
 

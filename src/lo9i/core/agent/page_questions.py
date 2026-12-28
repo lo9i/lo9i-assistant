@@ -10,7 +10,7 @@ from lo9i.core.attachments import Attachment
 from lo9i.core.conversation import page_conversations
 from lo9i.core.events import Event
 from lo9i.core.i18n import said
-from lo9i.core.mcp import servers
+from lo9i.core.mcp import page_data, servers
 
 __all__ = ["PageQuestionError", "PageQuestionsMixin"]
 
@@ -44,8 +44,9 @@ class PageQuestionsMixin(MessagingMixin):
         self, session: Session, plugin: str, question: str, context: str, attachments: Sequence[Attachment] = ()
     ) -> AsyncIterator[Event]:
         """The question, with its files, as any message of the page's conversation, its turn header saying where it
-        was asked and what the page shows. A conversation handed to an agent gets it there, as any message."""
-        asked_from = [page_conversations.note(plugin, context)]
+        was asked and what the page shows, as data from outside unless the plugin says it's the user's own. A
+        conversation handed to an agent gets it there, as any message."""
+        asked_from = [page_conversations.note(plugin, context, await page_data.is_own(plugin))]
         async for event in self.send(session, question, attachments, asked_from=asked_from):
             yield event
 
