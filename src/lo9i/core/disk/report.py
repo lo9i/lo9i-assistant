@@ -1,5 +1,5 @@
-"""How much disk lo9i takes, by category, and what cleaning would free. Blocking: it walks folders and reads
-databases, so async code calls it in a thread."""
+"""How much disk lo9i takes in its data home, by category, and what cleaning would free. Blocking: it walks folders and
+reads databases, so async code calls it in a thread."""
 
 import logging
 from collections.abc import Sequence
@@ -25,7 +25,7 @@ from lo9i.core.disk.sizes import Sizes
 
 logger = logging.getLogger(__name__)
 
-# Cleaned only when the user names them, never by cleaning everything: the files are the user's, outside lo9i's home.
+# Cleaned only when the user names them, never by cleaning everything: the files are the user's.
 ON_REQUEST = frozenset({DOWNLOADS})
 
 
@@ -65,7 +65,6 @@ class Where:
     """What isn't a folder of `Places`: the database's files, the old copies, the downloads."""
 
     copies: list[Path]
-    set_aside: list[Path]
     downloads: list[Path]
     download_folders: list[Path]
     old_tasks: list[Path] = field(default_factory=list)
@@ -80,14 +79,14 @@ def build(
     old_tasks: Sequence[Path] = (),
     old_outputs: int = 0,
 ) -> DiskReport:
-    """`downloads`: the plugins' finished downloads, in `download_folders`. `old_tasks`: the coding agents' tasks that
+    """Only what's in the data home: a folder the settings or a plugin put elsewhere is neither counted nor cleaned.
+    `downloads`: the plugins' finished downloads, in `download_folders`. `old_tasks`: the coding agents' tasks that
     ended long ago (core/agent_tasks/pruning.py). `old_outputs`: the bytes of the old tool outputs the search index
     forgets before the database is compacted (core/housekeeping.py)."""
     where = Where(
         backups.old_copies(places.home, places.database),
-        backups.set_aside(places.home),
-        list(downloads),
-        list(download_folders),
+        [p for p in downloads if places.holds(p)],
+        [p for p in download_folders if places.holds(p)],
         list(old_tasks),
         old_outputs,
     )
@@ -102,24 +101,26 @@ def measure(places: Places, where: Where) -> dict[str, int]:
     claimed = _claimed(places, where)
     sizes = Sizes()
     totals: dict[str, int] = dict.fromkeys(CATEGORIES, 0)
+    # First, since they're inside another category's folder, which then counts the rest of it.
+    totals[DOWNLOADS] = sum(sizes.of(p) for p in where.downloads)
     for path, category in claimed.items():
         totals[category] += sizes.of(path, skip=claimed.keys() - {path})
-    totals[DOWNLOADS] = sum(sizes.of(p) for p in where.downloads)
     totals[OTHER] += sizes.of(places.home, skip=claimed.keys())
     return totals
 
 
 def _claimed(places: Places, where: Where) -> dict[Path, str]:
     claimed = places.roots() | {p: DATABASE for p in places.database_files()}
-    return claimed | {p: BACKUPS for p in [*where.copies, *where.set_aside]}
+    claimed |= {p: BACKUPS for p in where.copies}
+    return {path: category for path, category in claimed.items() if places.holds(path)}
 
 
 def plan(places: Places, where: Where, now: float) -> list[CleanItem]:
-    """What cleaning removes. Uploads are left out when lo9i's database can't be read."""
+    """What cleaning removes, all in the data home. Uploads are left out when lo9i's database can't be read."""
     sizes = Sizes()
 
     def items(category: str, paths: Sequence[Path]) -> list[CleanItem]:
-        return [CleanItem(category, str(p), sizes.of(p)) for p in paths]
+        return [CleanItem(category, str(p), sizes.of(p)) for p in paths if places.holds(p)]
 
     found = items(LOGS, old_logs(places.logs, places.home)) + items(BACKUPS, where.copies)
     found += items(UPLOADS, orphaned_uploads(places, now))

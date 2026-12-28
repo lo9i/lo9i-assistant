@@ -39,7 +39,7 @@ The format, with an example of every section, is at the top of `core/mcp/install
 - **A chat channel**: `channel` ([channel-plugins.md](channel-plugins.md)). **Mail providers**: `email` (`core/integrations/email/providers.py`).
 - **A coding agent**: `agent` ([agent-plugins.md](agent-plugins.md)); `task_environment` sets a folder's variables for its tasks ([task-environments.md](task-environments.md)). **A named subagent**: `subagent` (`core/mcp/subagents.py`).
 - **Logins and keys of lo9i's**: `model_login` (Copilot's), `ssh_agent`, `data_key` to encrypt its data (`core/mcp/data_key.py`).
-- **This computer**: `login_session` opens apps on the Mac's screen ([login-session.md](login-session.md)); `downloads` counts its files in Disk use ([plugin-downloads.md](plugin-downloads.md)); `ssh_hosts` gives lo9i the hosts it keeps (`core/mcp/ssh_hosts.py`).
+- **This computer**: `login_session` opens apps on the Mac's screen ([login-session.md](login-session.md)); `downloads` counts the files it downloads inside `~/.lo9i` in Disk use ([plugin-downloads.md](plugin-downloads.md)); `ssh_hosts` gives lo9i the hosts it keeps (`core/mcp/ssh_hosts.py`).
 - **A skill**: a `SKILL.md` beside server.yaml comes and goes with the plugin.
 
 ## In a conversation

@@ -119,8 +119,8 @@ def test_old_copies_of_the_data_are_cleaned_and_never_the_live_database(home: Pa
     cleaned = {Path(i.path) for i in report.items if i.category == "backups"}
     assert cleaned == set(copies)
     assert not cleaned & set(places.database_files())
-    # The folder an import set aside is counted, never cleaned: it's the whole of the data it replaced.
-    assert _sizes(report)["backups"] == _taken(*copies, aside)
+    # The folder an import set aside is outside the home: neither counted nor cleaned.
+    assert _sizes(report)["backups"] == _taken(*copies) and aside.exists()
 
 
 def test_an_upload_no_record_mentions_is_orphaned(home: Path):
@@ -175,7 +175,8 @@ def test_caches_skip_what_installing_builds_browser_profiles_and_new_temporary_f
 
 def test_downloads_are_offered_but_cleaned_only_on_request(home: Path):
     places = _places(home)
-    folder = home.parent / "Downloads"
+    folder = places.plugin_data / "youtube" / "videos"
+    other = _file(places.plugin_data / "youtube" / "youtube.json")
     video = _file(folder / "A talk [aNLjh3S1IXg].mp4")
     _file(folder / "A talk [aNLjh3S1IXg].mp4.part")
     _file(folder / "taxes.pdf")
@@ -184,7 +185,23 @@ def test_downloads_are_offered_but_cleaned_only_on_request(home: Path):
     report = build(places, downloads.finished(), [folder], NOW)
     category = next(c for c in report.categories if c.name == "downloads")
     assert category.on_request and category.freeable == _taken(video) == category.bytes
+    assert _sizes(report)["plugin_data"] == _taken(other, folder / f"{video.name}.part", folder / "taxes.pdf")
     assert report.freeable == sum(c.freeable for c in report.categories if c.name != "downloads")
+
+
+def test_nothing_outside_the_home_is_counted_or_cleaned(home: Path):
+    places = _places(home)
+    places = Places(**{**places.__dict__, "logs": home.parent / "logs"})
+    folder = home.parent / "Downloads"
+    video = _file(folder / "A talk.mp4")
+    rotated = _file(places.logs / "daemon.log.1")
+    (home / "data").mkdir(parents=True)
+    (home / "data" / "videos").symlink_to(folder)
+    linked = home / "data" / "videos" / video.name
+    report = build(places, [video, linked], [folder, linked.parent], NOW)
+    assert not report.items and _sizes(report)["downloads"] == _sizes(report)["logs"] == 0
+    assert next(c for c in report.categories if c.name == "downloads").paths == []
+    assert not clean(places, report.items).removed and video.exists() and rotated.exists()
 
 
 def test_a_plugin_declares_where_its_downloads_go(home: Path, monkeypatch: pytest.MonkeyPatch):

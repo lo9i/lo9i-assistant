@@ -1,7 +1,7 @@
 """Copies of lo9i's data that older versions left in the data home before changing it (`lo9i-before-accounts.db`,
-`facts-backup-2026-10-25.json`), empty databases left in the plugins' data folder, and the folders an import set aside
-beside it (`.lo9i-before-import-<when>`, core/migration/applying.py). All but the last are cleaned: an import's folder
-holds the whole of the data it replaced."""
+`facts-backup-2026-10-25.json`), and empty databases left in the plugins' data folder. The folders an import set
+aside beside the home (`.lo9i-before-import-<when>`, core/migration/applying.py) are outside it, so disk use leaves them
+out: each holds the whole of the data it replaced."""
 
 from pathlib import Path
 
@@ -28,8 +28,3 @@ def empty_databases(plugin_data: Path) -> list[Path]:
     `*.db` a glob made). Not deeper: a browser profile keeps empty caches of its own."""
     found = [*plugin_data.glob("*.db"), *plugin_data.glob("*/*.db")]
     return sorted(p for p in found if p.is_file() and not p.is_symlink() and p.stat().st_size == 0)
-
-
-def set_aside(home: Path) -> list[Path]:
-    """The folders imports set aside beside `home`."""
-    return sorted(p for p in home.parent.glob(f"{home.name}-before-import-*") if p.is_dir() and not p.is_symlink())

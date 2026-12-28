@@ -40,6 +40,10 @@ class Places:
         """The data home: the folder lo9i.db is in (~/.lo9i)."""
         return self.database.parent
 
+    def holds(self, path: Path) -> bool:
+        """Whether `path` is in the data home, links followed: disk use counts and cleans nothing outside it."""
+        return path.resolve().is_relative_to(self.home.resolve())
+
     def database_files(self) -> list[Path]:
         return [self.database, *(self.database.with_name(self.database.name + s) for s in SIDECARS)]
 

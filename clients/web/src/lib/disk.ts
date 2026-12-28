@@ -86,7 +86,7 @@ export function cleanGroups(items: CleanItem[]): CleanGroup[] {
   return [...groups.values()].sort((a, b) => b.bytes - a.bytes);
 }
 
-/** A path as it's listed: from the data home for what's in it, whole for the rest (plugins' downloads). */
+/** A path as it's listed: from the data home, which holds everything cleaned. */
 export function shownPath(path: string, home: string): string {
   return path.startsWith(`${home}/`) ? path.slice(home.length + 1) : path;
 }

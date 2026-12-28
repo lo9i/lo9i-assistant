@@ -1,5 +1,6 @@
-"""Files a plugin downloads outside lo9i's data home, for disk use to count them and clean them when the user asks:
-`downloads:` in its server.yaml says where they go and which of the files there are its own (docs/plugin-downloads.md).
+"""Files a plugin downloads, for disk use to count them and clean them when the user asks: `downloads:` in its
+server.yaml says where they go and which of the files there are its own (docs/plugin-downloads.md). Disk use leaves out
+those outside lo9i's data home (core/disk/report.py).
 
     downloads:
       field: YOUTUBE_DIR               # the field whose value is the folder

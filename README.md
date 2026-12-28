@@ -139,7 +139,7 @@ New plugins are welcome. To write your own, start from the ones in that reposito
 - [Page cards](docs/page-cards.md): a plugin's page laid out as Home, its cards moved and resized by the user
 - [Background work](docs/background-work.md) and [notices](docs/plugin-notices.md): tell the user when something ends or happens
 - [Plugin calls](docs/plugin-calls.md): use another plugin's read-only tools
-- [Login session](docs/login-session.md) and [downloads](docs/plugin-downloads.md): open apps on the Mac's screen, and count downloaded files in lo9i's disk use
+- [Login session](docs/login-session.md) and [downloads](docs/plugin-downloads.md): open apps on the Mac's screen, and count files downloaded inside `~/.lo9i` in lo9i's disk use
 
 ## For developers
 

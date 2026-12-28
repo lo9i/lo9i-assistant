@@ -538,7 +538,7 @@
     "cleanUpTitle": "¿Eliminar {size}?",
     "cleanUpText": "Borra los logs viejos, las copias viejas de los datos de lo9i, los archivos subidos que ninguna conversación usa y las cachés en las carpetas de los plugins, y compacta la base de datos. Los modelos, las sesiones del navegador y las conversaciones se quedan.",
     "cleanTitle": "¿Eliminar {size} de {name}?",
-    "downloadsText": "Borra los archivos que los plugins descargaron para ti ({size}). Solo se borran esos, nada más de la carpeta.",
+    "downloadsText": "Borra los archivos que los plugins descargaron en la carpeta de lo9i ({size}). No se toca nada fuera de ella.",
     "freed": "Se liberaron {size}.",
     "failed": {
       "one": "{count} no se pudo limpiar: {reason}",
@@ -564,7 +564,7 @@
       "uploads": "Archivos subidos que ninguna conversación usa",
       "plugins": "Cachés en las carpetas de los plugins",
       "plugin_data": "Cachés en los datos de los plugins",
-      "downloads": "Descargas terminadas de los plugins, solo si las eliminas aquí"
+      "downloads": "Descargas terminadas de los plugins en la carpeta de lo9i, solo si las eliminas aquí"
     }
   },
   "processes": {

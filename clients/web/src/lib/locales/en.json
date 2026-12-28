@@ -538,7 +538,7 @@
     "cleanUpTitle": "Delete {size}?",
     "cleanUpText": "Removes old logs, old copies of lo9i's data, uploads no conversation refers to and caches in plugins' folders, and compacts the database. Models, browser sign-ins and conversations stay.",
     "cleanTitle": "Delete {size} from {name}?",
-    "downloadsText": "Deletes the files plugins downloaded for you ({size}). Only theirs go, nothing else in the folder.",
+    "downloadsText": "Deletes the files plugins downloaded into lo9i's folder ({size}). Nothing outside it is touched.",
     "freed": "Freed {size}.",
     "failed": {
       "one": "{count} couldn't be cleaned: {reason}",
@@ -564,7 +564,7 @@
       "uploads": "Uploads no conversation refers to",
       "plugins": "Caches in plugins' folders",
       "plugin_data": "Caches in plugins' data",
-      "downloads": "Plugins' finished downloads, only when you delete them here"
+      "downloads": "Plugins' finished downloads in lo9i's folder, only when you delete them here"
     }
   },
   "processes": {
