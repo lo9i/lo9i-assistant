@@ -529,13 +529,15 @@
     "bar": "Disk use by category",
     "share": "{size}, {share} of it",
     "toFree": "{size} to free",
-    "clean": "Clean",
-    "cleanUp": "Clean up {size}",
-    "nothingToClean": "Nothing to clean.",
-    "cleanUpTitle": "Clean up {size}?",
+    "clean": "View and delete",
+    "cleanUp": "View and delete {size}",
+    "nothingToClean": "Nothing to delete.",
+    "delete": "Delete",
+    "looking": "Looking at what would be deleted…",
+    "compacted": "It's compacted, which frees {size}. The search index's tool outputs over 90 days old go; conversations stay whole.",
+    "cleanUpTitle": "Delete {size}?",
     "cleanUpText": "Removes old logs, old copies of lo9i's data, uploads no conversation refers to and caches in plugins' folders, and compacts the database. Models, browser sign-ins and conversations stay.",
-    "cleanTitle": "Clean {name}?",
-    "cleanText": "{what}: frees {size}.",
+    "cleanTitle": "Delete {size} from {name}?",
     "downloadsText": "Deletes the files plugins downloaded for you ({size}). Only theirs go, nothing else in the folder.",
     "freed": "Freed {size}.",
     "failed": {
@@ -562,7 +564,7 @@
       "uploads": "Uploads no conversation refers to",
       "plugins": "Caches in plugins' folders",
       "plugin_data": "Caches in plugins' data",
-      "downloads": "Plugins' finished downloads, only when you clean them here"
+      "downloads": "Plugins' finished downloads, only when you delete them here"
     }
   },
   "processes": {

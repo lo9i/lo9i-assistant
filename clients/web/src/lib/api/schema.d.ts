@@ -2632,7 +2632,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Plan Clean
+         * @description What cleaning the categories would remove now, removing nothing. 400: a category that isn't one.
+         */
+        get: operations["plan_clean_system_disk_clean_get"];
         put?: never;
         /**
          * Clean Disk
@@ -5140,6 +5144,16 @@ export interface components {
             /** Bytes */
             bytes: number;
         };
+        /**
+         * CleanPlan
+         * @description What cleaning would do now: a dry run shows it, and a cleaning removes its `items`, nothing else.
+         */
+        CleanPlan: {
+            /** Items */
+            items: components["schemas"]["CleanItem"][];
+            /** Waiting */
+            waiting: components["schemas"]["CleanFailure"][];
+        };
         /** CleanReport */
         CleanReport: {
             /** Freed */
@@ -5160,6 +5174,8 @@ export interface components {
              * @default []
              */
             categories: string[];
+            /** Paths */
+            paths?: string[] | null;
         };
         /** CommandReply */
         CommandReply: {
@@ -13699,6 +13715,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiskReport"];
+                };
+            };
+        };
+    };
+    plan_clean_system_disk_clean_get: {
+        parameters: {
+            query?: {
+                category?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

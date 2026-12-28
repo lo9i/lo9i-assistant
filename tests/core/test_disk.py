@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lo9i.core.disk import Places, build, clean
+from lo9i.core.disk import CleanFailure, Places, build, clean, plan_clean
 from lo9i.core.disk.caches import TEMPORARY_SECONDS, caches
 from lo9i.core.disk.logs import old_logs
 from lo9i.core.disk.orphans import RECENT_SECONDS, mentioned_ids, orphaned
@@ -212,3 +212,32 @@ def test_cleaning_removes_what_was_planned_and_compacts_the_database(home: Path)
     assert not done.failed and done.freed > 0
     assert not rotated.exists() and not orphan.parent.exists() and live.exists() and places.database.exists()
     assert not [i for i in build(places, [], [], NOW).items if i.category == "database"]
+
+
+def test_a_dry_run_lists_exactly_what_cleaning_removes(home: Path):
+    places = _places(home)
+    _database(places.database)
+    rotated = _file(places.logs / "daemon.log.1")
+    orphan = _file(places.uploads / OTHER_ID / "pasted.png")
+    cache = _file(places.plugins / "youtube" / "__pycache__" / "app.pyc").parent
+    plan = plan_clean(build(places, [], [], NOW).items, {"logs", "plugins"})
+    assert {i.path: i.bytes for i in plan.items} == {
+        str(rotated): _taken(rotated),
+        str(cache): _taken(cache / "app.pyc"),
+    }
+    assert rotated.exists() and cache.exists()
+    assert clean(places, plan.items).removed == plan.items
+    assert not rotated.exists() and not cache.exists() and orphan.exists()
+
+
+def test_a_dry_run_says_why_the_database_waits_and_keeps_to_what_was_shown(home: Path):
+    places = _places(home)
+    _database(places.database)
+    _file(home / "lo9i.db-wal")
+    shown, later = _file(places.logs / "daemon.log.1"), _file(places.logs / "daemon.log.2")
+    items = [i for i in build(places, [], [], NOW, old_outputs=100).items if i.category in ("logs", "database")]
+    plan = plan_clean(items, {"logs", "database"}, database_busy="Replies are running.")
+    assert {i.path for i in plan.items} == {str(shown), str(later)}
+    assert plan.waiting == [CleanFailure(str(places.database), "Replies are running.")]
+    kept = plan.only([str(shown), "/etc/passwd"])
+    assert [i.path for i in kept.items] == [str(shown)] and not kept.waiting

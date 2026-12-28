@@ -9,7 +9,7 @@ from pathlib import Path
 from lo9i.core import disk, housekeeping
 from lo9i.core.agent.base import ServiceBase
 from lo9i.core.agent_tasks import pruning
-from lo9i.core.disk import CATEGORIES, ON_REQUEST, CleanFailure, CleanItem, DiskCategory, DiskReport
+from lo9i.core.disk import CATEGORIES, ON_REQUEST, CleanFailure, CleanItem, CleanPlan, DiskCategory, DiskReport
 from lo9i.core.disk.places import DATABASE
 from lo9i.core.i18n import said
 from lo9i.core.mcp import downloads
@@ -17,6 +17,7 @@ from lo9i.core.mcp import downloads
 __all__ = [
     "CleanFailure",
     "CleanItem",
+    "CleanPlan",
     "CleanReport",
     "DiskCategory",
     "DiskMixin",
@@ -45,18 +46,24 @@ class DiskMixin(ServiceBase):
         old_outputs = await self._storage.search.old_tool_outputs(housekeeping.outputs_before(now))
         return await asyncio.to_thread(_report, folders, self.agent_tasks.task_roots(), now, old_outputs)
 
-    async def clean_disk(self, categories: Collection[str] = ()) -> CleanReport:
-        """Cleans `categories`, or every one but those cleaned only on request when it's empty. The database is
-        compacted only while no run is in progress, whose writes would wait for it. Raises UnknownCategoryError."""
+    async def plan_disk_clean(self, categories: Collection[str] = ()) -> CleanPlan:
+        """What `clean_disk` would remove now, removing nothing. The database is compacted only while no run is in
+        progress, whose writes would wait for it. Raises UnknownCategoryError."""
         chosen = _chosen(categories)
-        if DATABASE in chosen:
-            # Before the plan, so compacting gives back what they took.
+        busy = _RUNS_IN_PROGRESS if self._open_runs else ""
+        return disk.plan_clean((await self.disk_usage()).items, chosen, busy)
+
+    async def clean_disk(self, categories: Collection[str] = (), paths: Collection[str] | None = None) -> CleanReport:
+        """Cleans `categories`, or every one but those cleaned only on request when it's empty: what plan_disk_clean
+        lists, and of that only `paths` when given (what the user was shown). Raises UnknownCategoryError."""
+        plan = await self.plan_disk_clean(categories)
+        if paths is not None:
+            plan = plan.only(set(paths))
+        if any(i.category == DATABASE for i in plan.items):
+            # Before compacting, which gives back what they took.
             await self._storage.search.forget_tool_outputs(housekeeping.outputs_before(time.time()))
-        items = [i for i in (await self.disk_usage()).items if i.category in chosen]
-        waiting = [i for i in items if i.category == DATABASE and self._open_runs]
-        cleaned = await asyncio.to_thread(disk.clean, disk.from_settings(), [i for i in items if i not in waiting])
-        failed = [*cleaned.failed, *(CleanFailure(i.path, _RUNS_IN_PROGRESS) for i in waiting)]
-        return CleanReport(cleaned.freed, cleaned.removed, failed, await self.disk_usage())
+        cleaned = await asyncio.to_thread(disk.clean, disk.from_settings(), plan.items)
+        return CleanReport(cleaned.freed, cleaned.removed, [*cleaned.failed, *plan.waiting], await self.disk_usage())
 
 
 _RUNS_IN_PROGRESS = said("Replies are running, so the database wasn't compacted: clean it again once they end.")

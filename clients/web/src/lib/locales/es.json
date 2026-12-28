@@ -529,13 +529,15 @@
     "bar": "Uso del disco por categoría",
     "share": "{size}, {share} del total",
     "toFree": "{size} para liberar",
-    "clean": "Limpiar",
-    "cleanUp": "Limpiar {size}",
-    "nothingToClean": "No hay nada para limpiar.",
-    "cleanUpTitle": "¿Limpiar {size}?",
+    "clean": "Ver y eliminar",
+    "cleanUp": "Ver y eliminar {size}",
+    "nothingToClean": "No hay nada para eliminar.",
+    "delete": "Eliminar",
+    "looking": "Buscando qué se eliminaría…",
+    "compacted": "Se compacta, lo que libera {size}. Salen del índice de búsqueda los resultados de herramientas de hace más de 90 días; las conversaciones quedan enteras.",
+    "cleanUpTitle": "¿Eliminar {size}?",
     "cleanUpText": "Borra los logs viejos, las copias viejas de los datos de lo9i, los archivos subidos que ninguna conversación usa y las cachés en las carpetas de los plugins, y compacta la base de datos. Los modelos, las sesiones del navegador y las conversaciones se quedan.",
-    "cleanTitle": "¿Limpiar {name}?",
-    "cleanText": "{what}: libera {size}.",
+    "cleanTitle": "¿Eliminar {size} de {name}?",
     "downloadsText": "Borra los archivos que los plugins descargaron para ti ({size}). Solo se borran esos, nada más de la carpeta.",
     "freed": "Se liberaron {size}.",
     "failed": {
@@ -562,7 +564,7 @@
       "uploads": "Archivos subidos que ninguna conversación usa",
       "plugins": "Cachés en las carpetas de los plugins",
       "plugin_data": "Cachés en los datos de los plugins",
-      "downloads": "Descargas terminadas de los plugins, solo si las limpias aquí"
+      "downloads": "Descargas terminadas de los plugins, solo si las eliminas aquí"
     }
   },
   "processes": {

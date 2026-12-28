@@ -4,7 +4,7 @@ and cleaning what can go without losing anything: old logs, old copies of its da
 caches in plugins' folders, the database's free space, and the plugins' downloads only when the user names them.
 Never the models, a browser's profile or the database itself."""
 
-from lo9i.core.disk.cleaning import Cleaned, CleanFailure, clean
+from lo9i.core.disk.cleaning import Cleaned, CleanFailure, CleanPlan, clean, plan_clean
 from lo9i.core.disk.places import CATEGORIES, Places, from_settings
 from lo9i.core.disk.report import ON_REQUEST, CleanItem, DiskCategory, DiskReport, build
 
@@ -13,6 +13,7 @@ __all__ = [
     "ON_REQUEST",
     "CleanFailure",
     "CleanItem",
+    "CleanPlan",
     "Cleaned",
     "DiskCategory",
     "DiskReport",
@@ -20,4 +21,5 @@ __all__ = [
     "build",
     "clean",
     "from_settings",
+    "plan_clean",
 ]

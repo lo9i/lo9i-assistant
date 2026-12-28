@@ -17,6 +17,7 @@ import type {
   BackgroundSubagent,
   DoctorPage,
   DiskReport,
+  CleanPlan,
   CleanReport,
   EndedProcess,
   Approval,
@@ -1472,10 +1473,16 @@ export class DiskGroup {
     return this.transport.request("GET", "/system/disk");
   }
 
-  /** Cleans `categories`, or every one but the plugins' downloads when empty, and measures again. Throws ApiError
-   * (400) for a category that isn't one. */
-  clean(categories: string[] = []): Promise<CleanReport> {
-    return this.transport.request("POST", "/system/disk/clean", { categories });
+  /** What cleaning `categories` (every one but the plugins' downloads when empty) would remove now, removing nothing. */
+  plan(categories: string[] = []): Promise<CleanPlan> {
+    const query = new URLSearchParams(categories.map((name) => ["category", name]));
+    return this.transport.request("GET", `/system/disk/clean?${query}`);
+  }
+
+  /** Cleans `categories`, or every one but the plugins' downloads when empty, and measures again: of what `plan`
+   * lists, only `paths`, those the user was shown. Throws ApiError (400) for a category that isn't one. */
+  clean(categories: string[], paths: string[]): Promise<CleanReport> {
+    return this.transport.request("POST", "/system/disk/clean", { categories, paths });
   }
 }
 

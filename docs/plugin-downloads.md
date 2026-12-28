@@ -23,5 +23,5 @@ lo9i reads the section from the installed plugin's folder each time, so a plugin
 once it's updated. A daemon from before `downloads:` ignores the section and only doesn't count them, so it needs no new
 `format:`. A section lo9i can't read is logged and the plugin's downloads aren't counted.
 
-The downloads are cleaned only when the user names them (Clean on Downloads in Disk use, `lo9i clean downloads`), never
-by cleaning everything.
+The downloads are cleaned only when the user names them (View and delete on Downloads in Disk use, which lists them
+first; `lo9i clean downloads`), never by cleaning everything.

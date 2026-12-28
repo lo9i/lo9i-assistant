@@ -4,25 +4,25 @@
   import { categoryName, cleanedTogether, cleans, diskSize, segments } from "$lib/disk";
   import { percent, shade } from "$lib/contextParts";
   import type { CleanReport, DiskCategory } from "$lib/api/types";
-  import Confirm from "../Confirm.svelte";
+  import CleanDialog from "./CleanDialog.svelte";
   import SettingsCard from "../Card.svelte";
 
   // How much disk lo9i takes, as one bar of its categories, largest first, each listed below with its size and what
-  // cleaning it frees. Clean up cleans every category but the plugins' downloads, which are the user's files and go
-  // only with their own Clean. Measuring walks every folder, so it's loaded when the card shows and after a cleaning.
+  // cleaning it frees. The button below them cleans every category but the plugins' downloads, which are the user's files and go
+  // only with their own button; each shows first what it deletes (CleanDialog). Measuring walks every folder, so it's loaded when the card shows and after a cleaning.
   const { client, notices } = useDaemon();
   const usage = resource((c) => c.disk.usage(), []);
   const shown = $derived(usage.data ? segments(usage.data.categories, usage.data.total) : []);
   const together = $derived(usage.data ? cleanedTogether(usage.data.categories) : []);
   let hovered = $state<string | null>(null);
-  // Clean up (null category) or one category's Clean, waiting for the user to confirm.
+  // Every category (null) or one, its list shown for the user to confirm.
   let asking = $state<{ category: DiskCategory | null } | null>(null);
   let cleaning = $state(false);
 
-  async function clean(category: DiskCategory | null): Promise<void> {
+  async function clean(category: DiskCategory | null, paths: string[]): Promise<void> {
     cleaning = true;
     try {
-      const done = await client.disk.clean(category ? [category.name] : []);
+      const done = await client.disk.clean(category ? [category.name] : [], paths);
       usage.data = done.usage;
       tell(done);
     } catch (e) {
@@ -36,12 +36,6 @@
     notices.notify(t("disk.freed", { size: diskSize(done.freed) }));
     const [first] = done.failed;
     if (first) notices.notify(t("disk.failed", { count: done.failed.length, reason: `${first.path}: ${first.reason}` }), "error");
-  }
-
-  function confirmText(category: DiskCategory | null): string {
-    if (!category) return t("disk.cleanUpText");
-    if (category.on_request) return t("disk.downloadsText", { size: diskSize(category.freeable) });
-    return t("disk.cleanText", { what: cleans(category.name), size: diskSize(category.freeable) });
   }
 </script>
 
@@ -106,15 +100,12 @@
 
 {#if asking && usage.data}
   {@const category = asking.category}
-  <Confirm
-    title={category
-      ? t("disk.cleanTitle", { name: categoryName(category.name) })
-      : t("disk.cleanUpTitle", { size: diskSize(usage.data.freeable) })}
-    text={confirmText(category)}
-    action={t("disk.clean")}
-    onanswer={(yes) => {
+  <CleanDialog
+    {category}
+    home={usage.data.home}
+    onanswer={(paths) => {
       // Before clearing `asking`: `category` is derived from it.
-      if (yes) void clean(category);
+      if (paths) void clean(category, paths);
       asking = null;
     }}
   />
@@ -156,7 +147,7 @@
   }
   .rows li {
     display: grid;
-    grid-template-columns: 10px minmax(0, 1fr) auto 3.5em 4.5em;
+    grid-template-columns: 10px minmax(0, 1fr) auto 3.5em 8.5em;
     align-items: center;
     gap: 10px;
     padding: 4px 8px;

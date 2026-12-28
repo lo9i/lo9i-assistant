@@ -1,8 +1,8 @@
-"""Removing what the report's plan says cleaning removes. Blocking, like the report."""
+"""What a cleaning removes, listed first (a dry run) and then removed. Removing is blocking, like the report."""
 
 import shutil
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,10 +18,30 @@ class CleanFailure:
 
 
 @dataclass(frozen=True)
+class CleanPlan:
+    """What cleaning would do now: a dry run shows it, and a cleaning removes its `items`, nothing else."""
+
+    items: list[CleanItem]
+    # What can't be cleaned now, with why.
+    waiting: list[CleanFailure]
+
+    def only(self, paths: Collection[str]) -> "CleanPlan":
+        """The part of it the user was shown, so what came up since stays."""
+        return CleanPlan([i for i in self.items if i.path in paths], [w for w in self.waiting if w.path in paths])
+
+
+@dataclass(frozen=True)
 class Cleaned:
     freed: int
     removed: list[CleanItem]
     failed: list[CleanFailure]
+
+
+def plan_clean(items: Sequence[CleanItem], categories: Collection[str], database_busy: str = "") -> CleanPlan:
+    """The report's `items` in `categories`. `database_busy`: why the database can't be compacted now, if it can't."""
+    chosen = [i for i in items if i.category in categories]
+    waiting = [i for i in chosen if database_busy and i.category == DATABASE]
+    return CleanPlan([i for i in chosen if i not in waiting], [CleanFailure(i.path, database_busy) for i in waiting])
 
 
 def clean(places: Places, items: Sequence[CleanItem]) -> Cleaned:

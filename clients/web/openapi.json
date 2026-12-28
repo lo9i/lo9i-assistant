@@ -6021,19 +6021,60 @@
       }
     },
     "/system/disk/clean": {
+      "get": {
+        "summary": "Plan Clean",
+        "description": "What cleaning the categories would remove now, removing nothing. 400: a category that isn't one.",
+        "operationId": "plan_clean_system_disk_clean_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Clean Disk",
         "description": "Removes what cleaning the categories frees, then measures again. 400: a category that isn't one.",
         "operationId": "clean_disk_system_disk_clean_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CleanRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -11429,6 +11470,31 @@
         ],
         "title": "CleanItem"
       },
+      "CleanPlan": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CleanItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/CleanFailure"
+            },
+            "type": "array",
+            "title": "Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "waiting"
+        ],
+        "title": "CleanPlan",
+        "description": "What cleaning would do now: a dry run shows it, and a cleaning removes its `items`, nothing else."
+      },
       "CleanReport": {
         "properties": {
           "freed": {
@@ -11471,6 +11537,20 @@
             "type": "array",
             "title": "Categories",
             "default": []
+          },
+          "paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paths"
           }
         },
         "type": "object",

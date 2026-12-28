@@ -18,7 +18,15 @@ from lo9i.core.agent.channels import ChannelNotConnectedError, ChannelStatus, Se
 from lo9i.core.agent.conversation_context import ConversationContext, ReceivedMessage
 from lo9i.core.agent.conversations import Conversation, ShownCall, ShownMessage, ShownStep
 from lo9i.core.agent.devices import Device, DeviceError, PairingCode
-from lo9i.core.agent.disk import CleanFailure, CleanItem, CleanReport, DiskCategory, DiskReport, UnknownCategoryError
+from lo9i.core.agent.disk import (
+    CleanFailure,
+    CleanItem,
+    CleanPlan,
+    CleanReport,
+    DiskCategory,
+    DiskReport,
+    UnknownCategoryError,
+)
 from lo9i.core.agent.doctor import (
     Cause,
     ContextItem,
@@ -164,6 +172,7 @@ __all__ = [
     "ChannelStatus",
     "CleanFailure",
     "CleanItem",
+    "CleanPlan",
     "CleanReport",
     "ClipboardError",
     "ContextItem",

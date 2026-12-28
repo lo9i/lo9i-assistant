@@ -1,6 +1,6 @@
 // The disk lo9i takes by category (src/lo9i/core/disk/), drawn as one bar of its parts, largest first, with what
 // cleaning each frees.
-import type { DiskCategory } from "./api/types";
+import type { CleanItem, DiskCategory } from "./api/types";
 import { formatNumber, t, type Key } from "./i18n.svelte";
 
 const NAMES: Record<string, Key> = {
@@ -69,4 +69,24 @@ export function segments(categories: DiskCategory[], total: number): Segment[] {
 /** What Clean up frees: every category but those cleaned only when named. */
 export function cleanedTogether(categories: DiskCategory[]): DiskCategory[] {
   return categories.filter((c) => c.freeable > 0 && !c.on_request);
+}
+
+export type CleanGroup = { category: string; bytes: number; items: CleanItem[] };
+
+/** What a cleaning removes by category, the one that frees most first, and so its files and folders. */
+export function cleanGroups(items: CleanItem[]): CleanGroup[] {
+  const groups = new Map<string, CleanGroup>();
+  for (const item of items) {
+    const group = groups.get(item.category) ?? { category: item.category, bytes: 0, items: [] };
+    group.bytes += item.bytes;
+    group.items.push(item);
+    groups.set(item.category, group);
+  }
+  for (const group of groups.values()) group.items.sort((a, b) => b.bytes - a.bytes);
+  return [...groups.values()].sort((a, b) => b.bytes - a.bytes);
+}
+
+/** A path as it's listed: from the data home for what's in it, whole for the rest (plugins' downloads). */
+export function shownPath(path: string, home: string): string {
+  return path.startsWith(`${home}/`) ? path.slice(home.length + 1) : path;
 }
