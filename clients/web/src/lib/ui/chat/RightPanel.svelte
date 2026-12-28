@@ -3,7 +3,7 @@
   import Layers from "@lucide/svelte/icons/layers";
   import Paperclip from "@lucide/svelte/icons/paperclip";
   import ScrollText from "@lucide/svelte/icons/scroll-text";
-  import SquareTerminal from "@lucide/svelte/icons/square-terminal";
+  import Bot from "@lucide/svelte/icons/bot";
   import type { Handoff } from "$lib/api/types";
   import { agentsStatus, byAgent, working, type Card } from "$lib/chat/backgroundWork";
   import { t } from "$lib/i18n.svelte";
@@ -61,7 +61,7 @@
     {
       id: "agents",
       label: agentsLabel,
-      icon: SquareTerminal,
+      icon: Bot,
       running: agents.filter(working).length,
       pulsing: agents.some((c) => c.status === "running"),
     },
@@ -121,7 +121,7 @@
     <BackgroundCards {threadId} cards={listed} {shown} {onopen} {onremoved} />
   {:else if listed && !loading}
     {#if tab === "agents"}
-      <EmptyState icon={SquareTerminal} title={t("sidePanel.noAgents")} text={t("sidePanel.noAgentsHint")} />
+      <EmptyState icon={Bot} title={t("sidePanel.noAgents")} text={t("sidePanel.noAgentsHint")} />
     {:else}
       <EmptyState icon={Layers} title={t("sidePanel.noTasks")} text={t("sidePanel.noTasksHint")} />
     {/if}
@@ -179,18 +179,18 @@
   }
   /* An agent works: its icon goes between the theme's colours, as a slow heartbeat. */
   .icon :global(svg.pulsing) {
-    color: var(--color-accent);
+    color: var(--working-from);
     animation: pulse 1.8s ease-in-out infinite;
   }
   @keyframes pulse {
     0%,
     100% {
-      color: var(--color-accent);
-      filter: drop-shadow(0 0 0 transparent);
+      color: var(--working-from);
+      filter: drop-shadow(0 0 2px color-mix(in srgb, var(--working-from) 50%, transparent));
     }
     50% {
-      color: var(--glow);
-      filter: drop-shadow(0 0 4px var(--glow)) drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 60%, transparent));
+      color: var(--working-to);
+      filter: drop-shadow(0 0 4px var(--working-to)) drop-shadow(0 0 8px color-mix(in srgb, var(--working-to) 60%, transparent));
     }
   }
   @media (prefers-reduced-motion: reduce) {
