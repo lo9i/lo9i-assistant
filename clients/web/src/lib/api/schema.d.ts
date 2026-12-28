@@ -3656,6 +3656,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pages/{name}/cards/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Page Cards */
+        get: operations["page_cards_pages__name__cards__key__get"];
+        /**
+         * Save Page Cards
+         * @description 404: the plugin has no page.
+         */
+        put: operations["save_page_cards_pages__name__cards__key__put"];
+        post?: never;
+        /**
+         * Reset Page Cards
+         * @description Back to the page's own layout.
+         */
+        delete: operations["reset_page_cards_pages__name__cards__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/work-conversations": {
         parameters: {
             query?: never;
@@ -7180,6 +7205,32 @@ export interface components {
             source: string;
             /** Text */
             text: string;
+        };
+        /** PageCard */
+        PageCard: {
+            /** Id */
+            id: string;
+            /**
+             * Columns
+             * @default 0
+             */
+            columns: number;
+        };
+        /**
+         * PageCards
+         * @description None while the page has its own layout.
+         */
+        PageCards: {
+            /** Cards */
+            cards: components["schemas"]["PageCard"][] | null;
+        };
+        /**
+         * PageCardsChange
+         * @description Every card, in order.
+         */
+        PageCardsChange: {
+            /** Cards */
+            cards: components["schemas"]["PageCard"][];
         };
         /**
          * PageConversation
@@ -15433,6 +15484,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageQuestionStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_cards_pages__name__cards__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCards"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_page_cards_pages__name__cards__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageCardsChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCards"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_page_cards_pages__name__cards__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCards"];
                 };
             };
             /** @description Validation Error */

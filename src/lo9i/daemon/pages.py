@@ -18,7 +18,7 @@ is a WebSocket to the same path, passed through for as long as it lasts (daemon/
 ends when its device is revoked, as the API's event streams do.
 
 lo9i's own files for every page are at /_lo9i/<file> (`SHARED`): the script a page offers the Ask card with
-(docs/ask-card.md).
+(docs/ask-card.md), and the one that lays out its cards as Home's (docs/page-cards.md).
 """
 
 import asyncio
@@ -63,7 +63,7 @@ _READING = {"GET", "HEAD"}
 # lo9i's own files for every page, at /_lo9i/<file>: no server's name starts with "_" (core/mcp/servers.py).
 SHARED_PREFIX = "/_lo9i"
 SHARED = Path(__file__).parent / "page_assets"
-_SHARED_FILES = {"ask-card.js"}
+_SHARED_FILES = {"ask-card.js", "cards.js"}
 _NOT_PAIRED = "Open this page from the assistant's web app on a paired device."
 # What the answer to a request whose browser left says, for the record (nginx's "client closed request").
 _CLIENT_GONE = 499
@@ -90,7 +90,7 @@ def create_pages_app(
         return _framed(await _forward(request, socket, name, path, lambda body: streams.guard(body, device), changed))
 
     async def shared(request: Request) -> Response:
-        """lo9i's own files every page may include (`SHARED`): the Ask card (docs/ask-card.md)."""
+        """lo9i's own files every page may include (`SHARED`)."""
         if await _device(service, cookie, request) is None:
             return PlainTextResponse(_NOT_PAIRED, 401)
         name = request.path_params["file"]

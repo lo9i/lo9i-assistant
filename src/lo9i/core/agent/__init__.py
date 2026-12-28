@@ -82,6 +82,7 @@ from lo9i.core.agent.migration import (
 from lo9i.core.agent.model import ModelOption, ModelProvider, ModelSettingsError, ModelStatus, ProviderField
 from lo9i.core.agent.notifications import Notification
 from lo9i.core.agent.own_model import ConversationModel, ModelChangeError
+from lo9i.core.agent.page_cards import PageCardsError
 from lo9i.core.agent.page_questions import PageQuestionError
 from lo9i.core.agent.passkeys import Passkey, PasskeyError, Site
 from lo9i.core.agent.plugin_settings import PluginFieldValue, PluginSettings
@@ -249,6 +250,7 @@ __all__ = [
     "Notification",
     "OpenLoop",
     "OutsideFolderError",
+    "PageCardsError",
     "PageQuestionError",
     "PairingCode",
     "Passkey",

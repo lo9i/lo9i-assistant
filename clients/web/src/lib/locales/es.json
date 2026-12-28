@@ -1396,7 +1396,9 @@
     "inNew": "Conversación nueva",
     "continue": "Continuar",
     "addressIt": "Resolverlos",
-    "noText": "Sin descripción."
+    "noText": "Sin descripción.",
+    "resetCardsTitle": "¿Volver a la disposición original?",
+    "resetCardsText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron."
   },
   "pair": {
     "title": "Vincular este navegador",

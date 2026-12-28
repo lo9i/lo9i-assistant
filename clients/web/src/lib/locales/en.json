@@ -1396,7 +1396,9 @@
     "inNew": "New conversation",
     "continue": "Continue",
     "addressIt": "Address them",
-    "noText": "No description."
+    "noText": "No description.",
+    "resetCardsTitle": "Go back to the original layout?",
+    "resetCardsText": "The cards of {page} go back to the order and widths they came with."
   },
   "pair": {
     "title": "Pair this browser",

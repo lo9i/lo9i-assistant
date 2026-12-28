@@ -11,6 +11,7 @@ A page is framed in the web app from its own origin, so it can't call lo9i's API
 `window.parent.postMessage({type, ...}, "*")`; the app's side is `lib/pages.ts` and `routes/pages/[name]`.
 
 - **Ask card**: a tab at the page's right edge, drawn by the web app in the same place on every page, that opens a panel to ask about what the page shows; approvals and questions are answered there. `/_lo9i/ask-card.js`, then `lo9i.offerAsk({about, getContext})` ([ask-card.md](ask-card.md)). The script talks to the app with `lo9i:ask-card:offer`, `lo9i:ask-card:gone` and `lo9i:ask-card:context`.
+- **Cards laid out as Home's**: the user moves a page's cards by their header and resizes them by their right edge, snapping to columns; lo9i keeps the layout per plugin. `/_lo9i/cards.js`, then `lo9i.cards({grid, key})` over children with `data-card` ([page-cards.md](page-cards.md)). The script talks to the app with `lo9i:cards:load`, `lo9i:cards:save` and `lo9i:cards:reset`.
 - **Open a conversation**: the page's own from its Ask card; the one working on a link with `lo9i:open-work` `{link}`.
 - **Hand work to a coding agent**: `lo9i:hand-to-agent` `{command, folder}` opens a conversation handed to it; with `ticket` `{tracker, key, title, url, text}` the agent works on it once the user says yes; with `feedback: true` too, it addresses a pull request, at once if `lo9i:pressed` was sent from the user's click.
 - **How that work goes**: `lo9i:work-states` `{links}`, answered with the same type and `{states}` by link.

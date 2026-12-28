@@ -4,6 +4,7 @@ import {
   BUSY_ITEMS,
   CONVERSATIONS,
   cardColumns,
+  columnsThatFit,
   dayOf,
   droppedAt,
   isWide,
@@ -63,6 +64,10 @@ describe("a card's width", () => {
   it("is the one the user gave it, busy or not", () => {
     expect(cardColumns({ columns: 3 }, [])).toBe(3);
     expect(cardColumns({ columns: 1 }, busy)).toBe(1);
+  });
+
+  it("has the columns the page has room for, 320px each and 16px apart", () => {
+    expect([0, 300, 655, 656, 991, 992, 1328, 1460].map((width) => columnsThatFit(width, 16))).toEqual([1, 1, 1, 2, 2, 3, 4, 4]);
   });
 
   it("snaps to the nearest column the page has while it's dragged", () => {

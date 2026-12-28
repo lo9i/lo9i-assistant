@@ -58,6 +58,15 @@ export function cardColumns(section: Pick<HomeSection, "columns">, items: unknow
   return section.columns || (isWide(items) ? 2 : 1);
 }
 
+/** A column's least width, as the grid's minmax (routes/home). */
+const MIN_COLUMN = 320;
+
+/** The columns a grid `width` pixels wide has room for, `gap` apart. Counted from its width: the tracks its style says
+ * include the ones a card placed for a wider page still holds, so a page made narrower would never lose them. */
+export function columnsThatFit(width: number, gap: number): number {
+  return Math.max(1, Math.floor((width + gap) / (MIN_COLUMN + gap)));
+}
+
 /** The columns a card dragged to `width` pixels snaps to, in a grid of `column`-pixel columns `gap` apart, with
  * `available` of them. */
 export function snappedColumns(width: number, column: number, gap: number, available: number): number {

@@ -6,7 +6,9 @@
   import FileX from "@lucide/svelte/icons/file-x";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t } from "$lib/i18n.svelte";
+  import { PageCardsKeeper } from "$lib/pageCards";
   import {
+    cardsAsked,
     folderPickAsked,
     folderPicked,
     handToAgentAsked,
@@ -17,6 +19,7 @@
     workAsked,
     workStates,
     Press,
+    type CardsAsked,
     type FolderPick,
     type HandToAgent,
     type Ticket,
@@ -25,6 +28,7 @@
   import type { WorkingOn } from "$lib/api/client";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
+  import Confirm from "$lib/ui/Confirm.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
   import AskPanel from "$lib/ui/pages/AskPanel.svelte";
@@ -65,6 +69,26 @@
     if (pick) return pickFolder(pick);
     const work = workAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (work) void ("open" in work ? openWork(work.open) : tellStates(work.links));
+    const cards = cardsAsked(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (cards) void ("reset" in cards ? (resetting = cards) : answerCards(cards));
+  }
+
+  // The page's cards as the user laid them out (docs/page-cards.md): the page asks for them, says each change, and
+  // asks to go back to its own layout, which the user is asked about here.
+  const keeper = new PageCardsKeeper(client.pageCards);
+  let resetting = $state<CardsAsked | null>(null);
+  async function answerCards(asked: CardsAsked): Promise<void> {
+    try {
+      const told = await keeper.answer(name, asked);
+      if (told) frame?.contentWindow?.postMessage(told, pagesOrigin(window.location));
+    } catch (e) {
+      notices.report(e);
+    }
+  }
+
+  function resetAnswered(yes: boolean): void {
+    if (yes && resetting) void answerCards(resetting);
+    resetting = null;
   }
 
   // The page shows how the work on its pull requests goes, and asks again while one runs. One that can't be read is
@@ -198,6 +222,15 @@
     feedback={ticketAsked.feedback}
     existing={ticketAsked.existing?.title ?? null}
     onanswer={ticketAnswered}
+  />
+{/if}
+
+{#if resetting}
+  <Confirm
+    title={t("pagesPage.resetCardsTitle")}
+    text={t("pagesPage.resetCardsText", { page: pluginLabel(name) })}
+    action={t("prompt.resetAction")}
+    onanswer={resetAnswered}
   />
 {/if}
 

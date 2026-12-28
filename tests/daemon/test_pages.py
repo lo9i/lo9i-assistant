@@ -284,11 +284,12 @@ async def test_revoking_a_device_ends_the_answers_its_pages_are_streaming(pages)
     assert streamed.status_code == 200 and "two" not in streamed.text
 
 
-async def test_every_page_may_include_lo9is_ask_card_only_on_a_paired_device(service):
+@pytest.mark.parametrize(("file", "offers"), [("ask-card.js", "offerAsk"), ("cards.js", "cards({ grid, key })")])
+async def test_every_page_may_include_lo9is_scripts_only_on_a_paired_device(service, file, offers):
     async with _http(service) as http:
-        assert (await http.get("/_lo9i/ask-card.js")).status_code == 401
+        assert (await http.get(f"/_lo9i/{file}")).status_code == 401
     async with _http(service, await _paired(service)) as http:
-        answer = await http.get("/_lo9i/ask-card.js")
-        assert answer.status_code == 200 and "offerAsk" in answer.text
+        answer = await http.get(f"/_lo9i/{file}")
+        assert answer.status_code == 200 and offers in answer.text
         assert "javascript" in answer.headers["content-type"]
         assert (await http.get("/_lo9i/other.js")).status_code == 404

@@ -12,6 +12,7 @@
   import {
     CONVERSATIONS,
     cardColumns,
+    columnsThatFit,
     dayOf,
     droppedAt,
     masonry,
@@ -61,7 +62,7 @@
 
   let grid = $state<HTMLElement>();
   let gridWidth = $state(0);
-  const available = $derived(grid && gridWidth ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 1);
+  const available = $derived(columnsThatFit(gridWidth, GAP));
   const heights = $state<Record<string, number>>({});
   const placed = $derived(
     masonry(home.data?.cards.map(asked) ?? [], home.data?.cards.map((c) => heights[c.section.id ?? ""] ?? 0) ?? [], available, GAP),

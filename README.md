@@ -136,6 +136,7 @@ New plugins are welcome. To write your own, start from the ones in that reposito
 - [Channel plugins](docs/channel-plugins.md): bring a chat channel
 - [Plugin checks](docs/plugin-checks.md): check the values the user enters before they're saved
 - [Today lists](docs/today-lists.md), [badges](docs/plugin-badges.md) and [the Ask card](docs/ask-card.md): show up in the briefing, on Home and in the sidebar, and take questions on the plugin's page
+- [Page cards](docs/page-cards.md): a plugin's page laid out as Home, its cards moved and resized by the user
 - [Background work](docs/background-work.md) and [notices](docs/plugin-notices.md): tell the user when something ends or happens
 - [Plugin calls](docs/plugin-calls.md): use another plugin's read-only tools
 - [Login session](docs/login-session.md) and [downloads](docs/plugin-downloads.md): open apps on the Mac's screen, and count downloaded files in lo9i's disk use

@@ -1187,6 +1187,29 @@ export class PageQuestionsGroup {
   }
 }
 
+/** How the user laid out the cards of a plugin's page, by the page's `key` for them. */
+export class PageCardsGroup {
+  constructor(private readonly transport: Transport) {}
+
+  /** Null while the page has its own layout. */
+  async load(plugin: string, key: string): Promise<Schemas["PageCard"][] | null> {
+    return (await this.transport.request<Schemas["PageCards"]>("GET", cardsOf(plugin, key))).cards;
+  }
+
+  /** `cards` are all of them, in order. */
+  async save(plugin: string, key: string, cards: Schemas["PageCard"][]): Promise<void> {
+    await this.transport.request("PUT", cardsOf(plugin, key), { cards });
+  }
+
+  async reset(plugin: string, key: string): Promise<void> {
+    await this.transport.request("DELETE", cardsOf(plugin, key));
+  }
+}
+
+function cardsOf(plugin: string, key: string): string {
+  return `${page(plugin)}/cards/${encodeURIComponent(key)}`;
+}
+
 function page(plugin: string): string {
   return `/pages/${encodeURIComponent(plugin)}`;
 }
@@ -1667,6 +1690,7 @@ export class DaemonClient {
   readonly tasks: TasksGroup;
   readonly subagents: SubagentsGroup;
   readonly pageQuestions: PageQuestionsGroup;
+  readonly pageCards: PageCardsGroup;
   readonly runs: RunsGroup;
   readonly repositories: RepositoriesGroup;
   readonly skills: SkillsGroup;
@@ -1714,6 +1738,7 @@ export class DaemonClient {
     this.tasks = new TasksGroup(transport);
     this.subagents = new SubagentsGroup(transport);
     this.pageQuestions = new PageQuestionsGroup(transport);
+    this.pageCards = new PageCardsGroup(transport);
     this.runs = new RunsGroup(transport);
     this.repositories = new RepositoriesGroup(transport);
     this.skills = new SkillsGroup(transport);

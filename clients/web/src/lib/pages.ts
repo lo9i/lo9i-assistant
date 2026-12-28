@@ -1,5 +1,6 @@
 // MCP servers' web pages are served by the daemon on the web app's port plus this
 // (src/lo9i/daemon/pages.py), a different origin, so their scripts can't call the API as the user.
+import { MAX_COLUMNS } from "./home";
 import type { Locale } from "./i18n.svelte";
 import type { ResolvedTheme } from "./theme.svelte";
 
@@ -222,4 +223,47 @@ export function folderPickAsked(
 /** What the frame is sent back: the folder picked for the request `id`, or null. */
 export function folderPicked(id: string, folder: string | null): { type: typeof FOLDER_PICKED; id: string; folder: string | null } {
   return { type: FOLDER_PICKED, id, folder };
+}
+
+/** Page → the web app around it: its cards as the user laid them out (docs/page-cards.md; the page's side is
+ * src/lo9i/daemon/page_assets/cards.js). The app answers the frame alone with the same type, the same `key` and `cards`,
+ * null while the page has its own layout. */
+export const LOAD_CARDS = "lo9i:cards:load";
+/** Page → the web app around it: the user moved or resized one; `cards` are all of them, in order. */
+export const SAVE_CARDS = "lo9i:cards:save";
+/** Page → the web app around it: back to the page's own layout. The app asks the user first, and answers the frame
+ * alone with the same once it's done. */
+export const RESET_CARDS = "lo9i:cards:reset";
+
+/** A card's id and its width in columns, 0 for the one the page gives it. */
+export type PageCard = { id: string; columns: number };
+export type CardsAsked = { load: string } | { save: string; cards: PageCard[] } | { reset: string };
+
+// As the daemon checks them (src/lo9i/core/mcp/page_cards.py).
+const CARD_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const MOST_CARDS = 100;
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) asks for with LOAD_CARDS, SAVE_CARDS or
+ * RESET_CARDS; null for anything else or from anywhere else, cards that aren't ones included. */
+export function cardsAsked(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): CardsAsked | null {
+  const data = event.data as { type?: string; key?: unknown; cards?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin) return null;
+  const key = data?.key;
+  if (typeof key !== "string" || !CARD_NAME.test(key)) return null;
+  if (data?.type === LOAD_CARDS) return { load: key };
+  if (data?.type === RESET_CARDS) return { reset: key };
+  if (data?.type !== SAVE_CARDS || !Array.isArray(data.cards) || data.cards.length > MOST_CARDS) return null;
+  const cards = data.cards.map(cardOf);
+  return cards.every((card) => card !== null) ? { save: key, cards } : null;
+}
+
+function cardOf(value: unknown): PageCard | null {
+  const { id, columns } = (value ?? {}) as Record<string, unknown>;
+  if (typeof id !== "string" || !CARD_NAME.test(id)) return null;
+  if (typeof columns !== "number" || !Number.isInteger(columns) || columns < 0 || columns > MAX_COLUMNS) return null;
+  return { id, columns };
 }
