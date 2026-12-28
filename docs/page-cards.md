@@ -23,7 +23,8 @@ script, served to every page at `/_lo9i/cards.js`:
 - `grid`: the element whose children are the cards, or a selector. Give a selector when the page draws the element again
   (htmx): the new cards take their places without calling it again.
 - `key`: which of the page's layouts it is. A page that shows many things of one kind (a trip each) uses one key, so
-  they all share the layout.
+  they all share the layout. Several grids on one page may share a key too (a month's cards each): a card with the same
+  `data-card` in more than one is placed and sized alike, and the way back is under the last. Call it for each grid.
 - `data-card`: the card's id. Keep it: the layout is saved by it. Ids and keys are up to 64 letters, digits, `-` and `_`.
 - `data-columns`: the width the card has until the user changes it: a number of columns, `full` for the whole width or
   `half` for half the columns there are. Without it, one column.

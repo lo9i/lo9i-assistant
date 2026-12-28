@@ -95,6 +95,32 @@ describe("a page's cards", () => {
     expect(drawn()).toEqual(["a", "c", "b"]);
     expect(document.querySelectorAll(".lo9i-card-resize")).toHaveLength(3);
   });
+
+  it("move alike in every grid with the same key, with one way back", () => {
+    const month = (id: string, cards: string[]) => `<div><div id="${id}">${cards.map(card).join("")}</div></div>`;
+    document.body.innerHTML = month("parts", ["a", "b", "c"]) + month("next", ["b", "c", "d"]);
+    const cards = script();
+    cards({ grid: "#parts", key: "bills" });
+    cards({ grid: "#next", key: "bills" });
+    document.querySelector<HTMLButtonElement>('#next [data-card="c"] button[title="Move up"]')?.click();
+    expect(drawn()).toEqual(["a", "c", "b"]);
+    document.querySelector<HTMLButtonElement>('#parts [data-card="b"] button[title="Move up"]')?.click();
+    expect(drawn()).toEqual(["a", "b", "c"]);
+    expect(document.querySelectorAll(".lo9i-cards-foot")).toHaveLength(1);
+    expect(document.querySelector("#next + .lo9i-cards-foot")).not.toBeNull();
+  });
+
+  it("still move once the page is drawn from its old HTML, as htmx does going back", async () => {
+    script()({ grid: "#parts", key: "trip" });
+    document.querySelector<HTMLButtonElement>('[data-card="c"] button[title="Move up"]')?.click();
+    const old = document.body.innerHTML;
+    document.body.innerHTML = old;
+    await Promise.resolve();
+    document.querySelector<HTMLButtonElement>('[data-card="c"] button[title="Move up"]')?.click();
+    expect(drawn()).toEqual(["c", "a", "b"]);
+    expect(document.querySelectorAll(".lo9i-card-resize, .lo9i-card-grip")).toHaveLength(6);
+    expect(document.querySelectorAll(".lo9i-cards-foot")).toHaveLength(1);
+  });
 });
 
 describe("cardsAsked", () => {

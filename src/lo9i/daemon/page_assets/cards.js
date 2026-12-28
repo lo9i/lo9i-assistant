@@ -189,14 +189,18 @@
     return style;
   }
   let shared = null;
+  // Every grid the page laid out: those with the same key share the layout.
+  const made = [];
 
   class Cards {
     constructor(grid, key) {
       this.where = grid;
+      this.number = made.push(this);
       this.key = key;
       this.origin = webAppOrigin();
       this.grid = null;
       this.cards = new Map();
+      this.dressed = new WeakSet();
       // The user's layout, [{id, columns}]; null for the page's own.
       this.saved = null;
       this.touched = false;
@@ -263,13 +267,18 @@
 
     take(grid) {
       grid.setAttribute("data-lo9i-cards", this.waiting ? "waiting" : this.key);
+      grid.setAttribute("data-lo9i-grid", this.number);
       grid.addEventListener("dragover", (e) => this.dragOver(e));
       grid.addEventListener("drop", (e) => this.drop(e));
     }
 
     /** What the user moves and resizes a card with, as Home's. */
     dress(id, card) {
-      if (card.querySelector(":scope > .lo9i-card-resize")) return;
+      if (this.dressed.has(card)) return;
+      this.dressed.add(card);
+      // Going back, htmx draws the page from its HTML as it was, with these but not what they do.
+      const drawn = ":scope > .lo9i-card-resize, :scope > header > .lo9i-card-tools, :scope > header .lo9i-card-grip";
+      for (const old of card.querySelectorAll(drawn)) old.remove();
       const header = card.querySelector(":scope > header");
       const heading = header?.querySelector("h1, h2, h3, h4");
       const title = (heading ?? card).textContent.trim().replace(/\s+/g, " ").slice(0, 80);
@@ -364,27 +373,38 @@
         const [up, down] = card.querySelectorAll(":scope > header > .lo9i-card-tools > button");
         if (up) [up.disabled, down.disabled] = [i === 0, i === ids.length - 1];
         card.querySelector(":scope > .lo9i-card-resize").setAttribute("aria-valuenow", span);
-        return `[data-lo9i-cards] > [data-card="${ids[i]}"] { order: ${i}; grid-column: ${column} / span ${span}; grid-row: ${place.row} / span ${place.rows}; }`;
+        return `[data-lo9i-grid="${this.number}"] > [data-card="${ids[i]}"] { order: ${i}; grid-column: ${column} / span ${span}; grid-row: ${place.row} / span ${place.rows}; }`;
       });
       // On one column there's nothing to resize.
-      if (available < 2) rules.push("[data-lo9i-cards] > [data-card] > .lo9i-card-resize { display: none; }");
+      if (available < 2)
+        rules.push(`[data-lo9i-grid="${this.number}"] > [data-card] > .lo9i-card-resize { display: none; }`);
       const css = rules.join("\n");
       if (this.places.textContent !== css) this.places.textContent = css;
       this.foot();
     }
 
-    /** Under the grid while the user has a layout of their own: the way back to the page's. */
+    /** The page's other grids with this layout. */
+    alike() {
+      return made.filter((other) => other !== this && other.key === this.key);
+    }
+
+    /** Under the grid (the last of those with this layout) while the user has one of their own: the way back to the
+     * page's. */
     foot() {
       const foot = this.grid?.parentElement?.querySelector(":scope > .lo9i-cards-foot");
-      if (!this.grid || !this.saved) return void foot?.remove();
-      if (foot) return;
-      const made = Object.assign(document.createElement("div"), { className: "lo9i-cards-foot" });
+      const follows = ({ grid }) =>
+        grid?.isConnected && this.grid.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING;
+      if (!this.grid || !this.saved || this.alike().some(follows)) return void foot?.remove();
+      if (foot && foot === this.footer) return;
+      foot?.remove();
+      const footer = Object.assign(document.createElement("div"), { className: "lo9i-cards-foot" });
       const button = Object.assign(document.createElement("button"), { type: "button", innerHTML: icon("reset", 14) });
       button.append(text().reset);
       // The app asks first, in its own dialog, and answers with the same once it's done.
       button.onclick = () => this.tell({ type: RESET, key: this.key });
-      made.append(button);
-      this.grid.after(made);
+      footer.append(button);
+      this.footer = footer;
+      this.grid.after(footer);
     }
 
     // --- What the user changes ---
@@ -396,6 +416,11 @@
         cards.length > MAX_CARDS ? cards.filter((card) => this.cards.has(card.id)).slice(0, MAX_CARDS) : cards;
       this.touched = true;
       this.layOut();
+      for (const other of this.alike()) {
+        other.saved = this.saved;
+        other.touched = true;
+        other.layOut();
+      }
       this.tell({ type: SAVE, key: this.key, cards: this.saved });
     }
 
@@ -501,7 +526,7 @@
 
   /** Lays the cards of `grid` out as lo9i's Home, moved and resized by the user, and keeps the layout in lo9i. `grid`: the
    * element, or a selector for one the page draws again; its cards are its children with `data-card`, an id that stays the
-   * same. `key`: which of the page's layouts it is. */
+   * same. `key`: which of the page's layouts it is; grids with the same one share it. */
   function cards({ grid, key }) {
     if (!NAME.test(key)) throw new Error(`lo9i cards: ${key} isn't a key`);
     new Cards(grid, key);
