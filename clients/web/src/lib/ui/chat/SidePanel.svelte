@@ -94,7 +94,7 @@
   /* Collapsed: as wide as the sidebar's strip, its icons one under another. */
   .panel.strip {
     flex: none;
-    width: 32px;
+    width: 40px;
     min-width: 0;
   }
   .strip header {

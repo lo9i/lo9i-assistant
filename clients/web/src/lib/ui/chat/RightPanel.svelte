@@ -78,7 +78,7 @@
 </script>
 
 {#snippet mark({ icon: Icon, running, pulsing }: Tab)}
-  <Icon size={14} class={pulsing ? "pulsing" : undefined} />
+  <Icon size={16} class={pulsing ? "pulsing" : undefined} />
   {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
 {/snippet}
 
@@ -143,8 +143,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: 0;
     border-radius: var(--radius-md);
@@ -180,18 +180,17 @@
   /* An agent works: its icon goes between the theme's colours, as a slow heartbeat. */
   .icon :global(svg.pulsing) {
     color: var(--color-accent);
-    animation: pulse 2.4s ease-in-out infinite;
+    animation: pulse 1.8s ease-in-out infinite;
   }
   @keyframes pulse {
     0%,
     100% {
       color: var(--color-accent);
+      filter: drop-shadow(0 0 0 transparent);
     }
     50% {
       color: var(--glow);
-    }
-    75% {
-      color: color-mix(in srgb, var(--color-accent) 45%, var(--color-text-primary));
+      filter: drop-shadow(0 0 4px var(--glow)) drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 60%, transparent));
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -201,17 +200,17 @@
   }
   .count {
     position: absolute;
-    top: 0;
-    left: 12px;
-    min-width: 12px;
-    height: 12px;
+    top: -1px;
+    left: 15px;
+    min-width: 14px;
+    height: 14px;
     padding: 0 3px;
     border-radius: var(--radius-full);
     background: var(--glow);
     color: #0b0d12;
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 700;
-    line-height: 12px;
+    line-height: 14px;
     text-align: center;
   }
 </style>
