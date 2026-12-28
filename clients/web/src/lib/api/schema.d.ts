@@ -3647,7 +3647,9 @@ export interface paths {
         put?: never;
         /**
          * Ask From Page
-         * @description Sends the question to the page's conversation, a new one the first time. 404: the plugin has no page.
+         * @description Sends the question, and the files sent with it, to the page's conversation, a new one the first time.
+         *     `context`: what the page says it shows (its network, its last scan), a summary, cut to MAX_CONTEXT. 400:
+         *     neither text nor files. 404: the plugin has no page.
          */
         post: operations["ask_from_page_pages__name__questions_post"];
         delete?: never;
@@ -4852,6 +4854,21 @@ export interface components {
             secrets_set: string[];
             /** Uses Main Values */
             uses_main_values: boolean;
+        };
+        /** Body_ask_from_page_pages__name__questions_post */
+        Body_ask_from_page_pages__name__questions_post: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Context
+             * @default
+             */
+            context: string;
+            /** Files */
+            files?: string[] | null;
         };
         /** Body_channel_message_channels__name__messages_post */
         Body_channel_message_channels__name__messages_post: {
@@ -7239,16 +7256,6 @@ export interface components {
         PageConversation: {
             /** Thread Id */
             thread_id: string | null;
-        };
-        /** PageQuestion */
-        PageQuestion: {
-            /** Text */
-            text: string;
-            /**
-             * Context
-             * @default
-             */
-            context: string;
         };
         /** PageQuestionStarted */
         PageQuestionStarted: {
@@ -15471,9 +15478,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["PageQuestion"];
+                "multipart/form-data": components["schemas"]["Body_ask_from_page_pages__name__questions_post"];
             };
         };
         responses: {

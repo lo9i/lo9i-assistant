@@ -48,13 +48,15 @@ class MessagingMixin(HandoffsMixin, RunsMixin, ConversationsMixin, TitlesMixin):
         brief: str = "",
         saved: Sequence[dict[str, str]] = (),
         resent: bool = False,
+        asked_from: Sequence[Block] = (),
     ) -> AsyncIterator[Event]:
         """`brief`: for a coding task the assistant wrote for the agent it handed the conversation to
         (daemon/queued.py), the agent's name, kept on the message so the apps don't show it as the user's
         (core/conversation/briefs.py). `saved`: files sent with it that are already saved under the uploads dir
         (a message kept in core/conversation/queued.py), their references, which go before `attachments`.
         `resent`: it's messages the agent hadn't taken, sent again, kept on the message so the apps show it as
-        those (core/conversation/resent.py)."""
+        those (core/conversation/resent.py). `asked_from`: turn header notes saying where it was written, last among
+        them (a plugin page's Ask card, page_questions.py); an agent the conversation is handed to doesn't get them."""
         if session.thread_id in self._ended_anonymous:
             async for event in self._anonymous_ended():
                 yield event
@@ -78,7 +80,7 @@ class MessagingMixin(HandoffsMixin, RunsMixin, ConversationsMixin, TitlesMixin):
                 yield event
         else:
             words = "\n\n".join(part for part in [text, *(t.text for t in transcripts)] if part.strip())
-            notes = await self._notes_for(session, words)
+            notes = [*await self._notes_for(session, words), *asked_from]
             message = _message(session, [*notes, *voice_blocks, *content], brief=brief, resent=resent)
             async for event in self._run(session, {"messages": [message]}, text=text, brief=brief, resent=resent):
                 yield event

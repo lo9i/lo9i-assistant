@@ -67,18 +67,31 @@ async function press(label: string): Promise<void> {
   await settle();
 }
 async function write(question: string): Promise<void> {
-  const input = document.querySelector<HTMLTextAreaElement>("form textarea")!;
+  const input = document.querySelector<HTMLTextAreaElement>(".panel textarea")!;
   input.value = question;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
   await settle();
 }
 
+const shot = () => new File(["png"], "image.png", { type: "image/png" });
+const chips = () => [...document.querySelectorAll(".chip-name")].map((c) => c.textContent);
+/** Files on their way in, as a paste or a drop brings them; jsdom has neither event's data. */
+async function bring(type: "paste" | "drop", target: string, data: object): Promise<Event> {
+  const key = type === "paste" ? "clipboardData" : "dataTransfer";
+  const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { [key]: data });
+  document.querySelector(target)!.dispatchEvent(event);
+  await settle();
+  return event;
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
+  URL.createObjectURL = () => "blob:shot";
+  URL.revokeObjectURL = () => {};
   Element.prototype.scrollTo = () => {};
   hub = new EventHub();
-  fakes.daemon = { client: { clientId: "c" }, hub, chats: { opened: fakes.opened }, notices: { report: vi.fn() } };
+  fakes.daemon = { client: { clientId: "c" }, hub, chats: { opened: fakes.opened }, notices: { report: vi.fn(), notify: vi.fn() } };
   fakes.opened.mockResolvedValue(null);
   fakes.pageQuestions.conversation.mockResolvedValue(null);
   fakes.pageQuestions.ask.mockResolvedValue({ thread_id: "t1", run_id: "r1" });
@@ -152,7 +165,7 @@ describe("the Ask card", () => {
     ran = { r1: [{ type: "TextDelta", text: "One thing." }, seat], r2: [{ type: "TextDelta", text: "Booked." }, { type: "Done" }] };
     await show();
     await write("Book it");
-    expect(fakes.pageQuestions.ask).toHaveBeenCalledWith("trips", "Book it", "The trip: Lisbon");
+    expect(fakes.pageQuestions.ask).toHaveBeenCalledWith("trips", "Book it", [], "The trip: Lisbon");
     expect(fakes.opened).toHaveBeenCalledWith("t1");
     expect(document.querySelector(".scrim")).toBeNull();
     fakes.conversations.approvals.mockResolvedValue([seat]);
@@ -214,7 +227,7 @@ describe("the Ask card", () => {
     await write("Hi");
     expect(text()).not.toContain("choices:");
     await press("Yes");
-    expect(fakes.pageQuestions.ask).toHaveBeenLastCalledWith("trips", "Yes", "The trip: Lisbon");
+    expect(fakes.pageQuestions.ask).toHaveBeenLastCalledWith("trips", "Yes", [], "The trip: Lisbon");
   });
 
   it("shows what's written in the conversation elsewhere, but not its own runs twice", async () => {
@@ -229,5 +242,49 @@ describe("the Ask card", () => {
     hub.dispatch({ kind: "run", data: { run_id: "r9", thread_id: "t1" } } as never);
     await settle();
     expect(text()).toContain("From Chat");
+  });
+
+  it("takes a screenshot pasted only as a clipboard item, shows it and sends it alone", async () => {
+    ran = { r1: [{ type: "Done" }] };
+    await show();
+    const pasted = await bring("paste", ".panel textarea", { files: [], items: [{ kind: "file", getAsFile: shot }] });
+    expect(pasted.defaultPrevented).toBe(true);
+    expect(document.querySelector(".chip img")?.getAttribute("src")).toBe("blob:shot");
+    const [name] = chips();
+    expect(name).toMatch(/^pasted-\d{6}\.png$/);
+    await write("");
+    const [, question, files] = fakes.pageQuestions.ask.mock.calls[0];
+    expect([question, files.map((f: File) => f.name)]).toEqual(["", [name]]);
+    expect(chips()).toEqual([]);
+    expect(document.querySelector(".mine")?.textContent).toContain(name);
+  });
+
+  it("takes files dropped anywhere on the panel, and gives them back when they couldn't be sent", async () => {
+    fakes.pageQuestions.ask.mockRejectedValue(new Error("away"));
+    await show();
+    const file = new File(["x"], "plan.pdf", { type: "application/pdf" });
+    await bring("drop", ".exchange", { types: ["Files"], files: [file], items: [] });
+    expect(chips()).toEqual(["plan.pdf"]);
+    await write("Read it");
+    expect(fakes.pageQuestions.ask).toHaveBeenCalledWith("trips", "Read it", [file], "The trip: Lisbon");
+    expect(chips()).toEqual(["plan.pdf"]);
+    expect(document.querySelector("textarea")!.value).toBe("Read it");
+  });
+
+  it("keeps what's written while a reply is on its way", async () => {
+    let finish = () => {};
+    fakes.followRunBatches.mockImplementation(async function* () {
+      await new Promise<void>((done) => (finish = done));
+      yield [{ type: "Done" }];
+    });
+    await show();
+    await write("First");
+    await write("Second");
+    expect(fakes.pageQuestions.ask).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("textarea")!.value).toBe("Second");
+    finish();
+    await settle();
+    await write("Second");
+    expect(fakes.pageQuestions.ask).toHaveBeenCalledTimes(2);
   });
 });

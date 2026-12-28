@@ -2,25 +2,22 @@
 page, so only it, not the plugin page's scripts, calls these. Each plugin page has its conversation
 (core/agent/page_questions.py); a question runs there as any message, followed as any run."""
 
-from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel
 
 from lo9i.core.agent import AssistantService, PageQuestionError
 from lo9i.core.agent.session import Session
 from lo9i.core.config import settings
 from lo9i.core.conversation.held import from_app
-from lo9i.core.i18n import message
+from lo9i.core.i18n import message, said
+from lo9i.daemon.attached import attachments_of
 from lo9i.daemon.runs import RunHub
 from lo9i.protocol import CLIENT_ID_HEADER
 
 # The card is part of the web app, so its questions come from its channel.
 CHANNEL = "web"
-
-
-class PageQuestion(BaseModel):
-    text: str = Field(min_length=1, max_length=20_000)
-    # What the page says it shows (its network, its last scan): a summary, cut to MAX_CONTEXT.
-    context: str = Field("", max_length=20_000)
 
 
 class PageConversation(BaseModel):
@@ -46,14 +43,25 @@ def add_page_question_routes(app: FastAPI, service: AssistantService, hub: RunHu
         return PageConversation(thread_id=None)
 
     @app.post("/pages/{name}/questions")
-    async def ask_from_page(name: str, body: PageQuestion, request: Request) -> PageQuestionStarted:
-        """Sends the question to the page's conversation, a new one the first time. 404: the plugin has no page."""
+    async def ask_from_page(
+        name: str,
+        request: Request,
+        text: Annotated[str, Form()] = "",
+        context: Annotated[str, Form(max_length=20_000)] = "",
+        files: Annotated[list[UploadFile] | None, File()] = None,
+    ) -> PageQuestionStarted:
+        """Sends the question, and the files sent with it, to the page's conversation, a new one the first time.
+        `context`: what the page says it shows (its network, its last scan), a summary, cut to MAX_CONTEXT. 400:
+        neither text nor files. 404: the plugin has no page."""
+        if not text.strip() and not files:
+            raise HTTPException(400, said("Write a message or attach a file."))
+        attachments = await attachments_of(files)
         try:
             thread_id = await service.page_question_thread(settings.owner_id, name)
         except PageQuestionError as e:
             raise HTTPException(404, message(e)) from e
         client_id = request.headers.get(CLIENT_ID_HEADER, "")
         session = Session(settings.owner_id, CHANNEL, thread_id, from_app(client_id))
-        events = service.ask_from_page(session, name, body.text, body.context)
-        run = hub.start(thread_id, events, CHANNEL, client_id, body.text)
+        events = service.ask_from_page(session, name, text, context, attachments)
+        run = hub.start(thread_id, events, CHANNEL, client_id, text)
         return PageQuestionStarted(thread_id=thread_id, run_id=run.id)

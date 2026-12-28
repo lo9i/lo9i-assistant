@@ -139,7 +139,6 @@ from lo9i.core.agent import (
     WebSearchStatus,
 )
 from lo9i.core.anonymous import is_anonymous
-from lo9i.core.attachments import Attachment
 from lo9i.core.channels.chat.conversations import ChannelChats
 from lo9i.core.channels.chat.port import ChatLimits
 from lo9i.core.config import settings
@@ -174,6 +173,7 @@ from lo9i.core.usage.limits import SpendingLimits, SpendingLimitsError
 from lo9i.core.voice.realtime import RealtimeError
 from lo9i.daemon import host
 from lo9i.daemon.approvals import add_approval_routes
+from lo9i.daemon.attached import attachments_of
 from lo9i.daemon.auth import (
     DeviceCookie,
     DeviceStreams,
@@ -1045,7 +1045,7 @@ def _add_run_routes(
         text: Annotated[str, Form()] = "",
         files: Annotated[list[UploadFile] | None, File()] = None,
     ) -> RunStarted:
-        attachments = [await _attachment(f) for f in files or []]
+        attachments = await attachments_of(files)
         session = _app_session(request, channel, thread_id)
         client_id = _client_id(request)
         clients.on_thread(client_id, thread_id)
@@ -1078,7 +1078,7 @@ def _add_run_routes(
         """Where the first message of a conversation opened for no topic goes: on in the conversation it's about,
         or in the new one, by its text and what its voice recordings say. Nothing is sent; the client sends it
         there."""
-        attachments = [await _attachment(f) for f in files or []]
+        attachments = await attachments_of(files)
         return Routed(thread_id=await service.route_first_message(settings.owner_id, text, attachments))
 
     @app.post("/threads/{thread_id}/approvals")
@@ -1279,7 +1279,7 @@ def _add_handoff_routes(app: FastAPI, service: AssistantService) -> None:
         take messages while it works."""
         if not text.strip() and not files:
             raise HTTPException(400, said("Write a message or attach a file."))
-        attachments = [await _attachment(f) for f in files or []]
+        attachments = await attachments_of(files)
         try:
             await service.message_agent(settings.owner_id, thread_id, text, attachments)
         except HandoffError as e:
@@ -1761,7 +1761,7 @@ def _add_channel_chat_routes(app: FastAPI, service: AssistantService, chats: Cha
         """`voice`: the message was a voice note (Settings → Audio can speak only those replies). `reply_to`:
         the id of the message it replies to, whose conversation it goes on in; `message`: its own id."""
         _require_channel(request, name)
-        attachments = [await _attachment(f) for f in files or []]
+        attachments = await attachments_of(files)
         chats.spawn(chats.message(name, chat, text, attachments, voice, reply_to, message))
         return Ok()
 
@@ -2480,7 +2480,7 @@ def _add_task_routes(app: FastAPI, service: AssistantService) -> None:
         task can't start."""
         if not text.strip() and not files:
             raise HTTPException(400, said("Write a message or attach a file."))
-        attachments = [await _attachment(f) for f in files or []]
+        attachments = await attachments_of(files)
         call = service.message_task_session(settings.owner_id, thread_id, session_id, text.strip(), attachments)
         return TaskMessageSent(sent=await _task_session_call(call))
 
@@ -2907,13 +2907,6 @@ async def _log_events(entries: AsyncGenerator[LogPage | LogEntry]):
         async for item in entries:
             kind = "entry" if isinstance(item, LogEntry) else "page"
             yield {"event": kind, "data": json.dumps(asdict(item))}
-
-
-async def _attachment(upload: UploadFile) -> Attachment:
-    data = await upload.read()
-    return Attachment(
-        name=upload.filename or "file", media_type=upload.content_type or "application/octet-stream", data=data
-    )
 
 
 async def _sse(events):

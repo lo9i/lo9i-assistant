@@ -1176,9 +1176,14 @@ export class PageQuestionsGroup {
     await this.transport.request("DELETE", `${page(plugin)}/conversation`);
   }
 
-  /** Sends the question, with what the page says it shows, to the page's conversation (a new one the first time). */
-  ask(plugin: string, text: string, context: string): Promise<Schemas["PageQuestionStarted"]> {
-    return this.transport.request("POST", `${page(plugin)}/questions`, { text, context });
+  /** Sends the question and its files, with what the page says it shows, to the page's conversation (a new one the
+   * first time). */
+  ask(plugin: string, text: string, files: File[], context: string): Promise<Schemas["PageQuestionStarted"]> {
+    const form = new FormData();
+    form.append("text", text);
+    form.append("context", context);
+    files.forEach((file) => form.append("files", file, file.name));
+    return this.transport.request("POST", `${page(plugin)}/questions`, form);
   }
 
   /** Answers what the run in the page's conversation waits for, by interrupt id; the run goes on as a new one. */

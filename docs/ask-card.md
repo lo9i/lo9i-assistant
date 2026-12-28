@@ -42,14 +42,17 @@ only tells the app that the page offers the card and what it's about (`lo9i:ask-
 The panel asks the daemon (`clients/web/src/lib/askExchange.svelte.ts`, `daemon/page_questions.py`):
 
 - `GET /pages/<plugin>/conversation`: the page's conversation, or null.
-- `POST /pages/<plugin>/questions` with `{text, context}`: sends the question to the page's conversation, a new one the
-  first time, and answers `{thread_id, run_id}`. The panel follows the run as Chat does. 404 when the plugin has no page.
+- `POST /pages/<plugin>/questions` with a form of `text`, `context` and `files`: sends the question, and the files sent
+  with it, to the page's conversation, a new one the first time, and answers `{thread_id, run_id}`. The panel follows the run as Chat does. 404 when the plugin has no page.
 - `DELETE /pages/<plugin>/conversation`: the next question starts a new conversation. The old one stays in the list.
 
 The question runs as a message of that conversation, on channel `web` (`core/agent/page_questions.py`). Its turn header
 says it was asked from the plugin's page, and gives the context as data from outside the user
 (`core/conversation/page_conversations.py`, `core/untrusted.py`). A page shows what others can name, like a Wi-Fi
 network, so the run asks the user before anything that changes things.
+
+Questions are written in Chat's own message box (`lib/ui/chat/Composer.svelte`), so an image pasted, files dropped on the
+panel and files attached show and go with the question as in Chat. They can be sent without text.
 
 The panel stays open or closed across pages and reloads, kept per browser. × closes it, and so does Esc, unless the page
 has the focus: then Esc is the page's.

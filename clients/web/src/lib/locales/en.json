@@ -140,7 +140,6 @@
     "tab": "Ask",
     "title": "Ask the assistant",
     "placeholder": "Ask about this page…",
-    "send": "Ask",
     "thinking": "Thinking…",
     "usingTool": "Looking into it…",
     "waiting": "It needs you in its conversation: open it to go on.",

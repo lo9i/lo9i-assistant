@@ -1,15 +1,13 @@
 """Questions asked from a plugin's web page, in its Ask card (docs/ask-card.md): each page has a conversation of its
 own (core/conversation/page_conversations.py), which its questions go on in, never the inbox."""
 
-from collections.abc import AsyncIterator
-from datetime import UTC, datetime
-
-from langchain_core.messages import HumanMessage
+from collections.abc import AsyncIterator, Sequence
 
 from lo9i.core import conversations
 from lo9i.core.agent.messaging import MessagingMixin
 from lo9i.core.agent.session import Session
-from lo9i.core.conversation import handoffs, page_conversations, turn_header
+from lo9i.core.attachments import Attachment
+from lo9i.core.conversation import page_conversations
 from lo9i.core.events import Event
 from lo9i.core.i18n import said
 from lo9i.core.mcp import servers
@@ -42,21 +40,14 @@ class PageQuestionsMixin(MessagingMixin):
         """The page's next question starts a new conversation; the one before stays."""
         await page_conversations.forget(self._storage.store, user_id, plugin)
 
-    async def ask_from_page(self, session: Session, plugin: str, question: str, context: str) -> AsyncIterator[Event]:
-        """The question as a message of the page's conversation, its turn header saying where it was asked and what
-        the page shows. A conversation handed to an agent gets it there, as any message."""
-        await self._note_activity(session, question)
-        handoff = await handoffs.current(self._storage.store, session.user_id, session.thread_id)
-        if handoff is not None:
-            events = self._to_agent(session, handoff, question, [], [])
-        else:
-            notes = [*await self._header_notes(session, question), page_conversations.note(plugin, context)]
-            header = turn_header.header_block(session.channel, datetime.now(UTC))
-            message = HumanMessage([header, *notes, {"type": "text", "text": question}])
-            events = self._run(session, {"messages": [message]}, text=question)
-        async for event in events:
+    async def ask_from_page(
+        self, session: Session, plugin: str, question: str, context: str, attachments: Sequence[Attachment] = ()
+    ) -> AsyncIterator[Event]:
+        """The question, with its files, as any message of the page's conversation, its turn header saying where it
+        was asked and what the page shows. A conversation handed to an agent gets it there, as any message."""
+        asked_from = [page_conversations.note(plugin, context)]
+        async for event in self.send(session, question, attachments, asked_from=asked_from):
             yield event
-        self._title_in_background(session)
 
     async def _require_page(self, plugin: str) -> None:
         try:

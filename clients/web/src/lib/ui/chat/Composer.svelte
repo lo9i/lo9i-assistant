@@ -14,6 +14,7 @@
   import { Recorder } from "$lib/microphone.svelte";
 
   type Props = {
+    /** What was sent last isn't done: with no reply `running` to queue behind, the box keeps what's in it until it is. */
     busy: boolean;
     running: boolean;
     onsend: (text: string, files: File[]) => void;
@@ -84,6 +85,10 @@
 
   $effect(() => () => previews.forEach((url) => url && URL.revokeObjectURL(url)));
 
+  export function focus(): void {
+    box?.focus();
+  }
+
   function type(value: string): void {
     text = value;
     highlight = 0;
@@ -123,7 +128,7 @@
       else run(command.name, command.arg);
       return;
     }
-    if (!hasMessage) return;
+    if (!hasMessage || (busy && !running)) return;
     // While a reply runs, this page's or one started elsewhere, the message waits in the conversation's queue and goes
     // out when it's done.
     if (running && !steering) {
@@ -316,7 +321,7 @@
           <Mic size={16} />
         </button>
       {/if}
-      <button class="send" aria-label={t("composer.send")} onclick={submit} disabled={!hasMessage}>
+      <button class="send" aria-label={t("composer.send")} onclick={submit} disabled={!hasMessage || busy}>
         <ArrowUp size={14} />
       </button>
     {/if}

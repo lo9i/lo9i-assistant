@@ -57,16 +57,20 @@ export class AskExchange {
     if (run.thread_id === this.threadId && !this.busy && !this.shown.has(run.run_id)) void this.load();
   }
 
-  /** Asks `text`, with what the page shows (`context`); while the run waits for an answer, it takes that one's place, as
+  /** Asks `text`, with `files` and what the page shows (`context`); while the run waits for an answer, it takes that one's place, as
    * any message there. `asked` hears the conversation once it's there. False when it couldn't be sent. */
-  async send(text: string, context: () => Promise<string>, asked: (threadId: string) => void): Promise<boolean> {
-    if (!text || this.busy) return false;
+  async send(text: string, files: File[], context: () => Promise<string>, asked: (threadId: string) => void): Promise<boolean> {
+    if ((!text && files.length === 0) || this.busy) return false;
     const [before, waiting] = [this.transcript, this.pending];
     let sent = false;
     await this.show(async (signal) => {
       this.wait([]);
-      this.transcript = addUser(this.transcript, text, []);
-      const { thread_id, run_id } = await this.client.pageQuestions.ask(this.plugin, text, await context());
+      this.transcript = addUser(
+        this.transcript,
+        text,
+        files.map((f) => f.name),
+      );
+      const { thread_id, run_id } = await this.client.pageQuestions.ask(this.plugin, text, files, await context());
       sent = true;
       this.threadId = thread_id;
       await this.follow(run_id, signal, () => asked(thread_id));

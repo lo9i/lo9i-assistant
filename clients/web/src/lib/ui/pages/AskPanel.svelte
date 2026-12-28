@@ -2,11 +2,12 @@
   // The Ask card of a plugin's page (docs/ask-card.md), in the same place on all of them: a tab at the page's right edge,
   // which opens a narrow panel over it with the page's own conversation, never the inbox. The page only says it can be
   // asked about and what it shows (lib/askCard.ts). What the assistant needs from the user (an approval, a question) is
-  // asked and answered in the panel, with Chat's own dialogs drawn in place.
+  // asked and answered in the panel, with Chat's own dialogs drawn in place. Questions are written in Chat's own message
+  // box (Composer), files pasted, dropped on the panel or attached included.
   import { onMount, tick } from "svelte";
-  import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import MessageCircleQuestion from "@lucide/svelte/icons/message-circle-question";
+  import Paperclip from "@lucide/svelte/icons/paperclip";
   import Plus from "@lucide/svelte/icons/plus";
   import X from "@lucide/svelte/icons/x";
   import { DaemonClient } from "$lib/api/client";
@@ -16,6 +17,7 @@
   import { askCardShown } from "$lib/askCardShown.svelte";
   import { AskExchange } from "$lib/askExchange.svelte";
   import { answerable } from "$lib/chat/choices";
+  import { carriesFiles, droppedFiles } from "$lib/chat/dropped";
   import type { ChatItem } from "$lib/chat/transcript";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
@@ -23,6 +25,7 @@
   import { pluginLabel } from "$lib/plugins";
   import { askPanel } from "$lib/sidebar.svelte";
   import ApprovalModal from "$lib/ui/chat/ApprovalModal.svelte";
+  import Composer from "$lib/ui/chat/Composer.svelte";
   import { provideInlineDialogs } from "$lib/ui/inlineDialogs";
   import Markdown from "$lib/ui/Markdown.svelte";
   import { openConversation } from "$lib/ui/openConversation";
@@ -44,7 +47,8 @@
 
   let offer = $state<{ about: string } | null>(null);
   let question = $state("");
-  let input = $state<HTMLTextAreaElement | null>(null);
+  let files = $state<File[]>([]);
+  let input = $state<Composer | null>(null);
   let tab = $state<HTMLButtonElement | null>(null);
   let panel = $state<HTMLElement | null>(null);
   let body = $state<HTMLElement | null>(null);
@@ -103,25 +107,24 @@
     if (event.target === document.body || panel?.contains(event.target as Node)) void show(false);
   }
 
-  async function send(text: string): Promise<boolean> {
+  async function send(text: string, attached: File[] = []): Promise<boolean> {
     const page = frame?.contentWindow;
     const context = () => (page && offer ? askPage(page, pagesOrigin(window.location), window) : Promise.resolve(""));
     // Listed with the open conversations, as one written in Chat, without leaving the page.
-    return await exchange.send(text, context, (threadId) => void chats.opened(threadId).catch((e: unknown) => notices.report(e)));
+    return await exchange.send(text, attached, context, (threadId) => void chats.opened(threadId).catch((e: unknown) => notices.report(e)));
   }
 
-  async function submit(event?: SubmitEvent): Promise<void> {
-    event?.preventDefault();
-    const text = question.trim();
-    if (!text || exchange.busy) return;
-    question = "";
-    if (!(await send(text))) question ||= text;
+  /** The box was emptied as it was sent: it gets back what didn't go, unless something was written meanwhile. */
+  async function submit(text: string, attached: File[]): Promise<void> {
+    if (!(await send(text, attached)) && !question && files.length === 0) [question, files] = [text, attached];
   }
 
-  function onenter(event: KeyboardEvent): void {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  function drop(event: DragEvent): void {
+    if (!event.dataTransfer || !carriesFiles(event.dataTransfer)) return;
     event.preventDefault();
-    void submit();
+    const dropped = droppedFiles(event.dataTransfer);
+    files = [...files, ...dropped.files];
+    if (dropped.folders) notices.notify(t("chat.noFolders"), "warning");
   }
 
   async function startNew(): Promise<void> {
@@ -140,7 +143,17 @@
       {#if waiting}<i class="dot" role="img" aria-label={t("nav.waiting")} title={t("nav.waiting")}></i>{/if}
     </button>
 
-    <div class="panel" class:open role="dialog" aria-label={t("askCard.title")} tabindex="-1" inert={!open} bind:this={panel}>
+    <div
+      class="panel"
+      class:open
+      role="dialog"
+      aria-label={t("askCard.title")}
+      tabindex="-1"
+      inert={!open}
+      bind:this={panel}
+      ondragover={(e) => carriesFiles(e.dataTransfer) && e.preventDefault()}
+      ondrop={drop}
+    >
       <header>
         <div class="about">
           <p class="text-caption">{t("askCard.title")}</p>
@@ -173,7 +186,12 @@
       <div class="exchange" bind:this={body} aria-live="polite">
         {#each items as item (item.id)}
           {#if item.kind === "user"}
-            <p class="mine">{item.text}</p>
+            <div class="mine">
+              {#if item.text}<p>{item.text}</p>{/if}
+              {#each item.files as file, i (i)}
+                <span class="file"><Paperclip size={12} />{file}</span>
+              {/each}
+            </div>
           {:else if item.kind === "assistant" && said(item)}
             <div class="prose reply"><Markdown text={said(item)} /></div>
           {:else if item.kind === "error"}
@@ -211,24 +229,22 @@
         {#if exchange.problem}<p class="error-text">{exchange.problem}</p>{/if}
       </div>
 
-      <form onsubmit={submit}>
-        <textarea
-          class="input"
-          rows="1"
+      <div class="box">
+        <Composer
           bind:this={input}
-          bind:value={question}
+          bind:text={question}
+          bind:files
+          busy={exchange.busy}
+          running={false}
+          compact
+          commands={false}
+          voice={false}
           placeholder={exchange.asked ? t("askCard.orWrite") : t("askCard.placeholder")}
-          aria-label={t("askCard.placeholder")}
-          maxlength="4000"
-          onkeydown={onenter}></textarea>
-        <button
-          class="btn btn--primary btn--icon send"
-          type="submit"
-          title={t("askCard.send")}
-          aria-label={t("askCard.send")}
-          disabled={exchange.busy || !question.trim()}><ArrowUp size={14} /></button
-        >
-      </form>
+          onsend={submit}
+          onstop={() => {}}
+          oncommand={() => {}}
+        />
+      </div>
     </div>
   </div>
 {/if}
@@ -359,7 +375,20 @@
     padding: 6px 10px;
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+    overflow-wrap: anywhere;
+  }
+  .mine p {
     white-space: pre-wrap;
+  }
+  .file {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+  .file > :global(svg) {
+    flex: none;
   }
   .reply {
     min-width: 0;
@@ -380,35 +409,8 @@
     height: 12px;
     border-width: 2px;
   }
-  form {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    padding: 8px 10px 10px;
+  .box {
+    padding: 2px 10px 10px;
     border-top: 1px solid var(--color-border);
-  }
-  textarea {
-    field-sizing: content;
-    min-height: 32px;
-    max-height: 120px;
-    padding: 6px 10px;
-    resize: none;
-  }
-  /* Clearly on once there's something to ask; before that a quiet outline rather than a faded block. */
-  .send {
-    --btn-icon-size: 32px;
-    flex: none;
-    color: var(--color-action-on-primary);
-  }
-  .send:hover:not(:disabled) {
-    color: var(--color-action-on-primary);
-    background: var(--color-action-primary);
-  }
-  .send:disabled {
-    opacity: 1;
-    cursor: default;
-    background: transparent;
-    border-color: var(--color-border);
-    color: var(--color-text-faint);
   }
 </style>
