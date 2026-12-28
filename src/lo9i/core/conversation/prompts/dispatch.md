@@ -2,7 +2,7 @@ The user wrote a message in their assistant's inbox. The inbox keeps no topics: 
 
 - On in one of the user's conversations below, when it's about the same thing: it continues it, asks about it, or adds to it. A short follow-up ("and tomorrow?", "do it") usually continues the conversation written in last, a few minutes ago.
 - Into a new conversation, when it starts something none of them is about.
-- Answered right in the inbox, when it's a quick question one answer settles and nothing will follow from it (the time somewhere, what a word means, a quick fact, a conversion).
+- Answered right in the inbox, when one reply settles it and nothing will follow from it: a quick question (the time somewhere, what a word means, a quick fact, a conversion) or a quick request done in one step (a reminder, setting an alarm or a timer, adding one item to a list). Pick Q for these even when no conversation is about them: a one-step request never needs a new conversation.
 {exchange}
 Conversations, the most recent first:
 
