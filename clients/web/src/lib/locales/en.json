@@ -1401,7 +1401,10 @@
     "addressIt": "Address them",
     "noText": "No description.",
     "resetCardsTitle": "Go back to the original layout?",
-    "resetCardsText": "The cards of {page} go back to the order and widths they came with."
+    "resetCardsText": "The cards of {page} go back to the order and widths they came with.",
+    "leaveTitle": "Leave without saving?",
+    "leaveText": "{page} has changes you haven't saved. Leaving loses them.",
+    "leave": "Leave"
   },
   "pair": {
     "title": "Pair this browser",

@@ -1401,7 +1401,10 @@
     "addressIt": "Resolverlos",
     "noText": "Sin descripción.",
     "resetCardsTitle": "¿Volver a la disposición original?",
-    "resetCardsText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron."
+    "resetCardsText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron.",
+    "leaveTitle": "¿Salir sin guardar?",
+    "leaveText": "{page} tiene cambios que no guardaste. Si sales, se pierden.",
+    "leave": "Salir"
   },
   "pair": {
     "title": "Vincular este navegador",

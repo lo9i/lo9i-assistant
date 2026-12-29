@@ -225,6 +225,22 @@ export function folderPicked(id: string, folder: string | null): { type: typeof 
   return { type: FOLDER_PICKED, id, folder };
 }
 
+/** Page → the web app around it: whether it has changes the user hasn't saved (the projects page's editor). Going to
+ * another of the app's pages takes the frame away without the browser asking the page, so the app asks the user. */
+export const UNSAVED = "lo9i:unsaved";
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) says with UNSAVED; null for anything else or
+ * from anywhere else. */
+export function unsavedSaid(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): boolean | null {
+  const data = event.data as { type?: string; unsaved?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin || data?.type !== UNSAVED) return null;
+  return typeof data.unsaved === "boolean" ? data.unsaved : null;
+}
+
 /** Page → the web app around it: its cards as the user laid them out (docs/page-cards.md; the page's side is
  * src/lo9i/daemon/page_assets/cards.js). The app answers the frame alone with the same type, the same `key` and `cards`,
  * null while the page has its own layout. */

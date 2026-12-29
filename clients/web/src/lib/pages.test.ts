@@ -13,6 +13,8 @@ import {
   themeMessage,
   ticketBrief,
   ticketPreview,
+  UNSAVED,
+  unsavedSaid,
   workAsked,
   workStates,
 } from "./pages";
@@ -195,5 +197,20 @@ describe("folderPickAsked", () => {
   it("answers with the request's id and the folder, or null when cancelled", () => {
     expect(folderPicked("pick-1", "/Users/me/app")).toEqual({ type: FOLDER_PICKED, id: "pick-1", folder: "/Users/me/app" });
     expect(folderPicked("pick-1", null)).toEqual({ type: FOLDER_PICKED, id: "pick-1", folder: null });
+  });
+});
+
+describe("unsavedSaid", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const said = (data: unknown, from = { origin, source: frame }) => unsavedSaid({ ...from, data }, frame, origin);
+
+  it("takes only a yes or no from the page's own frame", () => {
+    expect(said({ type: UNSAVED, unsaved: true })).toBe(true);
+    expect(said({ type: UNSAVED, unsaved: false })).toBe(false);
+    expect(said({ type: UNSAVED, unsaved: "yes" })).toBeNull();
+    expect(said({ type: PICK_FOLDER, unsaved: true })).toBeNull();
+    expect(said({ type: UNSAVED, unsaved: true }, { origin: "http://evil.example", source: frame })).toBeNull();
+    expect(said({ type: UNSAVED, unsaved: true }, { origin, source: {} as MessageEventSource })).toBeNull();
   });
 });

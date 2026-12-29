@@ -16,6 +16,7 @@ A page is framed in the web app from its own origin, so it can't call lo9i's API
 - **Hand work to a coding agent**: `lo9i:hand-to-agent` `{command, folder}` opens a conversation handed to it; with `ticket` `{tracker, key, title, url, text}` the agent works on it once the user says yes; with `feedback: true` too, it addresses a pull request, at once if `lo9i:pressed` was sent from the user's click.
 - **How that work goes**: `lo9i:work-states` `{links}`, answered with the same type and `{states}` by link.
 - **Pick a folder**: `lo9i:pick-folder` `{id, start}` opens lo9i's folder tree, answered with `lo9i:folder-picked` `{id, folder}` (null when cancelled).
+- **Unsaved changes**: `lo9i:unsaved` `{unsaved}` (true or false, as it changes) has the app ask before going to another of its pages; for the rest (a reload, a link in the page) the page asks with its own `beforeunload`.
 - **Theme**: `?theme=light|dark` on the first address, then `lo9i:theme` `{theme}` messages when it changes.
 - **Language**: `?lang=en|es` on the address; the page is loaded again when it changes.
 - **Open at a place**: `/pages/<name>?path=titles/12`; a tool that gives `page_path` gets Home's items linked there (`core/home/model.py`).

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { goto } from "$app/navigation";
+  import { beforeNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
@@ -16,6 +16,7 @@
     pageUrl,
     themeMessage,
     ticketBrief,
+    unsavedSaid,
     workAsked,
     workStates,
     Press,
@@ -63,6 +64,8 @@
   function heard(event: MessageEvent): void {
     const active = navigator.userActivation?.isActive ?? false;
     if (press.heard(event, frame?.contentWindow, pagesOrigin(window.location), active)) return;
+    const said = unsavedSaid(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (said !== null) return void (unsaved = said);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (asked) return void (asked.ticket ? askTicket(asked, asked.ticket) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
@@ -71,6 +74,23 @@
     if (work) void ("open" in work ? openWork(work.open) : tellStates(work.links));
     const cards = cardsAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (cards) void ("reset" in cards ? (resetting = cards) : answerCards(cards));
+  }
+
+  // The page has changes not saved: going elsewhere in the app asks first. Leaving the app, the browser asks the page.
+  let unsaved = false;
+  let leavingTo = $state<URL | null>(null);
+  beforeNavigate((navigation) => {
+    if (!unsaved || navigation.willUnload || !navigation.to) return;
+    navigation.cancel();
+    leavingTo = navigation.to.url;
+  });
+
+  function leaveAnswered(yes: boolean): void {
+    const to = leavingTo;
+    leavingTo = null;
+    if (!yes || !to) return;
+    unsaved = false;
+    void goto(to);
   }
 
   // The page's cards as the user laid them out (docs/page-cards.md): the page asks for them, says each change, and
@@ -209,7 +229,7 @@
     <EmptyState icon={FileX} title={t("pagesPage.off")} text={t("pagesPage.offHint", { name })} />
   {:else}
     <!-- The page's own origin (daemon/pages.py): it can't reach the web app or its API. -->
-    <iframe bind:this={frame} title={pluginLabel(name)} {src}></iframe>
+    <iframe bind:this={frame} title={pluginLabel(name)} {src} onload={() => (unsaved = false)}></iframe>
     {#key name}<AskPanel plugin={name} {frame} />{/key}
   {/if}
 </div>
@@ -231,6 +251,15 @@
     text={t("pagesPage.resetCardsText", { page: pluginLabel(name) })}
     action={t("prompt.resetAction")}
     onanswer={resetAnswered}
+  />
+{/if}
+
+{#if leavingTo}
+  <Confirm
+    title={t("pagesPage.leaveTitle")}
+    text={t("pagesPage.leaveText", { page: pluginLabel(name) })}
+    action={t("pagesPage.leave")}
+    onanswer={leaveAnswered}
   />
 {/if}
 
