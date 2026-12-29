@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 
 from langchain_core.messages import HumanMessage
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from lo9i.core.conversation import prompts
 from lo9i.core.conversation.transcript import MIN_HALVED_CHARS, halves
@@ -27,6 +27,8 @@ from lo9i.core.usage.meter import TokenMeter
 
 
 class MemoryDigest(BaseModel):
+    """Every list has a default: with nothing to put in one, which is usual, models often leave it out."""
+
     episode_summary: str = Field(description="Summary of the transcript only: topics, decisions, outcomes.")
     profile_updates: list[SectionUpdate] = Field(
         default=[],
@@ -34,9 +36,12 @@ class MemoryDigest(BaseModel):
         "Usually none.",
     )
     new_facts: list[str] = Field(
-        description="Lasting details about the user that are not saved yet, as the rules allow; usually none."
+        default=[],
+        description="Lasting details about the user that are not saved yet, as the rules allow; usually none.",
     )
-    outdated_fact_ids: list[str] = Field(description="Ids of saved facts the transcript shows are wrong or outdated.")
+    outdated_fact_ids: list[str] = Field(
+        default=[], description="Ids of saved facts the transcript shows are wrong or outdated."
+    )
     open_items: list[LoopDraft] = Field(
         default=[],
         description="What the user committed to do, asked to be reminded of, or waits for from someone else, that "
@@ -46,6 +51,12 @@ class MemoryDigest(BaseModel):
     done_loop_ids: list[str] = Field(
         default=[], description="Ids of open loops the transcript shows are done or no longer needed."
     )
+
+    @field_validator("profile_updates", "new_facts", "outdated_fact_ids", "open_items", "done_loop_ids", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value: object) -> object:
+        """Models also write an empty list as an empty text."""
+        return [] if isinstance(value, str) and not value.strip() else value
 
 
 @dataclass
