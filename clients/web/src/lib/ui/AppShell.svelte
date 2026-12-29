@@ -181,7 +181,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="app-layout" class:collapsed={sidebar.collapsed}>
+<div class="app-layout" class:rail={sidebar.collapsed} class:collapsed={sidebar.collapsed && !sidebar.peek} class:peek={sidebar.collapsed && sidebar.peek}>
   <Sidebar name={name.data || "lo9i"} />
   <main class="main">{@render children()}</main>
   <ConnectionBanner name={name.data || "lo9i"} />
@@ -199,8 +199,12 @@
     min-height: 100vh;
     transition: grid-template-columns 0.18s ease;
   }
-  .collapsed {
+  .rail {
     --sidebar-rail: 40px;
+  }
+  /* Collapsed, the sidebar opens whole over the page while hovered, and the page stays where it was. */
+  .peek :global(.sidebar) {
+    width: 220px;
   }
   .main {
     min-width: 0;

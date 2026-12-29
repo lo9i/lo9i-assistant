@@ -4,6 +4,8 @@
 class Collapsible {
   #key: string;
   collapsed = $state(false);
+  /** Collapsed but shown whole for a moment, while the pointer is over it (never kept). */
+  peek = $state(false);
 
   constructor(key: string, collapsed = false) {
     this.#key = key;
@@ -12,6 +14,7 @@ class Collapsible {
 
   toggle(): void {
     this.collapsed = !this.collapsed;
+    this.peek = false;
     try {
       localStorage.setItem(this.#key, this.collapsed ? "collapsed" : "open");
     } catch {

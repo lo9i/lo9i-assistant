@@ -56,7 +56,18 @@
   const { chats, notices } = useDaemon();
   // Only the icons show, collapsed or on a phone (as the styles below), so an item's tooltip says its name too.
   const phone = new MediaQuery("max-width: 680px", false);
-  const iconsOnly = $derived(sidebar.collapsed || phone.current);
+  const iconsOnly = $derived((sidebar.collapsed && !sidebar.peek) || phone.current);
+  // Collapsed, hovering the sidebar for a moment shows it whole over the page, until the pointer leaves it.
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  function peekIn(): void {
+    if (!sidebar.collapsed || phone.current) return;
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => (sidebar.peek = true), 200);
+  }
+  function peekOut(): void {
+    clearTimeout(peekTimer);
+    sidebar.peek = false;
+  }
   // MCP servers that come with a web page, shown in an iframe (routes/pages/[name]).
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
   const pages = $derived(appOrder.sort((servers.data ?? []).filter((s) => s.page && s.enabled)));
@@ -210,7 +221,7 @@
   const tint = (id: string): string => open.tint(id);
 </script>
 
-<aside class="sidebar">
+<aside class="sidebar" onmouseenter={peekIn} onmouseleave={peekOut}>
   <div class="brand">
     <span class="mark"><Sparkles size={16} /></span>
     <!-- The notice every page shows, put away: a restart coming, a new version, the daemon away. Click: shown again. -->
