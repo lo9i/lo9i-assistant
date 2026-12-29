@@ -41,9 +41,12 @@ export function openNow(): OpenNow {
       (subagents.data ?? []).filter((s) => s.status === "waiting").map((s) => s.thread_id),
     ),
   );
-  // An anonymous one that ended (left idle) goes from here too.
+  // Closing one never comes to a plugin page's, which isn't listed; an anonymous one that ended (left idle) goes from
+  // here too.
   $effect(() => {
-    if (conversations.data) void chats.closeEnded(conversations.data.map((c) => c.thread_id));
+    if (!conversations.data) return;
+    chats.leaveOut(conversations.data.filter((c) => c.page).map((c) => c.thread_id));
+    void chats.closeEnded(conversations.data.map((c) => c.thread_id));
   });
   const tintOf = $derived(tints.for(items.map((e) => e.threadId)));
   return {

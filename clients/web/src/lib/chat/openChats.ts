@@ -36,6 +36,8 @@ export class OpenChats {
   private readonly opening = new Map<string, Promise<ChatController | null>>();
   // The anonymous conversations open here that the daemon listed: one no longer listed has ended.
   private readonly listed = new Set<string>();
+  // The conversations no list shows, even open here: plugin pages', which their Ask cards show (openList.ts).
+  private unlisted = new Set<string>();
 
   private constructor(
     private readonly clientFor: ClientFor,
@@ -224,18 +226,36 @@ export class OpenChats {
     }
   }
 
-  /** Closes an open conversation, showing the next one, or none after the last. A reply still running keeps going
-   * in the daemon, but an anonymous one's, which ends with it. */
+  /** Says which conversations no list shows, by their ids: closing another never comes to one of them. */
+  leaveOut(threadIds: string[]): void {
+    this.unlisted = new Set(threadIds);
+  }
+
+  /** Closes an open conversation, showing the next one listed, or none after the last. Any left that no list shows
+   * close with that last one: the user couldn't see they're open, nor close them. A reply still running keeps going in
+   * the daemon, but an anonymous one's, which ends with it. */
   async close(key: string): Promise<void> {
     const index = this.open.findIndex((o) => o.key === key);
     if (index < 0) return;
-    const [closed] = this.open.splice(index, 1);
-    this.unsubscribe.get(key)?.();
-    this.unsubscribe.delete(key);
-    if (this.activeKey === key) this.activeKey = this.open[Math.min(index, this.open.length - 1)]?.key ?? null;
+    const closed = this.open.splice(index, 1);
+    if (this.activeKey === key) {
+      this.activeKey = this.nextListed(index)?.key ?? null;
+      if (this.activeKey === null) closed.push(...this.open.splice(0));
+    }
+    closed.forEach((o) => this.unfollow(o));
     this.changed();
-    const running = await closed.chat.leave();
-    if (running && !isAnonymous(closed.chat.getSnapshot().threadId)) this.notices.notify(t("controller.closedRunning"));
+    await Promise.all(closed.map((o) => this.leave(o)));
+  }
+
+  /** The open conversation to show once the one that was at `index` closed: the listed one after it, else before. */
+  private nextListed(index: number): OpenChat | undefined {
+    const isListed = (o: OpenChat) => !this.unlisted.has(o.chat.getSnapshot().threadId);
+    return this.open.slice(index).find(isListed) ?? this.open.slice(0, index).findLast(isListed);
+  }
+
+  private async leave({ chat }: OpenChat): Promise<void> {
+    const running = await chat.leave();
+    if (running && !isAnonymous(chat.getSnapshot().threadId)) this.notices.notify(t("controller.closedRunning"));
   }
 
   /** Closes the open conversation `chat` shows, as close does (/close in it). */
@@ -268,6 +288,11 @@ export class OpenChats {
       open.key,
       open.chat.subscribe(() => this.changed()),
     );
+  }
+
+  private unfollow({ key }: OpenChat): void {
+    this.unsubscribe.get(key)?.();
+    this.unsubscribe.delete(key);
   }
 
   private changed(): void {

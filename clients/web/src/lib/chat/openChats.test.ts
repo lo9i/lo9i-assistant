@@ -131,6 +131,27 @@ describe("OpenChats", () => {
     expect(daemon.sent).toEqual(["t2: flights?"]);
   });
 
+  it("shows the next one listed when one closes, and keeps one no list shows only while others are open", async () => {
+    const daemon = new Daemon();
+    ["trips", "t3"].forEach((id) => daemon.saved.add(id));
+    const chats = await open(daemon, ["t1", "trips", "t3"]);
+    chats.leaveOut(["trips"]);
+    await chats.close(chats.getSnapshot().activeKey!);
+    expect(shown(chats)).toBe("t3");
+    await chats.close(chats.getSnapshot().activeKey!);
+    expect(threads(chats)).toEqual([]);
+    expect(daemon.left).toEqual(["t1", "t3", "trips"]);
+  });
+
+  it("stays on one no list shows while another closes behind it", async () => {
+    const daemon = new Daemon();
+    daemon.saved.add("trips");
+    const chats = await open(daemon, ["t1", "trips"], 1);
+    chats.leaveOut(["trips"]);
+    await chats.close(chats.getSnapshot().chats[0].key);
+    expect(shown(chats)).toBe("trips");
+  });
+
   it("starts a new conversation beside the others and shows it", async () => {
     const chats = await open(new Daemon(), ["t1"]);
     const started = await chats.startNew();
