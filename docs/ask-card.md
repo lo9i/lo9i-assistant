@@ -4,7 +4,10 @@ A plugin's web page can offer lo9i's Ask card: questions about what the page sho
 app draws it, in the same place on every page: a small tab at the page's right edge, which opens a narrow panel over the
 page without moving it. Its questions go to the assistant as a normal conversation, one per plugin page, with a short
 text of what the page shows now. The panel shows that conversation, with links to open it whole in Chat and to start a
-new one. The inbox never sees it.
+new one. The inbox never sees it, and it's the panel's: the apps leave it out of their lists of conversations (the
+sidebar, Conversations, Home, Open beside, the terminal app's), even while it's open in Chat, no message is routed to
+it, and the nightly review never merges it into a skill's home. Its record says whose page it is (`Conversation.page` in
+`core/conversations.py`), given when the first question starts it.
 
 ## Using it
 
@@ -45,7 +48,8 @@ The panel asks the daemon (`clients/web/src/lib/askExchange.svelte.ts`, `daemon/
 - `GET /pages/<plugin>/conversation`: the page's conversation, or null.
 - `POST /pages/<plugin>/questions` with a form of `text`, `context` and `files`: sends the question, and the files sent
   with it, to the page's conversation, a new one the first time, and answers `{thread_id, run_id}`. The panel follows the run as Chat does. 404 when the plugin has no page.
-- `DELETE /pages/<plugin>/conversation`: the next question starts a new conversation. The old one stays in the list.
+- `DELETE /pages/<plugin>/conversation`: the next question starts a new conversation. The old one stays, off the
+  lists as it was.
 
 The question runs as a message of that conversation, on channel `web` (`core/agent/page_questions.py`). Its turn header
 says it was asked from the plugin's page, and gives the context as data from outside the user
@@ -87,5 +91,4 @@ checks that it still waits, since it may have been answered in the conversation.
 left to the conversation, which has room for it.
 
 While the conversation waits for the user, wherever it was asked, the tab has a dot. What's asked there isn't announced
-again while the panel is open, and a conversation the user wrote in from the panel is listed in the sidebar with the open
-ones, without leaving the page.
+again while the panel is open; while it's closed, a toast says it from any page. The sidebar doesn't list it.

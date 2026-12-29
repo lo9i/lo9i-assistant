@@ -145,9 +145,9 @@ async def test_the_inbox_s_memory_leaves_out_the_messages_it_sent_on(dispatch, s
 # The nightly review's merge (core/agent/skill_homes.py::merge_into_homes).
 
 
-async def _talked(service: AssistantService, script, exchanges: list[tuple[str, str]]) -> str:
+async def _talked(service: AssistantService, script, exchanges: list[tuple[str, str]], thread_id: str = "") -> str:
     """A conversation of its own on Telegram, one exchange per (message, skill used, "" for none)."""
-    thread_id = await service.new_thread("owner")
+    thread_id = thread_id or await service.new_thread("owner")
     for text, skill in exchanges:
         if skill:
             script.call("use_skill", name=skill)
@@ -175,6 +175,9 @@ async def test_conversations_mixing_topics_or_without_a_home_or_from_before_stay
     mixed = await _talked(service, script, [("add Heat", "watchlist"), ("plan my week", "")])
     two = await _talked(service, script, [("add Heat", "watchlist"), ("log lunch", "expenses")])
     homeless = await _talked(service, script, [("log lunch", "expenses")])
+    # A plugin page's, which its Ask card goes on in.
+    asked = await conversations.start_on_page(service.store, "owner", "watchlist", since.isoformat())
+    await _talked(service, script, [("add Heat", "watchlist")], asked)
     assert await service.merge_into_homes("owner", since) == {}
-    for kept in (before, mixed, two, homeless):
+    for kept in (before, mixed, two, homeless, asked):
         assert await conversations.load(service.store, "owner", kept) is not None

@@ -3,16 +3,22 @@ per user and plugin, so the card's follow-up questions go on there until the use
 shows comes with each question as a turn header note, as data from outside, since it may hold what others can name (a
 Wi-Fi network), unless its plugin says it's the user's own (core/mcp/page_data.py)."""
 
+from collections.abc import Sequence
+
+from langchain_core.messages import AnyMessage, HumanMessage
 from langgraph.store.base import BaseStore
 
 from lo9i.core import untrusted
 from lo9i.core.attachments import Block
 from lo9i.core.conversation import prompts
-from lo9i.core.conversation.turn_header import note_block
+from lo9i.core.conversation.turn_header import note_block, noted
 from lo9i.core.hidden_text import strip_hidden
 
 # What the page says it shows is cut to this many characters: a summary, not the page.
 MAX_CONTEXT = 4000
+
+# Set once the conversations asked from a page before their records said so were marked.
+_MARKED = ("settings",), "page_conversations_marked"
 
 
 def _namespace(user_id: str) -> tuple[str, ...]:
@@ -30,8 +36,28 @@ async def keep(store: BaseStore, user_id: str, plugin: str, thread_id: str) -> N
 
 
 async def forget(store: BaseStore, user_id: str, plugin: str) -> None:
-    """The next question starts a new conversation; the one before stays, listed as any other."""
+    """The next question starts a new conversation; the one before stays, unlisted as it was."""
     await store.adelete(_namespace(user_id), plugin)
+
+
+async def all_marked(store: BaseStore) -> bool:
+    return await store.aget(*_MARKED) is not None
+
+
+async def set_all_marked(store: BaseStore) -> None:
+    await store.aput(*_MARKED, {"marked": True})
+
+
+def started_from(messages: Sequence[AnyMessage]) -> str:
+    """The plugin whose page the conversation's first message was asked from, by the note it carries; "" for none."""
+    first = next((m for m in messages if isinstance(m, HumanMessage)), None)
+    if first is None or isinstance(first.content, str):
+        return ""
+    before = prompts.load("page_question").partition("{plugin}")[0]
+    for text in filter(None, map(noted, first.content)):
+        if text.startswith(before):
+            return text.removeprefix(before).partition(" ")[0]
+    return ""
 
 
 def note(plugin: str, context: str, own_data: bool = False) -> Block:

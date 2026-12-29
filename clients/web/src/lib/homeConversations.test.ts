@@ -12,10 +12,11 @@ const listed = [
   conversation("b", "2026-10-30T09:00"),
   conversation("old", "2026-10-30T08:00", { archived: true }),
   conversation("anon", "2026-10-30T08:00", { anonymous: true }),
+  conversation("asked", "2026-10-30T08:00", { page: "trips" }),
 ];
 
 describe("Home's conversations", () => {
-  it("are the most recent ones, newest first, without the inbox, the archived or the anonymous", () => {
+  it("are the most recent ones, newest first, without the inbox, the archived, the anonymous or plugin pages'", () => {
     expect(homeConversations(listed).map((c) => c.thread_id)).toEqual(["b", "a"]);
   });
 

@@ -166,7 +166,8 @@ describe("the Ask card", () => {
     await show();
     await write("Book it");
     expect(fakes.pageQuestions.ask).toHaveBeenCalledWith("trips", "Book it", [], "The trip: Lisbon");
-    expect(fakes.opened).toHaveBeenCalledWith("t1");
+    // It stays out of the open conversations.
+    expect(fakes.opened).not.toHaveBeenCalled();
     expect(document.querySelector(".scrim")).toBeNull();
     fakes.conversations.approvals.mockResolvedValue([seat]);
     await press("Aisle");

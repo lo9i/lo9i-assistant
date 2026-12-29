@@ -43,14 +43,15 @@ class SkillHomesMixin(ThreadsMixin, MessagingMixin):
     async def merge_into_homes(self, user_id: str, since: datetime) -> dict[str, int]:
         """Merges each conversation written in since `since` whose every exchange used only one skill, the same one,
         into that skill's home, oldest first so the home keeps their order. Left alone: a home, the inbox, an archived
-        conversation, one with an exchange that used no skill or another, one still running, waiting for an answer
-        or handed to an agent. Returns how many went into each home, by its title."""
+        conversation, a plugin page's (its Ask card goes on there), one with an exchange that used no skill or another,
+        one still running, waiting for an answer or handed to an agent. Returns how many went into each home, by its
+        title."""
         store = self._storage.store
         inbox_id = await inbox.current(store, user_id)
         written = [
             c
             for c in await conversations.recent(store, user_id)
-            if _moment(c.updated_at) >= since and not c.archived and not c.home_of and c.thread_id != inbox_id
+            if _moment(c.updated_at) >= since and not (c.archived or c.home_of or c.page) and c.thread_id != inbox_id
         ]
         merged: Counter[str] = Counter()
         for conversation in reversed(written):

@@ -8222,7 +8222,7 @@
       },
       "delete": {
         "summary": "New Page Conversation",
-        "description": "The page's next question starts a new conversation; the one before stays in the list.",
+        "description": "The page's next question starts a new conversation; the one before stays, off the lists as it was.",
         "operationId": "new_page_conversation_pages__name__conversation_delete",
         "parameters": [
           {
@@ -11793,6 +11793,11 @@
             "type": "boolean",
             "title": "Waiting",
             "default": false
+          },
+          "page": {
+            "type": "string",
+            "title": "Page",
+            "default": ""
           },
           "inbox": {
             "type": "boolean",

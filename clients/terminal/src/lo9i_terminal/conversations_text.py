@@ -42,6 +42,11 @@ def message_search(query: str) -> str:
     return words if len(words) >= _MESSAGE_SEARCH_MIN else ""
 
 
+def listed(conversations: list[Conversation]) -> list[Conversation]:
+    """Without plugin pages', which their Ask cards in the web app show."""
+    return [c for c in conversations if not c.page]
+
+
 def matching(conversations: list[Conversation], query: str, containing: set[str]) -> list[Conversation]:
     """Those whose title holds `query`, or whose messages the daemon found it in (`containing`, their ids)."""
     words = query.strip().lower()

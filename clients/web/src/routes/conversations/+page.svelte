@@ -24,22 +24,23 @@
   const current = $derived(open.current.chats.find((c) => c.key === open.current.activeKey)?.state.threadId ?? null);
   const openThreads = $derived(open.current.chats.map((c) => c.state.threadId));
   const conversations = resource((c) => c.conversations.list(), ["conversations"]);
-  // Never the inbox: it routes messages, it isn't a conversation to read.
-  const listed = $derived(conversations.data?.filter((c) => !c.inbox));
+  // Never the inbox: it routes messages, it isn't a conversation to read. Nor plugin pages': their Ask cards show them.
+  const listed = $derived(conversations.data?.filter((c) => !c.inbox && !c.page));
   const clients = resource((c) => c.clients.list(), ["clients"]);
   const devices = resource((c) => c.devices.list(), ["devices"]);
   // Links from other pages (Active sessions, Notifications) pick a conversation with ?c=<thread id>.
   let picked = $state<string | null>(page.url.searchParams.get("c"));
 
   // Until one is picked: this tab's conversation, or the most recent one.
+  // A link can pick one the list leaves out (a file sent from a plugin's page).
   const selected = $derived.by(() => {
     const list = listed ?? [];
     const known = (id: string | null) => id !== null && list.some((c) => c.thread_id === id);
-    if (known(picked)) return picked;
+    if (conversations.data?.some((c) => c.thread_id === picked && !c.inbox)) return picked;
     if (known(current)) return current;
     return list[0]?.thread_id ?? null;
   });
-  const conversation = $derived(listed?.find((c) => c.thread_id === selected) ?? null);
+  const conversation = $derived(conversations.data?.find((c) => c.thread_id === selected) ?? null);
   const sessions = $derived((clients.data ?? []).filter((c) => c.thread_id && c.thread_id === selected));
 
   async function continueWith(threadId: string): Promise<void> {

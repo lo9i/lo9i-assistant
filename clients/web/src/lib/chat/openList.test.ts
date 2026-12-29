@@ -59,6 +59,12 @@ describe("openList", () => {
     expect(openList(open, [], []).map((i) => i.title)).toEqual(["Anonymous conversation"]);
   });
 
+  it("leaves a plugin page's out, open here or waiting elsewhere", () => {
+    const open = { chats: [{ key: "a", state: state("t1") }], activeKey: "a" };
+    const asked = (id: string) => ({ ...conversation(id, "Lisbon"), page: "trips", waiting: true });
+    expect(openList(open, [asked("t1"), asked("t2")], ["t1", "t2"])).toEqual([]);
+  });
+
   it("leaves the inbox out, open here or working elsewhere", () => {
     const open = { chats: [{ key: "a", state: state("t1") }], activeKey: "a" };
     const conversations = [conversation("inbox", "Quick questions", true), conversation("t1", "Trip")];

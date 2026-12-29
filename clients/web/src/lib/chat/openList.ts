@@ -1,7 +1,7 @@
 // What the sidebar lists under Chat: the conversations open in this tab, then every other one with
 // something working in it (a reply, a coding task, a background subagent) or waiting for the user's answer, whoever
-// started it and wherever (a chat channel, a plugin page's Ask card). Never the inbox: it isn't a
-// conversation of its own, and Chat's page opens it.
+// started it and wherever (a chat channel). Never the inbox: it isn't a conversation of its own, and Chat's page opens
+// it. Nor a plugin page's, even open here: its Ask card shows it (docs/ask-card.md).
 import type { Conversation } from "../api/types";
 import { untitled } from "./anonymous";
 import type { OpenChatsSnapshot } from "./openChats";
@@ -30,8 +30,10 @@ export function openList(
   const busy = new Set(working);
   const waiting = new Set([...asking, ...conversations.filter((c) => c.waiting).map((c) => c.thread_id)]);
   const titled = (threadId: string) => conversations.find((c) => c.thread_id === threadId)?.title || untitled(threadId);
+  const inbox = [...open.chats.map((c) => c.state.inboxId), ...conversations.filter((c) => c.inbox).map((c) => c.thread_id)];
+  const unlisted = new Set([...inbox, ...conversations.filter((c) => c.page).map((c) => c.thread_id)]);
   const opened = open.chats
-    .filter(({ state }) => state.threadId !== state.inboxId)
+    .filter(({ state }) => !unlisted.has(state.threadId))
     .map(({ key, state }) => ({
       key,
       threadId: state.threadId,
@@ -40,11 +42,12 @@ export function openList(
       running: state.busy || state.mirroring || busy.has(state.threadId),
       waiting: state.approval !== null || waiting.has(state.threadId),
     }));
-  const inbox = new Set([...open.chats.map((c) => c.state.inboxId), ...conversations.filter((c) => c.inbox).map((c) => c.thread_id)]);
   const elsewhere = conversations
     .filter(
       (c) =>
-        (busy.has(c.thread_id) || waiting.has(c.thread_id)) && !inbox.has(c.thread_id) && !opened.some((o) => o.threadId === c.thread_id),
+        (busy.has(c.thread_id) || waiting.has(c.thread_id)) &&
+        !unlisted.has(c.thread_id) &&
+        !opened.some((o) => o.threadId === c.thread_id),
     )
     .map((c) => ({
       key: null,

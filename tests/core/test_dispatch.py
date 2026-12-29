@@ -61,6 +61,13 @@ async def test_an_archived_conversation_is_never_a_candidate(service):
     assert await candidates(service.store, service._storage.search, "owner", inbox.thread_id, "Rome") == []
 
 
+async def test_a_plugin_pages_conversation_is_never_a_candidate(service):
+    inbox = await _inbox(service)
+    await _side(service, "t1", "Trip to Rome", ["rome"], "2026-10-01T10:00:00+00:00")
+    await conversations.mark_page(service.store, "owner", "t1", "trips")
+    assert await candidates(service.store, service._storage.search, "owner", inbox.thread_id, "Rome") == []
+
+
 async def test_a_sure_pick_sends_the_message_on_without_a_model_call(dispatch, service, script):
     inbox = await _inbox(service)
     await _side(service, "t1", "Trip to Rome", ["rome"], "2026-10-01")

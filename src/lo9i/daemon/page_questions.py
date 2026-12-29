@@ -13,6 +13,7 @@ from lo9i.core.config import settings
 from lo9i.core.conversation.held import from_app
 from lo9i.core.i18n import message, said
 from lo9i.daemon.attached import attachments_of
+from lo9i.daemon.clients import ClientRegistry
 from lo9i.daemon.runs import RunHub
 from lo9i.protocol import CLIENT_ID_HEADER
 
@@ -31,14 +32,15 @@ class PageQuestionStarted(BaseModel):
     run_id: str
 
 
-def add_page_question_routes(app: FastAPI, service: AssistantService, hub: RunHub) -> None:
+def add_page_question_routes(app: FastAPI, service: AssistantService, hub: RunHub, clients: ClientRegistry) -> None:
     @app.get("/pages/{name}/conversation")
     async def page_conversation(name: str) -> PageConversation:
         return PageConversation(thread_id=await service.page_conversation(settings.owner_id, name))
 
     @app.delete("/pages/{name}/conversation")
-    async def new_page_conversation(name: str) -> PageConversation:
-        """The page's next question starts a new conversation; the one before stays in the list."""
+    async def new_page_conversation(name: str, request: Request) -> PageConversation:
+        """The page's next question starts a new conversation; the one before stays, off the lists as it was."""
+        clients.off_thread(request.headers.get(CLIENT_ID_HEADER, ""))
         await service.new_page_conversation(settings.owner_id, name)
         return PageConversation(thread_id=None)
 
@@ -61,6 +63,7 @@ def add_page_question_routes(app: FastAPI, service: AssistantService, hub: RunHu
         except PageQuestionError as e:
             raise HTTPException(404, message(e)) from e
         client_id = request.headers.get(CLIENT_ID_HEADER, "")
+        clients.on_thread(client_id, thread_id)
         session = Session(settings.owner_id, CHANNEL, thread_id, from_app(client_id))
         events = service.ask_from_page(session, name, text, context, attachments)
         run = hub.start(thread_id, events, CHANNEL, client_id, text)

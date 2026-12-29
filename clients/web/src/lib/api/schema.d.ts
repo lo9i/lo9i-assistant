@@ -3632,7 +3632,7 @@ export interface paths {
         post?: never;
         /**
          * New Page Conversation
-         * @description The page's next question starts a new conversation; the one before stays in the list.
+         * @description The page's next question starts a new conversation; the one before stays, off the lists as it was.
          */
         delete: operations["new_page_conversation_pages__name__conversation_delete"];
         options?: never;
@@ -5317,6 +5317,11 @@ export interface components {
              * @default false
              */
             waiting: boolean;
+            /**
+             * Page
+             * @default
+             */
+            page: string;
             /**
              * Inbox
              * @default false

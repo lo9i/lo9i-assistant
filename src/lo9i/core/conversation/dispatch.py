@@ -87,8 +87,9 @@ async def candidates(
     similar: SimilarConversations | None = None,
 ) -> list[Candidate]:
     """The conversations `message` may continue: those its words match, then those closest in meaning (an older
-    one it continues in other words), then the most recent."""
-    listed = [c for c in await conversations.recent(store, user_id) if c.thread_id != inbox_id and not c.archived]
+    one it continues in other words), then the most recent; never a plugin page's, which no list shows."""
+    recent = await conversations.recent(store, user_id)
+    listed = [c for c in recent if c.thread_id != inbox_id and not c.archived and not c.page]
     matched = related.matches(message, {c.thread_id: c.tags for c in listed})
     others = [c.thread_id for c in listed if c.thread_id not in matched]
     meant = await similar.nearest(user_id, message, others, _BY_MEANING) if similar else []

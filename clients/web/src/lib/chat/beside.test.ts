@@ -10,10 +10,11 @@ const listed = [
   conversation("a", "Trip to Rome", "2026-10-29T10:00"),
   conversation("b", "Taxes", "2026-10-30T10:00"),
   conversation("c", "Rome hotels", "2026-10-28T10:00"),
+  { ...conversation("asked", "Rome in May", "2026-10-30T11:00"), page: "trips" },
 ];
 
 describe("besideChoices", () => {
-  it("offers the other conversations, newest first, never the inbox nor those shown", () => {
+  it("offers the other conversations, newest first, never the inbox, a plugin page's nor those shown", () => {
     expect(besideChoices(listed, ["b"], "").map((c) => c.thread_id)).toEqual(["a", "c"]);
   });
 

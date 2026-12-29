@@ -37,7 +37,7 @@ from lo9i_terminal import i18n
 from lo9i_terminal.approval_text import approval_title, approval_why, summary_lines
 from lo9i_terminal.channels_text import describe as describe_channel
 from lo9i_terminal.commands import GET_TO_KNOW_ME, agent_commands, help_lines
-from lo9i_terminal.conversations_text import listed_title, when
+from lo9i_terminal.conversations_text import listed, listed_title, when
 from lo9i_terminal.folder_prompt import FolderPrompt
 from lo9i_terminal.i18n import t
 from lo9i_terminal.jobs_text import summary as jobs_summary
@@ -294,7 +294,7 @@ class Repl:
 
     async def _conversations(self, arg: str) -> None:
         """/conversations lists them, numbered, newest first; /conversations <number> opens one."""
-        items = await self._service.conversations.recent()
+        items = listed(await self._service.conversations.recent())
         if not arg.isdigit():
             lines = [f"{i}. {listed_title(c)} ({when(c)})" for i, c in enumerate(items, 1)]
             print("\n".join(lines) or t("No conversations yet."))

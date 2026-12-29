@@ -1,6 +1,7 @@
 """The terminal app's open conversations, as the web app's sidebar lists them under Chat (its lib/chat/openList.ts):
 the ones opened here, in the order they were, then every other one with something working in it (a reply, a coding
-task) or waiting for the user's answer, whoever started it. Never the inbox."""
+task) or waiting for the user's answer, whoever started it. Never the inbox, nor a plugin page's, which its Ask card
+in the web app shows."""
 
 from dataclasses import dataclass
 
@@ -36,16 +37,16 @@ def open_list(
     """`working`: the conversations with a reply or a task running anywhere; `waiting`: those whose run waits for an
     answer."""
     titles = {c.thread_id: c.title for c in conversations}
-    inboxes = {inbox, *(c.thread_id for c in conversations if c.inbox)}
+    unlisted = {inbox, *(c.thread_id for c in conversations if c.inbox or c.page)}
 
     def item(thread_id: str, opened_here: bool) -> OpenItem:
         title = titles.get(thread_id) or t("new conversation")
         busy, asks = thread_id in working, thread_id in waiting
         return OpenItem(thread_id, title, opened_here, thread_id == current, busy, asks, is_anonymous(thread_id))
 
-    shown = [item(i, True) for i in opened if i not in inboxes]
+    shown = [item(i, True) for i in opened if i not in unlisted]
     listed = {i.thread_id for i in shown}
-    others = (working | waiting) - inboxes - listed
+    others = (working | waiting) - unlisted - listed
     elsewhere = [item(c.thread_id, False) for c in conversations if c.thread_id in others]
     return [*shown, *elsewhere]
 

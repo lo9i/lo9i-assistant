@@ -58,8 +58,8 @@ export class AskExchange {
   }
 
   /** Asks `text`, with `files` and what the page shows (`context`); while the run waits for an answer, it takes that one's place, as
-   * any message there. `asked` hears the conversation once it's there. False when it couldn't be sent. */
-  async send(text: string, files: File[], context: () => Promise<string>, asked: (threadId: string) => void): Promise<boolean> {
+   * any message there. False when it couldn't be sent. */
+  async send(text: string, files: File[], context: () => Promise<string>): Promise<boolean> {
     if ((!text && files.length === 0) || this.busy) return false;
     const [before, waiting] = [this.transcript, this.pending];
     let sent = false;
@@ -73,7 +73,7 @@ export class AskExchange {
       const { thread_id, run_id } = await this.client.pageQuestions.ask(this.plugin, text, files, await context());
       sent = true;
       this.threadId = thread_id;
-      await this.follow(run_id, signal, () => asked(thread_id));
+      await this.follow(run_id, signal);
     });
     if (!sent) {
       this.transcript = before;
@@ -105,7 +105,7 @@ export class AskExchange {
     if (!sent) this.wait(waiting);
   }
 
-  /** The next question starts a new conversation; this one stays in the list. */
+  /** The next question starts a new conversation; this one stays, off the lists as it was. */
   async startNew(): Promise<void> {
     await this.show(async () => {
       await this.client.pageQuestions.startNew(this.plugin);
@@ -142,14 +142,11 @@ export class AskExchange {
     if (run.notice) this.transcript = addNotice(this.transcript, run.notice);
   }
 
-  /** Shows the run's events until it ends, and then what it stopped for. `first` is called at its first ones: a new
-   * conversation can be opened from then on. */
-  private async follow(runId: string, signal: AbortSignal, first?: () => void): Promise<void> {
+  /** Shows the run's events until it ends, and then what it stopped for. */
+  private async follow(runId: string, signal: AbortSignal): Promise<void> {
     this.shown.add(runId);
     const waiting: ApprovalRequired[] = [];
     for await (const batch of this.client.followRunBatches(runId, signal)) {
-      first?.();
-      first = undefined;
       for (const event of batch) {
         if (event.type === "ApprovalRequired") waiting.push(event);
         else this.transcript = apply(this.transcript, event);

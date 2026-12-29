@@ -4,7 +4,7 @@ inbox, with what the page shows given to the model as data, or as the user's own
 import pytest
 from langchain_core.messages import HumanMessage
 
-from lo9i.core import untrusted
+from lo9i.core import conversations, untrusted
 from lo9i.core.agent import McpServer, PageQuestionError, Session
 from lo9i.core.events import ApprovalRequired
 from lo9i.core.mcp import folders, servers
@@ -47,6 +47,27 @@ async def test_questions_go_on_in_the_pages_conversation_with_what_it_shows_as_d
     assert await service.page_conversation("owner", "radar") == first
     script.reply("Yes.")
     assert await _ask(service, "Is it good?") == first
+
+
+async def test_its_conversation_says_whose_page_it_is_and_is_titled_after_the_question(service, script, radar):
+    script.reply("HomeNet.")
+    thread_id = await _ask(service, "Which network?")
+    kept = await conversations.load(service.store, "owner", thread_id)
+    assert kept is not None and (kept.page, bool(kept.title)) == ("radar", True)
+
+
+async def test_those_asked_before_the_record_said_so_are_marked_once(service, script, radar):
+    script.reply("One.")
+    asked = await _ask(service, "First?")
+    script.reply("Two.")
+    other = await service.new_thread("owner")
+    await collect(service.send(Session("owner", "web", other), "What's the Ask card on the radar plugin's page?"))
+    await conversations.mark_page(service.store, "owner", asked, "")
+    assert await service.mark_page_conversations("owner") == 1
+    pages = {c.thread_id: c.page for c in await conversations.recent(service.store, "owner")}
+    assert pages == {asked: "radar", other: ""}
+    await conversations.mark_page(service.store, "owner", asked, "")
+    assert await service.mark_page_conversations("owner") == 0
 
 
 async def test_a_new_conversation_and_a_deleted_one_start_again(service, script, radar):

@@ -14,7 +14,7 @@ from textual.widgets.option_list import Option
 
 from lo9i.client.daemon_client import ConversationsApi
 from lo9i.core.agent import Conversation, ConversationError
-from lo9i_terminal.conversations_text import matching, message_search, preview, when
+from lo9i_terminal.conversations_text import listed, matching, message_search, preview, when
 from lo9i_terminal.i18n import t, translatable
 from lo9i_terminal.tui.daemon_errors import reports_daemon_unavailable
 from lo9i_terminal.tui.page import PageScreen
@@ -65,7 +65,7 @@ class ConversationsScreen(PageScreen[str | None]):
     @reports_daemon_unavailable
     async def reload(self) -> None:
         """Called when a conversation changes (a message anywhere updates the list, and what the search finds)."""
-        self._all = await self._conversations.recent()
+        self._all = listed(await self._conversations.recent())
         await self._find_in_messages()
         await self._list()
 

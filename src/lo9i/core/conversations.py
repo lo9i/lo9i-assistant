@@ -38,6 +38,9 @@ class Conversation:
     unread: bool = False
     # Its run stopped for the user's answer (an approval, a question): set as the run ends, cleared as the next starts.
     waiting: bool = False
+    # The plugin whose page's Ask card it was asked from (docs/ask-card.md), "" for any other. It's that card's: the
+    # apps leave it out of their lists of conversations, and no message is routed to it.
+    page: str = ""
     # Whether it's the inbox (core/inbox.py). Set when listed, not stored.
     inbox: bool = False
     # Whether it's anonymous (core/anonymous.py). Its id says so; not stored.
@@ -92,6 +95,21 @@ async def anonymous(store: BaseStore, user_id: str) -> list[Conversation]:
 async def _listed(store: BaseStore, kept_in: tuple[str, ...]) -> list[Conversation]:
     items = await store.asearch(kept_in, limit=_SCAN_LIMIT)
     return sorted((Conversation(**i.value) for i in items), key=lambda c: c.updated_at, reverse=True)
+
+
+async def start_on_page(store: BaseStore, user_id: str, plugin: str, now: str) -> str:
+    """A new conversation of the plugin's page, titled after its first message once it has one. Returns its id."""
+    made = Conversation(new_id(user_id), "", now, now, page=plugin)
+    await save(store, user_id, made)
+    return made.thread_id
+
+
+async def mark_page(store: BaseStore, user_id: str, thread_id: str, plugin: str) -> None:
+    """It's the plugin's page's. Nothing to mark for an unlisted one."""
+    conversation = await load(store, user_id, thread_id)
+    if conversation is not None:
+        conversation.page = plugin
+        await save(store, user_id, conversation)
 
 
 async def set_title(store: BaseStore, user_id: str, thread_id: str, title: str, tags: list[str]) -> bool:

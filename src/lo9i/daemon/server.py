@@ -302,8 +302,18 @@ async def _index_conversations(service: AssistantService) -> None:
         )
 
 
+async def _mark_page_conversations(service: AssistantService) -> None:
+    """Marks the conversations asked from plugins' pages before their records said so (a catch-up, once)."""
+    try:
+        if marked := await service.mark_page_conversations(settings.owner_id):
+            logger.info("Took %s conversations of plugins' pages off the lists.", marked)
+    except Exception:
+        logger.exception("Couldn't tell which conversations are of plugins' pages")
+
+
 async def _catch_up_conversations(service: AssistantService) -> None:
     """The conversations' catch-up, titling last: it waits on the worker model, which may not answer."""
+    await _mark_page_conversations(service)
     await _index_conversations(service)
     await _settle_waiting(service)
     await _title_untitled(service)

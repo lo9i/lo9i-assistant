@@ -1,6 +1,8 @@
 """The open conversations (Ctrl+O, /open): the ones shown in this app, and any other with something working in it,
 to switch between, as the web app's sidebar lists them under Chat."""
 
+from dataclasses import replace
+
 from textual.widgets import Button, OptionList
 
 from lo9i.core.agent import Conversation, RunningTask
@@ -32,7 +34,10 @@ def test_the_list_is_the_ones_opened_then_the_others_working_never_the_inbox():
         _conversation("c", "Garden"),
         _conversation("d", "Flights"),
     ]
-    items = open_list(["b", "new", "inbox"], "b", "inbox", conversations, {"c", "inbox", "new"}, {"new", "d"})
+    # A plugin page's, waiting and opened here: its Ask card shows it.
+    conversations.append(replace(_conversation("asked", "Lisbon"), page="trips"))
+    opened, waiting = ["b", "new", "inbox", "asked"], {"new", "d", "asked"}
+    items = open_list(opened, "b", "inbox", conversations, {"c", "inbox", "new"}, waiting)
     assert items == [
         OpenItem("b", "Taxes", opened=True, current=True, running=False, waiting=False),
         OpenItem("new", "new conversation", opened=True, current=False, running=True, waiting=True),

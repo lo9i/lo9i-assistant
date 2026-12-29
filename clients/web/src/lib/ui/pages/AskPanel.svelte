@@ -110,8 +110,7 @@
   async function send(text: string, attached: File[] = []): Promise<boolean> {
     const page = frame?.contentWindow;
     const context = () => (page && offer ? askPage(page, pagesOrigin(window.location), window) : Promise.resolve(""));
-    // Listed with the open conversations, as one written in Chat, without leaving the page.
-    return await exchange.send(text, attached, context, (threadId) => void chats.opened(threadId).catch((e: unknown) => notices.report(e)));
+    return await exchange.send(text, attached, context);
   }
 
   /** The box was emptied as it was sent: it gets back what didn't go, unless something was written meanwhile. */

@@ -1,6 +1,7 @@
 """Home's Conversations card, the most recent conversations (core/home/conversations.py)."""
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
@@ -96,6 +97,7 @@ def test_recent_conversations_leave_out_the_inbox_and_archived_ones_and_stop_at_
         _conversation("old", archived=True),
         *(_conversation(f"t{i}") for i in range(RECENT + 2)),
     ]
+    listed[0:0] = [replace(_conversation("asked"), page="trips")]
     assert [c.thread_id for c in shown(listed)] == [f"t{i}" for i in range(RECENT)]
 
 
