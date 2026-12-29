@@ -19490,6 +19490,10 @@
             "type": "string",
             "title": "Path"
           },
+          "full_path": {
+            "type": "string",
+            "title": "Full Path"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -19522,6 +19526,7 @@
         "type": "object",
         "required": [
           "path",
+          "full_path",
           "name",
           "media_type",
           "size",

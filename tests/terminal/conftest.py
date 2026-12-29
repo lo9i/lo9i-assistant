@@ -1235,6 +1235,7 @@ class FakeFiles:
         self.items = [
             UploadedFile(
                 "a1/notes.txt",
+                "/up/a1/notes.txt",
                 "notes.txt",
                 "text/plain",
                 2048,
@@ -1245,6 +1246,7 @@ class FakeFiles:
             ),
             UploadedFile(
                 "b2/chart.png",
+                "/up/b2/chart.png",
                 "chart.png",
                 "image/png",
                 512,

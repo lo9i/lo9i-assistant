@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { flushSync, mount, tick, unmount } from "svelte";
+import { flushSync, mount, tick, unmount, type Snippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "$lib/api/errors";
 import { detailTabs, fileTab } from "$lib/chat/detailTabs.svelte";
 import { unsavedEdits } from "$lib/editor/unsavedEdits";
 // A tab loads it with the first file; here it's there already.
 import "$lib/editor/codeEditor";
+import DetailTabs from "./DetailTabs.svelte";
 import FileTabs from "./FileTabs.svelte";
 
 const fakes = vi.hoisted(() => ({
@@ -25,7 +26,8 @@ vi.mock("$lib/daemon.svelte", () => ({
 
 const [a, b] = ["a.py", "b.py"].map((path) => fileTab("/repo", "/repo", path));
 const onchanged = vi.fn();
-let tabs: { close: (key: string) => void } & Record<string, unknown>;
+let strip: Record<string, unknown>;
+let tabs: { close: (key: string) => void; actions: () => Snippet | undefined } & Record<string, unknown>;
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) {
@@ -46,6 +48,20 @@ async function show(): Promise<void> {
     onchanged,
   };
   tabs = mount(FileTabs, { target: document.body, props }) as typeof tabs;
+  const inStrip = {
+    get cards() {
+      return detailTabs.of("t").open;
+    },
+    get shown() {
+      return detailTabs.of("t").shown;
+    },
+    get actions() {
+      return tabs.actions();
+    },
+    onshow: vi.fn(),
+    onclose: vi.fn(),
+  };
+  strip = mount(DetailTabs, { target: document.body, props: inStrip });
   await settle();
 }
 const panel = (name: string) => document.querySelector<HTMLElement>(`[role="tabpanel"][aria-label="${name}"]`);
@@ -72,6 +88,7 @@ beforeEach(async () => {
   await show();
 });
 afterEach(async () => {
+  await unmount(strip);
   await unmount(tabs);
   for (const file of [a, b]) {
     detailTabs.close("t", file.key);
@@ -119,6 +136,7 @@ describe("the files open beside the chat", () => {
 
   it("have their edits back when the conversation shows again", async () => {
     await type("a.py", "0");
+    await unmount(strip);
     await unmount(tabs);
     expect(unsavedEdits.of("/repo", "a.py")?.text).toBe("x = 10");
     await show();
@@ -140,6 +158,28 @@ describe("the files open beside the chat", () => {
     detailTabs.show("t", b.key);
     await settle();
     expect(lines("b.py")).toBe("x = 1");
+  });
+
+  it("have their size and buttons in the strip, for the one shown, none for the chat, and their path on hover", async () => {
+    const actions = () => document.querySelector<HTMLElement>(".strip .actions");
+    expect(document.querySelector('[role="tab"][title="/repo/a.py"]')).not.toBeNull();
+    expect(panel("a.py")!.querySelector("header")).toBeNull();
+    expect(actions()!.textContent).toContain("5 B");
+    await type("a.py", "0");
+    detailTabs.open("t", b);
+    await settle();
+    expect(actions()!.ariaLabel ?? actions()!.getAttribute("aria-label")).toBe("b.py");
+    const save = () => [...actions()!.querySelectorAll("button")].find((x) => x.textContent === "Save")!;
+    expect(save().disabled).toBe(true);
+    detailTabs.show("t", a.key);
+    await settle();
+    fakes.shown.save.mockResolvedValue({ path: "a.py", size: 6, version: "v2" });
+    save().click();
+    await settle();
+    expect(fakes.shown.save).toHaveBeenCalledWith("a.py", "x = 10", "v1");
+    detailTabs.show("t", null);
+    await settle();
+    expect(actions()).toBeNull();
   });
 
   it("close once deleted, and say so to the folder panel", async () => {

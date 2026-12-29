@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from "svelte";
+import { flushSync, mount, unmount, type Snippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadedFile } from "$lib/api/types";
+import { attachmentTab } from "$lib/chat/detailTabs.svelte";
 import { attachedFile } from "$lib/files";
 import Attachments from "./Attachments.svelte";
+import DetailTabs from "../DetailTabs.svelte";
 import AttachmentView from "./AttachmentView.svelte";
 // A text file loads it; here it's there already.
 import "$lib/editor/codeEditor";
@@ -29,10 +31,22 @@ vi.mock("$lib/daemon.svelte", async (actual) => {
 
 function file(name: string, media_type: string, fields: Partial<UploadedFile> = {}): UploadedFile {
   const uploaded_at = "2026-12-26T12:00:00+00:00";
-  return { path: `id/${name}`, name, media_type, size: 2048, uploaded_at, thread_id: "t", conversation: "", tool: "", ...fields };
+  return {
+    path: `id/${name}`,
+    full_path: `/up/id/${name}`,
+    name,
+    media_type,
+    size: 2048,
+    uploaded_at,
+    thread_id: "t",
+    conversation: "",
+    tool: "",
+    ...fields,
+  };
 }
 
 let shown: Record<string, unknown> | null = null;
+let strip: Record<string, unknown> | null = null;
 
 async function show(listed: UploadedFile[], current: string | null = null, onopen = vi.fn()): Promise<HTMLElement> {
   files.ofConversation.mockResolvedValue(listed);
@@ -57,6 +71,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  if (strip) await unmount(strip);
+  strip = null;
   if (shown) await unmount(shown);
   shown = null;
   document.body.innerHTML = "";
@@ -102,7 +118,13 @@ describe("an attachment in its tab", () => {
     files.content.mockResolvedValueOnce(new Blob([content]));
     const target = document.createElement("div");
     document.body.append(target);
-    shown = mount(AttachmentView, { target, props: { file: file(name, type) } });
+    const attached = file(name, type);
+    shown = mount(AttachmentView, { target, props: { file: attached } });
+    const { actions } = shown as { actions: () => Snippet };
+    const tab = attachmentTab(attached);
+    strip = mount(DetailTabs, { target, props: { cards: [tab], shown: tab.key, actions: actions(), onshow: vi.fn(), onclose: vi.fn() } });
+    expect(target.querySelector('[role="tab"][title]')?.getAttribute("title")).toBe(`/up/id/${name}`);
+    expect(target.querySelector(".strip .actions")?.textContent).toContain("2.0 KB");
     await vi.waitFor(() => expect(target.querySelector(found)).not.toBeNull());
     expect(target.querySelector("a[download]")?.getAttribute("download")).toBe(name);
     expect(target.querySelector('[target="_blank"]')).toBeNull();

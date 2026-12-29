@@ -23,6 +23,8 @@ _MCP_TOOL = re.compile(r"mcp__(.+?)__(.+)")
 class UploadedFile:
     # Relative to the uploads dir.
     path: str
+    # Where it is on this computer.
+    full_path: str
     name: str
     media_type: str
     size: int
@@ -138,6 +140,7 @@ def _file(conversation: Conversation, reference: FileReference) -> UploadedFile 
     stat = path.stat()
     return UploadedFile(
         path=reference.path,
+        full_path=str(path),
         name=reference.name,
         media_type=reference.media_type,
         size=stat.st_size,

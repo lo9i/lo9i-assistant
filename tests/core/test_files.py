@@ -41,7 +41,7 @@ async def test_a_page_of_the_files_matching_a_search(service):
 
 def test_a_search_finds_an_mcp_tools_file_by_its_server_and_tool():
     file = UploadedFile(
-        "p", "chart.png", "image/png", 1, "2026-10-25T00:00:00+00:00", "t", "Sales", "mcp__charts__draw"
+        "p", "/up/p", "chart.png", "image/png", 1, "2026-10-25T00:00:00+00:00", "t", "Sales", "mcp__charts__draw"
     )
     assert _searched(file) == "chart.png image/png charts: draw sales"
 
@@ -54,6 +54,7 @@ async def test_a_file_in_several_conversations_is_listed_once_with_the_latest(se
     await collect(service.send_dispatched(where, sent_on.id))
     [listed] = await service.list_files("owner")
     assert (listed.name, listed.thread_id) == ("notes.txt", where.thread_id)
+    assert listed.full_path == str(uploads.absolute(listed.path))
 
 
 async def test_a_conversations_files_are_its_own_and_those_it_shares(service, dispatch):

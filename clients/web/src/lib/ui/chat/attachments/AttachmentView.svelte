@@ -1,6 +1,6 @@
 <script lang="ts">
   import Download from "@lucide/svelte/icons/download";
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, untrack, type Snippet } from "svelte";
   import type { FilePreview, UploadedFile } from "$lib/api/types";
   import { useDaemon } from "$lib/daemon.svelte";
   import { size, source } from "$lib/files";
@@ -24,6 +24,7 @@
     const [type] = file.media_type.split("/");
     return type === "image" || type === "audio" || type === "video" ? type : "text";
   });
+  const about = $derived(`${file.tool ? `${source(file)} · ` : ""}${size(file.size)}`);
   let url = $state("");
   let text = $state.raw<FilePreview | null>(null);
   let error = $state("");
@@ -39,6 +40,11 @@
     gone = true;
     if (url) URL.revokeObjectURL(url);
   });
+
+  /** Its size, the tool that brought it, and Download, for the strip of tabs to show while its tab does. */
+  export function actions(): Snippet {
+    return buttons;
+  }
 
   async function load(): Promise<void> {
     asked = true;
@@ -70,14 +76,14 @@
   }
 </script>
 
+{#snippet buttons()}
+  <span class="text-caption about" title={about}>{about}</span>
+  {#if url}
+    <a class="btn btn--neutral btn--sm" href={url} download={file.name}><Download size={14} />{t("common.download")}</a>
+  {/if}
+{/snippet}
+
 <section class="file" aria-label={file.name}>
-  <header>
-    <span class="name" title={file.name}>{file.name}</span>
-    <span class="text-caption">{file.tool ? `${source(file)} · ` : ""}{size(file.size)}</span>
-    {#if url}
-      <a class="btn btn--neutral btn--sm" href={url} download={file.name}><Download size={14} />{t("common.download")}</a>
-    {/if}
-  </header>
   {#if error}
     <p class="note error-text">{error}</p>
   {:else if unreadable}
@@ -118,19 +124,11 @@
     flex: 1;
     min-height: 0;
   }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 4px 6px;
-  }
-  .name {
-    flex: 1;
+  .about {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 600;
   }
   .note {
     margin: 0;

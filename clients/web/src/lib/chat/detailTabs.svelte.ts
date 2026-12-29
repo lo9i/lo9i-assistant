@@ -57,7 +57,7 @@ export function fileTab(folder: string, root: string, path: string): FileTab {
 }
 
 export function attachmentTab(file: UploadedFile): AttachmentTab {
-  return { kind: "attachment", key: `attachment:${file.path}`, title: file.name, whole: file.name, file };
+  return { kind: "attachment", key: `attachment:${file.path}`, title: file.name, whole: file.full_path, file };
 }
 
 export function isFile(tab: DetailTab): tab is OpenFile {

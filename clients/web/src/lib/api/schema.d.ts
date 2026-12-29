@@ -9179,6 +9179,8 @@ export interface components {
         UploadedFile: {
             /** Path */
             path: string;
+            /** Full Path */
+            full_path: string;
             /** Name */
             name: string;
             /** Media Type */

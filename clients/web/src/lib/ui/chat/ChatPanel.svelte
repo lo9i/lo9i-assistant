@@ -462,7 +462,13 @@
 <div class="row" class:stacked bind:clientWidth={rowWidth}>
   <div class="chat surface--glass">
     {#if openCards.length}
-      <DetailTabs cards={openCards} shown={detail?.key ?? null} onshow={(key) => detailTabs.show(threadId, key)} onclose={closeTab} />
+      <DetailTabs
+        cards={openCards}
+        shown={detail?.key ?? null}
+        actions={fileTabs?.actions()}
+        onshow={(key) => detailTabs.show(threadId, key)}
+        onclose={closeTab}
+      />
     {/if}
     <div class="center">
       <!-- Under a detail it stays as it was: its place, what's being written, a call. -->

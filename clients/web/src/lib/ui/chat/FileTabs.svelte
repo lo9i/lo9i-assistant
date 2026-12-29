@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { detailTabs, type OpenFile } from "$lib/chat/detailTabs.svelte";
   import { followWork } from "$lib/chat/folderWork";
   import { useDaemon } from "$lib/daemon.svelte";
@@ -19,6 +20,7 @@
   let { threadId, files, shown, onchanged }: Props = $props();
   const { client, hub } = useDaemon();
   const open = $state<Record<string, FolderFile | undefined>>({});
+  const attached = $state<Record<string, AttachmentView | undefined>>({});
   let unsaved = $state<Record<string, boolean>>({});
   const edited = $derived(files.filter((file) => unsaved[file.key]));
 
@@ -34,6 +36,11 @@
   /** The file shown, read again. */
   export function refresh(): void {
     if (shown) void open[shown]?.refresh();
+  }
+
+  /** The size and buttons of the one shown, for the strip of tabs; none while no file shows. */
+  export function actions(): Snippet | undefined {
+    return shown ? (open[shown] ?? attached[shown])?.actions() : undefined;
   }
 
   /** Closes a file's tab; one with edits not saved shows, and asks first. */
@@ -54,7 +61,7 @@
 {#each files as file (file.key)}
   <div class="detail" class:behind={file.key !== shown} role="tabpanel" aria-label={file.title}>
     {#if file.kind === "attachment"}
-      <AttachmentView file={file.file} hidden={file.key !== shown} />
+      <AttachmentView bind:this={attached[file.key]} file={file.file} hidden={file.key !== shown} />
     {:else}
       <FolderFile
         bind:this={open[file.key]}

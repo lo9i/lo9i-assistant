@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, untrack } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import type { ShownFolder } from "$lib/api/client";
   import { ApiError } from "$lib/api/errors";
   import type { FileDiff, FilePreview, SavedFile } from "$lib/api/types";
@@ -39,6 +39,7 @@
   let diff = $state<FileDiff | null>(null);
   let error = $state("");
   let reading = 0;
+  let text = $state<FileText>();
   let deleting = $state(false);
   // What the user asked for that would lose the edits, until they answer.
   let leaving = $state.raw<(() => void) | null>(null);
@@ -78,6 +79,11 @@
       if (view === "diff" && !(e instanceof ApiError && e.status === 404)) throw e;
       return null;
     }
+  }
+
+  /** Its size and buttons, for the strip of tabs. */
+  export function actions(): Snippet | undefined {
+    return text?.actions();
   }
 
   /** Goes on with `act`, asking first when it would lose edits. */
@@ -137,6 +143,7 @@
 </script>
 
 <FileText
+  bind:this={text}
   {path}
   change={diff?.status ?? null}
   view={view ?? "text"}

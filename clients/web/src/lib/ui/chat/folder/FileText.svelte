@@ -2,7 +2,7 @@
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Search from "@lucide/svelte/icons/search";
   import Trash2 from "@lucide/svelte/icons/trash-2";
-  import type { ComponentProps } from "svelte";
+  import type { ComponentProps, Snippet } from "svelte";
   import type { FileDiff, FilePreview } from "$lib/api/types";
   import { diffLines, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
   import { t } from "$lib/i18n.svelte";
@@ -26,7 +26,7 @@
     /** What the editor needs of the folder's panel. */
     editing: Pick<ComponentProps<typeof FileEditor>, "folder" | "onsave" | "onsaved" | "onreload" | "onproblem" | "onkept">;
     onview: (view: FileView) => void;
-    /** Back to the tree, where the file shows in its place. */
+    /** Back to the tree, where the file shows in its place: only there does it have its path and buttons above it. */
     onback?: () => void;
     ondelete?: (path: string) => void;
   };
@@ -35,40 +35,49 @@
   const there = $derived(change !== "deleted");
   let editor = $state<FileEditor>();
   let saving = $state(false);
+
+  /** Its size and buttons, for the strip of tabs to show while its tab does (ui/chat/DetailTabs.svelte). */
+  export function actions(): Snippet {
+    return buttons;
+  }
 </script>
 
+{#snippet buttons()}
+  {#if preview && view === "text"}<span class="text-caption">{fileSize(preview.size)}</span>{/if}
+  {#if editor && preview && view === "text"}
+    <button class="btn btn--ghost btn--icon" title={t("editor.find")} aria-label={t("editor.find")} onclick={() => editor?.find()}
+      ><Search size={14} /></button
+    >
+    {#if preview.version}
+      <!-- Pressed, it leaves the focus in the editor: it's disabled once saved, and what's typed next would go nowhere. -->
+      <button
+        class="btn btn--primary btn--sm"
+        disabled={!unsaved || saving}
+        onmousedown={(e) => e.preventDefault()}
+        onclick={() => void editor?.save()}>{t("common.save")}</button
+      >
+    {/if}
+  {/if}
+  {#if read && there && ondelete}
+    <button
+      class="btn btn--ghost btn--icon delete"
+      title={t("handedFolder.delete")}
+      aria-label={t("handedFolder.delete")}
+      onclick={() => ondelete?.(path)}><Trash2 size={14} /></button
+    >
+  {/if}
+{/snippet}
+
 <section class="file" aria-label={path}>
-  <header>
-    {#if onback}
+  {#if onback}
+    <header>
       <button class="btn btn--ghost btn--icon" title={t("handedFolder.back")} aria-label={t("handedFolder.back")} onclick={onback}
         ><ArrowLeft size={14} /></button
       >
-    {/if}
-    <span class="path" title={path}>{path}</span>
-    {#if preview && view === "text"}<span class="text-caption">{fileSize(preview.size)}</span>{/if}
-    {#if editor && preview && view === "text"}
-      <button class="btn btn--ghost btn--icon" title={t("editor.find")} aria-label={t("editor.find")} onclick={() => editor?.find()}
-        ><Search size={14} /></button
-      >
-      {#if preview.version}
-        <!-- Pressed, it leaves the focus in the editor: it's disabled once saved, and what's typed next would go nowhere. -->
-        <button
-          class="btn btn--primary btn--sm"
-          disabled={!unsaved || saving}
-          onmousedown={(e) => e.preventDefault()}
-          onclick={() => void editor?.save()}>{t("common.save")}</button
-        >
-      {/if}
-    {/if}
-    {#if read && there && ondelete}
-      <button
-        class="btn btn--ghost btn--icon delete"
-        title={t("handedFolder.delete")}
-        aria-label={t("handedFolder.delete")}
-        onclick={() => ondelete?.(path)}><Trash2 size={14} /></button
-      >
-    {/if}
-  </header>
+      <span class="path" title={path}>{path}</span>
+      {@render buttons()}
+    </header>
+  {/if}
   {#if change && there}
     <div class="views" role="group" aria-label={t("handedFolder.view")}>
       <button
