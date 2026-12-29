@@ -97,6 +97,20 @@ async def test_images_from_tools_go_after_the_results_and_dont_count_as_the_user
     assert fake.requests[0].headers["X-Initiator"] == "agent"
 
 
+async def test_pdfs_go_as_where_theyre_saved_since_copilot_takes_only_text_and_images():
+    """A PDF, the user's or an email's, made Copilot refuse the request, and every later one of its conversation."""
+    fake = _Copilot()
+    pdf = reference(Attachment("trip.pdf", "application/pdf", b"%PDF-1.7"))
+    call = AIMessage("", tool_calls=[{"id": "t1", "name": "read_email", "args": {}}])
+    result = ToolMessage("Mail text", tool_call_id="t1", artifact=[pdf])
+    messages = hydrate([HumanMessage([pdf]), call, result], images_in_tool_results=False, pdfs=False)
+    await _model(fake).ainvoke(messages)
+    sent = json.loads(fake.requests[0].content)["messages"]
+    parts = [part for m in sent if isinstance(m["content"], list) for part in m["content"]]
+    assert {part["type"] for part in parts} == {"text"}
+    assert sum("trip.pdf (application/pdf) saved at" in part["text"] for part in parts) == 2
+
+
 async def test_the_assistants_earlier_replies_go_as_text_which_copilot_reads():
     fake = _Copilot()
     earlier = AIMessage([{"type": "text", "text": "Pick ", "index": 0}, {"type": "text", "text": "(a) or (b)."}])

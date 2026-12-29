@@ -3,9 +3,9 @@
 Stored form: files are saved under the uploads dir and the message keeps a reference block
 (a LangChain `non_standard` block), so checkpoints never hold file contents.
 Request form: `hydrate` replaces each reference with the file's content before the model call.
-A file the model can't read (a video, an archive) is sent as a note with where it was saved, to
-open with bash; an agent a conversation is handed to gets every file's path. Hydration is
-deterministic, so every turn renders earlier messages identically and the prompt
+A file the model can't read (a video, an archive, a PDF where the provider takes none) is sent as a
+note with where it was saved, to open with bash; an agent a conversation is handed to gets every file's path.
+Hydration is deterministic, so every turn renders earlier messages identically and the prompt
 cache and thinking blocks stay valid. Images go scaled down (core/images.py); the file keeps its size.
 
 Tool results keep their references (images from MCP tools) in the message's `artifact`, which
@@ -31,6 +31,7 @@ Block = dict[str, Any]
 # The name on the user message that carries images from tool results, so it isn't taken for the
 # user speaking (core/llm/copilot.py).
 TOOL_MEDIA_SENDER = "tool_results"
+_PDF = "application/pdf"
 _TOOL_MEDIA_INTRO = "[Images from the tool results above]"
 # Images fitted for the model (core/images.py) kept in memory, so each call of a run doesn't fit them again.
 _FITTED_IMAGES = 64
@@ -49,14 +50,15 @@ def to_content(text: str, attachments: Sequence[Attachment]) -> list[Block]:
     return [*blocks, {"type": "text", "text": text}] if text else blocks
 
 
-def hydrate(messages: Sequence[BaseMessage], images_in_tool_results: bool) -> list[BaseMessage]:
+def hydrate(messages: Sequence[BaseMessage], images_in_tool_results: bool, pdfs: bool = True) -> list[BaseMessage]:
     """Messages with every upload reference replaced by the file's content. Without
-    `images_in_tool_results`, the files from tool results go in a user message after them."""
+    `images_in_tool_results`, the files from tool results go in a user message after them. Without `pdfs`, a PDF
+    is named with where it's saved, as any file the model can't read."""
     if images_in_tool_results:
         messages = [_with_tool_media(m) for m in messages]
     else:
         messages = _tool_media_after_results(messages)
-    return [_hydrate_message(m) for m in messages]
+    return [_hydrate_message(m, pdfs) for m in messages]
 
 
 def reference(attachment: Attachment) -> Block:
@@ -127,12 +129,12 @@ def _tool_media_message(references: list[Block]) -> HumanMessage:
     return HumanMessage([_text(_TOOL_MEDIA_INTRO), *references], name=TOOL_MEDIA_SENDER)
 
 
-def _hydrate_message(message: BaseMessage) -> BaseMessage:
+def _hydrate_message(message: BaseMessage, pdfs: bool) -> BaseMessage:
     if not isinstance(message, HumanMessage | ToolMessage) or not isinstance(message.content, list):
         return message
     if not any(_reference(block) for block in message.content):
         return message
-    content = [hydrated for block in message.content for hydrated in _hydrate_block(block)]
+    content = [hydrated for block in message.content for hydrated in _hydrate_block(block, pdfs)]
     return message.model_copy(update={"content": content})
 
 
@@ -198,20 +200,26 @@ def _left_out_note(reference: dict[str, str]) -> Block:
     return _text(f"[File {reference['name']} left out to save space; saved at {where}]")
 
 
-def _hydrate_block(block: Any) -> list[Any]:
+def _hydrate_block(block: Any, pdfs: bool) -> list[Any]:
     reference = _reference(block)
     if reference is None:
         return [block]
     where = uploads.absolute(reference["path"])
     if not where.is_file():
         return [_text(f"[Uploaded file {reference['name']} is no longer available]")]
+    if reference["media_type"] == _PDF and not pdfs:
+        return [_unread_note(reference, where)]
     attachment = _loaded(reference, where)
     try:
         convert = _converter_for(attachment)
     except ValueError:
-        # A file the model can't take (a video, a spreadsheet): it can open it with bash.
-        return [_text(f"[File {attachment.name} ({attachment.media_type}) saved at {where}; open it with bash]")]
+        return [_unread_note(reference, where)]
     return [_text(f"[Uploaded file {attachment.name}, saved at {where}]"), convert(attachment)]
+
+
+def _unread_note(reference: dict[str, str], where: Path) -> Block:
+    """For a file the model can't take (a video, a spreadsheet): it can open it with bash."""
+    return _text(f"[File {reference['name']} ({reference['media_type']}) saved at {where}; open it with bash]")
 
 
 def _loaded(reference: dict[str, str], where: Path) -> Attachment:
@@ -262,6 +270,6 @@ def _text_file_block(attachment: Attachment) -> Block:
 
 _CONVERTERS: list[tuple[Callable[[str], bool], Callable[[Attachment], Block]]] = [
     (lambda media_type: media_type.startswith("image/"), _image_block),
-    (lambda media_type: media_type == "application/pdf", _pdf_block),
+    (lambda media_type: media_type == _PDF, _pdf_block),
     (lambda media_type: media_type.startswith("text/"), _text_file_block),
 ]

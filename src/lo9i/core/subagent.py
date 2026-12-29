@@ -49,7 +49,7 @@ from lo9i.core.i18n import said
 from lo9i.core.llm import build_llm, metered
 from lo9i.core.llm.choice import ModelChoice
 from lo9i.core.llm.errors import too_large
-from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS
+from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS, WITHOUT_PDFS
 from lo9i.core.llm.windows import ContextWindows
 from lo9i.core.mcp import subagents as named
 from lo9i.core.mcp.sanitize import MCP_PREFIX
@@ -257,8 +257,7 @@ def _compiled(
     call it shares the run's checkpointer and store, and stops at the step limit; `saved`, for one sent off in the
     background, has its own and no limit."""
     builder = StateGraph(SubagentState, context_schema=Context)
-    images = choice.provider in IMAGES_IN_TOOL_RESULTS
-    builder.add_node(_AGENT, _agent_node(llm, tools, images, system_prompt(tools, own)))
+    builder.add_node(_AGENT, _agent_node(llm, tools, choice.provider, system_prompt(tools, own)))
     calls = _offered_mcp(without_memory(asking_for_calls(guarded(mcp_calls(mcp)))))
     route = each_tool_call(_TOOLS)
     if saved is None:
@@ -280,12 +279,14 @@ def system_prompt(tools: Sequence[BaseTool], own: str = "") -> str:
     return f"{prompt}\n\n{own}" if own else prompt
 
 
-def _agent_node(llm: BaseChatModel, tools: Sequence[BaseTool], images_in_tool_results: bool, prompt: str) -> Node:
+def _agent_node(llm: BaseChatModel, tools: Sequence[BaseTool], provider: str, prompt: str) -> Node:
+    images, pdfs = provider in IMAGES_IN_TOOL_RESULTS, provider not in WITHOUT_PDFS
+
     async def _agent(state: SubagentState, config: RunnableConfig) -> dict:
         bound = llm.bind_tools([*offered(tools, thread_of(config)), *state["mcp_tools"]])
 
         async def _call(messages: list[BaseMessage]) -> BaseMessage:
-            hydrated = await asyncio.to_thread(hydrate, messages, images_in_tool_results)
+            hydrated = await asyncio.to_thread(hydrate, messages, images, pdfs)
             return await bound.ainvoke([SystemMessage(prompt), *hydrated])
 
         response, before = await _within_size(_call, state)

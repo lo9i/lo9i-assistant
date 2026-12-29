@@ -29,6 +29,9 @@ CACHE_ONE_HOUR = "1 hour"
 # Providers whose API takes images inside tool results. Others get images from tools in a message
 # after the results (core/attachments.py): OpenAI-style APIs accept images only in user messages.
 IMAGES_IN_TOOL_RESULTS = frozenset({"anthropic"})
+# Providers whose API refuses the whole request when it carries a PDF: Copilot's chat endpoint takes only text and
+# images. Their models get where the file is saved instead (core/attachments.py).
+WITHOUT_PDFS = frozenset({"copilot"})
 
 
 @dataclass(frozen=True)

@@ -44,7 +44,7 @@ from lo9i.core.llm import build_llm, metered
 from lo9i.core.llm.backups import BackupModels
 from lo9i.core.llm.choice import ModelChoice, prompt_cache_minutes
 from lo9i.core.llm.errors import StreamBrokenError, provider_failed, too_large
-from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS
+from lo9i.core.llm.providers import IMAGES_IN_TOOL_RESULTS, WITHOUT_PDFS
 from lo9i.core.memoryless import loadable, offered, without_memory
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.storage import Storage
@@ -390,7 +390,9 @@ def _agent_node(
         bound = [*offered(tools, thread_id), *state.get("mcp_tools", [])]
 
         async def _call(llm: BaseChatModel, provider: str) -> BaseMessage:
-            messages = await asyncio.to_thread(hydrate, epoch, provider in IMAGES_IN_TOOL_RESULTS)
+            messages = await asyncio.to_thread(
+                hydrate, epoch, provider in IMAGES_IN_TOOL_RESULTS, pdfs=provider not in WITHOUT_PDFS
+            )
 
             async def _ask(model: BaseChatModel) -> BaseMessage:
                 return await model.bind_tools(bound).ainvoke([system, *messages])
