@@ -271,7 +271,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 10px 4px;
+    /* As wide as the space pages leave beside their cards, whose right edge resizes them (docs/page-cards.md). */
+    box-sizing: border-box;
+    width: 16px;
+    padding: 10px 0;
     border-right: 0;
     border-radius: var(--radius-sm) 0 0 var(--radius-sm);
     color: var(--color-text-muted);
@@ -282,6 +285,12 @@
     cursor: pointer;
     pointer-events: auto;
     transition: color 0.12s ease;
+  }
+  /* Room for a finger, where cards are moved and resized less. */
+  @media (pointer: coarse) {
+    .tab {
+      width: 24px;
+    }
   }
   .tab:hover {
     color: var(--color-text-primary);

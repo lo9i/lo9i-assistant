@@ -67,11 +67,16 @@ export function columnsThatFit(width: number, gap: number): number {
   return Math.max(1, Math.floor((width + gap) / (MIN_COLUMN + gap)));
 }
 
-/** The columns a card dragged to `width` pixels snaps to, in a grid of `column`-pixel columns `gap` apart, with
- * `available` of them. */
-export function snappedColumns(width: number, column: number, gap: number, available: number): number {
-  const columns = Math.round((width + gap) / (column + gap));
-  return Math.max(1, Math.min(columns, available, MAX_COLUMNS));
+/** How far a card's edge is pulled for it to take one more column, or one less: little, so it answers at once, and the
+ * card by the page's right side, with hardly any room to pull, can grow too. */
+const PULL = 12;
+
+/** The columns a card of `from` columns takes with its right edge pulled `pulled` pixels (left when negative), in a grid
+ * of `column`-pixel columns `gap` apart, with `available` of them: one as the pull starts, then one per column. */
+export function pulledColumns(from: number, pulled: number, column: number, gap: number, available: number): number {
+  const past = Math.abs(pulled) - PULL;
+  const by = past < 0 ? 0 : 1 + Math.floor(past / (column + gap));
+  return Math.max(1, Math.min(from + Math.sign(pulled) * by, available, MAX_COLUMNS));
 }
 
 /** Where a card goes in Home's masonry grid: its first column and how many it takes, its first row and how many it

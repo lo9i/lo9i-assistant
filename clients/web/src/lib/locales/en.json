@@ -922,6 +922,8 @@
     "nothing": "Nothing to show.",
     "widthOf": "Width of {title}, in columns",
     "dragHint": "Drag to make it wider or narrower",
+    "dragWider": "Drag to make it wider",
+    "dragNarrower": "Drag to make it narrower",
     "editTitle": "Edit {title}",
     "newSection": "New section",
     "editorDescription": "The assistant reads your plugins with what this says and shows what it finds as a list.",

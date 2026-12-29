@@ -19,6 +19,8 @@
   const MAX_COLUMNS = 4;
   const GAP = 16;
   const COLUMN = 320;
+  // How far a card's edge is pulled for it to take one more column, or one less.
+  const PULL = 12;
   // What the daemon takes (core/mcp/page_cards.py).
   const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
   const MAX_CARDS = 100;
@@ -34,6 +36,8 @@
       drag: "Drag to move it",
       width: (title) => `Width of ${title}, in columns`,
       resize: "Drag to make it wider or narrower",
+      wider: "Drag to make it wider",
+      narrower: "Drag to make it narrower",
       reset: "Use the original layout",
     },
     es: {
@@ -42,6 +46,8 @@
       drag: "Arrastra para moverla",
       width: (title) => `Ancho de ${title}, en columnas`,
       resize: "Arrastra para hacerla más ancha o más angosta",
+      wider: "Arrastra para hacerla más ancha",
+      narrower: "Arrastra para hacerla más angosta",
       reset: "Usar la disposición original",
     },
   };
@@ -74,6 +80,9 @@
   [data-card]:hover > header > .lo9i-card-tools, [data-card]:focus-within > header > .lo9i-card-tools { opacity: 1; }
 }
 .lo9i-card-resize { position: absolute; z-index: 2; top: 16px; bottom: 16px; right: 0; width: 10px; margin: 0; cursor: ew-resize; touch-action: none; outline: none; }
+.lo9i-card-resize.wider { cursor: e-resize; }
+.lo9i-card-resize.narrower { cursor: w-resize; }
+html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !important; user-select: none; }
 .lo9i-card-resize::after { content: ""; position: absolute; top: 50%; right: 3px; width: 4px; height: 32px; transform: translateY(-50%); border-radius: 2px; background: var(--color-border, #84878f); opacity: 0; transition: opacity 0.12s ease; }
 [data-card]:hover > .lo9i-card-resize::after, .lo9i-card-resize:focus-visible::after, .lo9i-card-resize.dragging::after { opacity: 1; }
 .lo9i-card-resize.dragging::after, .lo9i-card-resize:focus-visible::after { background: var(--color-accent, #30d158); }
@@ -85,9 +94,10 @@
 
   // --- Home's sums (clients/web/src/lib/home.ts, which says what each is) ---
 
-  function snappedColumns(width, column, gap, available) {
-    const columns = Math.round((width + gap) / (column + gap));
-    return Math.max(1, Math.min(columns, available, MAX_COLUMNS));
+  function pulledColumns(from, pulled, column, gap, available) {
+    const past = Math.abs(pulled) - PULL;
+    const by = past < 0 ? 0 : 1 + Math.floor(past / (column + gap));
+    return Math.max(1, Math.min(from + Math.sign(pulled) * by, available, MAX_COLUMNS));
   }
 
   function columnsThatFit(width, gap) {
@@ -214,6 +224,10 @@
       this.mark = Object.assign(document.createElement("div"), { className: "lo9i-card-mark" });
       addEventListener("message", (event) => this.heard(event));
       addEventListener("dragend", () => this.dragEnd());
+      // The page may draw a card again while its edge is dragged, so the page follows the pointer, not the edge.
+      addEventListener("pointermove", (e) => this.resizeTo(e));
+      addEventListener("pointerup", (e) => this.resizeEnd(e, true));
+      addEventListener("pointercancel", (e) => this.resizeEnd(e, false));
       this.find();
       // The page may draw its cards, or all of the grid, again.
       const root = typeof grid === "string" ? document.body : grid;
@@ -254,7 +268,6 @@
       if (grid && grid !== this.grid) this.take(grid);
       this.grid = grid;
       this.cards = new Map(found.map((el) => [el.dataset.card, el]));
-      if (this.resizing && !this.resizing.edge.isConnected) this.resizing = null;
       this.sizes.disconnect();
       if (!grid) return;
       this.sizes.observe(grid);
@@ -318,7 +331,6 @@
       const edge = Object.assign(document.createElement("div"), {
         className: "lo9i-card-resize",
         tabIndex: 0,
-        title: text().resize,
       });
       const says = {
         role: "separator",
@@ -328,10 +340,7 @@
         "aria-valuemax": MAX_COLUMNS,
       };
       for (const [name, value] of Object.entries(says)) edge.setAttribute(name, value);
-      edge.addEventListener("pointerdown", (e) => this.resizeStart(e, id, card, edge));
-      edge.addEventListener("pointermove", (e) => this.resizeTo(e));
-      edge.addEventListener("pointerup", () => this.resizeEnd(true));
-      edge.addEventListener("pointercancel", () => this.resizeEnd(false));
+      edge.addEventListener("pointerdown", (e) => this.resizeStart(e, id));
       edge.addEventListener("keydown", (e) => this.resizeBy(e, id));
       return edge;
     }
@@ -372,8 +381,8 @@
         const column = at ? Math.max(1, Math.min(place.column, at.available - span + 1)) : place.column;
         const [up, down] = card.querySelectorAll(":scope > header > .lo9i-card-tools > button");
         if (up) [up.disabled, down.disabled] = [i === 0, i === ids.length - 1];
-        card.querySelector(":scope > .lo9i-card-resize").setAttribute("aria-valuenow", span);
-        return `[data-lo9i-grid="${this.number}"] > [data-card="${ids[i]}"] { order: ${i}; grid-column: ${column} / span ${span}; grid-row: ${place.row} / span ${place.rows}; }`;
+        this.showEdge(card.querySelector(":scope > .lo9i-card-resize"), span, available, at !== null);
+        return `[data-lo9i-grid="${this.number}"] > [data-card="${ids[i]}"] { order: ${i}; grid-column: ${column} / span ${span}; grid-row: ${place.row} / span ${place.rows};${at ? " z-index: 2;" : ""} }`;
       });
       // On one column there's nothing to resize.
       if (available < 2)
@@ -381,6 +390,16 @@
       const css = rules.join("\n");
       if (this.places.textContent !== css) this.places.textContent = css;
       this.foot();
+    }
+
+    /** A card's edge as wide as it is now: which ways it can go. */
+    showEdge(edge, span, available, dragging) {
+      const way = span === 1 ? "wider" : span >= Math.min(available, MAX_COLUMNS) ? "narrower" : "resize";
+      edge.setAttribute("aria-valuenow", span);
+      edge.title = text()[way];
+      edge.classList.toggle("wider", way === "wider");
+      edge.classList.toggle("narrower", way === "narrower");
+      edge.classList.toggle("dragging", dragging);
     }
 
     /** The page's other grids with this layout. */
@@ -447,30 +466,35 @@
       this.resize(id, Math.min(spans[ids.indexOf(id)], available) + by);
     }
 
-    resizeStart(e, id, card, edge) {
+    resizeStart(e, id) {
       if (e.button !== 0) return;
       e.preventDefault();
-      edge.setPointerCapture(e.pointerId);
-      edge.classList.add("dragging");
+      // Outside the page's frame too; the root stays when the page draws its cards again.
+      const root = document.documentElement;
+      root.setPointerCapture(e.pointerId);
+      root.classList.add("lo9i-card-resizing");
       const { available, ids, spans } = this.laid();
-      this.resizing = { id, card, edge, available, to: Math.min(spans[ids.indexOf(id)], available) };
-    }
-
-    resizeTo(e) {
-      if (!this.resizing) return;
-      const { column, available } = this.page();
-      const to = snappedColumns(e.clientX - this.resizing.card.getBoundingClientRect().left, column, GAP, available);
-      if (to === this.resizing.to) return;
-      this.resizing.to = to;
+      const from = Math.min(spans[ids.indexOf(id)], available);
+      this.resizing = { id, pointer: e.pointerId, x: e.clientX, from, available, to: from };
       this.layOut();
     }
 
-    resizeEnd(done) {
+    resizeTo(e) {
+      const at = this.resizing;
+      if (at?.pointer !== e.pointerId) return;
+      const { column, available } = this.page();
+      const to = pulledColumns(at.from, e.clientX - at.x, column, GAP, available);
+      if (to === at.to) return;
+      at.to = to;
+      this.layOut();
+    }
+
+    resizeEnd(e, done) {
       const was = this.resizing;
-      if (!was) return;
-      was.edge.classList.remove("dragging");
+      if (was?.pointer !== e.pointerId) return;
+      document.documentElement.classList.remove("lo9i-card-resizing");
       this.resizing = null;
-      if (done) this.resize(was.id, was.to);
+      if (done && this.cards.has(was.id)) this.resize(was.id, was.to);
       this.layOut();
     }
 
@@ -532,7 +556,7 @@
     new Cards(grid, key);
   }
   // What the web app's tests compare with Home's.
-  cards.sums = { MAX_COLUMNS, columnsOf, columnsThatFit, droppedAt, masonry, orderOf, reordered, snappedColumns };
+  cards.sums = { MAX_COLUMNS, columnsOf, columnsThatFit, droppedAt, masonry, orderOf, pulledColumns, reordered };
 
   window.lo9i = Object.assign(window.lo9i || {}, { cards });
 })();

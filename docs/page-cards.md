@@ -44,7 +44,9 @@ As on Home (`clients/web/src/lib/ui/home/SectionCard.svelte`):
 - Columns of at least 320px, up to four a card, each card right under the one above it.
 - Dragging the header moves the card, and a bar shows where it goes. The arrows in the header, shown on hover and always
   on a touch screen, move it one place.
-- Dragging the right edge resizes it, and so do ← and → with the edge focused. On one column there's nothing to resize.
+- Dragging the right edge resizes it: a short pull gives it one column more or less, then one per column. ← and → do too
+  with the edge focused. Its tooltip and cursor say which ways it can go; on one column there's nothing to resize. A page
+  that draws its cards again meanwhile doesn't end the drag.
 - **Use the original layout**, under the cards once the user changed something, goes back to the page's own. The app asks
   first, in its own dialog.
 

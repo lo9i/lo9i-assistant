@@ -922,6 +922,8 @@
     "nothing": "No hay nada para mostrar.",
     "widthOf": "Ancho de {title}, en columnas",
     "dragHint": "Arrastra para hacerla más ancha o más angosta",
+    "dragWider": "Arrastra para hacerla más ancha",
+    "dragNarrower": "Arrastra para hacerla más angosta",
     "editTitle": "Editar {title}",
     "newSection": "Sección nueva",
     "editorDescription": "El asistente lee tus plugins con lo que esto dice y muestra lo que encuentra como una lista.",

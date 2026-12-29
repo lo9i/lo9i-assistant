@@ -252,6 +252,7 @@
     {card}
     columns={widths.get(card.section.id) ?? card.section.columns}
     place={full ? null : (placed[i] ?? null)}
+    {available}
     bind:height={() => heights[id] ?? 0, (h) => !full && (heights[id] = h)}
     icon={installedIcon(servers.data, card.section.plugins[0] ?? "")}
     {today}

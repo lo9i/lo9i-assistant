@@ -10,7 +10,7 @@
   import Trash from "@lucide/svelte/icons/trash-2";
   import type { Snippet } from "svelte";
   import type { HomeCard, PluginIcon as Icon } from "$lib/api/types";
-  import { MAX_COLUMNS as MAX, type Placed, cardColumns, itemWhen, linked, snappedColumns } from "$lib/home";
+  import { MAX_COLUMNS as MAX, type Placed, cardColumns, itemWhen, linked, pulledColumns } from "$lib/home";
   import { t } from "$lib/i18n.svelte";
   import { pageHref } from "$lib/pages";
   import { pluginLabel } from "$lib/plugins";
@@ -22,6 +22,8 @@
     columns: number;
     // Where it is on the page now (`masonry`); null full screen.
     place: Placed | null;
+    // The columns the page has now.
+    available: number;
     // Its height as drawn, which the page places it by.
     height?: number;
     // The icon of the plugin it reads first; none when that isn't installed.
@@ -49,6 +51,7 @@
     card,
     columns,
     place,
+    available,
     height = $bindable(0),
     icon = null,
     today,
@@ -70,39 +73,32 @@
   const timed = $derived(items.some((item) => itemWhen(item, today)));
 
   let element = $state<HTMLElement>();
-  // The columns it snaps to while its right edge is dragged; null when it isn't.
+  // The columns it takes while its right edge is dragged; null when it isn't.
   let dragged = $state<number | null>(null);
-  const settled = $derived(cardColumns({ columns }, items));
+  const settled = $derived(Math.min(cardColumns({ columns }, items), available));
   const span = $derived(dragged ?? settled);
-  // The page's columns when its edge started being dragged, so a card dragged wider moves left rather than past them.
-  let columnsWhileDragged = 1;
-  const column = $derived(
-    place && dragged !== null ? Math.max(1, Math.min(place.column, columnsWhileDragged - dragged + 1)) : place?.column,
-  );
-
-  // The page's columns as laid out now, which the card snaps to.
-  function grid(): { column: number; gap: number; available: number } | null {
-    const parent = element?.parentElement;
-    if (!parent) return null;
-    const style = getComputedStyle(parent);
-    const tracks = style.gridTemplateColumns.split(" ");
-    return { column: parseFloat(tracks[0]), gap: parseFloat(style.columnGap) || 0, available: tracks.length };
-  }
+  // One dragged wider moves left rather than past the page's columns.
+  const column = $derived(place && dragged !== null ? Math.max(1, Math.min(place.column, available - dragged + 1)) : place?.column);
+  // Which ways its edge can go.
+  const way = $derived(span === 1 ? "wider" : span >= Math.min(available, MAX) ? "narrower" : "both");
+  const hint = $derived(t(way === "wider" ? "home.dragWider" : way === "narrower" ? "home.dragNarrower" : "home.dragHint"));
+  // Where its edge was taken, and its columns then.
+  let taken = { x: 0, from: 1 };
 
   function startDrag(e: PointerEvent & { currentTarget: HTMLElement }): void {
-    const page = grid();
-    if (e.button !== 0 || !page) return;
+    if (e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    columnsWhileDragged = page.available;
-    dragged = Math.min(span, page.available);
+    taken = { x: e.clientX, from: settled };
+    dragged = settled;
   }
 
   function drag(e: PointerEvent): void {
-    const page = grid();
-    if (dragged === null || !page || !element) return;
-    const width = e.clientX - element.getBoundingClientRect().left;
-    dragged = snappedColumns(width, page.column, page.gap, page.available);
+    const parent = element?.parentElement;
+    if (dragged === null || !parent) return;
+    const style = getComputedStyle(parent);
+    const width = parseFloat(style.gridTemplateColumns);
+    dragged = pulledColumns(taken.from, e.clientX - taken.x, width, parseFloat(style.columnGap) || 0, available);
   }
 
   function endDrag(): void {
@@ -112,15 +108,13 @@
 
   function resizeBy(e: KeyboardEvent): void {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    const page = grid();
-    if (!by || !page) return;
+    if (!by) return;
     e.preventDefault();
-    resize(Math.max(1, Math.min(settled, page.available) + by));
+    resize(settled + by);
   }
 
   function resize(to: number): void {
-    const page = grid();
-    if (page && to <= page.available && to !== Math.min(settled, page.available)) onresize(to);
+    if (to >= 1 && to <= Math.min(available, MAX) && to !== settled) onresize(to);
   }
 </script>
 
@@ -131,6 +125,7 @@
   class:drop-after={drop === "after"}
   style:grid-column={place ? `${column} / span ${dragged ?? place.span}` : undefined}
   style:grid-row={place ? `${place.row} / span ${place.rows}` : undefined}
+  style:z-index={dragged !== null ? 2 : undefined}
   bind:this={element}
   bind:offsetHeight={height}
   aria-label={card.section.title}
@@ -220,13 +215,15 @@
   <div
     class="resize"
     class:dragging={dragged !== null}
+    class:wider={way === "wider"}
+    class:narrower={way === "narrower"}
     role="separator"
     aria-orientation="vertical"
     aria-label={t("home.widthOf", { title: card.section.title })}
     aria-valuemin={1}
     aria-valuemax={MAX}
     aria-valuenow={span}
-    title={t("home.dragHint")}
+    title={hint}
     tabindex="0"
     onpointerdown={startDrag}
     onpointermove={drag}
@@ -325,6 +322,12 @@
     .resize {
       display: block;
     }
+  }
+  .resize.wider:not(.dragging) {
+    cursor: e-resize;
+  }
+  .resize.narrower:not(.dragging) {
+    cursor: w-resize;
   }
   .resize::after {
     content: "";

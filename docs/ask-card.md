@@ -27,9 +27,10 @@ Include lo9i's script, served to every page at `/_lo9i/ask-card.js`, and say the
 - `getContext`: a function returning, or resolving to, a short text of what the page shows now. It's called before each
   question. Keep it to a few lines of facts (up to 4000 characters are sent). Optional.
 
-There's nothing to place or style, and a page that doesn't call it has no tab. The tab covers some 24px of the page's right
-edge, halfway down: keep controls out of there. The script's address is absolute (`/_lo9i/...`, not under the page's
-prefix). Include it as it is, without a `?v=`: lo9i serves it `no-cache`, so a lo9i update reaches every page.
+There's nothing to place or style, and a page that doesn't call it has no tab. The tab covers 16px of the page's right
+edge, halfway down (24px on a touch screen): keep controls out of there. The script's address is absolute (`/_lo9i/...`,
+not under the page's prefix). Include it as it is, without a `?v=`: lo9i serves it `no-cache`, so a lo9i update reaches
+every page.
 
 ## How it works
 

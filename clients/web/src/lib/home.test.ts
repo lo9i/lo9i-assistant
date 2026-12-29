@@ -13,7 +13,7 @@ import {
   moved,
   movedBefore,
   masonry,
-  snappedColumns,
+  pulledColumns,
   updatedLabel,
   whileVisible,
   withColumns,
@@ -70,12 +70,11 @@ describe("a card's width", () => {
     expect([0, 300, 655, 656, 991, 992, 1328, 1460].map((width) => columnsThatFit(width, 16))).toEqual([1, 1, 1, 2, 2, 3, 4, 4]);
   });
 
-  it("snaps to the nearest column the page has while it's dragged", () => {
-    expect(snappedColumns(320, 320, 16, 4)).toBe(1);
-    expect(snappedColumns(560, 320, 16, 4)).toBe(2);
-    expect(snappedColumns(1000, 320, 16, 4)).toBe(3);
-    expect(snappedColumns(1000, 320, 16, 2)).toBe(2);
-    expect(snappedColumns(40, 320, 16, 4)).toBe(1);
+  it("takes a column more or less as its edge is pulled, then one per column", () => {
+    expect([0, 11, 12, 347, 348].map((pulled) => pulledColumns(1, pulled, 320, 16, 4))).toEqual([1, 1, 2, 2, 3]);
+    expect([-11, -12, -348].map((pulled) => pulledColumns(3, pulled, 320, 16, 4))).toEqual([3, 2, 1]);
+    expect(pulledColumns(2, 900, 320, 16, 2)).toBe(2);
+    expect(pulledColumns(1, -900, 320, 16, 4)).toBe(1);
   });
 
   it("is saved with its section", () => {

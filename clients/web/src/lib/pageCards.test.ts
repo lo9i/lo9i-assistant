@@ -5,7 +5,7 @@ import * as home from "./home";
 import { PageCardsKeeper } from "./pageCards";
 import { cardsAsked } from "./pages";
 
-type Sums = Pick<typeof home, "MAX_COLUMNS" | "columnsThatFit" | "droppedAt" | "masonry" | "snappedColumns"> & {
+type Sums = Pick<typeof home, "MAX_COLUMNS" | "columnsThatFit" | "droppedAt" | "masonry" | "pulledColumns"> & {
   columnsOf: (columns: number | undefined, asked: string | undefined, available: number) => number;
   orderOf: (shown: string[], saved: { id: string }[] | null) => string[];
   reordered: (order: string[], shown: string[]) => string[];
@@ -45,7 +45,10 @@ describe("the pages' script (cards.js)", () => {
       );
       const width = pick(1700);
       expect(sums.columnsThatFit(width, 16)).toBe(home.columnsThatFit(width, 16));
-      expect(sums.snappedColumns(width, 320, 16, available)).toBe(home.snappedColumns(width, 320, 16, available));
+      const pulled = width - 850;
+      expect(sums.pulledColumns(1 + pick(4), pulled, 320, 16, available)).toBe(
+        home.pulledColumns(1 + (seed % 4), pulled, 320, 16, available),
+      );
     }
   });
 
@@ -94,6 +97,29 @@ describe("a page's cards", () => {
     await Promise.resolve();
     expect(drawn()).toEqual(["a", "c", "b"]);
     expect(document.querySelectorAll(".lo9i-card-resize")).toHaveLength(3);
+  });
+
+  it("are resized by a short pull of their edge, also when the page draws them again meanwhile", async () => {
+    document.documentElement.setPointerCapture = vi.fn();
+    const at = (type: string, x: number) =>
+      Object.assign(new MouseEvent(type, { clientX: x, button: 0, bubbles: true, cancelable: true }), { pointerId: 1 });
+    const grid = () => document.querySelector<HTMLElement>("#parts") as HTMLElement;
+    const wide = () => Object.defineProperty(grid(), "clientWidth", { value: 700, configurable: true });
+    const edge = () => document.querySelector<HTMLElement>('[data-card="a"] > .lo9i-card-resize') as HTMLElement;
+    wide();
+    script()({ grid: "#parts", key: "trip" });
+    expect(edge().title).toBe("Drag to make it wider");
+    edge().dispatchEvent(at("pointerdown", 300));
+    document.body.innerHTML = `<div id="parts">${["a", "b", "c"].map(card).join("")}</div>`;
+    wide();
+    await Promise.resolve();
+    expect(edge().classList.contains("dragging")).toBe(true);
+    window.dispatchEvent(at("pointermove", 320));
+    window.dispatchEvent(at("pointerup", 320));
+    expect(edge().getAttribute("aria-valuenow")).toBe("2");
+    expect(edge().classList.contains("dragging")).toBe(false);
+    expect(edge().title).toBe("Drag to make it narrower");
+    expect(document.querySelector(".lo9i-cards-foot")).not.toBeNull();
   });
 
   it("move alike in every grid with the same key, with one way back", () => {
