@@ -1,6 +1,7 @@
 // What a conversation's card shows: whether something works in it or waits for the user, and its last messages.
 import type { ChatSnapshot } from "./controller";
 import { withoutMarkers } from "./choices";
+import { briefTitle } from "../pages";
 import type { ChatItem } from "./transcript";
 
 export type CardStatus = "waiting" | "working" | "idle";
@@ -35,7 +36,7 @@ export function lastMessages(items: readonly ChatItem[], count: number): Excerpt
 }
 
 function excerptOf(item: ChatItem): Excerpt | null {
-  if (item.kind === "user") return { id: item.id, from: "user", text: item.text || item.files.join(", ") };
+  if (item.kind === "user") return { id: item.id, from: "user", text: briefTitle(item.text) ?? (item.text || item.files.join(", ")) };
   if (item.kind === "brief") return { id: item.id, from: "agent", text: item.text };
   if (item.kind !== "assistant") return null;
   const text = withoutMarkers(item.text).trim();

@@ -3,6 +3,7 @@
   import Bell from "@lucide/svelte/icons/bell";
   import Brain from "@lucide/svelte/icons/brain";
   import Check from "@lucide/svelte/icons/check";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import ClipboardList from "@lucide/svelte/icons/clipboard-list";
   import Copy from "@lucide/svelte/icons/copy";
@@ -34,6 +35,7 @@
   import { WholeCalls } from "$lib/chat/wholeCalls.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
   import { markdown } from "$lib/markdown";
+  import { briefTitle } from "$lib/pages";
   import Markdown from "$lib/ui/Markdown.svelte";
   import FindBar from "./FindBar.svelte";
   import SubagentStatus from "./SubagentStatus.svelte";
@@ -288,6 +290,7 @@
     {#each items as item, i (item.id)}
       {#if item.kind === "user"}
         <!-- Its time ends its last line, or has a line of its own after files (`stamp-alone`). -->
+        {@const title = briefTitle(item.text)}
         {@const end = item.note ? "note" : item.files.length || !item.text ? "alone" : "text"}
         <div class="row user" data-id={item.id}>
           <div
@@ -299,7 +302,13 @@
             {#if item.voice || item.channel === VOICE_CHANNEL}
               <span class="micro-label call-part"><AudioLines size={11} />{t(CALL_PARTS[item.voice ?? "asked"])}</span>
             {:else if item.channel}<span class="micro-label">{item.channel}</span>{/if}
-            {#if item.text}<p class:stamp-end={end === "text"}>{item.text}</p>{/if}
+            {#if title}
+              <!-- What a page handed the agent: long, so its line stands for it until it's opened. -->
+              <details class="handed">
+                <summary class:stamp-end={end === "text"}><span class="chevron"><ChevronRight size={14} /></span>{title}</summary>
+                <p>{item.text}</p>
+              </details>
+            {:else if item.text}<p class:stamp-end={end === "text"}>{item.text}</p>{/if}
             {#each item.files as file (file)}
               <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
             {/each}
@@ -464,7 +473,7 @@
   {/if}
   {#if asked}
     <button class="asked" class:under-find={finding} title={t("thread.goToMessage")} onclick={toAsked}>
-      <span class="asked-text">{asked.text || asked.files.join(", ")}</span>
+      <span class="asked-text">{briefTitle(asked.text) ?? (asked.text || asked.files.join(", "))}</span>
     </button>
   {/if}
   <!-- Over the thread's foot, just above the composer, so showing it never moves the messages. -->
@@ -602,6 +611,31 @@
   .user-bubble p {
     margin: 0;
     white-space: pre-wrap;
+  }
+  .handed summary {
+    display: block;
+    list-style: none;
+    cursor: pointer;
+  }
+  .handed summary::-webkit-details-marker {
+    display: none;
+  }
+  .handed .chevron {
+    display: inline-flex;
+    margin-right: 4px;
+    vertical-align: -2px;
+    color: var(--color-text-muted);
+    transition: transform 0.12s ease;
+  }
+  .handed[open] .chevron {
+    transform: rotate(90deg);
+  }
+  .handed p {
+    clear: both;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--font-size-xs);
   }
   .file {
     display: flex;

@@ -1,6 +1,8 @@
 import { render } from "svelte/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatItem } from "$lib/chat/transcript";
+import { t } from "$lib/i18n.svelte";
+import { ticketBrief } from "$lib/pages";
 import Thread from "./Thread.svelte";
 
 // Markdown is cleaned with the browser's DOM, which a server render hasn't got; the text is enough here.
@@ -85,6 +87,18 @@ describe("Thread", () => {
     // Only a `.row.user` can be pinned over the thread.
     expect(body).not.toContain("row user");
     expect(body).not.toContain("user-bubble");
+  });
+
+  it("shows what a page handed the agent as one line, its whole text folded under it", () => {
+    const ticket = { tracker: "GitHub", key: "me/app#12", title: "Crash", url: "https://github.com/me/app/pull/12", text: "Fix the null" };
+    const handed: ChatItem = { kind: "user", id: 4, text: ticketBrief(ticket, t, true), files: [] };
+    const { body } = render(Thread, { props: { ...props, items: [handed, reply] } });
+    expect(body).toMatch(
+      /<details class="handed[^>]*><summary[\s\S]*Address PR me\/app#12<\/summary>[\s\S]*Fix the null[\s\S]*<\/details>/,
+    );
+    expect(body).not.toContain("<details open");
+    const plain: ChatItem = { kind: "user", id: 5, text: "Fix the null", files: [] };
+    expect(render(Thread, { props: { ...props, items: [plain] } }).body).not.toContain("<details");
   });
 
   it("shows the last reply's choices as buttons, without its marker", () => {

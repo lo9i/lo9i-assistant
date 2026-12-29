@@ -49,6 +49,13 @@ export function t(key: Key, values?: Values): string {
   return fill(typeof found === "string" ? found : counted(found, values?.count), values);
 }
 
+/** The text of `key` in each language, its {placeholders} as they are: to know one kept in whichever it was written. */
+export function inEveryLanguage(key: Key): string[] {
+  return Object.values(MESSAGES)
+    .map((messages) => lookup(messages, key))
+    .filter((found) => typeof found === "string");
+}
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(language.locale, options).format(value);
 }

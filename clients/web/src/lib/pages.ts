@@ -1,7 +1,7 @@
 // MCP servers' web pages are served by the daemon on the web app's port plus this
 // (src/lo9i/daemon/pages.py), a different origin, so their scripts can't call the API as the user.
 import { MAX_COLUMNS } from "./home";
-import type { Locale } from "./i18n.svelte";
+import { inEveryLanguage, t, type Locale } from "./i18n.svelte";
 import type { ResolvedTheme } from "./theme.svelte";
 
 export const PAGES_PORT_OFFSET = 1;
@@ -128,6 +128,45 @@ export function ticketBrief(ticket: Ticket, words: Words, feedback = false): str
   const parts = [head, ticket.url, words("pagesPage.ticketBackground", { tracker: ticket.tracker })];
   if (ticket.text) parts.push(fenced(ticket.text));
   return parts.filter(Boolean).join("\n\n");
+}
+
+// How a pull request's brief started before it asked about conflicts too: conversations keep those sent then.
+const FORMER_FEEDBACK = [
+  "Address the review comments and failing checks of {tracker} pull request {key}: {title}",
+  "Resuelve los comentarios de revisión y los checks que fallan del pull request {key} de {tracker}: {title}",
+];
+const BRIEF_HEADS = [
+  ...inEveryLanguage("pagesPage.ticketBrief").map((head) => ({ title: "pagesPage.ticketTitle" as const, line: headLine(head) })),
+  ...[...inEveryLanguage("pagesPage.feedbackBrief"), ...FORMER_FEEDBACK].map((head) => ({
+    title: "pagesPage.feedbackTitle" as const,
+    line: headLine(head),
+  })),
+];
+
+/** Matches a brief's first line, written from the first of `head`'s, and takes its tracker and key. */
+function headLine(head: string): RegExp {
+  const [first] = head.split("\n");
+  const literal = first.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  const line = literal.replace("{tracker}", "(?<tracker>.+?)").replace("{key}", "(?<key>\\S+)").replace("{title}", ".*");
+  return new RegExp(`^${line}$`);
+}
+
+/** What a message says in one line when it's a brief `ticketBrief` wrote, in whichever language ("Address PR
+ * owner/repo#12"), in the language shown; null for any other message. Read from its text, which is all a conversation
+ * keeps of it: its first line, and the note that what follows is background. */
+export function briefTitle(sent: string): string | null {
+  // One sent as a form (the message box's way) is kept with the form's line endings.
+  const text = sent.replaceAll("\r\n", "\n");
+  const [first] = text.split("\n", 1);
+  for (const { title, line } of BRIEF_HEADS) {
+    const { tracker, key } = line.exec(first)?.groups ?? {};
+    if (key && saysBackground(text, tracker)) return t(title, { key });
+  }
+  return null;
+}
+
+function saysBackground(text: string, tracker: string): boolean {
+  return inEveryLanguage("pagesPage.ticketBackground").some((note) => text.includes(`\n\n${note.replace("{tracker}", () => tracker)}`));
 }
 
 /** Page → the web app around it: the user pressed the button whose HAND_TO_AGENT comes next, once the page has read what

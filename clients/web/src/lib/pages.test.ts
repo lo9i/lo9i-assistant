@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { language, t } from "./i18n.svelte";
 import {
+  briefTitle,
   FOLDER_PICKED,
   folderPickAsked,
   folderPicked,
@@ -212,5 +214,38 @@ describe("unsavedSaid", () => {
     expect(said({ type: PICK_FOLDER, unsaved: true })).toBeNull();
     expect(said({ type: UNSAVED, unsaved: true }, { origin: "http://evil.example", source: frame })).toBeNull();
     expect(said({ type: UNSAVED, unsaved: true }, { origin, source: {} as MessageEventSource })).toBeNull();
+  });
+});
+
+describe("briefTitle", () => {
+  const ticket = { tracker: "GitHub", key: "me/app#12", title: "fix: a: b", url: "https://github.com/me/app/pull/12", text: "Text" };
+  afterEach(() => language.use("en"));
+
+  it("says a brief in one line, in the language shown, whichever it was written in", () => {
+    for (const written of ["en", "es"] as const) {
+      language.use(written);
+      const [work, address] = [ticketBrief(ticket, t), ticketBrief({ ...ticket, text: "" }, t, true)];
+      language.use("en");
+      expect([briefTitle(work), briefTitle(address)]).toEqual(["Work on ticket me/app#12", "Address PR me/app#12"]);
+      language.use("es");
+      expect([briefTitle(work), briefTitle(address)]).toEqual(["Trabajar en el ticket me/app#12", "Resolver PR me/app#12"]);
+    }
+  });
+
+  it("knows those sent before they asked about conflicts", () => {
+    const now = ticketBrief(ticket, t, true);
+    const former = now.replace("review comments, failing checks and merge conflicts", "review comments and failing checks");
+    expect(former).not.toBe(now);
+    expect(briefTitle(former)).toBe("Address PR me/app#12");
+  });
+
+  it("knows one kept with a form's line endings", () => {
+    expect(briefTitle(ticketBrief(ticket, t).replaceAll("\n", "\r\n"))).toBe("Work on ticket me/app#12");
+  });
+
+  it("leaves what the user writes as it is", () => {
+    expect(briefTitle("Work on GitHub me/app#12: fix it")).toBeNull();
+    expect(briefTitle("")).toBeNull();
+    expect(briefTitle(`Look at this:\n${ticketBrief(ticket, t)}`)).toBeNull();
   });
 });
