@@ -229,7 +229,7 @@
     <EmptyState icon={FileX} title={t("pagesPage.off")} text={t("pagesPage.offHint", { name })} />
   {:else}
     <!-- The page's own origin (daemon/pages.py): it can't reach the web app or its API. -->
-    <iframe bind:this={frame} title={pluginLabel(name)} {src} onload={() => (unsaved = false)}></iframe>
+    <iframe bind:this={frame} title={pluginLabel(name)} {src} allow="clipboard-write" onload={() => (unsaved = false)}></iframe>
     {#key name}<AskPanel plugin={name} {frame} />{/key}
   {/if}
 </div>
