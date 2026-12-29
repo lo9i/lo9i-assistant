@@ -6,7 +6,7 @@
   import Bot from "@lucide/svelte/icons/bot";
   import type { Handoff } from "$lib/api/types";
   import { agentsStatus, byAgent, working, type Card } from "$lib/chat/backgroundWork";
-  import type { FileTab } from "$lib/chat/detailTabs.svelte";
+  import type { OpenFile } from "$lib/chat/detailTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
@@ -34,8 +34,8 @@
     tab: SideTab;
     ontab: (tab: SideTab) => void;
     onopen: (card: Card) => void;
-    /** A file picked in Files. */
-    onfile: (file: FileTab) => void;
+    /** A file picked in Files or Attachments. */
+    onfile: (file: OpenFile) => void;
     /** Refresh was pressed in Files. */
     onrefresh?: () => void;
     onremoved: (card: Card) => void;
@@ -149,7 +149,7 @@
       {onrefresh}
       hidden={!filesShown}
     />{/if}
-  {#if attachmentsShown}<Attachments {threadId} />{/if}
+  {#if attachmentsShown}<Attachments {threadId} current={shown} onopen={onfile} />{/if}
   {#if contextShown}<ConversationContext {threadId} />{/if}
 </SidePanel>
 

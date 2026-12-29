@@ -8,6 +8,16 @@ export function source(f: UploadedFile): string {
   return server ? `${server}: ${tool}` : f.tool || t("files.you");
 }
 
+/** Which of `listed` (the conversation's files) is the one at `index` in a user message's `names`; null once it's gone.
+ * `notes` are the message's files as the model got them, each with its name and where it's saved
+ * (core/conversation/message_text.py), since several can have the same name. */
+export function attachedFile(names: string[], index: number, notes: string[], listed: UploadedFile[]): UploadedFile | null {
+  const name = names[index];
+  const before = names.slice(0, index).filter((n) => n === name).length;
+  const note = notes.filter((n) => n.startsWith(`[File ${name} (`))[before];
+  return (note && listed.find((f) => note.endsWith(`/${f.path}]`))) || null;
+}
+
 export function when(iso: string): string {
   return formatDate(iso, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }

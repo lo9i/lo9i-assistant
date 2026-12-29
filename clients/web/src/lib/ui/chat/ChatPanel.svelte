@@ -17,7 +17,8 @@
   import { isVoice, type ChatController } from "$lib/chat/controller";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { cards as backgroundCards, type Card } from "$lib/chat/backgroundWork";
-  import { detailTabs, type FileTab } from "$lib/chat/detailTabs.svelte";
+  import { attachmentTab, detailTabs, isFile } from "$lib/chat/detailTabs.svelte";
+  import { attachedFile } from "$lib/files";
   import { sidePanels } from "$lib/sidePanel.svelte";
   import { suggestedCards, suggestedLoops } from "$lib/homeLoops";
   import { revealedCall } from "$lib/chat/revealedCall.svelte";
@@ -157,7 +158,7 @@
   const tabs = $derived(detailTabs.of(threadId));
   const openCards = $derived(tabs.open.map((kept) => cards.find((c) => c.key === kept.key) ?? kept));
   const detail = $derived(openCards.find((c) => c.key === tabs.shown) ?? null);
-  const openFiles = $derived(tabs.open.filter((tab): tab is FileTab => tab.kind === "file"));
+  const openFiles = $derived(tabs.open.filter(isFile));
   let fileTabs = $state<FileTabs>();
   let side = $state<RightPanel>();
 
@@ -193,6 +194,23 @@
     const history = item.messageId ? [] : await client.conversations.messages(id);
     const messageId = messageIdOf(snapshot.current.transcript.items, item, history);
     return messageId ? client.conversations.received(id, messageId) : null;
+  }
+  /** Opens a file of a message of the user's in its tab. What was sent to an agent at work has no message of its own to
+   * say which file it was: it's found by its name, and picked in Attachments when several have it. */
+  async function openAttached(item: Extract<ChatItem, { kind: "user" }>, index: number): Promise<void> {
+    const id = threadId;
+    try {
+      const [message, listed] = await Promise.all([receivedOf(item), client.files.ofConversation(id)]);
+      const named = listed.filter((f) => !f.tool && f.name === item.files[index]);
+      const file = message ? attachedFile(item.files, index, message.files ?? [], listed) : named.length === 1 ? named[0] : null;
+      if (file) return detailTabs.open(id, attachmentTab(file));
+      if (message) return notices.notify(t("attachment.gone"), "info");
+      if (!named.length) return notices.notify(t("context.notSaved"), "info");
+      sidePanels.show(id, "attachments");
+      notices.notify(t("attachment.several", { name: item.files[index] }), "info");
+    } catch (e) {
+      notices.report(e);
+    }
   }
   // Another conversation shown here: the sheet was about a message of the one before.
   $effect(() => {
@@ -471,6 +489,7 @@
           loadCall={(callId) => client.conversations.toolCall(threadId, callId)}
           loadStep={(callId, index) => client.conversations.toolCallStep(threadId, callId, index)}
           onreceived={(item) => (receiving = item)}
+          onfile={openAttached}
           findable={findable && detail === null}
           {waiting}
         />
@@ -528,7 +547,7 @@
       {#key threadId}
         <FileTabs bind:this={fileTabs} {threadId} files={openFiles} shown={detail?.key ?? null} onchanged={() => side?.refreshFiles()} />
       {/key}
-      {#if detail && detail.kind !== "file"}
+      {#if detail && !isFile(detail)}
         {@const card = detail}
         <BackgroundDetail {threadId} {card} sessions={tasks.data?.threadId === threadId ? taskSessions : null} />
       {/if}

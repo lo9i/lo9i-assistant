@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { detailTabs, type FileTab } from "$lib/chat/detailTabs.svelte";
+  import { detailTabs, type OpenFile } from "$lib/chat/detailTabs.svelte";
   import { followWork } from "$lib/chat/folderWork";
   import { useDaemon } from "$lib/daemon.svelte";
   import UnsavedGuard from "$lib/ui/UnsavedGuard.svelte";
+  import AttachmentView from "./attachments/AttachmentView.svelte";
   import FolderFile from "./folder/FolderFile.svelte";
 
-  // What the files' tabs show in the chat's place. Each stays while another tab shows, with its edits and its place; the
+  // What the files' tabs show in the chat's place: a file of the folder panel, or one attached in the conversation. Each stays while another tab shows, with its edits and its place; the
   // one shown is read again as an agent works in the conversation. Leaving the page asks first while any has edits not saved.
   type Props = {
     threadId: string;
-    files: FileTab[];
+    files: OpenFile[];
     /** The tab shown, a file's or not. */
     shown: string | null;
     /** A file was saved or deleted. */
@@ -38,7 +39,10 @@
   /** Closes a file's tab; one with edits not saved shows, and asks first. */
   export function close(key: string): void {
     if (unsaved[key]) detailTabs.show(threadId, key);
-    open[key]?.leave(() => detailTabs.close(threadId, key));
+    const shut = () => detailTabs.close(threadId, key);
+    const file = open[key];
+    if (file) file.leave(shut);
+    else shut();
   }
 
   function deleted(key: string): void {
@@ -49,16 +53,20 @@
 
 {#each files as file (file.key)}
   <div class="detail" class:behind={file.key !== shown} role="tabpanel" aria-label={file.title}>
-    <FolderFile
-      bind:this={open[file.key]}
-      bind:unsaved={() => unsaved[file.key] ?? false, (is) => (unsaved[file.key] = is)}
-      shown={file.folder === "~" ? client.folders.home() : client.folders.at(file.folder)}
-      folder={file.folder}
-      path={file.path}
-      hidden={file.key !== shown}
-      onsaved={onchanged}
-      ondeleted={() => deleted(file.key)}
-    />
+    {#if file.kind === "attachment"}
+      <AttachmentView file={file.file} hidden={file.key !== shown} />
+    {:else}
+      <FolderFile
+        bind:this={open[file.key]}
+        bind:unsaved={() => unsaved[file.key] ?? false, (is) => (unsaved[file.key] = is)}
+        shown={file.folder === "~" ? client.folders.home() : client.folders.at(file.folder)}
+        folder={file.folder}
+        path={file.path}
+        hidden={file.key !== shown}
+        onsaved={onchanged}
+        ondeleted={() => deleted(file.key)}
+      />
+    {/if}
   </div>
 {/each}
 

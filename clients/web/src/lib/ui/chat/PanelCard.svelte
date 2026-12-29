@@ -12,8 +12,6 @@
     status?: Card["status"];
     /** Its detail shows beside the chat. */
     current?: boolean;
-    /** What it opens, under it, shows. */
-    expanded?: boolean;
     line?: string;
     onopen: () => void;
     /** Before its lines: a thumbnail. */
@@ -22,25 +20,22 @@
     action?: Snippet;
     /** The line under its title. */
     meta: Snippet;
-    /** What it opens under it. */
-    children?: Snippet;
   };
-  let { title, hint, status, current, expanded, line = "", onopen, lead, action, meta, children }: Props = $props();
+  let { title, hint, status, current, line = "", onopen, lead, action, meta }: Props = $props();
 </script>
 
 <li>
-  <div class={["card", status && `status--${status}`]} class:shown={current || expanded}>
+  <div class={["card", status && `status--${status}`]} class:shown={current}>
     {@render lead?.()}
     <div class="lines">
       <span class="head">
-        <button type="button" class="task" aria-current={current} aria-expanded={expanded} title={hint} onclick={onopen}>{title}</button>
+        <button type="button" class="task" aria-current={current} title={hint} onclick={onopen}>{title}</button>
         {@render action?.()}
       </span>
       <span class="top">{@render meta()}</span>
       {#if line}<span class="line">{line}</span>{/if}
     </div>
   </div>
-  {@render children?.()}
 </li>
 
 <style>

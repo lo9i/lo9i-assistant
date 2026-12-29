@@ -2,8 +2,9 @@
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import Clock from "@lucide/svelte/icons/clock";
   import FileIcon from "@lucide/svelte/icons/file";
+  import Paperclip from "@lucide/svelte/icons/paperclip";
   import X from "@lucide/svelte/icons/x";
-  import type { DetailTab } from "$lib/chat/detailTabs.svelte";
+  import { isFile, type DetailTab } from "$lib/chat/detailTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import StatusMark from "./subagents/StatusMark.svelte";
 
@@ -25,12 +26,14 @@
           role="tab"
           class="name"
           aria-selected={shown === card.key}
-          title={card.kind === "file" ? card.whole : card.title}
+          title={isFile(card) ? card.whole : card.title}
           onclick={() => onshow(card.key)}
-          >{#if card.kind === "file"}<FileIcon size={13} aria-hidden="true" />{:else if card.status === "scheduled"}<Clock
+          >{#if card.kind === "file"}<FileIcon size={13} aria-hidden="true" />{:else if card.kind === "attachment"}<Paperclip
               size={13}
               aria-hidden="true"
-            />{:else}<StatusMark status={card.status} />{/if}<span class="title">{card.title}</span></button
+            />{:else if card.status === "scheduled"}<Clock size={13} aria-hidden="true" />{:else}<StatusMark
+              status={card.status}
+            />{/if}<span class="title">{card.title}</span></button
         >
         <button
           type="button"

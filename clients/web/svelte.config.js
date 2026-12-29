@@ -23,8 +23,9 @@ const config = {
         "media-src": ["self", "blob:"],
         "connect-src": ["self"],
         // MCP servers' pages: the daemon on the next port, on localhost or over HTTPS (src/lib/pages.ts); and the
-        // replies' apps, run from the page's own html-app.html (src/lib/htmlApp.ts).
-        "frame-src": ["self", "http://127.0.0.1:*", "http://localhost:*", "https:"],
+        // replies' apps, run from the page's own html-app.html (src/lib/htmlApp.ts); an attached PDF, from the page's own copy (a blob, which this
+        // same policy holds to).
+        "frame-src": ["self", "blob:", "http://127.0.0.1:*", "http://localhost:*", "https:"],
         "object-src": ["none"],
         "base-uri": ["self"],
         "form-action": ["self"],

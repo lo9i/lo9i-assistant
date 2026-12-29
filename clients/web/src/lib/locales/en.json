@@ -294,6 +294,10 @@
     "noAttachmentsHint": "Files you send in this conversation, and the ones tools bring in, show here.",
     "collapse": "Collapse the panel"
   },
+  "attachment": {
+    "gone": "That file isn't there any more.",
+    "several": "Several files here are named {name}: pick it in Attachments."
+  },
   "detailTabs": {
     "title": "Chat and open tabs",
     "close": "Close {title}"

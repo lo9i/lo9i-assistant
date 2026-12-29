@@ -1,6 +1,7 @@
 // The background items and files open as tabs beside the chat in each conversation (ui/chat/DetailTabs.svelte), while the
 // app is open: one shows at a time in the chat's place, and closing it goes back to the chat. A tab keeps its item as it was
 // opened, so it stays while the item leaves the list for a moment (a check about to run).
+import type { UploadedFile } from "$lib/api/types";
 import type { Card } from "./backgroundWork";
 import { fullPath } from "./folderTree.svelte";
 
@@ -15,7 +16,10 @@ export type FileTab = {
   folder: string;
   path: string;
 };
-export type DetailTab = Card | FileTab;
+/** A file attached in the conversation, by the user or a tool. Its key is where it's kept, so it opens once. */
+export type AttachmentTab = { kind: "attachment"; key: string; title: string; whole: string; file: UploadedFile };
+export type OpenFile = FileTab | AttachmentTab;
+export type DetailTab = Card | OpenFile;
 
 type Tabs = { open: DetailTab[]; shown: string | null };
 const NONE: Tabs = { open: [], shown: null };
@@ -50,6 +54,14 @@ export const detailTabs = new DetailTabs();
 export function fileTab(folder: string, root: string, path: string): FileTab {
   const whole = fullPath(root, path);
   return { kind: "file", key: `file:${whole}`, title: path.split("/").pop() ?? path, whole, folder, path };
+}
+
+export function attachmentTab(file: UploadedFile): AttachmentTab {
+  return { kind: "attachment", key: `attachment:${file.path}`, title: file.name, whole: file.name, file };
+}
+
+export function isFile(tab: DetailTab): tab is OpenFile {
+  return tab.kind === "file" || tab.kind === "attachment";
 }
 
 /** The path in the folder at `root` of the file whose tab is `key`; null for any other tab, or a file elsewhere. */

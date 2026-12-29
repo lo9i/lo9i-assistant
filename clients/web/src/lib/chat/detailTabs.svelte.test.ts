@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { UploadedFile } from "$lib/api/types";
 import type { Card } from "./backgroundWork";
-import { detailTabs, fileTab, pathIn } from "./detailTabs.svelte";
+import { attachmentTab, detailTabs, fileTab, pathIn } from "./detailTabs.svelte";
 
 const card = (key: string) => ({ key, title: key }) as Card;
 
@@ -24,6 +25,14 @@ describe("detail tabs", () => {
     detailTabs.open("f", card("y"));
     detailTabs.open("f", fileTab("/me/app", "/me/app", "src/x.py"));
     expect(detailTabs.of("f")).toEqual({ open: [file, card("y")], shown: file.key });
+  });
+
+  it("open an attachment once, apart from another of the same name", () => {
+    const [a, b] = ["1/shot.png", "2/shot.png"].map((path) => attachmentTab({ path, name: "shot.png" } as UploadedFile));
+    detailTabs.open("g", a);
+    detailTabs.open("g", b);
+    detailTabs.open("g", { ...a });
+    expect(detailTabs.of("g")).toEqual({ open: [a, b], shown: a.key });
   });
 
   it("say which file of a folder shows", () => {

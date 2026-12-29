@@ -30,6 +30,15 @@ describe("Thread", () => {
     expect(cards).not.toContain("What do you remember about me?");
   });
 
+  it("offers to open a message's files, two of the same name too, once it was received and where they can be", () => {
+    const sent: ChatItem = { kind: "user", id: 9, text: "look", files: ["shot.png", "shot.png"] };
+    const chips = (item: ChatItem, onfile?: () => void) =>
+      render(Thread, { props: { ...props, items: [item], onfile } }).body.match(/<button[^>]*class="file/g)?.length ?? 0;
+    expect(chips(sent, () => {})).toBe(2);
+    expect(chips(sent)).toBe(0);
+    expect(chips({ ...sent, note: "waiting" }, () => {})).toBe(0);
+  });
+
   it("shows a call waiting for approval as waiting, with its answers in place, instead of running", () => {
     const { body } = render(Thread, { props: { ...props, items: [push], waiting: waiting() } });
     expect(body).toContain("Waiting for your approval");

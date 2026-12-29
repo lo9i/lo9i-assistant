@@ -48,5 +48,5 @@ The format, with an example of every section, is at the top of `core/mcp/install
 
 - **Ask the user**: approvals (`core/tools/approval.py`), options (`ask_user`), a form or a link from an MCP server (`core/mcp/elicitation.py`), buttons under a reply (the choices marker, `core/conversation/choices.py`).
 - **Work in the background**: subagents (`delegate`), coding tasks (`start_task`), checks for later (`follow_up`, taken back with `cancel_follow_up`), scheduled jobs (`core/jobs/`).
-- **Files**: attachments, files a tool returns, and the folder panel, whose files open in the app's code editor, as tabs beside the chat (in the panel over a plugin's page), and are saved there (`core/attachments.py`, `core/handed_folder/`, `lib/editor/codeEditor.ts`).
+- **Files**: attachments and files a tool returns, shown in a tab beside the chat (`lib/ui/chat/attachments/AttachmentView.svelte`), and the folder panel, whose files open in the app's code editor, as tabs beside the chat (in the panel over a plugin's page), and are saved there (`core/attachments.py`, `core/handed_folder/`, `lib/editor/codeEditor.ts`).
 - **Memory and search**: saved facts and past conversations (`search_memory`), open loops and reminders (`core/proactive/`).

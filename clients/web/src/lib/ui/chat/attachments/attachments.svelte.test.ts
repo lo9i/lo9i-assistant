@@ -2,7 +2,11 @@
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadedFile } from "$lib/api/types";
+import { attachedFile } from "$lib/files";
 import Attachments from "./Attachments.svelte";
+import AttachmentView from "./AttachmentView.svelte";
+// A text file loads it; here it's there already.
+import "$lib/editor/codeEditor";
 
 const files = vi.hoisted(() => ({
   ofConversation: vi.fn<(threadId: string) => Promise<unknown[]>>(),
@@ -30,11 +34,11 @@ function file(name: string, media_type: string, fields: Partial<UploadedFile> = 
 
 let shown: Record<string, unknown> | null = null;
 
-async function show(listed: UploadedFile[]): Promise<HTMLElement> {
+async function show(listed: UploadedFile[], current: string | null = null, onopen = vi.fn()): Promise<HTMLElement> {
   files.ofConversation.mockResolvedValue(listed);
   const target = document.createElement("div");
   document.body.append(target);
-  shown = mount(Attachments, { target, props: { threadId: "t" } });
+  shown = mount(Attachments, { target, props: { threadId: "t", current, onopen } });
   await vi.waitFor(() => expect(target.querySelector("li, .empty")).not.toBeNull());
   return target;
 }
@@ -77,18 +81,69 @@ describe("Attachments", () => {
     expect(files.content).toHaveBeenCalledWith({ path: "id/shot.png" });
   });
 
-  it("opens one under its card, to open or download, and closes it", async () => {
-    const list = await show([file("a.pdf", "application/pdf")]);
-    const row = list.querySelector<HTMLElement>("li button");
-    row?.click();
-    await vi.waitFor(() => expect(list.querySelector('a[download="a.pdf"]')).not.toBeNull());
-    expect(list.querySelector('a[target="_blank"]')?.getAttribute("href")).toBe("blob:shown");
-    row?.click();
+  it("opens one in a tab, never in the panel, and marks the one shown", async () => {
+    const onopen = vi.fn();
+    const list = await show([file("a.pdf", "application/pdf"), file("b.pdf", "application/pdf")], "attachment:id/b.pdf", onopen);
+    expect(list.querySelector('[aria-current="true"]')?.textContent).toBe("b.pdf");
+    list.querySelector<HTMLElement>("li button")?.click();
+    expect(onopen).toHaveBeenCalledWith(expect.objectContaining({ kind: "attachment", key: "attachment:id/a.pdf" }));
     flushSync();
-    expect(list.querySelector("a")).toBeNull();
+    expect(files.content).not.toHaveBeenCalled();
   });
 
   it("says when there are none", async () => {
     expect((await show([])).textContent).toContain("No attachments yet");
+  });
+});
+
+describe("an attachment in its tab", () => {
+  async function view(name: string, type: string, content: BlobPart, found: string): Promise<HTMLElement> {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    files.content.mockResolvedValueOnce(new Blob([content]));
+    const target = document.createElement("div");
+    document.body.append(target);
+    shown = mount(AttachmentView, { target, props: { file: file(name, type) } });
+    await vi.waitFor(() => expect(target.querySelector(found)).not.toBeNull());
+    expect(target.querySelector("a[download]")?.getAttribute("download")).toBe(name);
+    expect(target.querySelector('[target="_blank"]')).toBeNull();
+    return target;
+  }
+
+  it.each([
+    ["shot.png", "image/png", "img"],
+    ["logo.svg", "image/svg+xml", "img"],
+    ["a.pdf", "application/pdf", "iframe"],
+    ["a.mp3", "audio/mpeg", "audio"],
+    ["a.mp4", "video/mp4", "video"],
+  ])("shows %s in place", async (name, type, element) => {
+    expect((await view(name, type, "x", element)).querySelector(element)?.getAttribute("src")).toBe("blob:shown");
+  });
+
+  it("shows text in the app's editor, a page's source too, only to read", async () => {
+    const tab = await view("page.html", "text/html", "<b>hi</b>", ".cm-content");
+    expect(tab.querySelector(".cm-line")?.textContent).toBe("<b>hi</b>");
+    expect(tab.querySelector("iframe, b")).toBeNull();
+    expect(tab.querySelector(".cm-content")?.getAttribute("aria-readonly")).toBe("true");
+  });
+
+  it("says when it can't be shown", async () => {
+    const tab = await view("a.zip", "application/zip", new Uint8Array([80, 75, 0, 255]), "p.text-meta");
+    expect(tab.textContent).toContain("Can't be previewed");
+  });
+
+  it("isn't fetched while another tab shows", () => {
+    shown = mount(AttachmentView, { target: document.body, props: { file: file("a.pdf", "application/pdf"), hidden: true } });
+    flushSync();
+    expect(files.content).not.toHaveBeenCalled();
+  });
+});
+
+describe("attachedFile", () => {
+  const listed = [file("shot.png", "image/png", { path: "2/shot.png" }), file("a.pdf", "application/pdf", { path: "3/a.pdf" })];
+  const notes = ["1/shot.png", "2/shot.png", "3/a.pdf"].map((p) => `[File ${p.slice(2)} (x/y), saved at /up/${p}]`);
+
+  it("tells files of the same name apart, one gone from disk included", () => {
+    const names = ["shot.png", "shot.png", "a.pdf"];
+    expect(names.map((_, i) => attachedFile(names, i, notes, listed)?.path)).toEqual([undefined, "2/shot.png", "3/a.pdf"]);
   });
 });

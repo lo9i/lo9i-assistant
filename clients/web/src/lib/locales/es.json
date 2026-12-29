@@ -294,6 +294,10 @@
     "noAttachmentsHint": "Los archivos que envías en esta conversación, y los que traen las herramientas, aparecen acá.",
     "collapse": "Contraer el panel"
   },
+  "attachment": {
+    "gone": "Ese archivo ya no está.",
+    "several": "Hay varios archivos con el nombre {name}: elígelo en Adjuntos."
+  },
   "detailTabs": {
     "title": "Chat y pestañas abiertas",
     "close": "Cerrar {title}"

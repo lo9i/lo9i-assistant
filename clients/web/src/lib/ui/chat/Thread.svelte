@@ -64,6 +64,8 @@
     loadStep?: (callId: string, index: number) => Promise<ShownCall>;
     /** Shows a message of the user's as the model received it; without, there's no way to. */
     onreceived?: (item: Extract<ChatItem, { kind: "user" }>) => void;
+    /** Opens the file at `index` in a message of the user's; without, files are only named. */
+    onfile?: (item: Extract<ChatItem, { kind: "user" }>, index: number) => void;
     /** Shown after the last message. */
     end?: Snippet;
     /** Keep the newest message in view as content arrives, and the user's message the content at the top answers
@@ -91,6 +93,7 @@
     loadCall,
     loadStep,
     onreceived,
+    onfile,
     end,
     follow = true,
     findable = false,
@@ -309,8 +312,12 @@
                 <p>{item.text}</p>
               </details>
             {:else if item.text}<p class:stamp-end={end === "text"}>{item.text}</p>{/if}
-            {#each item.files as file (file)}
-              <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
+            {#each item.files as file, j (j)}
+              {#if onfile && wasReceived(item)}
+                <button type="button" class="file" onclick={() => onfile(item, j)}><Paperclip size={12} color="#7aa7d9" />{file}</button>
+              {:else}
+                <span class="file"><Paperclip size={12} color="#7aa7d9" />{file}</span>
+              {/if}
             {/each}
             {#if item.note}<span class="user-note stamp-end">{t(USER_NOTES[item.note])}</span>{/if}
             {#if end === "alone"}<span class="stamp-alone"></span>{/if}
@@ -648,6 +655,16 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     margin-top: 6px;
+  }
+  button.file {
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  button.file:hover {
+    background: var(--color-bg-hover-ghost);
+    color: var(--color-text-primary);
   }
   .call-part {
     display: inline-flex;
