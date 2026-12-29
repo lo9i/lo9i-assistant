@@ -1,6 +1,6 @@
 <script lang="ts">
   // Updating lo9i, in the Assistant card: what's new upstream, checking for it and installing it. Installing restarts
-  // the daemon, which the card's EndingDialog waits for.
+  // the daemon, which the notice on every page (ConnectionBanner) says.
   import { Download, LoaderCircle, SearchCheck } from "@lucide/svelte";
   import type { UpdateStatus } from "$lib/api/types";
   import { resource, useDaemon } from "$lib/daemon.svelte";

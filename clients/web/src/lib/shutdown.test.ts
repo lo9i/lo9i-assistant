@@ -1,23 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  answerable,
-  coming,
-  comingText,
-  endingText,
-  noticeShown,
-  pendingDetail,
-  pendingTitle,
-  stillPutAway,
-  waitingText,
-  type Coming,
-} from "./shutdown";
+import { answerable, coming, comingText, noticeShown, pendingDetail, pendingTitle, stillPutAway, type Coming } from "./shutdown";
 
 const runs = (ending: "restart" | "stop", waiting: number, more: Partial<Coming> = {}): Coming => ({
   ending,
   waiting,
   update: false,
   canTakeBack: true,
-  neededBy: "",
   ...more,
 });
 
@@ -32,7 +20,7 @@ describe("coming", () => {
       can_take_back: false,
       needed_by: "An update was installed",
     };
-    expect(coming(installed)).toEqual(runs("restart", 1, { update: true, canTakeBack: false, neededBy: "An update was installed" }));
+    expect(coming(installed)).toEqual(runs("restart", 1, { update: true, canTakeBack: false }));
   });
 });
 
@@ -53,44 +41,28 @@ describe("pendingTitle and pendingDetail", () => {
   });
 });
 
-describe("endingText", () => {
-  it("says when the daemon restarts or stops", () => {
-    expect(endingText(runs("restart", 0))).toBe("The assistant restarts now. This page reloads when it's back.");
-    expect(endingText(runs("restart", 1))).toContain("restarts once the run in progress ends.");
-    expect(endingText(runs("stop", 3))).toContain("stops once the 3 runs in progress end.");
-    expect(endingText(runs("stop", 0))).toContain("Start it again on the computer it runs on");
-  });
-
-  it("says it waits for an update being installed, not that it restarts now", () => {
-    expect(endingText(runs("restart", 0, { update: true }))).toContain("restarts once the update being installed is done.");
-    expect(endingText(runs("restart", 2, { update: true }))).toContain(
-      "once the update being installed is done and the 2 runs in progress end.",
-    );
-  });
-});
-
 describe("comingText", () => {
   it("tells every page a restart or stop is coming and what it waits for", () => {
     expect(comingText("lo9i", runs("restart", 0))).toBe("lo9i restarts now.");
     expect(comingText("lo9i", runs("restart", 2))).toBe("lo9i restarts once the 2 runs in progress end.");
     expect(comingText("lo9i", runs("stop", 1))).toBe("lo9i stops once the run in progress ends.");
   });
+
+  it("says it waits for an update being installed, not that it restarts now", () => {
+    expect(comingText("lo9i", runs("restart", 0, { update: true }))).toContain("restarts once the update being installed is done.");
+    expect(comingText("lo9i", runs("restart", 2, { update: true }))).toContain(
+      "once the update being installed is done and the 2 runs in progress end.",
+    );
+  });
 });
 
-describe("waitingText and answerable", () => {
-  it("says what Cancel and Now do while it waits for runs", () => {
-    expect(waitingText(runs("restart", 1))).toBe(
-      "Cancel keeps the assistant running. Now cancels the runs in progress, and it restarts at once.",
-    );
-    expect(waitingText(runs("stop", 1))).toContain("and it stops at once.");
+describe("answerable", () => {
+  it("offers Cancel and Now while it waits for runs", () => {
     expect(answerable(runs("restart", 1))).toEqual({ cancel: true, now: true });
   });
 
   it("offers no Cancel for the restart an installed update needs", () => {
-    const update = runs("restart", 1, { canTakeBack: false, neededBy: "Start at boot was installed again" });
-    expect(waitingText(update)).toBe(
-      "Start at boot was installed again, so it can't be cancelled. Now cancels the runs in progress, and it restarts at once.",
-    );
+    const update = runs("restart", 1, { canTakeBack: false });
     expect(answerable(update)).toEqual({ cancel: false, now: true });
   });
 

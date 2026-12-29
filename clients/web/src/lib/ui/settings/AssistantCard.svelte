@@ -3,11 +3,11 @@
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
-  import { confirmation, type Coming, type Ending } from "$lib/shutdown";
+  import { putAway } from "$lib/putAway.svelte";
+  import { confirmation, type Ending } from "$lib/shutdown";
   import Confirm from "../Confirm.svelte";
   import SettingsCard from "../Card.svelte";
   import AssistantUpdates from "./AssistantUpdates.svelte";
-  import EndingDialog from "./EndingDialog.svelte";
   import SettingRow from "./SettingRow.svelte";
 
   const { client, notices } = useDaemon();
@@ -31,17 +31,16 @@
   // Whether stopping can work, or asks for the administrator's password first; read when the page opens.
   const host = resource((c) => c.system.host(), []);
   let confirming = $state<Ending | null>(null);
-  let ending = $state<Coming | null>(null);
-  let dialog = $state<EndingDialog>();
   // A stop that asks for the administrator's password first (`stop_note`) waits for the macOS dialog.
   let askingPassword = $state(false);
 
+  // The notice on every page (ConnectionBanner) says it's coming, with Cancel and Now; one put away shows again, since
+  // it's the only answer to having asked here.
   async function end(kind: Ending): Promise<void> {
     askingPassword = kind === "stop" && !!host.data?.stop_note;
     try {
-      const status = await (kind === "restart" ? client.system.restart() : client.system.stop());
-      ending = { ending: kind, waiting: status.waiting_for_runs, update: false, canTakeBack: true, neededBy: "" };
-      void dialog?.pending();
+      await (kind === "restart" ? client.system.restart() : client.system.stop());
+      putAway.reopen();
     } catch (e) {
       notices.report(e);
     } finally {
@@ -90,8 +89,6 @@
   {@const kind = confirming}
   <Confirm {...confirmation(kind)} onanswer={(yes) => answer(kind, yes)} />
 {/if}
-
-<EndingDialog bind:this={dialog} bind:ending />
 
 <style>
   .name {

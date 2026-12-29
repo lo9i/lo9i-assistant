@@ -978,10 +978,7 @@
     "check": "Buscar actualizaciones",
     "updateAndRestart": "Actualizar y reiniciar",
     "updateTitle": "¿Actualizar el asistente?",
-    "updateText": "Descarga la versión nueva, instala lo que necesita y se reinicia cuando terminen las ejecuciones en curso. Esta página se recarga cuando vuelva.",
-    "restarting": "Reiniciando",
-    "stopping": "Deteniendo",
-    "waiting": "Esperando al asistente…"
+    "updateText": "Descarga la versión nueva, instala lo que necesita y se reinicia cuando terminen las ejecuciones en curso. Esta página se reconecta cuando vuelva."
   },
   "install": {
     "needs": "{name} necesita {field}.",
@@ -1641,18 +1638,11 @@
   },
   "shutdown": {
     "restartTitle": "¿Reiniciar el asistente?",
-    "restartText": "Se detiene y vuelve a arrancar cuando terminen las ejecuciones en curso. Esta página se recarga cuando vuelva.",
+    "restartText": "Se detiene y vuelve a arrancar cuando terminen las ejecuciones en curso. Esta página se reconecta cuando vuelva.",
     "restart": "Reiniciar",
     "stopTitle": "¿Detener el asistente?",
     "stopText": "Las tareas programadas, los canales de chat y las apps dejan de funcionar hasta que se vuelva a iniciar en la computadora donde corre (abrir la app de terminal allí lo inicia). Espera a que terminen las ejecuciones en curso.",
     "stop": "Detener",
-    "restarting": "El asistente se reinicia {when}. Esta página se recarga cuando vuelva.",
-    "stopping": "El asistente se detiene {when}. Vuelve a iniciarlo en la computadora donde corre; esta página se recarga cuando vuelva.",
-    "nowRestarts": "Ahora cancela las ejecuciones en curso y se reinicia de inmediato.",
-    "nowStops": "Ahora cancela las ejecuciones en curso y se detiene de inmediato.",
-    "cancelKeeps": "Cancelar mantiene el asistente en marcha.",
-    "cantCancel": "{neededBy}, así que no se puede cancelar.",
-    "somethingNeedsIt": "Algo lo necesita",
     "nameRestarts": "{name} se reinicia {when}.",
     "nameStops": "{name} se detiene {when}.",
     "updateDone": "termine de instalarse la actualización",

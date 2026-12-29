@@ -1,5 +1,5 @@
 // Restarting or stopping the daemon from the Assistant card (src/lo9i/daemon/shutdown.py). Either waits for
-// the runs in progress to end; the page reloads once the daemon is back.
+// the runs in progress to end; every page says so (ui/ConnectionBanner.svelte).
 import { formatDate, formatList, t } from "./i18n.svelte";
 
 export type Ending = "restart" | "stop";
@@ -13,7 +13,7 @@ export function confirmation(ending: Ending): { title: string; text: string; act
 }
 
 /** A restart or stop the daemon accepted, until it's back: what it waits for, and whether it can be taken back (not
- * when something needs it, which `neededBy` says: an update installed, start at boot installed again). `askedBy` and
+ * when something needs it: an update installed, start at boot installed again). `askedBy` and
  * `askedAt` say who asked and when, `queued` how many messages queued in conversations (a coding task, a follow-up)
  * wait for it; GET /system/ending says them, an `ending` event doesn't. */
 export type Coming = {
@@ -21,7 +21,6 @@ export type Coming = {
   waiting: number;
   update: boolean;
   canTakeBack: boolean;
-  neededBy: string;
   askedBy?: string;
   askedAt?: string;
   queued?: number;
@@ -35,7 +34,6 @@ export function coming(data: Record<string, unknown>): Coming | null {
     waiting: Number(data.waiting_for_runs ?? 0),
     update: Boolean(data.waiting_for_update),
     canTakeBack: data.can_take_back !== false,
-    neededBy: typeof data.needed_by === "string" ? data.needed_by : "",
     ...(typeof data.asked_by === "string" && data.asked_by ? { askedBy: data.asked_by } : {}),
     ...(typeof data.asked_at === "string" && data.asked_at ? { askedAt: data.asked_at } : {}),
     ...(typeof data.queued_messages === "number" ? { queued: data.queued_messages } : {}),
@@ -70,18 +68,6 @@ export function pendingDetail(c: Coming): string {
   }
   if (c.queued) parts.push(t("shutdown.queuedWait", { count: c.queued }));
   return parts.join(" ");
-}
-
-/** What the page says once the daemon has accepted the request, until it's back. */
-export function endingText(c: Coming): string {
-  return c.ending === "restart" ? t("shutdown.restarting", { when: when(c) }) : t("shutdown.stopping", { when: when(c) });
-}
-
-/** While it waits: what Cancel and Now do, or why it can't be cancelled. */
-export function waitingText(c: Coming): string {
-  const now = c.waiting ? " " + (c.ending === "restart" ? t("shutdown.nowRestarts") : t("shutdown.nowStops")) : "";
-  if (c.canTakeBack) return t("shutdown.cancelKeeps") + now;
-  return t("shutdown.cantCancel", { neededBy: c.neededBy || t("shutdown.somethingNeedsIt") }) + now;
 }
 
 /** Whether Cancel or Now has anything to do. */

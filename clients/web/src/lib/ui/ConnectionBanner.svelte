@@ -34,7 +34,8 @@
   let newVersion = $state(false);
   // The notice the user put away, so it no longer covers the message box: until what it says changes (another kind
   // of ending, taken back, the daemon back, a newer build). Asking for the same restart again while it's pending doesn't
-  // bring it back: the sidebar's badge says it's still coming, and opens it again.
+  // bring it back, unless it's asked for in this tab's Assistant card: the sidebar's badge says it's still coming, and
+  // opens it again.
   let dismissed = $state("");
   const shown = $derived(noticeShown(connection.current === "lost", coming, newVersion));
   $effect(() => {
