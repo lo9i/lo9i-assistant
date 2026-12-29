@@ -203,8 +203,25 @@
     --sidebar-rail: 40px;
   }
   /* Collapsed, the sidebar opens whole over the page while hovered, and the page stays where it was. */
+  .app-layout :global(.sidebar) {
+    width: var(--sidebar-rail);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  }
   .peek :global(.sidebar) {
     width: 220px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  }
+  /* The names fade in as it widens, instead of popping. */
+  .peek :global(.sidebar .label) {
+    animation: peek-fade 0.3s ease 0.08s both;
+  }
+  @keyframes peek-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   .main {
     min-width: 0;

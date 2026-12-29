@@ -62,7 +62,7 @@
   function peekIn(): void {
     if (!sidebar.collapsed || phone.current) return;
     clearTimeout(peekTimer);
-    peekTimer = setTimeout(() => (sidebar.peek = true), 200);
+    peekTimer = setTimeout(() => (sidebar.peek = true), 300);
   }
   function peekOut(): void {
     clearTimeout(peekTimer);
