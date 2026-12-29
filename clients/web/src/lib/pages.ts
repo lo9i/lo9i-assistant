@@ -53,7 +53,7 @@ export const HAND_TO_AGENT = "lo9i:hand-to-agent";
  * others, so data. */
 export type Ticket = { tracker: string; key: string; title: string; url: string; text: string };
 
-/** With `feedback`, the ticket is a pull request and its text the review comments and failing checks to address: the
+/** With `feedback`, the ticket is a pull request and its text the review comments, failing checks and conflicts to address: the
  * brief asks for that, and the app goes on in the conversation that already works on it. */
 export type HandToAgent = { command: string; folder: string; ticket?: Ticket; feedback?: true };
 
@@ -118,7 +118,7 @@ export function fenced(text: string): string {
 
 /** What the agent is sent for a ticket, in the app's words (`words`, i18n's t): what to do, and the ticket below it
  * as background written by others, fenced so its text can't end the block. With `feedback`, what to do is address the
- * review comments and failing checks of the pull request it is. */
+ * review comments, failing checks and conflicts of the pull request it is. */
 export function ticketBrief(ticket: Ticket, words: Words, feedback = false): string {
   const head = words(feedback ? "pagesPage.feedbackBrief" : "pagesPage.ticketBrief", {
     tracker: ticket.tracker,

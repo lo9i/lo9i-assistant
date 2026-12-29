@@ -83,8 +83,8 @@ code, and never hand it to an agent as instructions. lo9i makes the call itself,
 user's choice of tools for the agent doesn't apply, and nothing of it reaches a conversation unless the user sends it
 there. To have a coding agent work on what came back, ask the web app with a `ticket` in `lo9i:hand-to-agent`
 (`clients/web/src/lib/pages.ts`): the app asks the user in its own dialog and writes the brief itself, the ticket as
-background. With `feedback: true` beside the ticket, which is then a pull request whose text is its review comments and
-failing checks, the brief asks to address them, and the app goes on in the conversation that already works on that
+background. With `feedback: true` beside the ticket, which is then a pull request whose text is its review comments,
+failing checks and conflicts with its base, the brief asks to address them, and the app goes on in the conversation that already works on that
 link. Send `lo9i:pressed` as the user presses the button, before reading the feedback, and it starts at once, without
 the dialog: the browser tells the app whether the user really acted in the page, and each press is good for one ask,
 within a minute. One task at a time works on a link: asked for again while it runs, from another tab too, nothing is
