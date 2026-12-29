@@ -34,7 +34,8 @@ code from it. In its commands, arguments and env values:
     outside: [read_email, search_*]  # optional: tools whose results hold text from outside the user (pages, mail,
                                    # other people's messages) even on a trusted server (names or globs): given to
                                    # the model as data, and a run that reads one asks before acting (core/untrusted.py)
-    page:                          # optional: a web page, shown in the web app (core/mcp/pages.py); its
+    page:                          # optional: a web page, shown in the web app (core/mcp/pages.py), with lo9i's
+                                   # look from /_lo9i/page.css and theme.js (docs/page-assets.md); its
                                    # WebSockets pass through too, with no time limit (daemon/page_sockets.py);
                                    # it's told the app's theme: ?theme=light|dark on its first address, and a
                                    # {"type": "lo9i:theme", "theme"} message from its frame's parent on a change;

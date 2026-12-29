@@ -21,9 +21,10 @@
     return `${location.protocol}//${location.host.replace(/:\d+$/, "")}:${port}`;
   }
 
-  async function contextOf(getContext) {
+  async function contextOf(getContext, about) {
     try {
-      const context = getContext ? await getContext() : "";
+      let context = getContext ? await getContext() : "";
+      if (context instanceof Response) context = context.ok ? await context.text() : about && `The page shows ${about}.`;
       return String(context ?? "").slice(0, MAX_CONTEXT);
     } catch (error) {
       console.warn("lo9i Ask card: getContext failed", error);
@@ -32,29 +33,31 @@
   }
 
   /** Has the web app show the Ask card on this page. `about`: a few words naming what the page shows now (the trip or
-   * host picked), for the panel's header; `getContext`: a function returning (or resolving to) a short text of what the
-   * page shows, asked for before each question. Returns `{ about }`, to call when what's shown changes. */
+   * host picked), for the panel's header, or a function returning them, called again each time htmx draws a part of the
+   * page; `getContext`: a function returning (or resolving to) a short text of what the page shows, or a fetch's answer
+   * holding it, asked for before each question. Returns `{ about }`, to call when what's shown changes otherwise. */
   function offerAsk({ about = "", getContext } = {}) {
     const origin = webAppOrigin();
-    let named = String(about ?? "");
+    const naming = typeof about === "function" ? about : null;
+    let named = String((naming ? naming() : about) ?? "");
     const tell = (message) => window.parent !== window && window.parent.postMessage(message, origin);
     const offer = () => tell({ type: OFFER, about: named });
     addEventListener("message", async (event) => {
       if (event.source !== window.parent || event.origin !== origin || event.data?.type !== CONTEXT) return;
-      tell({ type: CONTEXT, id: event.data.id, context: await contextOf(getContext) });
+      tell({ type: CONTEXT, id: event.data.id, context: await contextOf(getContext, named) });
     });
     // Another page may load in this frame, one without the card; going back to this one may bring it as it was.
     addEventListener("pagehide", () => tell({ type: GONE }));
     addEventListener("pageshow", (event) => event.persisted && offer());
-    offer();
-    return {
-      about(text) {
-        const next = String(text ?? "");
-        if (next === named) return;
-        named = next;
-        offer();
-      },
+    const rename = (text) => {
+      const next = String(text ?? "");
+      if (next === named) return;
+      named = next;
+      offer();
     };
+    if (naming) document.addEventListener("htmx:afterSettle", () => rename(naming()));
+    offer();
+    return { about: rename };
   }
 
   window.lo9i = Object.assign(window.lo9i || {}, { offerAsk });

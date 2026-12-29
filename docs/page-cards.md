@@ -10,21 +10,19 @@ Put the cards in one element, mark each with `data-card` and give it a `header` 
 script, served to every page at `/_lo9i/cards.js`:
 
 ```html
-<div id="parts">
+<div id="parts" data-cards="trip">
   <section class="card" data-card="map" data-columns="full"><header><h2>Map</h2></header>…</section>
   <section class="card" data-card="itinerary" data-columns="half"><header><h2>Itinerary</h2></header>…</section>
 </div>
 <script src="/_lo9i/cards.js"></script>
-<script>
-  window.lo9i?.cards?.({ grid: "#parts", key: "trip" });
-</script>
 ```
 
-- `grid`: the element whose children are the cards, or a selector. Give a selector when the page draws the element again
-  (htmx): the new cards take their places without calling it again.
-- `key`: which of the page's layouts it is. A page that shows many things of one kind (a trip each) uses one key, so
+- `data-cards`: the layout's key, on the element whose children are the cards, which needs an `id`. Nothing else has to
+  be called, also when the page draws the element again or brings another (htmx). A page that makes its grid later in its own
+  script calls `lo9i.cards({ grid, key })` instead, `grid` being the element or a selector.
+- The key: which of the page's layouts it is. A page that shows many things of one kind (a trip each) uses one key, so
   they all share the layout. Several grids on one page may share a key too (a month's cards each): a card with the same
-  `data-card` in more than one is placed and sized alike, and the way back is under the last. Call it for each grid.
+  `data-card` in more than one is placed and sized alike, and the way back is under the last.
 - `data-card`: the card's id. Keep it: the layout is saved by it. Ids and keys are up to 64 letters, digits, `-` and `_`.
 - `data-columns`: the width the card has until the user changes it: a number of columns, `full` for the whole width or
   `half` for half the columns there are. Without it, one column.
@@ -33,7 +31,7 @@ The order in the page is the layout it comes with. A card the user never placed 
 and one that isn't there now (an empty list) keeps its place for when it comes back.
 
 The script sets the grid's columns and the cards' places, so leave `display`, `grid-*` and `gap` of that element, and the
-cards' margins, to it. Keep a plain layout for a lo9i without the script, as with `window.lo9i?.cards?.` above. It uses the
+cards' margins, to it. It uses the
 app's color names (`--color-border`, `--color-text-muted`, `--color-accent`) when the page has them, and the page's
 `lang`. The script's address is absolute and without a `?v=`: lo9i serves it `no-cache`.
 

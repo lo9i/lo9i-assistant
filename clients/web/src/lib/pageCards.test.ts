@@ -122,6 +122,17 @@ describe("a page's cards", () => {
     expect(document.querySelector(".lo9i-cards-foot")).not.toBeNull();
   });
 
+  it("are laid out by naming the layout on their grid, also in one htmx brings later", () => {
+    const month = (id: string) => `<div id="${id}" data-cards="bills">${["a", "b"].map(card).join("")}</div>`;
+    document.body.innerHTML = month("cards-2026-10");
+    script();
+    expect(document.querySelectorAll("#cards-2026-10 .lo9i-card-resize")).toHaveLength(2);
+    document.body.insertAdjacentHTML("beforeend", month("cards-2026-11"));
+    document.dispatchEvent(new Event("htmx:load"));
+    document.dispatchEvent(new Event("htmx:load"));
+    expect(document.querySelectorAll("#cards-2026-11 .lo9i-card-resize")).toHaveLength(2);
+  });
+
   it("move alike in every grid with the same key, with one way back", () => {
     const month = (id: string, cards: string[]) => `<div><div id="${id}">${cards.map(card).join("")}</div></div>`;
     document.body.innerHTML = month("parts", ["a", "b", "c"]) + month("next", ["b", "c", "d"]);

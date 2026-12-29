@@ -284,12 +284,24 @@ async def test_revoking_a_device_ends_the_answers_its_pages_are_streaming(pages)
     assert streamed.status_code == 200 and "two" not in streamed.text
 
 
-@pytest.mark.parametrize(("file", "offers"), [("ask-card.js", "offerAsk"), ("cards.js", "cards({ grid, key })")])
-async def test_every_page_may_include_lo9is_scripts_only_on_a_paired_device(service, file, offers):
+@pytest.mark.parametrize(
+    ("file", "holds", "kind"),
+    [
+        ("ask-card.js", "offerAsk", "javascript"),
+        ("cards.js", "cards({ grid, key })", "javascript"),
+        ("theme.js", "lo9i:theme", "javascript"),
+        ("page.css", ".btn--primary", "text/css"),
+    ],
+)
+async def test_every_page_may_include_lo9is_files_only_on_a_paired_device(service, file, holds, kind):
     async with _http(service) as http:
         assert (await http.get(f"/_lo9i/{file}")).status_code == 401
     async with _http(service, await _paired(service)) as http:
         answer = await http.get(f"/_lo9i/{file}")
-        assert answer.status_code == 200 and offers in answer.text
-        assert "javascript" in answer.headers["content-type"]
+        assert answer.status_code == 200 and holds in answer.text
+        assert kind in answer.headers["content-type"]
+        # Asked for again on every page, and sent again only once an update changed it.
+        assert answer.headers["cache-control"] == "no-cache"
+        again = await http.get(f"/_lo9i/{file}", headers={"If-None-Match": answer.headers["etag"]})
+        assert again.status_code == 304 and again.headers["cache-control"] == "no-cache" and not again.content
         assert (await http.get("/_lo9i/other.js")).status_code == 404

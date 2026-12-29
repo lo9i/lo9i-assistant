@@ -17,8 +17,10 @@ and then no time limit, so it can stream (Server-Sent Events, a long download). 
 is a WebSocket to the same path, passed through for as long as it lasts (daemon/page_sockets.py). Either one
 ends when its device is revoked, as the API's event streams do.
 
-lo9i's own files for every page are at /_lo9i/<file> (`SHARED`): the script a page offers the Ask card with
-(docs/ask-card.md), and the one that lays out its cards as Home's (docs/page-cards.md).
+lo9i's own files for every page are at /_lo9i/<file> (`SHARED`): its look and theme (docs/page-assets.md), the script
+a page offers the Ask card with (docs/ask-card.md), and the one that lays out its cards as Home's
+(docs/page-cards.md). A browser asks for each again every time, so an update reaches every page at once, and is
+answered 304 while it's the same.
 """
 
 import asyncio
@@ -32,7 +34,6 @@ from starlette.applications import Starlette
 from starlette.background import BackgroundTask
 from starlette.requests import ClientDisconnect, HTTPConnection, Request
 from starlette.responses import (
-    FileResponse,
     HTMLResponse,
     PlainTextResponse,
     RedirectResponse,
@@ -40,6 +41,7 @@ from starlette.responses import (
     StreamingResponse,
 )
 from starlette.routing import Route, WebSocketRoute
+from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket
 
 from lo9i.core.agent import AssistantService, Device
@@ -63,7 +65,7 @@ _READING = {"GET", "HEAD"}
 # lo9i's own files for every page, at /_lo9i/<file>: no server's name starts with "_" (core/mcp/servers.py).
 SHARED_PREFIX = "/_lo9i"
 SHARED = Path(__file__).parent / "page_assets"
-_SHARED_FILES = {"ask-card.js", "cards.js"}
+_SHARED_FILES = {"ask-card.js", "cards.js", "page.css", "theme.js"}
 _NOT_PAIRED = "Open this page from the assistant's web app on a paired device."
 # What the answer to a request whose browser left says, for the record (nginx's "client closed request").
 _CLIENT_GONE = 499
@@ -76,6 +78,7 @@ def create_pages_app(
     the API's too, as browsers send a host's cookies to every port."""
     streams = streams or DeviceStreams()
     cookie = cookie or DeviceCookie()
+    assets = StaticFiles(directory=SHARED)
 
     async def page(request: Request) -> Response:
         name, path = request.path_params["name"], request.path_params.get("path", "")
@@ -96,7 +99,9 @@ def create_pages_app(
         name = request.path_params["file"]
         if name not in _SHARED_FILES:
             return PlainTextResponse("Not found", 404)
-        return _framed(FileResponse(SHARED / name, headers={"cache-control": "no-cache"}))
+        answer = await assets.get_response(name, request.scope)
+        answer.headers["cache-control"] = "no-cache"
+        return _framed(answer)
 
     async def bare(request: Request) -> Response:
         return RedirectResponse(f"/{request.path_params['name']}/", 307)

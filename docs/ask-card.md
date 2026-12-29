@@ -26,8 +26,10 @@ Include lo9i's script, served to every page at `/_lo9i/ask-card.js`, and say the
 ```
 
 - `about`: a few words naming what the page shows now (the trip, the host picked), for the panel's header. Without it,
-  the header says the plugin's name. `ask.about(text)` changes it.
-- `getContext`: a function returning, or resolving to, a short text of what the page shows now. It's called before each
+  the header says the plugin's name. `ask.about(text)` changes it. It can be a function returning them, called again each time
+  htmx draws a part of the page, so nothing has to say that another one was picked.
+- `getContext`: a function returning, or resolving to, a short text of what the page shows now, or a
+  `fetch`'s answer holding it (`() => fetch("ask-context")`; one that fails gives only what `about` says). It's called before each
   question. Keep it to a few lines of facts (up to 4000 characters are sent). Optional.
 
 There's nothing to place or style, and a page that doesn't call it has no tab. The tab covers 16px of the page's right

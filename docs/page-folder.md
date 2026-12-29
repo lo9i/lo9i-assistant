@@ -16,6 +16,9 @@ to the page. Asked for another folder while one is open, it shows that one inste
 not saved. Outside lo9i (`window.parent === window`) nothing hears the message: say so in the page. The projects plugin's
 Files button is the example.
 
+Only this Mac's folders can be shown, not another computer's: the hosts plugin opens the files of its This Mac side here,
+and only copies a host's.
+
 ## What it can show
 
 The panel is the app's (`clients/web/src/lib/ui/pages/FolderPanel.svelte`, around `ui/chat/folder/HandedFolder.svelte`), on

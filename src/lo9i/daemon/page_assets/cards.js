@@ -2,9 +2,10 @@
 // sets their width by dragging their right edge, which snaps to the grid's columns, and lo9i keeps the layout. A page
 // marks its cards, each with a header, and includes this:
 //
-//   <div id="parts"><section data-card="map" data-columns="full"><header><h2>Map</h2></header>…</section>…</div>
+//   <div id="parts" data-cards="trip">
+//     <section data-card="map" data-columns="full"><header><h2>Map</h2></header>…</section>…
+//   </div>
 //   <script src="/_lo9i/cards.js"></script>
-//   lo9i.cards({ grid: "#parts", key: "trip" });
 //
 // The layout is the web app's Home's (clients/web/src/lib/home.ts, routes/home, lib/ui/home/SectionCard.svelte), its sums
 // copied here since a page can't load the app's code: pageCards.test.ts fails when they stop agreeing. The page's scripts
@@ -559,4 +560,18 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
   cards.sums = { MAX_COLUMNS, columnsOf, columnsThatFit, droppedAt, masonry, orderOf, pulledColumns, reordered };
 
   window.lo9i = Object.assign(window.lo9i || {}, { cards });
+
+  // The grids that name their layout (data-cards), each once, by its id: the page may draw it again.
+  const marked = new Set();
+  function layMarked() {
+    for (const { id, dataset } of document.querySelectorAll("[data-cards][id]")) {
+      if (marked.has(id)) continue;
+      marked.add(id);
+      cards({ grid: `[id="${id}"]`, key: dataset.cards });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", layMarked);
+  else layMarked();
+  // What htmx draws may bring more (another month's).
+  document.addEventListener("htmx:load", layMarked);
 })();

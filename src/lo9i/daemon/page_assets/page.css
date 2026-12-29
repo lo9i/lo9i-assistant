@@ -1,0 +1,357 @@
+/* lo9i's look for plugins' pages (docs/page-assets.md): the web app's colors, sizes and parts (clients/web/src/app.css),
+   served to every page at /_lo9i/page.css, since a page is its own origin and can't load the app's styles. A page loads it
+   before its own styles, which then hold only what's its own. The page has no background: the app's shows through its
+   frame.
+
+   Two ways to use it. With the app's classes (.btn, .input), as in the app; or with <body class="plain">, where plain
+   elements (a button, an input, a label, h2) take the look by themselves. What's only for one of them says so in a
+   :where(), which adds nothing to a rule's weight: a page's own rule for the same selector always wins.
+
+   The colors are the app's, value by value: tests/daemon/test_page_assets.py fails when they stop agreeing. */
+
+:root {
+  --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.85rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --color-bg-page: #0b0d12;
+  --color-bg-card: rgba(22, 28, 29, 0.68);
+  --color-bg-card-hover: rgba(30, 38, 39, 0.82);
+  --color-border: rgba(255, 255, 255, 0.14);
+  --color-divider: rgba(255, 255, 255, 0.22);
+  --color-text-primary: #ffffff;
+  --color-text-muted: #b6b9c0;
+  --color-text-faint: #84878f;
+  --color-accent: #30d158;
+  --color-success: #63d42e;
+  --color-warn: #ffce1f;
+  --color-danger: #ff5f5f;
+  --color-action-primary: #ffffff;
+  --color-action-on-primary: #0a0a0a;
+  --surface-glass-bg: rgba(25, 32, 33, 0.58);
+  --surface-glass-border: rgba(255, 255, 255, 0.08);
+  --surface-glass-blur: blur(20px) saturate(160%) brightness(1.05);
+  --surface-glass-shadow: none;
+  --surface-modal-bg: rgba(25, 32, 33, 0.85);
+  --shadow-modal: 0 40px 90px -45px rgba(0, 0, 0, 0.75);
+  /* The pages' own: the faint ground of a field or a band. */
+  --color-tint: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  color-scheme: dark;
+}
+
+/* When the app says so (theme.js). */
+:root[data-theme="light"] {
+  --color-bg-page: #f8fafc;
+  --color-bg-card: rgba(255, 255, 255, 0.92);
+  --color-bg-card-hover: rgba(255, 255, 255, 0.98);
+  --color-border: rgba(15, 23, 42, 0.1);
+  --color-divider: rgba(15, 23, 42, 0.16);
+  --color-text-primary: #0f172a;
+  --color-text-muted: #475569;
+  --color-text-faint: #94a3b8;
+  --color-accent: #16a34a;
+  --color-success: #16a34a;
+  --color-warn: #ca8a04;
+  --color-danger: #dc2626;
+  --color-action-primary: #0f172a;
+  --color-action-on-primary: #ffffff;
+  --surface-glass-bg:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0) 100%),
+    color-mix(in srgb, var(--color-bg-card) 68%, transparent);
+  --surface-glass-border: var(--color-border);
+  --surface-glass-blur: blur(26px) saturate(140%);
+  --surface-glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 20px 44px -30px rgba(15, 23, 42, 0.22);
+  --surface-modal-bg: rgba(255, 255, 255, 0.92);
+  --shadow-modal: 0 40px 90px -45px rgba(15, 23, 42, 0.45);
+  color-scheme: light;
+}
+
+/* --- Every page --- */
+
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }
+/* Parts given a display of their own still hide with the hidden attribute. */
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; background: transparent; }
+body { color: var(--color-text-primary); font-family: var(--font-family); font-size: var(--font-size-sm); line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+:where(body:not(.plain)) :is(h1, h2, h3, p, button, input, select, textarea) { margin: 0; }
+:where(body:not(.plain)) a { color: inherit; text-decoration: none; }
+
+:where(.plain) a { color: var(--color-accent); }
+:where(.plain) h2 { margin: 0; font-size: var(--font-size-md); font-weight: 600; }
+:where(.plain) h3 { margin: 0; font-size: var(--font-size-sm); font-weight: 600; }
+:where(.plain) section > * + * { margin-top: 12px; }
+
+/* --- Text --- */
+
+/* A link to the page before; with .text-meta, smaller. */
+.back { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.back:hover { color: var(--color-text-primary); }
+.text-heading { font-size: var(--font-size-md); font-weight: 600; line-height: 1.25; margin: 0; }
+.text-label { font-size: var(--font-size-sm); color: var(--color-text-muted); line-height: 1.4; margin: 0; }
+.text-meta { font-size: var(--font-size-xs); color: var(--color-text-muted); line-height: 1.4; }
+.text-caption { font-size: var(--font-size-xs); color: var(--color-text-faint); line-height: 1.4; }
+.micro-label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-faint); }
+.muted { color: var(--color-text-muted); }
+.faint { color: var(--color-text-faint); }
+.ok, .success { color: var(--color-success); }
+.warn, .warning { color: var(--color-warn); }
+.danger { color: var(--color-danger); }
+.small { font-size: var(--font-size-xs); }
+.medium { font-weight: 500; }
+.mono { font-family: var(--font-mono); }
+.text-xs { font-size: var(--font-size-xs); line-height: 1.4; }
+.text-sm { font-size: var(--font-size-sm); line-height: 1.45; }
+.clamp-1, .clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.clamp-2 { -webkit-line-clamp: 2; }
+a.link:hover { text-decoration: underline; }
+
+/* --- The page's top --- */
+
+/* As wide as the app's own pages. */
+.container { width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 16px; }
+
+/* A bar with the page's title or tabs, and its actions at the right. */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 50px; padding: 0 16px; max-width: 1600px; margin: 0 auto; }
+.topbar .actions { flex: none; display: flex; align-items: center; gap: 12px; }
+/* A page of one screen: its title as the app's own pages have it. */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 8px 16px 0; max-width: 1600px; margin: 0 auto; }
+.page-head h1, .topbar h1 { min-width: 0; font-size: var(--font-size-xl); font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-head h1 { margin: 0 0 0 5px; }
+.page-actions { flex: none; display: flex; align-items: center; gap: 16px; }
+
+/* --- Surfaces: the app's glass --- */
+
+.surface--glass, :where(.plain) .card, :where(.plain) .tile {
+  background: var(--surface-glass-bg);
+  border: 1px solid var(--surface-glass-border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: var(--surface-glass-blur);
+  -webkit-backdrop-filter: var(--surface-glass-blur);
+  box-shadow: var(--surface-glass-shadow);
+}
+:where(.plain) .card { padding: 12px 16px; }
+
+/* --- Buttons --- */
+
+.btn, :where(.plain) button, :where(.plain) .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: none;
+  padding: 9px 16px; font-size: var(--font-size-sm); font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, filter 0.12s ease;
+}
+.btn--neutral, :where(.plain) button, :where(.plain) .button { background: var(--color-bg-card-hover); border-color: var(--color-border); }
+.btn--neutral:hover:not(:disabled), :where(.plain) button:hover, :where(.plain) .button:hover { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+.btn:focus-visible, :where(.plain) button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-text-primary) 40%, transparent); outline-offset: 2px; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+:where(.plain) button:disabled { opacity: 0.5; cursor: default; }
+.btn--primary, :where(.plain) button.primary, :where(.plain) .button.primary { background: var(--color-action-primary); border-color: var(--color-action-primary); color: var(--color-action-on-primary); }
+.btn--primary:hover:not(:disabled), :where(.plain) button.primary:hover, :where(.plain) .button.primary:hover { background: var(--color-action-primary); filter: brightness(0.92); }
+:where(.plain) button.primary:disabled:hover { filter: none; }
+.btn--ghost, :where(.plain) button.ghost, :where(.plain) .button.ghost { background: none; border-color: transparent; color: var(--color-text-muted); }
+.btn--ghost:hover:not(:disabled), :where(.plain) button.ghost:hover, :where(.plain) .button.ghost:hover { background: var(--color-bg-card-hover); color: var(--color-text-primary); }
+/* What removes something, beside others: quiet until it's pointed at. */
+.btn--quiet { color: var(--color-text-muted); }
+.btn--danger, :where(.plain) button.danger, :where(.plain) button.ghost.danger { color: var(--color-danger); }
+.btn--danger { border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border)); }
+.btn--quiet:hover:not(:disabled), .btn--danger:hover:not(:disabled), :where(.plain) button.danger:hover { background: color-mix(in srgb, var(--color-danger) 10%, transparent); color: var(--color-danger); }
+:where(.plain) button.ok, :where(.plain) button.ghost.ok { color: var(--color-success); }
+.btn--sm, :where(.plain) button.small { padding: 7px 12px; font-size: var(--font-size-xs); }
+/* A link (or a <span>) that looks like a button, as small as button.small. */
+:where(.plain) .button { padding: 7px 12px; font-size: var(--font-size-xs); color: var(--color-text-primary); text-decoration: none; }
+/* Only an icon. */
+:where(.plain) button.icon-button { padding: 5px; border-color: transparent; background: none; color: var(--color-text-faint); }
+:where(.plain) button.icon-button:hover { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); color: var(--color-text-primary); }
+.btn--xs { padding: 5px 10px; font-size: var(--font-size-xs); }
+.buttons { display: flex; gap: 8px; align-items: center; }
+:where(.plain) .actions { display: flex; gap: 6px; align-items: center; }
+.spacer { flex: 1; }
+
+/* --- Fields --- */
+
+.input, .select, :where(.plain) input, :where(.plain) select, :where(.plain) textarea {
+  width: 100%; min-height: 38px; padding: 10px 12px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-tint);
+  font-size: var(--font-size-sm); font-weight: 400; line-height: 1.25;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+.select { width: auto; padding: 0 8px; }
+:where(.plain) input, :where(.plain) select, :where(.plain) textarea { padding: 8px 12px; color: var(--color-text-primary); }
+.input::placeholder, :where(.plain) input::placeholder, :where(.plain) textarea::placeholder { color: var(--color-text-faint); }
+.input:hover, .select:hover, :where(.plain) input:hover, :where(.plain) select:hover, :where(.plain) textarea:hover { border-color: color-mix(in srgb, var(--color-text-primary) 18%, transparent); }
+.input:focus, .select:focus, :where(.plain) input:focus, :where(.plain) select:focus, :where(.plain) textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-accent) 62%, var(--color-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+textarea.input, :where(.plain) textarea { resize: vertical; }
+/* A label over its field: its name in a first <span>, a .hint after the field. */
+:where(.plain) label { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-size-xs); font-weight: 500; color: var(--color-text-muted); }
+:where(.plain) label > span:first-child { color: var(--color-text-primary); font-weight: 500; }
+.hint { font-weight: 400; color: var(--color-text-faint); }
+small.hint { font-size: 11px; line-height: 1.35; }
+:where(.plain) .stack > * + * { margin-top: 12px; }
+:where(.plain) form.inline { display: flex; gap: 8px; }
+/* What narrows a list: selects or buttons in a row. */
+:where(.plain) .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+:where(.plain) .filters select { flex: 1 1 140px; }
+form.fields { display: flex; flex-direction: column; gap: 14px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.form-grid .wide { grid-column: 1 / -1; }
+/* One of a few options: <label><input type="radio"><span>…</span></label> each. */
+.segmented { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.segmented label { position: relative; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented span { display: block; padding: 6px 8px; text-align: center; font-size: var(--font-size-xs); font-weight: 600; border-radius: 6px; color: var(--color-text-muted); cursor: pointer; }
+.segmented input:checked + span { background: var(--color-bg-card-hover); color: var(--color-text-primary); }
+.segmented input:focus-visible + span { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 50%, transparent); }
+/* Bigger ones, as cards to pick from. */
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:where(.choices) .choice { flex-direction: row; align-items: flex-start; justify-content: flex-start; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-tint); text-align: left; white-space: normal; cursor: pointer; }
+.choice span { display: flex; flex-direction: column; gap: 2px; }
+.choice strong { color: var(--color-text-primary); font-size: var(--font-size-sm); }
+.choice small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 400; }
+
+/* --- Tabs, pills, dots --- */
+
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; width: fit-content; padding: 3px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-text-primary) 5%, transparent); }
+.tabs a, .tabs button { border: 0; border-radius: var(--radius-sm); background: none; padding: 6px 10px; font-size: var(--font-size-xs); font-weight: 500; color: var(--color-text-muted); text-decoration: none; cursor: pointer; transition: background 0.12s ease, color 0.12s ease; }
+.tabs a:hover, .tabs button:hover { background: none; color: var(--color-text-primary); }
+.tabs a.active, .tabs button.active { background: var(--color-bg-card); color: var(--color-text-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+
+.pill { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--font-size-xs); font-weight: 600; padding: 2px 10px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); }
+:where(.plain .pill) { color: var(--color-text-muted); }
+.pill--accent { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent); }
+.pill--ok { background: color-mix(in srgb, var(--color-success) 18%, transparent); color: var(--color-success); }
+.pill--warn { background: color-mix(in srgb, var(--color-warn) 18%, transparent); color: var(--color-warn); }
+.pill--danger { background: color-mix(in srgb, var(--color-danger) 18%, transparent); color: var(--color-danger); }
+
+/* A dot of --tone, before what it says the state of. */
+.status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; vertical-align: middle; background: var(--tone, var(--color-text-faint)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone, var(--color-text-faint)) 18%, transparent); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; animation: spin 0.8s linear infinite; }
+
+/* --- Tables, and the app's table-and-details screen (its Devices page) --- */
+
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.data-table th { text-align: left; padding: 16px 4px; font-size: 10px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-faint); background: color-mix(in srgb, var(--color-bg-card-hover) 48%, var(--color-bg-page)); border-bottom: 1px solid var(--color-border); }
+.data-table td { padding: 12px 4px; vertical-align: middle; background: linear-gradient(var(--color-border), var(--color-border)) bottom / 100% 1px no-repeat; }
+.data-table tr:last-child td { background: none; }
+.data-table th:first-child, .data-table td:first-child { padding-left: 24px; }
+.data-table th:last-child, .data-table td:last-child { padding-right: 24px; }
+.data-table tbody tr { transition: background 0.12s ease; }
+.data-table tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.data-table tr.selected { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+.data-table tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--color-accent); }
+:where(.plain) .data-table td .pill { margin-left: 8px; }
+:where(.plain) .data-table td.status .pill { margin-left: 0; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table td.empty { cursor: default; text-align: center; padding: 32px 24px; }
+/* In .split, rows are picked and the header stays while they scroll. */
+:where(.split) .data-table th { position: sticky; top: 0; z-index: 1; }
+:where(.split) .data-table tr:has(.row-button) { cursor: pointer; }
+/* A row's name, which picks the row: a button that reads as text. */
+.row-button { display: inline; border: 0; border-radius: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
+:where(.plain) .row-button { line-height: 1.2; }
+.row-button:hover { background: none; }
+
+/* .split holds a .table-card (three quarters of the width) and a .column of .details; each takes its content's height, up
+   to the screen's, and scrolls inside. A page says how high .split is with --split-height; stacked on a narrow screen, the page scrolls. */
+.split { display: flex; align-items: flex-start; gap: 16px; height: var(--split-height, auto); }
+.split > * + * { margin-top: 0; }
+:where(.split) .table-card { flex: 3 1 0; min-width: 0; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+:where(.split) .column { flex: 1 1 0; min-width: 0; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+:where(.split) .scroll { overflow-y: auto; min-height: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; min-height: 66px; border-bottom: 1px solid var(--color-divider); }
+.toolbar p { margin: 4px 0 0; }
+.details { flex: none; display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.details > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.details > header h2 { line-height: 1.3; overflow-wrap: anywhere; }
+.details p { margin: 0; }
+.details dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; align-items: baseline; }
+:where(.details) dt { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.details dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+.details > .pill { align-self: flex-start; }
+.details .part { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--color-divider); }
+.details .actions { flex-wrap: wrap; }
+:where(.plain) .details .actions .button, :where(.plain) .details .actions button { flex: 1 1 auto; }
+.details pre.text { margin: 0; white-space: pre-wrap; font: inherit; font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+/* --- Lists of rows: a .main with its .title, an .amount, its .actions --- */
+
+:where(.plain) .list { display: flex; flex-direction: column; }
+:where(.plain) .card.list { padding: 0; }
+:where(.plain) .list > h3 { margin: 12px 0 0; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-faint); }
+:where(.plain) .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--color-divider); }
+:where(.plain) .card .row { padding: 10px 16px; }
+:where(.plain) .row:last-child { border-bottom: 0; }
+:where(.plain) .row .main { flex: 1 1 200px; min-width: 0; }
+:where(.plain) .row.editing { display: block; margin: 6px 0; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--surface-modal-bg); }
+/* A bill, an invoice: its name and amount, then its state and what to do with it. */
+:where(.plain) .row.bill { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+:where(.plain) .row.bill .title { min-width: 0; overflow-wrap: anywhere; }
+:where(.plain) .row.bill .amount { text-align: right; }
+:where(.plain) .row.bill .actions { justify-content: flex-end; }
+:where(.plain) .title { font-weight: 600; }
+:where(.plain) .amount { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+/* A short label. */
+:where(.plain) .tag { margin-left: 4px; padding: 2px 10px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; white-space: nowrap; }
+/* What's folded under its name; .sub, inside another part. */
+:where(.plain) details > summary { cursor: pointer; font-weight: 600; list-style: none; }
+:where(.plain) details > summary::-webkit-details-marker { display: none; }
+:where(.plain) details > summary:hover { color: var(--color-text-primary); }
+:where(.plain) details[open] > summary { margin-bottom: 12px; }
+:where(.plain) details.sub { margin-top: 10px; }
+:where(.plain) details.sub > summary { font-weight: 500; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+
+/* --- What the page says --- */
+
+:where(.plain) .empty { margin: 0; padding: 10px 0; color: var(--color-text-muted); }
+:where(.plain) .empty.pad { padding: 32px 24px; text-align: center; }
+/* Errors, conflicts and what was done: the page's text on a surface marked by a colored edge, not red text. */
+:where(.plain) .error, :where(.plain) .banner { color: var(--color-text-primary); border: 1px solid color-mix(in srgb, var(--color-danger) 30%, var(--color-border)); border-left: 3px solid var(--color-danger); }
+:where(.plain) .error { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-danger) 8%, transparent); font-size: var(--font-size-xs); }
+:where(.plain) .banner { margin: 0 0 12px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--surface-modal-bg); }
+:where(.plain) .notice { padding: 12px 16px; border: 1px solid var(--color-border); border-left: 3px solid var(--color-success); border-radius: var(--radius-md); background: var(--surface-modal-bg); }
+/* A .banner or a .notice over the page, whatever is scrolled into view. */
+:where(.plain) #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; width: max-content; max-width: min(640px, calc(100vw - 32px)); margin: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.toast { position: fixed; right: 16px; bottom: 16px; z-index: 10; max-width: 24rem; padding: 12px 16px; border: 1px solid var(--surface-glass-border); border-radius: var(--radius-md); background: var(--surface-modal-bg); color: var(--color-text-primary); box-shadow: var(--shadow-modal); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.toast.problem { box-shadow: inset 3px 0 0 var(--color-warn), var(--shadow-modal); }
+
+/* A <dialog> opened with showModal(). */
+dialog.modal { width: min(32rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid var(--surface-glass-border); border-radius: var(--radius-lg); background: var(--surface-modal-bg); color: inherit; box-shadow: var(--shadow-modal); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+dialog.modal::backdrop { background: color-mix(in srgb, #000 45%, transparent); }
+:where(body:not(.plain)) dialog.modal h2 { margin-bottom: 16px; font-size: var(--font-size-lg); font-weight: 600; letter-spacing: -0.01em; }
+.modal-foot { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+
+/* --- Narrow screens --- */
+
+@media (max-width: 900px) {
+  .split { flex-direction: column; align-items: stretch; height: auto; }
+  :where(.split) .table-card, :where(.split) .column { flex: none; max-height: none; }
+  .hide-narrow { display: none; }
+}
+@media (max-width: 680px) {
+  .topbar { min-height: 44px; }
+  .topbar h1 { font-size: var(--font-size-lg); }
+  .hide-sm { display: none; }
+}
+@media (max-width: 640px) {
+  .choices { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  :where(.plain) .row .actions { width: 100%; justify-content: flex-end; }
+  :where(.plain) .row.bill .actions { grid-column: 1 / -1; }
+}

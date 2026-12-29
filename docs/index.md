@@ -10,15 +10,16 @@ listed may still exist: search the code, and `AGENTS.md` for how lo9i itself wor
 A page is framed in the web app from its own origin, so it can't call lo9i's API. It asks for things with
 `window.parent.postMessage({type, ...}, "*")`; the app's side is `lib/pages.ts` and `routes/pages/[name]`.
 
+- **The look**: lo9i's colors, buttons, fields, cards, tables and dialogs in both themes, from `/_lo9i/page.css`, after `/_lo9i/theme.js`, which follows the app's theme ([page-assets.md](page-assets.md)). Don't copy them into a plugin; its own styles hold only what's its own.
 - **Ask card**: a tab at the page's right edge, drawn by the web app in the same place on every page, that opens a panel to ask about what the page shows; files are pasted, dropped or attached as in Chat; approvals and questions are answered there. `/_lo9i/ask-card.js`, then `lo9i.offerAsk({about, getContext})` ([ask-card.md](ask-card.md)). The script talks to the app with `lo9i:ask-card:offer`, `lo9i:ask-card:gone` and `lo9i:ask-card:context`.
-- **Cards laid out as Home's**: the user moves a page's cards by their header and resizes them by their right edge, snapping to columns; lo9i keeps the layout per plugin. `/_lo9i/cards.js`, then `lo9i.cards({grid, key})` over children with `data-card` ([page-cards.md](page-cards.md)). The script talks to the app with `lo9i:cards:load`, `lo9i:cards:save` and `lo9i:cards:reset`.
+- **Cards laid out as Home's**: the user moves a page's cards by their header and resizes them by their right edge, snapping to columns; lo9i keeps the layout per plugin. `/_lo9i/cards.js`, then `lo9i.cards({grid, key})` over children with `data-card`, or `data-cards="<key>"` on their grid with no script ([page-cards.md](page-cards.md)). The script talks to the app with `lo9i:cards:load`, `lo9i:cards:save` and `lo9i:cards:reset`.
 - **Open a conversation**: the page's own from its Ask card; the one working on a link with `lo9i:open-work` `{link}`.
 - **Hand work to a coding agent**: `lo9i:hand-to-agent` `{command, folder}` opens a conversation handed to it; with `ticket` `{tracker, key, title, url, text}` the agent works on it once the user says yes; with `feedback: true` too, it addresses a pull request, at once if `lo9i:pressed` was sent from the user's click. Chat shows what the agent was sent as one line, the whole text folded under it.
 - **How that work goes**: `lo9i:work-states` `{links}`, answered with the same type and `{states}` by link.
 - **Pick a folder**: `lo9i:pick-folder` `{id, start}` opens lo9i's folder tree, answered with `lo9i:folder-picked` `{id, folder}` (null when cancelled).
 - **Show a folder, to browse and edit**: `lo9i:open-folder` `{folder, path?}` opens lo9i's folder panel over the page, its tree, git changes and code editor included, for any folder of the user's ([page-folder.md](page-folder.md)). Don't build a tree or an editor in a plugin.
 - **Unsaved changes**: `lo9i:unsaved` `{unsaved}` (true or false, as it changes) has the app ask before going to another of its pages; for the rest (a reload, a link in the page) the page asks with its own `beforeunload`.
-- **Theme**: `?theme=light|dark` on the first address, then `lo9i:theme` `{theme}` messages when it changes.
+- **Theme**: `/_lo9i/theme.js` applies it: `?theme=light|dark` on the first address, then `lo9i:theme` `{theme}` messages when it changes.
 - **Language**: `?lang=en|es` on the address; the page is loaded again when it changes.
 - **Open at a place**: `/pages/<name>?path=titles/12`; a tool that gives `page_path` gets Home's items linked there (`core/home/model.py`).
 - **Streams and WebSockets** pass through with no time limit (`daemon/pages.py`, `daemon/page_sockets.py`).

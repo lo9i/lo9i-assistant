@@ -36,7 +36,7 @@ export function pageHref(base: string, path = ""): string {
   return path ? `${base}?path=${encodeURIComponent(path)}` : base;
 }
 
-/** What the page's frame is sent when the app's theme changes (the extras' pages' theme.js applies it). */
+/** What the page's frame is sent when the app's theme changes (`/_lo9i/theme.js` in the page applies it). */
 export function themeMessage(theme: ResolvedTheme): { type: "lo9i:theme"; theme: ResolvedTheme } {
   return { type: "lo9i:theme", theme };
 }
