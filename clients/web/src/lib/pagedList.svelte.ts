@@ -16,8 +16,9 @@ export class PagedList<T> {
   /** Whether the daemon has nothing after the items. */
   done = $state(false);
   error = $state<string | null>(null);
-  // The end of the list is in sight: each page that comes brings the next, until the end leaves it.
-  private nearEnd = false;
+  // The next page was asked for while the list was loading from its start: loaded after that.
+  private wanted = false;
+  private filling = false;
   // A page that failed stops loading more until the list is loaded again, so a daemon that can't be reached
   // isn't asked again and again.
   private stopped = false;
@@ -32,7 +33,10 @@ export class PagedList<T> {
   ) {}
 
   /** The first page again: what the list shows changed (a search). */
-  restart = (): Promise<void> => this.fill(this.size);
+  restart = (): Promise<void> => {
+    this.wanted = false;
+    return this.fill(this.size);
+  };
 
   /** From the start again, as many as it shows, so it keeps its place: something in it changed. */
   reload = (): Promise<void> => this.fill(Math.max(this.size, this.items.length));
@@ -44,14 +48,10 @@ export class PagedList<T> {
     else void this.reload();
   };
 
-  /** The end of the list came in sight, or left it. */
-  seen = (nearEnd: boolean): void => {
-    this.nearEnd = nearEnd;
-    if (nearEnd) void this.more();
-  };
-
-  /** The next page, unless one is loading or there's no more. */
+  /** The next page, one however often it's asked for while it loads, unless there's no more. A page never brings the
+   * next by itself: only the user reaching the end again does. */
   more = async (): Promise<void> => {
+    if (this.filling) this.wanted = true;
     if (!this.loaded || this.loading || this.done || this.stopped) return;
     const call = this.latest;
     this.loading = true;
@@ -64,7 +64,7 @@ export class PagedList<T> {
     } finally {
       if (call === this.latest) this.loading = false;
     }
-    this.keepGoing(call);
+    this.settled(call);
   };
 
   /** The items from the start, `wanted` of them or all there are, in pages of at most PAGE_MAX, shown at once.
@@ -72,7 +72,7 @@ export class PagedList<T> {
   private async fill(wanted: number): Promise<void> {
     const call = ++this.latest;
     this.again = false;
-    this.loading = true;
+    this.loading = this.filling = true;
     try {
       const items = await this.from(0, wanted);
       if (call !== this.latest) return;
@@ -82,9 +82,9 @@ export class PagedList<T> {
     } catch (e) {
       if (call === this.latest) this.fail(e);
     } finally {
-      if (call === this.latest) this.loading = false;
+      if (call === this.latest) this.loading = this.filling = false;
     }
-    this.keepGoing(call);
+    this.settled(call);
   }
 
   private async from(offset: number, wanted: number): Promise<T[]> {
@@ -114,11 +114,13 @@ export class PagedList<T> {
     if (!(e instanceof DaemonUnavailableError)) this.error = describe(e);
   }
 
-  /** After a load: again if something changed meanwhile; else the next page, if the one that came still leaves the
-   * end in sight (a tall screen, a short page). */
-  private keepGoing(call: number): void {
+  /** After a load: again if something changed meanwhile; else the next page if it was asked for meanwhile. */
+  private settled(call: number): void {
     if (call !== this.latest) return;
     if (this.again) void this.reload();
-    else if (this.nearEnd) void this.more();
+    else if (this.wanted) {
+      this.wanted = false;
+      void this.more();
+    }
   }
 }

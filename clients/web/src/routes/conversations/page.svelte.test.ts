@@ -51,15 +51,13 @@ const daemon = {
   notices: { report: vi.fn(), notify: vi.fn() },
 } as unknown as Daemon;
 
-/** The end of the list, which the test scrolls to. */
-let scrolled: (inSight: boolean) => void = () => {};
-class Observer {
-  constructor(seen: (entries: { isIntersecting: boolean }[]) => void) {
-    scrolled = (inSight) => seen([{ isIntersecting: inSight }]);
-  }
-  observe(): void {}
-  disconnect(): void {}
+/** Scrolls the list, its end left `away` pixels below what shows of it. */
+function scroll(away: number): void {
+  const area = document.querySelector(".scroll")!;
+  area.querySelector<HTMLElement>("p.end")!.getBoundingClientRect = () => ({ top: away }) as DOMRect;
+  area.dispatchEvent(new Event("scroll"));
 }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const titles = () => [...document.querySelectorAll("tbody .title")].map((e) => e.textContent);
 const shown = () => preview.props?.conversation?.thread_id;
@@ -72,7 +70,6 @@ async function open(search = ""): Promise<void> {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("IntersectionObserver", Observer);
   all = Array.from({ length: 45 }, (_, i) => conversation(i));
   load.mockClear();
   preview.props = null;
@@ -80,20 +77,35 @@ beforeEach(() => {
 afterEach(() => {
   void unmount(page);
   conversationLayout.change(initial);
-  vi.unstubAllGlobals();
 });
 
 describe("the list of conversations", () => {
   it("loads 20, then the next 20 each time its end is reached", async () => {
     await open();
     expect(titles()).toHaveLength(20);
+    await settle();
+    scroll(900); // far from the end
+    await settle();
     expect(load.mock.calls).toEqual([["", { offset: 0, limit: 20 }]]);
-    scrolled(true);
-    scrolled(false);
+    scroll(0);
     await vi.waitFor(() => expect(titles()).toHaveLength(40));
-    scrolled(true);
+    scroll(0);
     await vi.waitFor(() => expect(titles()).toHaveLength(45));
     expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it("loads one page for one scroll, the end still where it was as far as the page knows", async () => {
+    await open();
+    for (let i = 0; i < 5; i++) scroll(0);
+    await settle();
+    expect(titles()).toHaveLength(40);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads the next page with its button, where there's nothing to scroll", async () => {
+    await open();
+    document.querySelector<HTMLElement>("p.end button")!.click();
+    await vi.waitFor(() => expect(titles()).toHaveLength(40));
   });
 
   it("finds one it hasn't loaded, asking the daemon", async () => {
@@ -107,8 +119,7 @@ describe("the list of conversations", () => {
 
   it("shows a change and a new conversation, keeping as many as it had loaded", async () => {
     await open();
-    scrolled(true);
-    scrolled(false);
+    scroll(0);
     await vi.waitFor(() => expect(titles()).toHaveLength(40));
     all = [conversation(99, { title: "New", unread: true }), conversation(0, { title: "Renamed" }), ...all.slice(1)];
     listeners.forEach((heard) => heard());
@@ -141,8 +152,7 @@ describe("the conversations as cards", () => {
     flushSync();
     await vi.waitFor(() => expect(cards.shown).toHaveLength(20));
     expect(cards.shown.slice(0, 4)).toEqual(["New", "Talk 2", "Talk 0", "Talk 1"]);
-    scrolled(true);
-    scrolled(false);
+    scroll(0);
     await vi.waitFor(() => expect(cards.shown).toHaveLength(40));
     const slots = document.querySelectorAll(".slot");
     expect(slots).toHaveLength(40);

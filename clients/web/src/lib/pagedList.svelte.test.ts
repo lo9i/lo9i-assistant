@@ -27,19 +27,26 @@ describe("PagedList", () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
-  it("keeps loading while the end stays in sight, and stops when it leaves", async () => {
+  it("loads one page however often it's asked for while it comes, and none by itself after it", async () => {
     const { load } = daemon(9);
     const list = paged(load);
     await list.restart();
-    list.seen(true);
-    await vi.waitFor(() => expect(list.items).toHaveLength(9));
-    expect(list.done).toBe(true);
-    const more = paged(daemon(9).load);
-    await more.restart();
-    more.seen(true);
-    more.seen(false);
-    await vi.waitFor(() => expect(more.loading).toBe(false));
-    expect(more.items).toHaveLength(4);
+    await Promise.all([list.more(), list.more(), list.more()]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(list.items).toHaveLength(4);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads the next page after loading again from the start, when it was asked for meanwhile", async () => {
+    const list = paged(daemon(9).load);
+    await list.restart();
+    const again = list.reload();
+    void list.more();
+    void list.more();
+    await again;
+    await vi.waitFor(() => expect(list.items).toHaveLength(4));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(list.items).toHaveLength(4);
   });
 
   it("loads again from the start as many as it showed, in pages the daemon allows", async () => {
