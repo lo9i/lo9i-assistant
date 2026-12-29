@@ -424,12 +424,17 @@
     gap: 16px;
     padding: 16px 24px;
     min-height: 66px;
+    flex-shrink: 0;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  }
+  .toolbar > div:first-child {
+    min-width: 0;
   }
   .toolbar p {
     margin: 4px 0 0;
   }
   .tools {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 8px;
