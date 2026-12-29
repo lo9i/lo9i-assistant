@@ -1,6 +1,5 @@
 // The width the user dragged a side panel beside the chat to (ui/chat/PanelDivider.svelte), as a share of the row the
-// chat and its panels are in, so it holds when the window changes size. One per panel and state (the folder's tree and
-// a file open in it are dragged apart), kept per browser (storage can be unavailable). Without one, or after a
+// chat and its panels are in, so it holds when the window changes size. One per panel, kept per browser (storage can be unavailable). Without one, or after a
 // double-click on the divider, the panel takes its own width from its CSS.
 const KEY = "lo9i.panelWidths";
 

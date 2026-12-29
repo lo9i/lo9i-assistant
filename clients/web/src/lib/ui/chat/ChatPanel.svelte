@@ -17,7 +17,7 @@
   import { isVoice, type ChatController } from "$lib/chat/controller";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { cards as backgroundCards, type Card } from "$lib/chat/backgroundWork";
-  import { detailTabs } from "$lib/chat/detailTabs.svelte";
+  import { detailTabs, type FileTab } from "$lib/chat/detailTabs.svelte";
   import { sidePanels } from "$lib/sidePanel.svelte";
   import { suggestedCards, suggestedLoops } from "$lib/homeLoops";
   import { revealedCall } from "$lib/chat/revealedCall.svelte";
@@ -32,6 +32,7 @@
   import PendingCard from "./PendingCard.svelte";
   import Composer from "./Composer.svelte";
   import DetailTabs from "./DetailTabs.svelte";
+  import FileTabs from "./FileTabs.svelte";
   import HelpModal from "./HelpModal.svelte";
   import PinnedSkills from "./PinnedSkills.svelte";
   import QueueBar from "./QueueBar.svelte";
@@ -152,10 +153,19 @@
   const STACKED_BELOW = 600;
   let rowWidth = $state(0);
   const stacked = $derived(rowWidth > 0 && rowWidth < STACKED_BELOW);
-  // The items open as tabs beside the chat, each as it is now, and the one shown in the chat's place.
+  // The items and files open as tabs beside the chat, each item as it is now, and the one shown in the chat's place.
   const tabs = $derived(detailTabs.of(threadId));
   const openCards = $derived(tabs.open.map((kept) => cards.find((c) => c.key === kept.key) ?? kept));
   const detail = $derived(openCards.find((c) => c.key === tabs.shown) ?? null);
+  const openFiles = $derived(tabs.open.filter((tab): tab is FileTab => tab.kind === "file"));
+  let fileTabs = $state<FileTabs>();
+  let side = $state<RightPanel>();
+
+  /** A file with edits not saved asks first. */
+  function closeTab(key: string): void {
+    if (openFiles.some((file) => file.key === key)) fileTabs?.close(key);
+    else detailTabs.close(threadId, key);
+  }
 
   /** Shows the card's detail beside the chat; a coding agent's own subagent's is its session's, at the call that started
    * it. */
@@ -434,12 +444,7 @@
 <div class="row" class:stacked bind:clientWidth={rowWidth}>
   <div class="chat surface--glass">
     {#if openCards.length}
-      <DetailTabs
-        cards={openCards}
-        shown={detail?.key ?? null}
-        onshow={(key) => detailTabs.show(threadId, key)}
-        onclose={(key) => detailTabs.close(threadId, key)}
-      />
+      <DetailTabs cards={openCards} shown={detail?.key ?? null} onshow={(key) => detailTabs.show(threadId, key)} onclose={closeTab} />
     {/if}
     <div class="center">
       <!-- Under a detail it stays as it was: its place, what's being written, a call. -->
@@ -520,7 +525,10 @@
         </ChatFooter>
         {#if dragging > 0}<div class="drop-hint" aria-hidden="true">{t("chat.dropHint")}</div>{/if}
       </section>
-      {#if detail}
+      {#key threadId}
+        <FileTabs bind:this={fileTabs} {threadId} files={openFiles} shown={detail?.key ?? null} onchanged={() => side?.refreshFiles()} />
+      {/key}
+      {#if detail && detail.kind !== "file"}
         {@const card = detail}
         <BackgroundDetail {threadId} {card} sessions={tasks.data?.threadId === threadId ? taskSessions : null} />
       {/if}
@@ -528,6 +536,7 @@
   </div>
   {#key threadId}
     <RightPanel
+      bind:this={side}
       {threadId}
       {cards}
       loading={background.data?.threadId !== threadId}
@@ -537,6 +546,8 @@
       {stacked}
       ontab={(tab) => sidePanels.show(threadId, tab)}
       onopen={openCard}
+      onfile={(file) => detailTabs.open(threadId, file)}
+      onrefresh={() => fileTabs?.refresh()}
       onremoved={(card) => detailTabs.close(threadId, card.key)}
     />
   {/key}
@@ -555,7 +566,7 @@
 {/if}
 
 <style>
-  /* The chat, or a background item's detail in its place, and beside it the side panel, after a divider that drags it
+  /* The chat, or a background item's detail or a file in its place, and beside it the side panel, after a divider that drags it
    wider or narrower (PanelDivider). */
   .row {
     position: relative;

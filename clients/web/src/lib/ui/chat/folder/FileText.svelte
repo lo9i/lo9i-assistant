@@ -9,7 +9,7 @@
   import { fileSize } from "$lib/logs";
   import FileEditor from "./FileEditor.svelte";
 
-  // A file of the folder in place of the tree, as the daemon sent it (never served as a page, so nothing in it runs):
+  // A file of the folder, as the daemon sent it (never served as a page, so nothing in it runs):
   // for a file git says changed, what changed (`git diff`), its lines coloured, with its whole text a click away while
   // it's still there; for any other, its text in the editor (FileEditor.svelte), only the start for a big one, not to be
   // edited then, or a line saying it isn't text. While it has edits not saved (`unsaved`), they stay in the editor
@@ -26,7 +26,8 @@
     /** What the editor needs of the folder's panel. */
     editing: Pick<ComponentProps<typeof FileEditor>, "folder" | "onsave" | "onsaved" | "onreload" | "onproblem" | "onkept">;
     onview: (view: FileView) => void;
-    onback: () => void;
+    /** Back to the tree, where the file shows in its place. */
+    onback?: () => void;
     ondelete?: (path: string) => void;
   };
   let { path, change, view, preview, diff, error, unsaved = $bindable(false), editing, onview, onback, ondelete }: Props = $props();
@@ -38,9 +39,11 @@
 
 <section class="file" aria-label={path}>
   <header>
-    <button class="btn btn--ghost btn--icon" title={t("handedFolder.back")} aria-label={t("handedFolder.back")} onclick={onback}
-      ><ArrowLeft size={14} /></button
-    >
+    {#if onback}
+      <button class="btn btn--ghost btn--icon" title={t("handedFolder.back")} aria-label={t("handedFolder.back")} onclick={onback}
+        ><ArrowLeft size={14} /></button
+      >
+    {/if}
     <span class="path" title={path}>{path}</span>
     {#if preview && view === "text"}<span class="text-caption">{fileSize(preview.size)}</span>{/if}
     {#if editor && preview && view === "text"}

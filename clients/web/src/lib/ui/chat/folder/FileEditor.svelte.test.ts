@@ -173,6 +173,21 @@ describe("a file of the folder panel in its editor", () => {
     expect(lines()).toBe("x = 1");
   });
 
+  it("opens in a tab of its own where the panel is given one, never in the panel", async () => {
+    await hide();
+    const [onopen, onrefresh] = [vi.fn(), vi.fn()];
+    const props = { threadId: "t", handoff: null, onopen, onrefresh, current: "file:/me/b.py" };
+    panel = mount(HandedFolder, { target: document.body, props });
+    await settle();
+    expect(document.querySelector(".row.picked")?.textContent).toContain("b.py");
+    await press("a.py");
+    expect(onopen).toHaveBeenCalledWith(expect.objectContaining({ key: "file:/me/a.py", folder: "~", path: "a.py" }));
+    expect(fakes.shown.file).not.toHaveBeenCalled();
+    expect(button("b.py")).toBeDefined();
+    await press("Refresh");
+    expect(onrefresh).toHaveBeenCalledOnce();
+  });
+
   it("has edits back where the panel went away without asking", async () => {
     await press("a.py");
     await type("0");

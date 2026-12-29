@@ -79,6 +79,7 @@ function panel(
     tab: "tasks" as const,
     ontab: none,
     onopen: none,
+    onfile: none,
     onremoved: none,
   };
   return show(RightPanel, { ...props, ...fields });

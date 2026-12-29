@@ -295,7 +295,7 @@
     "collapse": "Collapse the panel"
   },
   "detailTabs": {
-    "title": "Chat and open tasks",
+    "title": "Chat and open tabs",
     "close": "Close {title}"
   },
   "followUp": {
@@ -879,11 +879,11 @@
     "replacedMatches": "Replaced $ matches",
     "changedOnDisk": "This file changed on disk since you opened it, so your changes can't be saved over it.",
     "reload": "Discard mine and reload",
-    "kept": "Your unsaved changes in {name} are kept: they're there when you open its folder again."
+    "kept": "Your unsaved changes in {name} are kept: they're there when you open it again."
   },
   "unsaved": {
     "title": "Leave without saving?",
-    "text": "{name} has changes you haven't saved. Leaving loses them.",
+    "text": "There are changes you haven't saved in {name}. Leaving loses them.",
     "leave": "Discard changes"
   },
   "fuel": {

@@ -6,6 +6,7 @@
   import Bot from "@lucide/svelte/icons/bot";
   import type { Handoff } from "$lib/api/types";
   import { agentsStatus, byAgent, working, type Card } from "$lib/chat/backgroundWork";
+  import type { FileTab } from "$lib/chat/detailTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import type { SideTab } from "$lib/sidePanel.svelte";
   import { sidePanel } from "$lib/sidebar.svelte";
@@ -27,20 +28,35 @@
     cards: Card[];
     /** The cards aren't read yet, so none doesn't mean there are none. */
     loading?: boolean;
-    /** The card whose detail shows beside the chat. */
+    /** The tab shown in the chat's place: a card's detail or a file. */
     shown: string | null;
     handoff: Handoff | null;
     tab: SideTab;
     ontab: (tab: SideTab) => void;
     onopen: (card: Card) => void;
+    /** A file picked in Files. */
+    onfile: (file: FileTab) => void;
+    /** Refresh was pressed in Files. */
+    onrefresh?: () => void;
     onremoved: (card: Card) => void;
     /** Without room beside the chat: above it. */
     stacked?: boolean;
   };
-  let { threadId, cards, loading = false, shown, handoff, tab, ontab, onopen, onremoved, stacked = false }: Props = $props();
-  // The file open in Files, which needs more room than a list: each keeps the width it was dragged to.
-  let picked = $state<string | null>(null);
-  const wide = $derived(!sidePanel.collapsed && tab === "files" && picked !== null);
+  let {
+    threadId,
+    cards,
+    loading = false,
+    shown,
+    handoff,
+    tab,
+    ontab,
+    onopen,
+    onfile,
+    onrefresh,
+    onremoved,
+    stacked = false,
+  }: Props = $props();
+  let files = $state<HandedFolder>();
   const filesShown = $derived(!sidePanel.collapsed && tab === "files");
   const attachmentsShown = $derived(!sidePanel.collapsed && tab === "attachments");
   const contextShown = $derived(!sidePanel.collapsed && tab === "context");
@@ -71,6 +87,11 @@
     { id: "context", label: t("context.button"), icon: ScrollText },
   ]);
 
+  /** The folder shown in Files read again, after a file of it was saved or deleted. */
+  export function refreshFiles(): void {
+    void files?.refreshTree();
+  }
+
   function expand(on: SideTab): void {
     ontab(on);
     sidePanel.toggle();
@@ -82,14 +103,7 @@
   {#if running}<span class="count" aria-label={t("nav.workingCount", { count: running })}>{running}</span>{/if}
 {/snippet}
 
-<SidePanel
-  name={wide ? "folder.file" : "side"}
-  label={t("sidePanel.title")}
-  {wide}
-  {stacked}
-  collapsed={sidePanel.collapsed}
-  oncollapse={() => sidePanel.toggle()}
->
+<SidePanel name="side" label={t("sidePanel.title")} {stacked} collapsed={sidePanel.collapsed} oncollapse={() => sidePanel.toggle()}>
   {#snippet header()}
     <div class="icons" role="tablist" aria-label={t("sidePanel.title")}>
       {#each tabs as entry (entry.id)}
@@ -126,7 +140,15 @@
       <EmptyState icon={Layers} title={t("sidePanel.noTasks")} text={t("sidePanel.noTasksHint")} />
     {/if}
   {/if}
-  {#if filesShown || filesRead}<HandedFolder {threadId} {handoff} bind:picked hidden={!filesShown} />{/if}
+  {#if filesShown || filesRead}<HandedFolder
+      bind:this={files}
+      {threadId}
+      {handoff}
+      current={shown}
+      onopen={onfile}
+      {onrefresh}
+      hidden={!filesShown}
+    />{/if}
   {#if attachmentsShown}<Attachments {threadId} />{/if}
   {#if contextShown}<ConversationContext {threadId} />{/if}
 </SidePanel>

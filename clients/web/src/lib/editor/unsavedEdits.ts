@@ -1,6 +1,6 @@
 // Edits of the folder panel's files (ui/chat/folder/FileEditor.svelte) not saved when their editor went away without the
 // user being asked: another conversation shown, one closed, the conversation handed to an agent. They're kept while the
-// app stays open, by folder, and the panel opens on them again the next time it shows that folder. A reload asks first.
+// app stays open, by folder, and are there when the file opens again. A reload asks first.
 
 /** A file's text as it was being edited, and the version of the file it was read as. */
 export type KeptEdit = { path: string; text: string; version: string };

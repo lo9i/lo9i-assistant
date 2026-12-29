@@ -11,8 +11,6 @@
   type Props = {
     name: string;
     label: string;
-    /** Shows something that needs more room than its list. */
-    wide?: boolean;
     /** Without room beside the chat: above it. */
     stacked?: boolean;
     collapsed: boolean;
@@ -22,14 +20,13 @@
     rail: Snippet;
     children: Snippet;
   };
-  let { name, label, wide = false, stacked = false, collapsed, oncollapse, header, rail, children }: Props = $props();
+  let { name, label, stacked = false, collapsed, oncollapse, header, rail, children }: Props = $props();
   const width = $derived(panelWidth(name));
 </script>
 
 {#if !stacked && !collapsed}<PanelDivider {name} />{/if}
 <aside
   class="panel surface--glass"
-  class:wide
   class:stacked
   class:strip={collapsed}
   class:sized={width !== undefined}
@@ -68,10 +65,6 @@
     height: 100%;
     padding: 10px 8px;
     transition: width 0.15s ease;
-  }
-  /* What it opens (a file's text) needs more room than its list. */
-  .panel.wide {
-    width: min(45%, 648px);
   }
   /* Dragged to a width of its own: that one, the chat keeping some room whatever the window. */
   .panel.sized {
@@ -112,9 +105,6 @@
     max-width: none;
     height: auto;
     max-height: 35%;
-  }
-  .panel.stacked.wide {
-    max-height: 50%;
   }
   .panel.stacked.strip {
     width: 100%;

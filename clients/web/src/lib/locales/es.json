@@ -295,7 +295,7 @@
     "collapse": "Contraer el panel"
   },
   "detailTabs": {
-    "title": "Chat y tareas abiertas",
+    "title": "Chat y pestañas abiertas",
     "close": "Cerrar {title}"
   },
   "followUp": {
@@ -879,11 +879,11 @@
     "replacedMatches": "Se reemplazaron $ coincidencias",
     "changedOnDisk": "Este archivo cambió en el disco desde que lo abriste, así que tus cambios no se pueden guardar encima.",
     "reload": "Descartar lo mío y recargar",
-    "kept": "Tus cambios sin guardar en {name} se conservan: estarán ahí cuando vuelvas a abrir su carpeta."
+    "kept": "Tus cambios sin guardar en {name} se conservan: estarán ahí cuando lo vuelvas a abrir."
   },
   "unsaved": {
     "title": "¿Salir sin guardar?",
-    "text": "{name} tiene cambios que no guardaste. Si sales, se pierden.",
+    "text": "Hay cambios que no guardaste en {name}. Si sales, se pierden.",
     "leave": "Descartar cambios"
   },
   "fuel": {

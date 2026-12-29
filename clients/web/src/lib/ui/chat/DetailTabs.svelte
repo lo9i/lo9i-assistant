@@ -1,14 +1,15 @@
 <script lang="ts">
   import MessageSquare from "@lucide/svelte/icons/message-square";
   import Clock from "@lucide/svelte/icons/clock";
+  import FileIcon from "@lucide/svelte/icons/file";
   import X from "@lucide/svelte/icons/x";
-  import type { Card } from "$lib/chat/backgroundWork";
+  import type { DetailTab } from "$lib/chat/detailTabs.svelte";
   import { t } from "$lib/i18n.svelte";
   import StatusMark from "./subagents/StatusMark.svelte";
 
-  // Over the chat while background items are open beside it: the chat, then a tab per item. One shows at a time
-  // (`shown`, null for the chat); each item's says how it's doing before its title, and closes.
-  type Props = { cards: Card[]; shown: string | null; onshow: (key: string | null) => void; onclose: (key: string) => void };
+  // Over the chat while background items or files are open beside it: the chat, then a tab each. One shows at a time
+  // (`shown`, null for the chat); each item's says how it's doing before its title, a file's its full path on hover, and closes.
+  type Props = { cards: DetailTab[]; shown: string | null; onshow: (key: string | null) => void; onclose: (key: string) => void };
   let { cards, shown, onshow, onclose }: Props = $props();
 </script>
 
@@ -19,10 +20,17 @@
     >
     {#each cards as card (card.key)}
       <span class="tab" class:active={shown === card.key} role="presentation">
-        <button type="button" role="tab" class="name" aria-selected={shown === card.key} title={card.title} onclick={() => onshow(card.key)}
-          >{#if card.status === "scheduled"}<Clock size={13} aria-hidden="true" />{:else}<StatusMark status={card.status} />{/if}<span
-            class="title">{card.title}</span
-          ></button
+        <button
+          type="button"
+          role="tab"
+          class="name"
+          aria-selected={shown === card.key}
+          title={card.kind === "file" ? card.whole : card.title}
+          onclick={() => onshow(card.key)}
+          >{#if card.kind === "file"}<FileIcon size={13} aria-hidden="true" />{:else if card.status === "scheduled"}<Clock
+              size={13}
+              aria-hidden="true"
+            />{:else}<StatusMark status={card.status} />{/if}<span class="title">{card.title}</span></button
         >
         <button
           type="button"
