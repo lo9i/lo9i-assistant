@@ -514,7 +514,7 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3.2px;
     padding-inline: 8px;
     overflow-y: auto;
   }
@@ -533,7 +533,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     border: 0;
     border-radius: var(--radius-md);
     background: none;
