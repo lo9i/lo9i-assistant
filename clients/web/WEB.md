@@ -17,6 +17,9 @@ References: `src/routes/jobs/+page.svelte`, `src/lib/ui/settings/DevicesTab.svel
 - Left, three quarters of the width (`flex: 3 1 0`): a `table-card surface--glass` with a `toolbar`
   header (`text-heading` title, a `text-meta` line ending in "Click one to see it on the right.",
   and a count `pill`), then a `scroll` area holding a `data-table` with a sticky header.
+- A list that grows without end (notifications, conversations) loads a page at a time as it's scrolled:
+  `pagedResource` (`src/lib/daemon.svelte.ts`) with `ListEnd` after its items, its search done by the daemon, and the
+  item picked read by its id when the list may not have loaded it.
 - Rows are selectable: clicking a row picks it, the picked row has the `selected` style (tinted,
   accent bar on the left). Until the user picks one, select a sensible default (this browser, this
   tab's conversation, the first job).

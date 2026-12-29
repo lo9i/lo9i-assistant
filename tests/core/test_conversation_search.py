@@ -6,12 +6,13 @@ from datetime import UTC, datetime
 import aiosqlite
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from lo9i.core import attachments, subagent_steps, uploads
+from lo9i.core import attachments, conversations, subagent_steps, uploads
 from lo9i.core.agent import Session
 from lo9i.core.agent_tasks.steps import STEPS
 from lo9i.core.context import UNATTENDED_CHANNEL
 from lo9i.core.conversation import search, turn_header
 from lo9i.core.conversation.search import MessageIndex
+from lo9i.core.conversations import Conversation
 from lo9i.core.subagent_steps import SubagentAnswer, SubagentStep
 from lo9i.core.tools import memory
 from lo9i.core.tools.registry import is_free_when_tainted
@@ -72,6 +73,46 @@ async def test_conversations_are_found_by_the_starts_of_their_messages_words(ser
     assert sorted(await service.conversations_containing("owner", "pl")) == sorted([news.thread_id, trip.thread_id])
     assert await service.conversations_containing("owner", "?!") == []
     assert await service.conversations_containing("someone else", "hack") == []
+
+
+async def _conversation(service, id_, title, day, **fields):
+    at = f"2026-01-{day:02}T10:00:00+00:00"
+    await conversations.save(service.store, "owner", Conversation(id_, title, at, at, **fields))
+
+
+async def _page(service, *args, **options):
+    return [c.thread_id for c in await service.conversations_page("owner", *args, **options)]
+
+
+async def test_conversations_come_a_page_at_a_time_newest_first(service):
+    for day in range(1, 6):
+        await _conversation(service, f"owner:{day}", f"Talk {day}", day)
+    assert await _page(service) == ["owner:5", "owner:4", "owner:3", "owner:2", "owner:1"]
+    assert await _page(service, limit=2) == ["owner:5", "owner:4"]
+    assert await _page(service, offset=2, limit=2) == ["owner:3", "owner:2"]
+    assert await _page(service, offset=4, limit=2) == ["owner:1"]
+    assert await _page(service, offset=5, limit=2) == []
+
+
+async def test_a_page_of_chats_leaves_out_the_inbox_and_plugin_pages_before_counting(service):
+    await _conversation(service, "owner:trip", "Trip", 1)
+    await _conversation(service, await service.inbox_thread("owner"), "Inbox", 2)
+    await _conversation(service, "owner:asked", "Asked", 3, page="trips")
+    assert await _page(service, limit=1, chats=True) == ["owner:trip"]
+    assert len(await _page(service)) == 3
+
+
+async def test_a_search_pages_through_every_conversation_by_title_or_what_was_said(service):
+    said_there = Session("owner", "cli", await service.new_thread("owner"))
+    await _say(service, "plan the zoo visit", said_there)
+    for day in range(1, 4):
+        await _conversation(service, f"owner:{day}", f"ZOO {day}", day)
+    await _conversation(service, "owner:other", "Taxes", 9)
+    assert await _page(service, " zoo ", limit=2) == [said_there.thread_id, "owner:3"]
+    assert await _page(service, "zoo", offset=2, limit=2) == ["owner:2", "owner:1"]
+    assert await _page(service, "x") == ["owner:other"]  # one letter: titles only
+    assert "owner:other" not in await _page(service, "v")
+    assert await _page(service, "nothing like it") == []
 
 
 async def test_messages_not_yet_indexed_are_caught_up(service):

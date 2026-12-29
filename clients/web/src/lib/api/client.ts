@@ -1,5 +1,6 @@
 // The daemon's HTTP API for the web UI, grouped like src/lo9i/client/daemon_client: the
 // conversation on the client, every other area as a group.
+import { ApiError } from "./errors";
 import type { components } from "./schema";
 import { resumableEvents, type ReconnectPolicy } from "./reconnect";
 import { LogStreams } from "./logStreams";
@@ -152,10 +153,20 @@ export class ConversationsGroup {
     return this.transport.request("GET", "/conversations");
   }
 
-  /** The ids of the conversations whose messages hold every word of `text`, each as the start of a word. */
-  async containing(text: string): Promise<string[]> {
-    const path = `/conversations/containing?q=${encodeURIComponent(text)}`;
-    return (await this.transport.request<Schemas["ConversationsContaining"]>("GET", path)).thread_ids;
+  /** A page of them, newest activity first, without the inbox and those asked from a plugin's page: with `query`, those
+   * whose title holds it or whose messages hold its words. */
+  page(query: string, page: Page): Promise<Conversation[]> {
+    return this.transport.request("GET", `/conversations${pageQuery(page, { chats: "true", ...(query ? { q: query } : {}) })}`);
+  }
+
+  /** One conversation as `list` has it; null when it isn't listed (a new one before its first message, one deleted). */
+  async get(threadId: string): Promise<Conversation | null> {
+    try {
+      return await this.transport.request<Conversation>("GET", `/conversations/${encodeURIComponent(threadId)}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   }
 
   messages(threadId: string): Promise<ShownMessage[]> {

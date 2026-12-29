@@ -22,6 +22,7 @@ import {
   serialized,
   toggledMax,
   unordered,
+  withUnloaded,
   withoutPane,
   type Layout,
 } from "./cardLayout";
@@ -48,10 +49,10 @@ describe("card order", () => {
 
   it("moves a card before another, or to the end", () => {
     const shown = ["a", "b", "c", "d"];
-    expect(movedCard(initial, shown, "d", "b").order).toEqual(["a", "d", "b", "c"]);
-    expect(movedCard(initial, shown, "a", "c").order).toEqual(["b", "a", "c", "d"]);
-    expect(movedCard(initial, shown, "b", null).order).toEqual(["a", "c", "d", "b"]);
-    expect(movedCard(initial, shown, "b", "b").order).toEqual(["a", "c", "d", "b"]);
+    expect(movedCard(initial, shown, "d", "b", 1).order).toEqual(["a", "d", "b", "c"]);
+    expect(movedCard(initial, shown, "a", "c", 1).order).toEqual(["b", "a", "c", "d"]);
+    expect(movedCard(initial, shown, "b", null, 1).order).toEqual(["a", "c", "d", "b"]);
+    expect(movedCard(initial, shown, "b", "b", 1).order).toEqual(["a", "c", "d", "b"]);
   });
 
   it("drops before the card pointed at, or after it past its middle", () => {
@@ -61,7 +62,25 @@ describe("card order", () => {
   });
 
   it("goes back to newest first", () => {
-    expect(unordered(movedCard(initial, ["a", "b"], "a", null)).order).toBeNull();
+    expect(unordered(movedCard(initial, ["a", "b"], "a", null, 1)).order).toBeNull();
+  });
+});
+
+describe("card order while only the latest conversations are loaded", () => {
+  it("puts older ones the user never placed at the end, not among the new", () => {
+    expect(ordered(["new", "b", "a", "old"], ["a", "b"], (id) => id === "new")).toEqual(["new", "a", "b", "old"]);
+  });
+
+  it("keeps the placed ones that aren't loaded when a card is moved", () => {
+    const order = ["a", "unloaded", "b"];
+    const all = withUnloaded(["new", "a", "b", "old"], order);
+    expect(all).toEqual(["new", "a", "unloaded", "b", "old"]);
+    expect(movedCard({ ...initial, order }, all, "b", "a", 7)).toMatchObject({
+      order: ["new", "b", "a", "unloaded", "old"],
+      orderedAt: 7,
+    });
+    expect(withUnloaded(["a", "b"], null)).toEqual(["a", "b"]);
+    expect(withUnloaded(["c"], ["gone"])).toEqual(["c", "gone"]);
   });
 });
 
@@ -232,7 +251,7 @@ describe("full screen", () => {
 
 describe("keeping the layout", () => {
   it("reads back what it kept, but the one full screen", () => {
-    const layout: Layout = { ...resizedGroups(three, 0, 0.1), view: "cards", order: ["b", "a"], maximized: "a" };
+    const layout: Layout = { ...resizedGroups(three, 0, 0.1), view: "cards", order: ["b", "a"], orderedAt: 5, maximized: "a" };
     expect(parsed(serialized(layout))).toEqual({ ...layout, maximized: null });
   });
 

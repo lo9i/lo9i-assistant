@@ -7,7 +7,7 @@
   import Plus from "@lucide/svelte/icons/plus";
   import type { View } from "$lib/chat/cardLayout";
   import { conversationLayout } from "$lib/conversationLayout.svelte";
-  import { external, resource, useDaemon } from "$lib/daemon.svelte";
+  import { external, pagedResource, resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import ConversationBoard from "$lib/ui/chat/board/ConversationBoard.svelte";
   import ConversationPreview from "$lib/ui/chat/ConversationPreview.svelte";
@@ -17,30 +17,52 @@
   import OpenSwitcher from "$lib/ui/chat/OpenSwitcher.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
 
-  // What Chat opens to: every conversation, newest activity first.
+  // What Chat opens to: the conversations, newest activity first, loaded a page at a time as they're scrolled.
+  const PAGE_SIZE = 20;
   const OPEN = resolve("/conversations/open");
   const { chats, client, notices } = useDaemon();
   const open = external(chats.subscribe, chats.getSnapshot);
   const current = $derived(open.current.chats.find((c) => c.key === open.current.activeKey)?.state.threadId ?? null);
   const openThreads = $derived(open.current.chats.map((c) => c.state.threadId));
-  const conversations = resource((c) => c.conversations.list(), ["conversations"]);
+  let query = $state("");
+  // The daemon searches titles and what was said, once typing pauses, so those not loaded yet are found too.
+  let searched = $state("");
+  $effect(() => {
+    const words = query.trim();
+    const timer = setTimeout(() => (searched = words), 250);
+    return () => clearTimeout(timer);
+  });
   // Never the inbox: it routes messages, it isn't a conversation to read. Nor plugin pages': their Ask cards show them.
-  const listed = $derived(conversations.data?.filter((c) => !c.inbox && !c.page));
+  const conversations = pagedResource(
+    (c, page) => c.conversations.page(searched, page),
+    (c) => c.thread_id,
+    ["conversations"],
+    PAGE_SIZE,
+  );
   const clients = resource((c) => c.clients.list(), ["clients"]);
   const devices = resource((c) => c.devices.list(), ["devices"]);
   // Links from other pages (Active sessions, Notifications) pick a conversation with ?c=<thread id>.
   let picked = $state<string | null>(page.url.searchParams.get("c"));
 
+  // The one picked and this tab's, by their ids: the list may not have loaded them, or its search leave them out.
+  const wanted = resource(
+    (c) => Promise.all([picked, current].map((id) => (id === null ? null : c.conversations.get(id)))),
+    ["conversations"],
+  );
+  const known = (id: string | null) => conversations.items.find((c) => c.thread_id === id) ?? wanted.data?.find((c) => c?.thread_id === id);
+
   // Until one is picked: this tab's conversation, or the most recent one.
   // A link can pick one the list leaves out (a file sent from a plugin's page).
-  const selected = $derived.by(() => {
-    const list = listed ?? [];
-    const known = (id: string | null) => id !== null && list.some((c) => c.thread_id === id);
-    if (conversations.data?.some((c) => c.thread_id === picked && !c.inbox)) return picked;
-    if (known(current)) return current;
-    return list[0]?.thread_id ?? null;
+  const conversation = $derived.by(() => {
+    const asked = known(picked);
+    if (asked && !asked.inbox) return asked;
+    const here = known(current);
+    if (here && !here.inbox && !here.page) return here;
+    // Not the most recent one while the daemon hasn't said whether those are there.
+    if (wanted.data === undefined && wanted.error === null) return null;
+    return conversations.items[0] ?? null;
   });
-  const conversation = $derived(conversations.data?.find((c) => c.thread_id === selected) ?? null);
+  const selected = $derived(conversation?.thread_id ?? null);
   const sessions = $derived((clients.data ?? []).filter((c) => c.thread_id && c.thread_id === selected));
 
   async function continueWith(threadId: string): Promise<void> {
@@ -49,7 +71,7 @@
 
   // One open here can't be deleted while it's open: it's closed first.
   async function remove(threadId: string): Promise<void> {
-    const list = listed ?? [];
+    const list = conversations.items;
     const next = list[list.findIndex((c) => c.thread_id === threadId) + 1] ?? list.find((c) => c.thread_id !== threadId);
     try {
       const opened = open.current.chats.find((c) => c.state.threadId === threadId);
@@ -101,12 +123,12 @@
 
 <div class="screen">
   {#if view === "cards"}
-    <ConversationBoard conversations={listed} error={conversations.error} />
+    <ConversationBoard {conversations} bind:query />
   {:else}
     <div class="lists">
       <ConversationsTable
-        conversations={listed}
-        error={conversations.error}
+        {conversations}
+        bind:query
         {selected}
         open={openThreads}
         onselect={(id) => (picked = id)}

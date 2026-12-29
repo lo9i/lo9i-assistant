@@ -167,7 +167,7 @@ export type LogLevelSetting = Schemas["LogLevelSetting"];
 export type LanguageSetting = Schemas["LanguageSetting"];
 export type PromptSection = Schemas["PromptSection"];
 /** What a log shows: entries at `level` or above ("" for all) from `component` ("" for all), the latest `lines`. */
-/** Which part of a list the daemon pages (files, notifications) to load: from `offset`, at most `limit`, which the
+/** Which part of a list the daemon pages (files, notifications, conversations) to load: from `offset`, at most `limit`, which the
  * daemon takes up to 200. */
 export type Page = { offset: number; limit: number };
 export type LogQuery = { level: string; component: string; lines: number };

@@ -8,7 +8,8 @@
   // Home's Conversations card (core/home/conversations.py), drawn live from the conversations rather than from its
   // result: the most recent ones.
   const { chats, notices } = useDaemon();
-  const conversations = resource((c) => c.conversations.list(), ["conversations"]);
+  // More than it shows, as it leaves out the anonymous and archived ones among them.
+  const conversations = resource((c) => c.conversations.page("", { offset: 0, limit: 20 }), ["conversations"]);
   const runs = resource((c) => c.runs.inProgress(), ["run", "run_finished"]);
   const tasks = resource((c) => c.tasks.running(), ["agent_task_progress", "agent_task_reports", "background_ended"]);
   const name = resource((c) => c.identity.name(), ["settings"]);

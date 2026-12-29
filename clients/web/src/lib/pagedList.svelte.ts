@@ -1,4 +1,4 @@
-// A list the daemon sends a page at a time (files, notifications), loaded as it's scrolled to its end.
+// A list the daemon sends a page at a time (files, notifications, conversations), loaded as it's scrolled to its end.
 import { DaemonUnavailableError } from "./api/errors";
 import type { Page } from "./api/types";
 import { describe } from "./notices";
@@ -22,6 +22,8 @@ export class PagedList<T> {
   // isn't asked again and again.
   private stopped = false;
   private latest = 0;
+  // Something in it changed while a load was on its way: loaded again after it.
+  private again = false;
 
   constructor(
     private readonly load: (page: Page) => Promise<T[]>,
@@ -34,6 +36,13 @@ export class PagedList<T> {
 
   /** From the start again, as many as it shows, so it keeps its place: something in it changed. */
   reload = (): Promise<void> => this.fill(Math.max(this.size, this.items.length));
+
+  /** Loads again because something in it changed: while a load is on its way, once more after it, however many changes
+   * come meanwhile, so changes that keep coming never supersede every load. */
+  refresh = (): void => {
+    if (this.loading) this.again = true;
+    else void this.reload();
+  };
 
   /** The end of the list came in sight, or left it. */
   seen = (nearEnd: boolean): void => {
@@ -62,6 +71,7 @@ export class PagedList<T> {
    * Only the newest load's answer is kept, so a slow earlier one can't overwrite it. */
   private async fill(wanted: number): Promise<void> {
     const call = ++this.latest;
+    this.again = false;
     this.loading = true;
     try {
       const items = await this.from(0, wanted);
@@ -104,8 +114,11 @@ export class PagedList<T> {
     if (!(e instanceof DaemonUnavailableError)) this.error = describe(e);
   }
 
-  /** The page that came still leaves the end in sight (a tall screen, a short page): the next one. */
+  /** After a load: again if something changed meanwhile; else the next page, if the one that came still leaves the
+   * end in sight (a tall screen, a short page). */
   private keepGoing(call: number): void {
-    if (call === this.latest && this.nearEnd) void this.more();
+    if (call !== this.latest) return;
+    if (this.again) void this.reload();
+    else if (this.nearEnd) void this.more();
   }
 }

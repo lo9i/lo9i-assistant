@@ -429,7 +429,6 @@
     "title": "Conversations",
     "hint": "Newest first. Click one to read it on the right; double-click to continue it. In a conversation, Open beside shows another next to it.",
     "search": "Search conversations",
-    "searchFailed": "Couldn't search what was said: {error}",
     "noneYet": "No conversations yet",
     "noneYetHint": "Write a message above: it starts one, or goes on in the one it's about.",
     "columnTitle": "Title",

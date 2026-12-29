@@ -694,7 +694,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Conversation List */
+        /**
+         * Conversation List
+         * @description Newest activity first: those whose title holds `q` or whose messages hold its words, from `offset`, at most
+         *     `limit` (all without it). `chats` leaves out the inbox and those asked from a plugin's page.
+         */
         get: operations["conversation_list_conversations_get"];
         put?: never;
         post?: never;
@@ -10150,7 +10154,12 @@ export interface operations {
     };
     conversation_list_conversations_get: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                chats?: boolean;
+                offset?: number;
+                limit?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10164,6 +10173,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Conversation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

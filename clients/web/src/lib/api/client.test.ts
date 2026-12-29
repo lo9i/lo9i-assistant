@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ConversationsGroup, FilesGroup, FoldersGroup, JobsGroup, NotificationsGroup, SystemGroup, UsageGroup } from "./client";
+import { ApiError } from "./errors";
 import type { Transport } from "./transport";
 
 function recording(): { transport: Transport; request: ReturnType<typeof vi.fn> } {
@@ -27,12 +28,30 @@ describe("ConversationsGroup.messageAgent", () => {
   });
 });
 
-describe("ConversationsGroup.containing", () => {
-  it("asks for the words as they were typed and answers the ids", async () => {
+describe("ConversationsGroup.page", () => {
+  it("asks for a page of the conversations to read, with the search as it was typed", async () => {
     const { transport, request } = recording();
-    request.mockResolvedValue({ thread_ids: ["owner:a"] });
-    expect(await new ConversationsGroup(transport).containing('hacker "news" & co')).toEqual(["owner:a"]);
-    expect(request.mock.calls[0].slice(0, 2)).toEqual(["GET", "/conversations/containing?q=hacker%20%22news%22%20%26%20co"]);
+    const conversations = new ConversationsGroup(transport);
+    await conversations.page("", { offset: 0, limit: 20 });
+    await conversations.page("news & co", { offset: 20, limit: 20 });
+    expect(request.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+      ["GET", "/conversations?chats=true&offset=0&limit=20"],
+      ["GET", "/conversations?chats=true&q=news+%26+co&offset=20&limit=20"],
+    ]);
+  });
+});
+
+describe("ConversationsGroup.get", () => {
+  it("answers null for one that isn't listed, and any other failure as it is", async () => {
+    const { transport, request } = recording();
+    const conversations = new ConversationsGroup(transport);
+    request.mockResolvedValueOnce({ thread_id: "owner:t 1" });
+    expect(await conversations.get("owner:t 1")).toEqual({ thread_id: "owner:t 1" });
+    expect(request.mock.calls[0].slice(0, 2)).toEqual(["GET", "/conversations/owner%3At%201"]);
+    request.mockRejectedValueOnce(new ApiError(404, "No conversation"));
+    expect(await conversations.get("gone")).toBeNull();
+    request.mockRejectedValueOnce(new ApiError(500, "Boom"));
+    await expect(conversations.get("t")).rejects.toThrow("Boom");
   });
 });
 

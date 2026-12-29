@@ -155,8 +155,7 @@
   async function conversationTitle(threadId: string, fallback: string): Promise<string> {
     if (threadId === chats.inboxId) return fallback;
     try {
-      const listed = await daemon.client.conversations.list();
-      return listed.find((c) => c.thread_id === threadId)?.title || fallback;
+      return (await daemon.client.conversations.get(threadId))?.title || fallback;
     } catch {
       return fallback;
     }

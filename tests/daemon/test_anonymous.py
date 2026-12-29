@@ -44,6 +44,19 @@ async def test_the_list_marks_it(http, started):
     assert [(c["thread_id"], c["anonymous"]) for c in listed] == [(started, True)]
 
 
+async def test_the_list_comes_a_page_at_a_time(http, service, started):
+    other = await service.new_thread("owner")
+    await collect(service.send(Session("owner", "web", other), "plan a trip"))
+
+    async def listed(query: str) -> list[str]:
+        return [c["thread_id"] for c in (await http.get(f"/conversations?{query}")).json()]
+
+    assert await listed("limit=1") == [other]
+    assert await listed("limit=1&offset=1&chats=true") == [started]
+    assert await listed("q=trip&limit=20") == [other]
+    assert (await http.get("/conversations?limit=0")).status_code == 422
+
+
 async def test_leaving_it_deletes_it_once_no_other_client_is_on_it(http, service, started):
     other = {CLIENT_ID_HEADER: "other"}
     assert (await http.post(f"/conversations/{started}/resume", headers=other)).status_code == 200

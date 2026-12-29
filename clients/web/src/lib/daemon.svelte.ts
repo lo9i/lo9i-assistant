@@ -7,7 +7,7 @@ import type { Page } from "./api/types";
 import type { ChatController } from "./chat/controller";
 import type { OpenChats } from "./chat/openChats";
 import { describe, type NoticeBoard } from "./notices";
-import { PagedList } from "./pagedList.svelte";
+import { PAGE_SIZE, PagedList } from "./pagedList.svelte";
 
 // `chats` are the conversations open in the chat; `voice` and `text` are the floating buttons', kept apart
 // from them: each writes in the inbox and follows its message to where it was sent on.
@@ -46,17 +46,18 @@ export function resource<T>(load: (client: DaemonClient) => Promise<T>, kinds: s
 
 /** A list the daemon sends a page at a time, loaded as it's scrolled (PagedList, with ListEnd after its items): its
  * first page, and again when state that `load` reads (a search) changes; from the start, as much as it shows, when
- * the daemon reports a change of one of `kinds` and when it can be reached again. Call during component setup. */
+ * the daemon reports a change of one of `kinds` and when it can be reached again. `size` items a page. Call during component setup. */
 export function pagedResource<T>(
   load: (client: DaemonClient, page: Page) => Promise<T[]>,
   key: (item: T) => string,
   kinds: string[],
+  size = PAGE_SIZE,
 ): PagedList<T> {
   const { client, hub } = useDaemon();
-  const list = new PagedList((page) => load(client, page), key);
+  const list = new PagedList((page) => load(client, page), key, size);
   $effect(() => void list.restart());
-  $effect(() => hub.on(kinds, () => void list.reload()));
-  $effect(() => hub.onReconnect(() => void list.reload()));
+  $effect(() => hub.on(kinds, () => list.refresh()));
+  $effect(() => hub.onReconnect(() => list.refresh()));
   return list;
 }
 

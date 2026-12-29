@@ -2,18 +2,18 @@
   import MessagesSquare from "@lucide/svelte/icons/messages-square";
   import Play from "@lucide/svelte/icons/play";
   import type { Conversation } from "$lib/api/types";
-  import { newestFirst } from "$lib/chat/order";
-  import { matching, messageSearch } from "$lib/chat/search";
-  import { resource } from "$lib/daemon.svelte";
   import { duration } from "$lib/duration";
   import { formatDate, t } from "$lib/i18n.svelte";
+  import type { PagedList } from "$lib/pagedList.svelte";
   import AnonymousPill from "./AnonymousPill.svelte";
   import EmptyState from "../EmptyState.svelte";
+  import ListEnd from "../ListEnd.svelte";
   import SearchField from "../SearchField.svelte";
 
   type Props = {
-    conversations: Conversation[] | undefined;
-    error: string | null;
+    /** Those the search matches, newest activity first, loaded as they're scrolled. */
+    conversations: PagedList<Conversation>;
+    query: string;
     /** The conversation shown in the preview. */
     selected: string | null;
     /** The conversation this tab is on. */
@@ -23,19 +23,7 @@
     /** Continue the conversation in the chat: double-click a row, or its continue button. */
     oncontinue: (threadId: string) => void;
   };
-  let { conversations, error, selected, open, onselect, oncontinue }: Props = $props();
-  let query = $state("");
-  // Titles match as it's typed; the daemon searches what was said once typing pauses.
-  let searched = $state("");
-  $effect(() => {
-    const words = messageSearch(query);
-    const timer = setTimeout(() => (searched = words), 250);
-    return () => clearTimeout(timer);
-  });
-  const containing = resource((c) => (searched ? c.conversations.containing(searched) : Promise.resolve([])), ["conversations"]);
-
-  const shown = $derived(matching(conversations ?? [], query, containing.data ?? []).sort(newestFirst));
-
+  let { conversations, query = $bindable(), selected, open, onselect, oncontinue }: Props = $props();
   function when(iso: string): string {
     const date = new Date(iso);
     const time = formatDate(date, { hour: "2-digit", minute: "2-digit" });
@@ -52,13 +40,12 @@
     </div>
     <SearchField bind:value={query} label={t("conversations.search")} />
   </header>
-  {#if containing.error}<p class="error-text pad">{t("conversations.searchFailed", { error: containing.error })}</p>{/if}
   <div class="scroll">
-    {#if error}
-      <p class="error-text pad">{error}</p>
-    {:else if conversations?.length === 0}
+    {#if conversations.error && !conversations.items.length}
+      <p class="error-text pad">{conversations.error}</p>
+    {:else if conversations.loaded && !conversations.items.length && !query.trim()}
       <EmptyState icon={MessagesSquare} title={t("conversations.noneYet")} text={t("conversations.noneYetHint")} />
-    {:else if conversations}
+    {:else if conversations.loaded}
       <table class="data-table">
         <thead>
           <tr>
@@ -68,7 +55,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each shown as c (c.thread_id)}
+          {#each conversations.items as c (c.thread_id)}
             <tr class:selected={c.thread_id === selected} onclick={() => onselect(c.thread_id)} ondblclick={() => oncontinue(c.thread_id)}>
               <td>
                 <button class="title" onclick={(e) => (e.stopPropagation(), onselect(c.thread_id))}
@@ -104,6 +91,7 @@
           {/each}
         </tbody>
       </table>
+      <ListEnd list={conversations} />
     {/if}
   </div>
 </section>

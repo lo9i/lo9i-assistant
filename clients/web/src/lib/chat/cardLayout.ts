@@ -16,6 +16,9 @@ export type Layout = {
   view: View;
   // The cards' order as the user dragged them, by thread id; null until they do: newest activity first.
   order: string[] | null;
+  // When they last dragged one (ms), which tells a conversation started since from an older one that wasn't loaded
+  // then; null for an order kept before this was, which had every conversation there was.
+  orderedAt: number | null;
   // The conversations the conversation page shows together, in groups along `arrange`, and each group's share of the
   // page that way (together 1). A page split in half with two stacked in one half is two columns, one holding two.
   groups: Group[];
@@ -30,16 +33,31 @@ export const MAX_PANES = 3;
 // The smallest share a divider drags a conversation, or a group, to.
 export const MIN_SHARE = 0.2;
 
-export const initial: Layout = { view: "list", order: null, groups: [], shares: [], arrange: "side", maximized: null };
+export const initial: Layout = { view: "list", order: null, orderedAt: null, groups: [], shares: [], arrange: "side", maximized: null };
 
-/** The cards in order: those the user never placed (new since they last dragged one) first, newest first, then the
- * user's order. `newestFirst` are the conversations listed; one in the order that's gone isn't shown. */
-export function ordered(newestFirst: readonly string[], order: readonly string[] | null): string[] {
+/** The cards in order: those new since the user last dragged one (`isNew`) first, then the user's order, then the older
+ * ones they never placed, loaded since; each part newest first. `newestFirst` are the conversations loaded; one in the
+ * order that isn't among them isn't shown. */
+export function ordered(
+  newestFirst: readonly string[],
+  order: readonly string[] | null,
+  isNew: (id: string) => boolean = () => true,
+): string[] {
   if (order === null) return [...newestFirst];
   const listed = new Set(newestFirst);
   const placed = order.filter((id) => listed.has(id));
   const known = new Set(placed);
-  return [...newestFirst.filter((id) => !known.has(id)), ...placed];
+  const unplaced = newestFirst.filter((id) => !known.has(id));
+  return [...unplaced.filter(isNew), ...placed, ...unplaced.filter((id) => !isNew(id))];
+}
+
+/** `shown`, the cards as ordered, with those of the user's order that aren't loaded in their places, so moving a card
+ * doesn't lose them. */
+export function withUnloaded(shown: readonly string[], order: readonly string[] | null): string[] {
+  const placed = new Set(order);
+  const first = shown.findIndex((id) => placed.has(id));
+  if (order === null || first < 0) return [...shown, ...(order ?? [])];
+  return [...shown.slice(0, first), ...order, ...shown.slice(first).filter((id) => !placed.has(id))];
 }
 
 /** What a drop on `target`, past its middle when `after`, puts things before: `target`, or the one after it (null at
@@ -49,14 +67,14 @@ export function beforeOf(list: readonly string[], target: string, after: boolean
   return list[list.indexOf(target) + 1] ?? null;
 }
 
-/** `shown`, the cards as ordered, with `id` moved before `before` (to the end for null). */
-export function movedCard(layout: Layout, shown: readonly string[], id: string, before: string | null): Layout {
-  return { ...layout, order: placed(shown, id, before) };
+/** `all`, the cards as ordered (`withUnloaded`), with `id` moved before `before` (to the end for null) at `now` (ms). */
+export function movedCard(layout: Layout, all: readonly string[], id: string, before: string | null, now: number): Layout {
+  return { ...layout, order: placed(all, id, before), orderedAt: now };
 }
 
 /** Back to newest activity first. */
 export function unordered(layout: Layout): Layout {
-  return { ...layout, order: null };
+  return { ...layout, order: null, orderedAt: null };
 }
 
 /** Every conversation shown together, group by group. */
@@ -200,8 +218,8 @@ export function expandedOn(layout: Layout, current: string): Layout {
 
 /** What's kept of `layout`: everything but the one full screen. */
 export function serialized(layout: Layout): string {
-  const { view, order, groups, shares, arrange } = canonical(layout);
-  return JSON.stringify({ view, order, groups, shares, arrange });
+  const { view, order, orderedAt, groups, shares, arrange } = canonical(layout);
+  return JSON.stringify({ view, order, orderedAt, groups, shares, arrange });
 }
 
 /** The layout kept as `text`; the initial one for nothing, or for what isn't one (an older or broken record), part
@@ -217,6 +235,7 @@ export function parsed(text: string | null): Layout {
   return canonical({
     view: kept.view === "cards" ? "cards" : "list",
     order: isStrings(kept.order) ? kept.order : null,
+    orderedAt: typeof kept.orderedAt === "number" ? kept.orderedAt : null,
     ...keptGroups(kept),
     arrange: kept.arrange === "stacked" ? "stacked" : "side",
     maximized: null,

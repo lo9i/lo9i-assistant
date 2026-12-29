@@ -3,27 +3,31 @@
   import MessagesSquare from "@lucide/svelte/icons/messages-square";
   import { onMount } from "svelte";
   import type { Conversation } from "$lib/api/types";
-  import { beforeOf, movedCard, ordered, toggledMax, unordered, type Layout } from "$lib/chat/cardLayout";
+  import { beforeOf, movedCard, ordered, toggledMax, unordered, withUnloaded, type Layout } from "$lib/chat/cardLayout";
   import { cardStatus } from "$lib/chat/cards";
-  import { newestFirst } from "$lib/chat/order";
-  import { matching } from "$lib/chat/search";
   import { conversationLayout } from "$lib/conversationLayout.svelte";
   import { external, resource, useDaemon } from "$lib/daemon.svelte";
   import { restoresOnEscape } from "$lib/fullScreen";
   import { t } from "$lib/i18n.svelte";
+  import type { PagedList } from "$lib/pagedList.svelte";
   import EmptyState from "../../EmptyState.svelte";
+  import ListEnd from "../../ListEnd.svelte";
   import SearchField from "../../SearchField.svelte";
   import { openBeside, openConversation } from "../../openConversation";
   import PendingAsk from "../PendingAsk.svelte";
   import ConversationCard from "./ConversationCard.svelte";
   import ConversationPane from "./ConversationPane.svelte";
 
-  // The cards view of Chat's list: every conversation as a card with its last messages, status and a small message
+  // The cards view of Chat's list: each conversation, loaded as they're scrolled, as a card with its last messages, status and a small message
   // box, in the order the user dragged them, any one expanded to their whole room. Open beside on a card takes it to the conversation
   // page, next to the conversation shown there (Columns.svelte). The one expanded is a conversation open in this
   // tab (OpenChats), so it's live.
-  type Props = { conversations: Conversation[] | undefined; error: string | null };
-  let { conversations, error }: Props = $props();
+  type Props = {
+    /** Those the search matches, newest activity first. */
+    conversations: PagedList<Conversation>;
+    query: string;
+  };
+  let { conversations, query = $bindable() }: Props = $props();
 
   const CARD_DRAG = "application/x-lo9i-card";
 
@@ -36,18 +40,15 @@
   const layout = $derived(conversationLayout.current);
   const working = $derived(new Set([...(runs.data ?? []), ...(tasks.data ?? [])].map((r) => r.thread_id)));
   const live = $derived(new Map(open.current.chats.map((c) => [c.state.threadId, c.state])));
-  const byId = $derived(new Map((conversations ?? []).map((c) => [c.thread_id, c])));
-  const order = $derived(
+  const byId = $derived(new Map(conversations.items.map((c) => [c.thread_id, c])));
+  const searching = $derived(query.trim() !== "");
+  const cards = $derived(
     ordered(
-      [...(conversations ?? [])].sort(newestFirst).map((c) => c.thread_id),
+      conversations.items.map((c) => c.thread_id),
       layout.order,
+      startedSinceOrdered,
     ),
   );
-  let query = $state("");
-  const cards = $derived.by(() => {
-    const found = new Set(matching(conversations ?? [], query, []).map((c) => c.thread_id));
-    return order.filter((id) => found.has(id));
-  });
   // The card expanded, in the cards' room.
   const overlay = $derived.by(() => {
     void open.current;
@@ -58,6 +59,10 @@
 
   function change(next: Layout): void {
     conversationLayout.change(next);
+  }
+
+  function startedSinceOrdered(id: string): boolean {
+    return layout.orderedAt === null || Date.parse(byId.get(id)?.started_at ?? "") > layout.orderedAt;
   }
 
   function titleOf(id: string): string {
@@ -92,6 +97,8 @@
 
   function dragStart(e: DragEvent, id: string): void {
     if (!e.dataTransfer) return;
+    // Among a search's results only, a card's place among all of them isn't known.
+    if (searching) return e.preventDefault();
     dragged = id;
     e.dataTransfer.setData(CARD_DRAG, id);
     e.dataTransfer.effectAllowed = "move";
@@ -120,7 +127,8 @@
     const card = dragged;
     if (card === null) return;
     e.preventDefault();
-    change(movedCard(layout, order, card, beforeOf(order, id, past(e))));
+    const all = withUnloaded(cards, layout.order);
+    change(movedCard(layout, all, card, beforeOf(all, id, past(e)), Date.now()));
     dragEnd();
   }
 
@@ -148,9 +156,9 @@
     </div>
   </header>
   <div class="scroll">
-    {#if error}
-      <p class="error-text pad">{error}</p>
-    {:else if conversations?.length === 0}
+    {#if conversations.error && !conversations.items.length}
+      <p class="error-text pad">{conversations.error}</p>
+    {:else if conversations.loaded && !conversations.items.length && !searching}
       <EmptyState icon={MessagesSquare} title={t("conversations.noneYet")} text={t("conversations.noneYetHint")} />
     {:else}
       <div class="grid" role="list">
@@ -178,8 +186,11 @@
               ondragstart={(e) => dragStart(e, id)}
             />
           </div>
+        {:else}
+          {#if conversations.loaded}<p class="text-meta">{t("common.noMatches")}</p>{/if}
         {/each}
       </div>
+      {#if conversations.loaded}<ListEnd list={conversations} />{/if}
     {/if}
   </div>
 </section>

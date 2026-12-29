@@ -1122,8 +1122,12 @@ def _add_run_routes(
 
 def _add_conversation_routes(app: FastAPI, service: AssistantService, clients: ClientRegistry) -> None:
     @app.get("/conversations")
-    async def conversation_list() -> list[Conversation]:
-        return await service.list_conversations(settings.owner_id)
+    async def conversation_list(
+        q: str = "", chats: bool = False, offset: _Offset = 0, limit: _PageLimit = None
+    ) -> list[Conversation]:
+        """Newest activity first: those whose title holds `q` or whose messages hold its words, from `offset`, at most
+        `limit` (all without it). `chats` leaves out the inbox and those asked from a plugin's page."""
+        return await service.conversations_page(settings.owner_id, q, offset, limit, chats=chats)
 
     # Before /conversations/{thread_id}, which would take "containing" as an id.
     @app.get("/conversations/containing")
@@ -1461,7 +1465,7 @@ def _refuse_if_open(clients: ClientRegistry, thread_id: str, caller: str) -> Non
         )
 
 
-# A page of a list the apps load as it's scrolled (Files, Notifications). Without one, the whole list, as
+# A page of a list the apps load as it's scrolled (Files, Notifications, Conversations). Without one, the whole list, as
 # the terminal app reads it.
 _PageLimit = Annotated[int | None, Query(ge=1, le=200)]
 _Offset = Annotated[int, Query(ge=0)]

@@ -90,6 +90,20 @@ describe("PagedList", () => {
     expect(list.items).toEqual(["fresh"]);
   });
 
+  it("refreshes once more after the load on its way, however many changes came meanwhile, never superseding it", async () => {
+    const answers: ((items: string[]) => void)[] = [];
+    const list = paged(() => new Promise((resolve) => answers.push(resolve)));
+    void list.restart();
+    for (let i = 0; i < 5; i++) list.refresh();
+    expect(answers).toHaveLength(1);
+    answers[0](["first"]);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    expect(list.items).toEqual(["first"]);
+    answers[1](["second"]);
+    await vi.waitFor(() => expect(list.items).toEqual(["second"]));
+    expect(answers).toHaveLength(2);
+  });
+
   it("stops after a page fails until it's loaded again, and says why unless the daemon can't be reached", async () => {
     const { load } = daemon(9);
     const list = paged(load);

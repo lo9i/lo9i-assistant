@@ -429,7 +429,6 @@
     "title": "Conversaciones",
     "hint": "Las más recientes primero. Haz clic en una para leerla a la derecha; doble clic para continuarla. En una conversación, Abrir al lado muestra otra junto a ella.",
     "search": "Buscar conversaciones",
-    "searchFailed": "No se pudo buscar en lo que se dijo: {error}",
     "noneYet": "Todavía no hay conversaciones",
     "noneYetHint": "Escribe un mensaje arriba: empieza una, o sigue en la conversación de la que trata.",
     "columnTitle": "Título",
