@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { counter, isFindKey, locate, nearest, onMac, step } from "./find";
 
-const keys = { key: "f", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false };
+const keys = { key: "f", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, defaultPrevented: false };
 
 describe("isFindKey", () => {
   it("takes Cmd+F on a Mac and Ctrl+F elsewhere", () => {
     expect(isFindKey({ ...keys, metaKey: true }, true)).toBe(true);
     expect(isFindKey({ ...keys, ctrlKey: true }, false)).toBe(true);
     expect(isFindKey({ ...keys, key: "F", ctrlKey: true }, false)).toBe(true);
+  });
+
+  it("leaves a press the code editor took to it", () => {
+    expect(isFindKey({ ...keys, metaKey: true, defaultPrevented: true }, true)).toBe(false);
   });
 
   it("leaves other keys and the other system's modifier alone", () => {

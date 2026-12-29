@@ -7,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from lo9i.core.handed_folder import changes, clipboard, contents, deleting, diff, pasting, paths, preview, tree
+from lo9i.core.handed_folder import changes, clipboard, contents, deleting, diff, pasting, paths, preview, saving, tree
 from lo9i.core.handed_folder.changes import FileChange, parse_status
 from lo9i.core.handed_folder.paths import HandedFolderError, MissingPathError, OutsideFolderError
+from lo9i.core.handed_folder.saving import ChangedFileError
 
 
 @pytest.fixture(autouse=True)
@@ -113,6 +114,68 @@ async def test_a_file_is_previewed_as_text_its_start_when_big_and_none_when_bina
         await preview.preview(project, "src")
     with pytest.raises(MissingPathError):
         await preview.preview(project, "gone.txt")
+
+
+async def test_a_file_is_saved_whole_with_its_permissions_and_its_new_version(project):
+    script = project / "src" / "app.py"
+    script.chmod(0o755)
+    read = await preview.preview(project, "src/app.py")
+    saved = await saving.save(project, "src/app.py", "print('é')\r\n", read.version)
+    assert script.read_bytes() == "print('é')\r\n".encode() and script.stat().st_mode & 0o777 == 0o755
+    assert saved.version == (await preview.preview(project, "src/app.py")).version != read.version
+    assert saved.size == script.stat().st_size
+    assert [p.name for p in (project / "src").iterdir()] == ["app.py"]  # nothing left beside it
+
+
+async def test_a_file_changed_since_it_was_read_is_never_saved_over(project, monkeypatch):
+    read = await preview.preview(project, "src/app.py")
+    (project / "src" / "app.py").write_text("the agent's\n")
+    with pytest.raises(ChangedFileError):
+        await saving.save(project, "src/app.py", "mine\n", read.version)
+    # Changed while it's being written, too.
+    now = await preview.preview(project, "src/app.py")
+    monkeypatch.setattr(saving.os, "fsync", lambda _: (project / "src" / "app.py").write_text("again\n"))
+    with pytest.raises(ChangedFileError):
+        await saving.save(project, "src/app.py", "mine\n", now.version)
+    assert (project / "src" / "app.py").read_text() == "again\n"
+    assert [p.name for p in (project / "src").iterdir()] == ["app.py"]
+
+
+async def test_only_a_file_the_tree_shows_is_saved(project):
+    (project.parent / "outside.txt").write_text("no")
+    for path in ["../outside.txt", ".env", ".git/config", "build/x.txt"]:
+        with pytest.raises(OutsideFolderError):
+            await saving.save(project, path, "x", saving.version_of(b"no"))
+    for path in ["src", "gone.txt"]:
+        with pytest.raises(MissingPathError):
+            await saving.save(project, path, "x", "")
+    (project / "README.md").chmod(0o444)
+    read = await preview.preview(project, "README.md")
+    with pytest.raises(HandedFolderError, match="read-only"):
+        await saving.save(project, "README.md", "x", read.version)
+    with pytest.raises(HandedFolderError, match="too big"):
+        await saving.save(project, "src/app.py", "x" * (saving.MAX_BYTES + 1), "")
+
+
+async def test_a_file_not_read_whole_or_not_text_has_no_version_to_save_it_with(project):
+    (project / "big.txt").write_text("x" * (preview.MAX_BYTES + 1))
+    (project / "image.bin").write_bytes(b"\x89PNG\0")
+    for name in ["big.txt", "image.bin"]:
+        assert (await preview.preview(project, name)).version == ""
+
+
+def test_whats_always_hidden_is_whatever_its_case():
+    assert paths.always_hidden(".GIT/config") and paths.always_hidden("a/Node_Modules")
+
+
+def test_a_page_opens_only_a_folder_of_the_users_by_its_full_path(project, monkeypatch):
+    monkeypatch.setenv("HOME", str(project.parent))
+    assert paths.owned_root(str(project)) == paths.owned_root("~/project") == project
+    for folder in ["project", "", "/", str(project / ".git"), "/a\0b"]:
+        with pytest.raises(OutsideFolderError):
+            paths.owned_root(folder)
+    with pytest.raises(MissingPathError):
+        paths.owned_root(str(project / "gone"))
 
 
 async def test_a_file_or_folder_shown_is_copied_by_its_full_path_but_nothing_the_tree_hides(project):

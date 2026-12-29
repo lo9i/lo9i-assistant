@@ -39,6 +39,7 @@ from lo9i.core.agent.doctor import (
 from lo9i.core.agent.email import EmailAccount, EmailAccountNotFoundError, EmailError, EmailProvider
 from lo9i.core.agent.files import FileUnavailableError, UploadedFile
 from lo9i.core.agent.handed_folder import (
+    ChangedFileError,
     ClipboardError,
     DeletingOffError,
     FileChange,
@@ -53,7 +54,9 @@ from lo9i.core.agent.handed_folder import (
     MissingPathError,
     NotHandedError,
     OutsideFolderError,
+    PanelFolder,
     Pasted,
+    SavedFile,
 )
 from lo9i.core.agent.handoffs import Agent, AgentFolders, FolderError, FolderListing, Handoff, HandoffError
 from lo9i.core.agent.home import (
@@ -168,6 +171,7 @@ __all__ = [
     "BackupModelStatus",
     "Briefing",
     "Cause",
+    "ChangedFileError",
     "ChannelNotConnectedError",
     "ChannelStatus",
     "CleanFailure",
@@ -262,6 +266,7 @@ __all__ = [
     "PageCardsError",
     "PageQuestionError",
     "PairingCode",
+    "PanelFolder",
     "Passkey",
     "PasskeyError",
     "Pasted",
@@ -286,6 +291,7 @@ __all__ = [
     "RunningTask",
     "SandboxStatus",
     "SandboxUnavailableError",
+    "SavedFile",
     "SavedHost",
     "SectionResult",
     "Sent",

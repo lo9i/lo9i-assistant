@@ -264,7 +264,30 @@ export function folderPicked(id: string, folder: string | null): { type: typeof 
   return { type: FOLDER_PICKED, id, folder };
 }
 
-/** Page → the web app around it: whether it has changes the user hasn't saved (the projects page's editor). Going to
+/** Page → the web app around it: show a folder of the user's in the folder panel, its tree and its editor, over the page
+ * (ui/pages/FolderPanel.svelte, docs/page-folder.md). The page's scripts can only open it: what's in it is the app's. */
+export const OPEN_FOLDER = "lo9i:open-folder";
+
+/** The folder's full path, or from ~, and a file in it to open, relative to it. */
+export type FolderAsked = { folder: string; path: string | null };
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) asks for with OPEN_FOLDER; null for anything
+ * else or from anywhere else. */
+export function openFolderAsked(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): FolderAsked | null {
+  const data = event.data as { type?: string; folder?: unknown; path?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin || data?.type !== OPEN_FOLDER) return null;
+  const { folder, path } = data;
+  if (typeof folder !== "string" || folder.length > 4096 || !/^(\/|~\/|~$)/.test(folder)) return null;
+  if (path === undefined || path === null || path === "") return { folder, path: null };
+  if (typeof path !== "string" || path.length > 4096 || path.startsWith("/") || path.split("/").includes("..")) return null;
+  return { folder, path };
+}
+
+/** Page → the web app around it: whether it has changes the user hasn't saved (the image editor's). Going to
  * another of the app's pages takes the frame away without the browser asking the page, so the app asks the user. */
 export const UNSAVED = "lo9i:unsaved";
 

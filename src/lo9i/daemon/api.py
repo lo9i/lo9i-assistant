@@ -2,7 +2,7 @@
 
 import contextlib
 import json
-from collections.abc import AsyncGenerator, Awaitable, Mapping
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from dataclasses import asdict, dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -27,6 +27,7 @@ from lo9i.core.agent import (
     BackgroundItem,
     BackgroundSubagent,
     BackupModelStatus,
+    ChangedFileError,
     ChannelNotConnectedError,
     ChannelStatus,
     ClipboardError,
@@ -87,6 +88,7 @@ from lo9i.core.agent import (
     ModelStatus,
     NotHandedError,
     Notification,
+    PanelFolder,
     Pasted,
     PluginSettings,
     PluginUpdate,
@@ -102,6 +104,7 @@ from lo9i.core.agent import (
     RunningTask,
     SandboxStatus,
     SandboxUnavailableError,
+    SavedFile,
     Sent,
     ServerValues,
     Session,
@@ -487,6 +490,13 @@ class ProfileOrder(BaseModel):
 
 class PluginUpdateChecks(BaseModel):
     enabled: bool
+
+
+class FileEdit(BaseModel):
+    """A file of the folder panel edited: its whole text, and the version it was read as."""
+
+    text: str
+    version: str
 
 
 class FolderDeleting(BaseModel):
@@ -1472,95 +1482,26 @@ _Offset = Annotated[int, Query(ge=0)]
 
 
 def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
-    """The folder a conversation is handed to, or the home folder beside one that isn't, for the apps' folder panel
-    (core/handed_folder/). Paths are relative to it; the one change made there is deleting a file the user picked,
-    which goes to the system's trash.
-    400: a path outside it, or one the panel doesn't show (.git, node_modules, .venv, what git ignores). 403:
-    deleting while it's turned off in Settings. 404: the conversation isn't with an agent, or the path isn't there."""
+    """The folders the apps' folder panel shows (core/handed_folder/): the one a conversation is handed to, the home
+    folder beside one that isn't, and any folder of the user's that a plugin's page opens (`folder`, its full path)."""
 
-    @app.get("/conversations/{thread_id}/agent/folder")
-    async def handed_folder_contents(thread_id: str, path: str = "", hidden: bool = False) -> FolderContents:
-        """The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
-        says were deleted there marked `deleted`. A folder deleted with everything in it lists those files. Hidden
-        ones (named with a dot) only when `hidden`."""
-        return await _handed_folder(service.handed_folder_contents(settings.owner_id, thread_id, path, hidden))
+    async def handed(thread_id: str) -> PanelFolder:
+        return await _handed_folder(service.handed_folder(settings.owner_id, thread_id))
 
-    @app.get("/conversations/{thread_id}/agent/folder/file")
-    async def handed_folder_file(thread_id: str, path: str) -> FilePreview:
-        """A file's text to preview, its start for a big one; none for a file that isn't text."""
-        return await _handed_folder(service.handed_folder_file(settings.owner_id, thread_id, path))
+    async def home() -> PanelFolder:
+        return await _handed_folder(service.home_folder())
 
-    @app.get("/conversations/{thread_id}/agent/folder/diff")
-    async def handed_folder_diff(thread_id: str, path: str) -> FileDiff:
-        """What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file
-        whole, as added); its start for a big one. 404 for a path git doesn't list as a changed file."""
-        return await _handed_folder(service.handed_folder_diff(settings.owner_id, thread_id, path))
+    async def owned(folder: str) -> PanelFolder:
+        return await _handed_folder(service.owned_folder(folder))
 
-    @app.delete("/conversations/{thread_id}/agent/folder/file")
-    async def delete_handed_file(thread_id: str, path: str) -> Ok:
-        """Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a
-        path not there)."""
-        await _handed_folder(service.delete_handed_file(settings.owner_id, thread_id, path))
-        return Ok()
-
-    @app.post("/conversations/{thread_id}/agent/folder/clipboard")
-    async def copy_handed_file(thread_id: str, path: str) -> Ok:
-        """Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
-        does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it)."""
-        await _handed_folder(service.copy_handed_file(settings.owner_id, thread_id, path))
-        return Ok()
-
-    @app.post("/conversations/{thread_id}/agent/folder/paste")
-    async def paste_into_handed(thread_id: str, path: str = "") -> Pasted:
-        """Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
-        `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
-        gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
-        can't be read (not a Mac, nobody logged in)."""
-        return await _handed_folder(service.paste_into_handed(settings.owner_id, thread_id, path))
-
-    @app.get("/conversations/{thread_id}/agent/folder/changes")
-    async def handed_folder_changes(thread_id: str) -> FolderChanges:
-        """What git says changed in the folder; nothing outside a repository."""
-        return await _handed_folder(service.handed_folder_changes(settings.owner_id, thread_id))
-
-    @app.get("/conversations/{thread_id}/agent/folder/refresh")
-    async def refresh_handed_folder(
-        thread_id: str, path: Annotated[list[str], Query()], texts: _Answering, hidden: bool = False
-    ) -> FolderRefresh:
-        """Each folder in `path` (repeated, "" for the folder itself) as `/folder` lists it, and what git says changed,
-        git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since, a path
-        it doesn't show) says why in its `error` instead of failing the rest."""
-        return texts.within(
-            await _handed_folder(service.refresh_handed_folder(settings.owner_id, thread_id, path, hidden))
-        )
-
-    @app.get("/folders/home")
-    async def home_folder_contents(path: str = "", hidden: bool = False) -> FolderContents:
-        """The files and folders in `path` of the user's home folder, which the panel shows beside a conversation
-        not handed to an agent; read as the handed folder's, hidden ones only when `hidden`."""
-        return await _handed_folder(service.home_folder_contents(path, hidden))
-
-    @app.get("/folders/home/file")
-    async def home_folder_file(path: str) -> FilePreview:
-        """A file of the home folder's text to preview, as the handed folder's."""
-        return await _handed_folder(service.home_folder_file(path))
-
-    @app.delete("/folders/home/file")
-    async def delete_home_file(path: str) -> Ok:
-        """Moves a file of the home folder to the trash, as the handed folder's."""
-        await _handed_folder(service.delete_home_file(path))
-        return Ok()
-
-    @app.post("/folders/home/clipboard")
-    async def copy_home_file(path: str) -> Ok:
-        """Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's."""
-        await _handed_folder(service.copy_home_file(path))
-        return Ok()
-
-    @app.post("/folders/home/paste")
-    async def paste_into_home(path: str = "") -> Pasted:
-        """Copies the files on the Mac's clipboard into the home folder at `path`, as the handed folder's."""
-        return await _handed_folder(service.paste_into_home(path))
+    for base, shown in (
+        ("/conversations/{thread_id}/agent/folder", handed),
+        ("/folders/home", home),
+        ("/folders/at", owned),
+    ):
+        _add_panel_folder_routes(app, service, base, shown)
+    for base, shown in (("/conversations/{thread_id}/agent/folder", handed), ("/folders/at", owned)):
+        _add_folder_change_routes(app, base, shown)
 
     @app.get("/settings/folder-deleting")
     async def folder_deleting() -> FolderDeleting:
@@ -1572,6 +1513,85 @@ def _add_handed_folder_routes(app: FastAPI, service: AssistantService) -> None:
         return FolderDeleting(enabled=await service.set_folder_deleting(body.enabled))
 
 
+def _add_panel_folder_routes(
+    app: FastAPI, service: AssistantService, base: str, shown: Callable[..., Awaitable[PanelFolder]]
+) -> None:
+    """What the panel reads and does in the folder `shown` finds, at `base`. Paths are relative to it; what changes
+    there is what the user does from the panel: saving a file they edited, deleting one (to the trash), pasting.
+    400: a path outside it, or one the panel doesn't show (.git, node_modules, .venv, what git ignores). 403: deleting
+    while it's turned off in Settings. 404: the conversation isn't with an agent, or the path isn't there. 409: saving a
+    file that changed since it was read."""
+
+    @app.get(base)
+    async def folder_contents(
+        folder: Annotated[PanelFolder, Depends(shown)], path: str = "", hidden: bool = False
+    ) -> FolderContents:
+        """The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
+        says were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists
+        those files. Hidden ones (named with a dot) only when `hidden`."""
+        return await _handed_folder(folder.contents(path, hidden))
+
+    @app.get(f"{base}/file")
+    async def folder_file(folder: Annotated[PanelFolder, Depends(shown)], path: str) -> FilePreview:
+        """A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,
+        to save it with."""
+        return await _handed_folder(folder.file(path))
+
+    @app.put(f"{base}/file")
+    async def save_folder_file(folder: Annotated[PanelFolder, Depends(shown)], path: str, body: FileEdit) -> SavedFile:
+        """Saves a file read as `version`, whole; 409, with nothing saved, when it changed since."""
+        return await _handed_folder(folder.save(path, body.text, body.version))
+
+    @app.delete(f"{base}/file")
+    async def delete_folder_file(folder: Annotated[PanelFolder, Depends(shown)], path: str) -> Ok:
+        """Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a
+        path not there)."""
+        await _handed_folder(service.delete_shown_file(folder, path))
+        return Ok()
+
+    @app.post(f"{base}/clipboard")
+    async def copy_folder_file(folder: Annotated[PanelFolder, Depends(shown)], path: str) -> Ok:
+        """Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
+        does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it)."""
+        await _handed_folder(folder.copy(path))
+        return Ok()
+
+    @app.post(f"{base}/paste")
+    async def paste_into_folder(folder: Annotated[PanelFolder, Depends(shown)], path: str = "") -> Pasted:
+        """Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
+        `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
+        gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
+        can't be read (not a Mac, nobody logged in)."""
+        return await _handed_folder(folder.paste(path))
+
+
+def _add_folder_change_routes(app: FastAPI, base: str, shown: Callable[..., Awaitable[PanelFolder]]) -> None:
+    """What git says changed in the folder `shown` finds, at `base`; the errors as _add_panel_folder_routes'."""
+
+    @app.get(f"{base}/diff")
+    async def folder_diff(folder: Annotated[PanelFolder, Depends(shown)], path: str) -> FileDiff:
+        """What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file
+        whole, as added); its start for a big one. 404 for a path git doesn't list as a changed file."""
+        return await _handed_folder(folder.diff(path))
+
+    @app.get(f"{base}/changes")
+    async def folder_changes(folder: Annotated[PanelFolder, Depends(shown)]) -> FolderChanges:
+        """What git says changed in the folder; nothing outside a repository."""
+        return await _handed_folder(folder.changes())
+
+    @app.get(f"{base}/refresh")
+    async def refresh_folder(
+        folder: Annotated[PanelFolder, Depends(shown)],
+        path: Annotated[list[str], Query()],
+        texts: _Answering,
+        hidden: bool = False,
+    ) -> FolderRefresh:
+        """Each folder in `path` (repeated, "" for the folder itself) as its listing gives it, and what git says
+        changed, git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since,
+        a path it doesn't show) says why in its `error` instead of failing the rest."""
+        return texts.within(await _handed_folder(folder.refresh(path, hidden)))
+
+
 async def _handed_folder[T](reading: Awaitable[T]) -> T:
     try:
         return await reading
@@ -1581,6 +1601,8 @@ async def _handed_folder[T](reading: Awaitable[T]) -> T:
         raise HTTPException(403, message(e)) from e
     except ClipboardError as e:
         raise HTTPException(503, message(e)) from e
+    except ChangedFileError as e:
+        raise HTTPException(409, message(e)) from e
     except HandedFolderError as e:
         raise HTTPException(400, message(e)) from e
 

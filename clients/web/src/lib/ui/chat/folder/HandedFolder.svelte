@@ -7,14 +7,16 @@
   import RefreshCw from "@lucide/svelte/icons/refresh-cw";
   import { tick, untrack } from "svelte";
   import { DaemonUnavailableError } from "$lib/api/errors";
-  import type { FileDiff, FilePreview, FolderChanges, Handoff, Pasted } from "$lib/api/types";
+  import type { FileDiff, FilePreview, FolderChanges, Handoff, Pasted, SavedFile } from "$lib/api/types";
   import { ChangeMarks, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
   import { FolderTree, fullPath, type Listing } from "$lib/chat/folderTree.svelte";
   import { clipboardShortcut } from "$lib/chat/treeKeys";
   import { resource, useDaemon } from "$lib/daemon.svelte";
+  import { unsavedEdits } from "$lib/editor/unsavedEdits";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
   import Confirm from "$lib/ui/Confirm.svelte";
+  import UnsavedGuard from "$lib/ui/UnsavedGuard.svelte";
   import ChangedFiles from "./ChangedFiles.svelte";
   import FileText from "./FileText.svelte";
   import KeyedTree from "./KeyedTree.svelte";
@@ -23,16 +25,28 @@
   // (what git says was deleted shown where it was), what git says changed there at the top, and a file when one is
   // picked: what changed in it when git lists it, its text otherwise. It follows the agent's work: each
   // step it reports and its end (`agent_task_progress`, `agent_finished`) list the folder and its changes again, at
-  // most once every REFRESH_MS, so a burst of steps reads it once, in one request (agentRefresh) that asks git once. Beside any other conversation (no `handoff`): the
-  // user's home folder, the same way but without changes, read again only when asked. A file shown can be deleted,
+  // most once every REFRESH_MS, so a burst of steps reads it once, in one request (ShownFolder.refresh) that asks git once. Beside any other conversation (no `handoff`): the
+  // user's home folder, the same way but without changes, read again only when asked. A plugin's page
+  // shows a folder of its own choosing (`folder`, ui/pages/FolderPanel.svelte), with its changes, read again when asked.
+  // A file is edited in place and saved; going to another, back to the tree, to what changed in it or out of the page
+  // asks first while it has edits not saved. A file shown can be deleted,
   // to the system's trash, once the user confirms, while Settings → General allows it (off until turned on).
   const REFRESH_MS = 1000;
   const COPIED_MS = 1500;
 
   // `picked` is the file shown, which the side panel holding this (RightPanel) gives more room; `hidden` while its other
   // tab shows, which keeps what's open here.
-  type Props = { threadId: string; handoff: Handoff | null; picked?: string | null; hidden?: boolean };
-  let { threadId, handoff, picked = $bindable(null), hidden = false }: Props = $props();
+  type Props = {
+    threadId: string;
+    handoff: Handoff | null;
+    /** A folder shown by its full path, whatever the conversation. */
+    folder?: string;
+    /** The file to open first. */
+    open?: string | null;
+    picked?: string | null;
+    hidden?: boolean;
+  };
+  let { threadId, handoff, folder, open = null, picked = $bindable(null), hidden = false }: Props = $props();
   const { client, hub, notices } = useDaemon();
 
   // Hidden files and folders (named with a dot) are left out until the user asks for them; read when each folder is
@@ -40,12 +54,18 @@
   let showHidden = $state(false);
   const hiddenLabel = $derived(showHidden ? t("handedFolder.hideHidden") : t("handedFolder.showHidden"));
 
-  // A new tree for another conversation or folder.
+  const shown = $derived(
+    folder !== undefined ? client.folders.at(folder) : handoff ? client.folders.handed(threadId) : client.folders.home(),
+  );
+  const hasChanges = $derived(folder !== undefined || handoff !== null);
+  // The folder shown, "~" for the home folder: what its edits not saved are kept by.
+  const place = $derived(folder ?? handoff?.folder ?? "~");
+  // A new tree for another conversation or folder, not when the same handoff is read again.
+  const showing = $derived(`${threadId}\n${place}`);
   const tree = $derived.by(() => {
-    const thread = threadId;
-    if (handoff === null) return new FolderTree((path) => client.folders.home(path, showHidden));
-    void handoff.folder;
-    return new FolderTree((path) => client.conversations.agentFolder(thread, path, showHidden));
+    void showing;
+    const from = untrack(() => shown);
+    return new FolderTree((path) => from.contents(path, showHidden));
   });
   // The folder's full path as the daemon read it (links followed), which every entry's path is relative to; the path
   // copied last, marked done for a moment.
@@ -64,7 +84,7 @@
   // the app says everywhere).
   let changes = $state<FolderChanges>();
   let changesError = $state<string | null>(null);
-  const marks = $derived(new ChangeMarks((handoff && changes?.changes) || []));
+  const marks = $derived(new ChangeMarks((hasChanges && changes?.changes) || []));
   // What git says changed in the file picked: it opens on what changed, its text a click away.
   const pickedChange = $derived(picked === null ? null : fileChange(picked));
   let view = $state<FileView>("text");
@@ -75,19 +95,48 @@
   // The file the user asked to delete, until they confirm or cancel.
   let deleting = $state<string | null>(null);
   let reading = 0;
+  // The file picked has edits not saved, and what the user asked for that would lose them, until they answer.
+  let unsaved = $state(false);
+  let leaving = $state.raw<(() => void) | null>(null);
 
   $effect(() => {
     void tree;
-    untrack(() => {
-      picked = null;
-      cursor = null;
-      void refresh();
-    });
+    untrack(() => void start());
   });
+
+  /** The folder from its top, or on the file `open` names, or on the one with edits left here (unsavedEdits). */
+  async function start(): Promise<void> {
+    const [from, kept] = [tree, unsavedEdits.of(place, open ?? undefined)];
+    [picked, cursor, leaving] = [null, null, null];
+    if (kept) openFile(kept.path, "text");
+    await refresh();
+    // Once its changes are known, which say how it opens.
+    if (open !== null && !kept && picked === null && tree === from) openFile(open);
+  }
+
+  /** Goes on with `act`, asking first when it would lose edits. */
+  export function leave(act: () => void): void {
+    if (unsaved) leaving = act;
+    else act();
+  }
+
+  function leaveAnswered(yes: boolean): void {
+    const act = leaving;
+    leaving = null;
+    if (!yes || !act) return;
+    void discard().then(act);
+  }
+
+  /** The editor hears of it before it goes away: as it's destroyed, Svelte gives it its props as they were last shown, so
+   * dropped in the same change it would still see edits to keep (unsavedEdits). */
+  async function discard(): Promise<void> {
+    unsaved = false;
+    await tick();
+  }
 
   $effect(() => {
     const thread = threadId;
-    const handed = handoff !== null;
+    const handed = handoff !== null && folder === undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = (data: Record<string, unknown>) => {
       if (data.thread_id !== thread || timer) return;
@@ -108,14 +157,14 @@
   /** The folder, its changes and the file shown, read again. */
   async function refresh(): Promise<void> {
     refreshing = true;
-    await Promise.all([tree.refresh(handoff ? readHanded : undefined), picked ? read(picked) : Promise.resolve()]);
+    await Promise.all([tree.refresh(hasChanges ? readTogether : undefined), picked ? read(picked) : Promise.resolve()]);
     refreshing = false;
   }
 
-  /** The handed folder's open folders and its changes, together. */
-  async function readHanded(paths: string[]): Promise<Record<string, Listing>> {
+  /** The open folders and what changed, together. */
+  async function readTogether(paths: string[]): Promise<Record<string, Listing>> {
     try {
-      const found = await client.conversations.agentRefresh(threadId, paths, showHidden);
+      const found = await shown.refresh(paths, showHidden);
       [changes, changesError] = [found.changes, null];
       return Object.fromEntries(found.folders.map((f) => [f.path, f.contents ? { contents: f.contents } : { error: f.error }]));
     } catch (e) {
@@ -155,14 +204,16 @@
 
   /** Back from a file to the tree, the keyboard where it was. */
   function backToTree(): void {
-    picked = null;
-    void focusRow(cursor);
+    leave(() => {
+      picked = null;
+      void focusRow(cursor);
+    });
   }
 
   /** Puts the file or folder itself on the Mac's clipboard, as Finder's Copy does, to paste in Finder. */
   async function copyFile(path: string): Promise<void> {
     try {
-      await (handoff ? client.conversations.copyAgentFile(threadId, path) : client.folders.copyHomeFile(path));
+      await shown.copy(path);
     } catch (e) {
       notices.report(e);
       return;
@@ -175,7 +226,7 @@
   async function pasteInto(path: string): Promise<void> {
     let pasted: Pasted;
     try {
-      pasted = await (handoff ? client.conversations.pasteIntoAgentFolder(threadId, path) : client.folders.pasteIntoHome(path));
+      pasted = await shown.paste(path);
     } catch (e) {
       notices.report(e);
       return;
@@ -198,28 +249,50 @@
   }
 
   function pick(path: string): void {
+    leave(() => openFile(path));
+  }
+
+  function openFile(path: string, as: FileView = fileChange(path) ? "diff" : "text"): void {
     picked = path;
-    view = fileChange(path) ? "diff" : "text";
+    view = as;
     [preview, diff, previewError] = [null, null, ""];
     void read(path);
   }
 
-  function show(shown: FileView): void {
-    view = shown;
-    previewError = "";
-    if (picked !== null) void read(picked);
+  function show(to: FileView): void {
+    if (to === view) return;
+    leave(() => {
+      view = to;
+      previewError = "";
+      if (picked !== null) void read(picked);
+    });
+  }
+
+  async function save(path: string, text: string, version: string): Promise<SavedFile> {
+    try {
+      return await shown.save(path, text, version);
+    } finally {
+      // One on its way may have read the file as it was before.
+      reading++;
+    }
+  }
+
+  function saved(file: FilePreview): void {
+    preview = file;
+    // What git says changed, its folder's size.
+    void refresh();
   }
 
   /** The file picked, as it's shown: what changed in it, or its text. */
   async function read(path: string): Promise<void> {
     const call = ++reading;
-    const shown = view;
+    const from = shown;
     try {
-      if (shown === "diff") {
-        const found = await client.conversations.agentDiff(threadId, path);
+      if (view === "diff") {
+        const found = await from.diff(path);
         if (call === reading) [diff, previewError] = [found, ""];
       } else {
-        const found = handoff ? await client.conversations.agentFile(threadId, path) : await client.folders.homeFile(path);
+        const found = await from.file(path);
         if (call === reading) [preview, previewError] = [found, ""];
       }
     } catch (e) {
@@ -236,12 +309,15 @@
   async function remove(path: string): Promise<void> {
     deleting = null;
     try {
-      await (handoff ? client.conversations.deleteAgentFile(threadId, path) : client.folders.deleteHomeFile(path));
+      await shown.delete(path);
     } catch (e) {
       notices.report(e);
       return;
     }
-    if (picked === path) picked = null;
+    if (picked === path) {
+      await discard();
+      picked = null;
+    }
     void refresh();
   }
 
@@ -253,8 +329,8 @@
 <div class="files" {hidden}>
   <div class="bar">
     <FolderIcon size={14} />
-    {#if handoff}
-      <span class="folder" title={handoff.folder}>{lastPart(handoff.folder)}</span>
+    {#if place !== "~"}
+      <span class="folder" title={place}>{lastPart(place)}</span>
     {:else}
       <span class="folder" title="~">{t("handedFolder.home")}</span>
     {/if}
@@ -279,19 +355,31 @@
     >
   </div>
   {#if picked !== null}
-    <FileText
-      path={picked}
-      change={pickedChange}
-      {view}
-      {preview}
-      {diff}
-      error={previewError}
-      onview={show}
-      onback={backToTree}
-      ondelete={deletable.data ? (path) => (deleting = path) : undefined}
-    />
+    {@const path = picked}
+    {#key `${showing}\n${path}`}
+      <FileText
+        {path}
+        change={pickedChange}
+        {view}
+        {preview}
+        {diff}
+        error={previewError}
+        bind:unsaved
+        editing={{
+          folder: place,
+          onsave: (text, version) => save(path, text, version),
+          onsaved: saved,
+          onreload: () => void read(path),
+          onproblem: (e) => notices.report(e),
+          onkept: (kept) => notices.notify(t("editor.kept", { name: lastPart(kept) }), "info"),
+        }}
+        onview={show}
+        onback={backToTree}
+        ondelete={deletable.data ? (path) => (deleting = path) : undefined}
+      />
+    {/key}
   {:else}
-    {#if handoff}<ChangedFiles {changes} error={changesError} {picked} onpick={pick} />{/if}
+    {#if hasChanges}<ChangedFiles {changes} error={changesError} {picked} onpick={pick} />{/if}
     <div class="tree">
       <KeyedTree
         bind:this={keys}
@@ -315,6 +403,16 @@
     text={t("handedFolder.deleteText", { path })}
     action={t("handedFolder.deleteAction")}
     onanswer={(yes) => (yes ? void remove(path) : (deleting = null))}
+  />
+{/if}
+
+<UnsavedGuard {unsaved} name={lastPart(picked ?? "")} onleave={() => (unsaved = false)} />
+{#if leaving}
+  <Confirm
+    title={t("unsaved.title")}
+    text={t("unsaved.text", { name: lastPart(picked ?? "") })}
+    action={t("unsaved.leave")}
+    onanswer={leaveAnswered}
   />
 {/if}
 

@@ -5,12 +5,12 @@ import { t } from "$lib/i18n.svelte";
 /** Where a match is in a run of texts: each end as [which text, offset in it], the end one past its last letter. */
 export type Span = { start: [number, number]; end: [number, number] };
 
-type Keys = Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">;
+type Keys = Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey" | "defaultPrevented">;
 
-/** Cmd+F on a Mac, Ctrl+F elsewhere. */
+/** Cmd+F on a Mac, Ctrl+F elsewhere, unless what has the focus took it: the code editor finds in its own text. */
 export function isFindKey(e: Keys, mac: boolean): boolean {
   const command = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return command && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f";
+  return command && !e.defaultPrevented && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f";
 }
 
 /** Whether this browser runs on Apple's systems, where shortcuts take Cmd. */

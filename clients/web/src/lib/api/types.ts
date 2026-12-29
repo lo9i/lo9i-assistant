@@ -59,6 +59,7 @@ export type AgentFolders = Schemas["AgentFolders"];
 export type FolderContents = Schemas["FolderContents"];
 export type FolderEntry = Schemas["FolderEntry"];
 export type FilePreview = Schemas["FilePreview"];
+export type SavedFile = Schemas["SavedFile"];
 export type FileDiff = Schemas["FileDiff"];
 export type FolderChanges = Schemas["FolderChanges"];
 export type FolderRefresh = Schemas["FolderRefresh"];

@@ -44,6 +44,12 @@
   --color-warn: #ffce1f;
   --color-danger: #ff5f5f;
   --color-brand: #4d8dff;
+  /* Code in the editor (lib/editor/codeEditor.ts). */
+  --code-keyword: #c4a7ff;
+  --code-string: #8fd6a4;
+  --code-number: #f2b880;
+  --code-name: #8cc8ff;
+  --code-type: #7fdbd4;
   --color-action-primary: #ffffff;
   --color-action-on-primary: #0a0a0a;
   --color-bg-hover-ghost: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
@@ -98,6 +104,11 @@
   --color-warn: #ca8a04;
   --color-danger: #dc2626;
   --color-brand: #2563eb;
+  --code-keyword: #7c3aed;
+  --code-string: #15803d;
+  --code-number: #b45309;
+  --code-name: #1d4ed8;
+  --code-type: #0f766e;
   --color-action-primary: #0f172a;
   --color-action-on-primary: #ffffff;
   --surface-raised-bg: #ffffff;

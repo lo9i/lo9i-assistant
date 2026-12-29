@@ -80,6 +80,44 @@ async def test_the_home_folder_is_listed_and_previewed_without_leaving_it(http, 
     assert (await http.get("/folders/home/file", params={"path": "gone.md"})).status_code == 404
 
 
+async def test_a_file_is_saved_in_any_shown_folder_unless_it_changed_since_it_was_read(
+    http, service, tmp_path, monkeypatch
+):
+    for name in ["project", "home", "other"]:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "a.md").write_text("one\n")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    handed = f"/conversations/{await _handed(service, tmp_path / 'project')}/agent/folder/file"
+    at = {"folder": str(tmp_path / "other")}
+    for url, params, where in [
+        (handed, {}, "project"),
+        ("/folders/home/file", {}, "home"),
+        ("/folders/at/file", at, "other"),
+    ]:
+        params = {**params, "path": "a.md"}
+        version = (await http.get(url, params=params)).json()["version"]
+        saved = await http.put(url, params=params, json={"text": "two\n", "version": version})
+        assert saved.status_code == 200 and (tmp_path / where / "a.md").read_text() == "two\n"
+        again = await http.put(url, params=params, json={"text": "three\n", "version": version})
+        assert again.status_code == 409 and "changed on disk" in again.json()["detail"]
+        now = saved.json()["version"]
+        assert (await http.put(url, params=params, json={"text": "3\n", "version": now})).status_code == 200
+        outside = await http.put(url, params={**params, "path": "../x"}, json={"text": "", "version": ""})
+        assert outside.status_code == 400
+
+
+async def test_a_page_opens_a_folder_of_the_users_with_its_changes(http, tmp_path):
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "a.md").write_text("one\n")
+    at = {"folder": str(tmp_path / "other")}
+    refreshed = (await http.get("/folders/at/refresh", params={**at, "path": ""})).json()
+    assert [e["name"] for e in refreshed["folders"][0]["contents"]["entries"]] == ["a.md"]
+    assert refreshed["changes"]["repository"] is False
+    assert (await http.get("/folders/at", params={"folder": "/"})).status_code == 400
+    assert (await http.get("/folders/at", params={"folder": str(tmp_path / "gone")})).status_code == 404
+    assert (await http.delete("/folders/at/file", params={**at, "path": "a.md"})).status_code == 403
+
+
 async def test_a_file_of_either_folder_is_deleted_but_not_a_folder_or_outside_it(
     http, service, tmp_path, monkeypatch, trashed
 ):

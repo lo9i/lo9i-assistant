@@ -68,7 +68,7 @@ def _entries(root: Path, target: Path, path: str, hidden: bool) -> list[FolderEn
 
 def _entry(root: Path, path: str, item: os.DirEntry[str]) -> FolderEntry | None:
     """None for what the tree leaves out, or a name that isn't text the apps can be sent."""
-    if item.name in paths.ALWAYS_HIDDEN or not paths.sendable(item.name):
+    if paths.always_hidden(item.name) or not paths.sendable(item.name):
         return None
     try:
         if item.is_symlink() and not Path(item.path).resolve().is_relative_to(root):

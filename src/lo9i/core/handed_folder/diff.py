@@ -10,6 +10,8 @@ from lo9i.core.handed_folder.changes import ChangeKind, FileChange
 from lo9i.core.handed_folder.paths import HandedFolderError, MissingPathError
 from lo9i.core.i18n import said
 
+# More of a diff than anyone reads in the panel.
+MAX_BYTES = 256 * 1024
 # No colour, and git's own diff whatever the user set up: an external diff tool would open a window.
 _DIFF = ("diff", "--no-color", "--no-ext-diff")
 
@@ -21,7 +23,7 @@ class FileDiff:
     status: ChangeKind
     # The unified diff; None when it isn't text git can show.
     text: str | None
-    # Bigger than preview.MAX_BYTES: `text` is its start.
+    # Bigger than MAX_BYTES: `text` is its start.
     truncated: bool
 
 
@@ -34,8 +36,8 @@ async def diff(root: Path, path: str) -> FileDiff:
     out = await _git_diff(root, change)
     if out is None:
         raise HandedFolderError(said("git can't show what changed in {where}.", where=where))
-    truncated = len(out) > preview.MAX_BYTES
-    text = preview.as_text(out[: preview.MAX_BYTES], whole=not truncated)
+    truncated = len(out) > MAX_BYTES
+    text = preview.as_text(out[:MAX_BYTES], whole=not truncated)
     return FileDiff(where, change.status, text, truncated)
 
 

@@ -860,6 +860,32 @@
     "diffNotText": "No se puede mostrar qué cambió: no es un archivo de texto.",
     "diffTruncated": "Demasiados cambios para mostrarlos completos: este es el comienzo."
   },
+  "editor": {
+    "find": "Buscar",
+    "replaceWith": "Reemplazar por",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "all": "Todas",
+    "matchCase": "Mayúsculas y minúsculas",
+    "regexp": "Expresión regular",
+    "byWord": "Palabra completa",
+    "replace": "Reemplazar",
+    "replaceAll": "Reemplazar todas",
+    "goToLine": "Ir a la línea",
+    "go": "Ir",
+    "currentMatch": "Coincidencia actual",
+    "onLine": "en la línea",
+    "replacedOnLine": "Se reemplazó la coincidencia de la línea $",
+    "replacedMatches": "Se reemplazaron $ coincidencias",
+    "changedOnDisk": "Este archivo cambió en el disco desde que lo abriste, así que tus cambios no se pueden guardar encima.",
+    "reload": "Descartar lo mío y recargar",
+    "kept": "Tus cambios sin guardar en {name} se conservan: estarán ahí cuando vuelvas a abrir su carpeta."
+  },
+  "unsaved": {
+    "title": "¿Salir sin guardar?",
+    "text": "{name} tiene cambios que no guardaste. Si sales, se pierden.",
+    "leave": "Descartar cambios"
+  },
   "fuel": {
     "agentContext": "Contexto de {agent}",
     "context": "Contexto",
@@ -1400,10 +1426,7 @@
     "addressIt": "Resolverlos",
     "noText": "Sin descripción.",
     "resetCardsTitle": "¿Volver a la disposición original?",
-    "resetCardsText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron.",
-    "leaveTitle": "¿Salir sin guardar?",
-    "leaveText": "{page} tiene cambios que no guardaste. Si sales, se pierden.",
-    "leave": "Salir"
+    "resetCardsText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron."
   },
   "pair": {
     "title": "Vincular este navegador",

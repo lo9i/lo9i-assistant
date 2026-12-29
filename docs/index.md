@@ -16,6 +16,7 @@ A page is framed in the web app from its own origin, so it can't call lo9i's API
 - **Hand work to a coding agent**: `lo9i:hand-to-agent` `{command, folder}` opens a conversation handed to it; with `ticket` `{tracker, key, title, url, text}` the agent works on it once the user says yes; with `feedback: true` too, it addresses a pull request, at once if `lo9i:pressed` was sent from the user's click. Chat shows what the agent was sent as one line, the whole text folded under it.
 - **How that work goes**: `lo9i:work-states` `{links}`, answered with the same type and `{states}` by link.
 - **Pick a folder**: `lo9i:pick-folder` `{id, start}` opens lo9i's folder tree, answered with `lo9i:folder-picked` `{id, folder}` (null when cancelled).
+- **Show a folder, to browse and edit**: `lo9i:open-folder` `{folder, path?}` opens lo9i's folder panel over the page, its tree, git changes and code editor included, for any folder of the user's ([page-folder.md](page-folder.md)). Don't build a tree or an editor in a plugin.
 - **Unsaved changes**: `lo9i:unsaved` `{unsaved}` (true or false, as it changes) has the app ask before going to another of its pages; for the rest (a reload, a link in the page) the page asks with its own `beforeunload`.
 - **Theme**: `?theme=light|dark` on the first address, then `lo9i:theme` `{theme}` messages when it changes.
 - **Language**: `?lang=en|es` on the address; the page is loaded again when it changes.
@@ -47,5 +48,5 @@ The format, with an example of every section, is at the top of `core/mcp/install
 
 - **Ask the user**: approvals (`core/tools/approval.py`), options (`ask_user`), a form or a link from an MCP server (`core/mcp/elicitation.py`), buttons under a reply (the choices marker, `core/conversation/choices.py`).
 - **Work in the background**: subagents (`delegate`), coding tasks (`start_task`), checks for later (`follow_up`, taken back with `cancel_follow_up`), scheduled jobs (`core/jobs/`).
-- **Files**: attachments, files a tool returns, and the folder panel (`core/attachments.py`, `core/handed_folder/`).
+- **Files**: attachments, files a tool returns, and the folder panel, whose files open in the app's code editor and are saved there (`core/attachments.py`, `core/handed_folder/`, `lib/editor/codeEditor.ts`).
 - **Memory and search**: saved facts and past conversations (`search_memory`), open loops and reminders (`core/proactive/`).

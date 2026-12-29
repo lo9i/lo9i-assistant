@@ -63,21 +63,23 @@ describe("ConversationsGroup.toolCall", () => {
   });
 });
 
-describe("FoldersGroup.home", () => {
-  it("reads and deletes by the path in the folder, the home folder's and the handed one's", async () => {
+describe("FoldersGroup", () => {
+  it("reads, saves and deletes by the path in the folder: home, the handed one, or one by its full path", async () => {
     const { transport, request } = recording();
     const folders = new FoldersGroup(transport);
-    await folders.home();
-    await folders.home("my notes");
-    await folders.homeFile("my notes/a&b.md");
-    await folders.deleteHomeFile("my notes/a&b.md");
-    await new ConversationsGroup(transport).deleteAgentFile("t 1", "src/a.py");
-    expect(request.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+    await folders.home().contents();
+    await folders.home().file("my notes/a&b.md");
+    await folders.handed("t 1").refresh(["", "src"], true);
+    await folders.handed("t 1").delete("src/a.py");
+    await folders.at("/Users/me/my app").contents("src", true);
+    await folders.at("/Users/me/my app").save("a.py", "x = 1", "v1");
+    expect(request.mock.calls).toEqual([
       ["GET", "/folders/home?path="],
-      ["GET", "/folders/home?path=my%20notes"],
       ["GET", "/folders/home/file?path=my%20notes%2Fa%26b.md"],
-      ["DELETE", "/folders/home/file?path=my%20notes%2Fa%26b.md"],
+      ["GET", "/conversations/t%201/agent/folder/refresh?path=&path=src&hidden=true"],
       ["DELETE", "/conversations/t%201/agent/folder/file?path=src%2Fa.py"],
+      ["GET", "/folders/at?folder=%2FUsers%2Fme%2Fmy%20app&path=src&hidden=true"],
+      ["PUT", "/folders/at/file?folder=%2FUsers%2Fme%2Fmy%20app&path=a.py", { text: "x = 1", version: "v1" }],
     ]);
   });
 

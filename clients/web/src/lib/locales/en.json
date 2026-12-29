@@ -860,6 +860,32 @@
     "diffNotText": "Can't show what changed: it isn't a text file.",
     "diffTruncated": "Too many changes to show whole: this is their start."
   },
+  "editor": {
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "next": "Next",
+    "previous": "Previous",
+    "all": "All",
+    "matchCase": "Match case",
+    "regexp": "Regular expression",
+    "byWord": "Whole word",
+    "replace": "Replace",
+    "replaceAll": "Replace all",
+    "goToLine": "Go to line",
+    "go": "Go",
+    "currentMatch": "Current match",
+    "onLine": "on line",
+    "replacedOnLine": "Replaced the match on line $",
+    "replacedMatches": "Replaced $ matches",
+    "changedOnDisk": "This file changed on disk since you opened it, so your changes can't be saved over it.",
+    "reload": "Discard mine and reload",
+    "kept": "Your unsaved changes in {name} are kept: they're there when you open its folder again."
+  },
+  "unsaved": {
+    "title": "Leave without saving?",
+    "text": "{name} has changes you haven't saved. Leaving loses them.",
+    "leave": "Discard changes"
+  },
   "fuel": {
     "agentContext": "{agent}'s context",
     "context": "Context",
@@ -1400,10 +1426,7 @@
     "addressIt": "Address them",
     "noText": "No description.",
     "resetCardsTitle": "Go back to the original layout?",
-    "resetCardsText": "The cards of {page} go back to the order and widths they came with.",
-    "leaveTitle": "Leave without saving?",
-    "leaveText": "{page} has changes you haven't saved. Leaving loses them.",
-    "leave": "Leave"
+    "resetCardsText": "The cards of {page} go back to the order and widths they came with."
   },
   "pair": {
     "title": "Pair this browser",

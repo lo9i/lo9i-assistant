@@ -3,6 +3,7 @@
 link whose target is elsewhere), and so is what the panel doesn't show (`shown`)."""
 
 import asyncio
+import os
 from pathlib import Path, PurePosixPath
 
 from lo9i.core.handed_folder import git
@@ -29,6 +30,20 @@ def root(folder: str) -> Path:
     where = Path(folder).resolve()
     if not where.is_dir():
         raise MissingPathError(said("{folder} isn't there any more.", folder=folder))
+    return where
+
+
+def owned_root(folder: str) -> Path:
+    """The folder a plugin's page asks to show, by its full path or from ~, as `root` gives it. Raises
+    OutsideFolderError for one that isn't the user's own, or one no tree shows (a repository's insides)."""
+    given = Path(folder).expanduser() if folder == "~" or folder.startswith("~/") else Path(folder)
+    if "\0" in folder or not given.is_absolute():
+        raise OutsideFolderError(said("{folder} isn't a full path.", folder=folder))
+    where = root(str(given))
+    if where.stat().st_uid != os.getuid():
+        raise OutsideFolderError(said("{folder} isn't a folder of yours.", folder=folder))
+    if always_hidden(where.as_posix()):
+        raise OutsideFolderError(said("{relative} isn't shown.", relative=folder))
     return where
 
 
@@ -62,7 +77,8 @@ async def shown(root: Path, relative: str) -> Path:
 
 
 def always_hidden(relative: str) -> bool:
-    return any(part in ALWAYS_HIDDEN for part in PurePosixPath(relative).parts)
+    # A Mac's disk finds .GIT too.
+    return any(part.casefold() in ALWAYS_HIDDEN for part in PurePosixPath(relative).parts)
 
 
 def is_hidden(name: str) -> bool:

@@ -107,6 +107,7 @@ import type {
   TaskSessionDetails,
   ServerValues,
   SubagentDetails,
+  SavedFile,
   Session,
   ShownCall,
   ReceivedMessage,
@@ -375,52 +376,6 @@ export class ConversationsGroup {
     return `${this.agentPath(threadId)}/messages/${encodeURIComponent(messageId)}`;
   }
 
-  /** The files and folders in `path` of the folder the conversation is handed to ("" for itself), folders first;
-   * hidden ones (named with a dot) only when `hidden`. Throws ApiError: 400 for a path outside it or one it hides,
-   * 404 when it isn't handed over or the path is gone. */
-  agentFolder(threadId: string, path = "", hidden = false): Promise<FolderContents> {
-    const query = `path=${encodeURIComponent(path)}${hiddenQuery(hidden)}`;
-    return this.transport.request("GET", `${this.agentPath(threadId)}/folder?${query}`);
-  }
-
-  /** A file of that folder as text to preview (none when it isn't text). Throws ApiError as agentFolder. */
-  agentFile(threadId: string, path: string): Promise<FilePreview> {
-    return this.transport.request("GET", `${this.agentPath(threadId)}/folder/file?path=${encodeURIComponent(path)}`);
-  }
-
-  /** Each of `folders` as agentFolder lists it, and what git says changed, in one request that asks git once: the
-   * panel's refresh. A folder that can't be read (gone since) says why in its `error`. Throws ApiError (404) when it
-   * isn't handed over. */
-  agentRefresh(threadId: string, folders: string[], hidden = false): Promise<FolderRefresh> {
-    const query = folders.map((path) => `path=${encodeURIComponent(path)}`).join("&") + hiddenQuery(hidden);
-    return this.transport.request("GET", `${this.agentPath(threadId)}/folder/refresh?${query}`);
-  }
-
-  /** What changed in a file git lists as changed in that folder, as `git diff` shows it (a new file whole). Throws
-   * ApiError as agentFolder, 404 for a file git doesn't list as changed. */
-  agentDiff(threadId: string, path: string): Promise<FileDiff> {
-    return this.transport.request("GET", `${this.agentPath(threadId)}/folder/diff?path=${encodeURIComponent(path)}`);
-  }
-
-  /** Moves a file of that folder to the system's trash, never a folder. Throws ApiError as agentFolder, and 403 while
-   * deleting is off (FoldersGroup.deleting). */
-  async deleteAgentFile(threadId: string, path: string): Promise<void> {
-    await this.transport.request("DELETE", `${this.agentPath(threadId)}/folder/file?path=${encodeURIComponent(path)}`);
-  }
-
-  /** Puts a file or folder of that folder ("" for itself) on the Mac's clipboard as Finder's Copy does, so Paste in
-   * Finder copies it. Throws ApiError as agentFolder, and 503 when it can't (not a Mac, nobody logged in to take it). */
-  async copyAgentFile(threadId: string, path: string): Promise<void> {
-    await this.transport.request("POST", `${this.agentPath(threadId)}/folder/clipboard?path=${encodeURIComponent(path)}`);
-  }
-
-  /** Copies the files on the Mac's clipboard (copied by Finder or the panel) into the folder at `path` ("" for
-   * itself), or the one holding the file there, as Finder's Paste does: a name taken gets " copy". None when the
-   * clipboard held no files. Throws ApiError as agentFolder, and 503 when it can't be read. */
-  pasteIntoAgentFolder(threadId: string, path: string): Promise<Pasted> {
-    return this.transport.request("POST", `${this.agentPath(threadId)}/folder/paste?path=${encodeURIComponent(path)}`);
-  }
-
   private agentPath(threadId: string): string {
     return `/conversations/${encodeURIComponent(threadId)}/agent`;
   }
@@ -462,35 +417,87 @@ export class FilesGroup {
   }
 }
 
+/** A folder as the folder panel shows it: the one a conversation is handed to, the home folder, or one a plugin's page
+ * opens. Paths are relative to it, "" for itself. Every call throws ApiError: 400 for a path outside it or one it hides,
+ * 404 for one that's gone, or a conversation not handed to an agent. */
+export class ShownFolder {
+  /** `folder` is its full path, for one shown by it. `hasChanges`: whether it's shown with what git says changed
+   * (`refresh`, `diff`); the home folder isn't. */
+  constructor(
+    private readonly transport: Transport,
+    private readonly base: string,
+    readonly hasChanges: boolean,
+    private readonly folder?: string,
+  ) {}
+
+  /** The files and folders in `path`, folders first; hidden ones (named with a dot) only when `hidden`. */
+  contents(path = "", hidden = false): Promise<FolderContents> {
+    return this.transport.request("GET", this.at("", path) + hiddenQuery(hidden));
+  }
+
+  /** Each of `folders` as `contents` lists it, and what git says changed, in one request that asks git once: the panel's
+   * refresh. A folder that can't be read (gone since) says why in its `error`. */
+  refresh(folders: string[], hidden = false): Promise<FolderRefresh> {
+    return this.transport.request("GET", this.at("/refresh", ...folders) + hiddenQuery(hidden));
+  }
+
+  /** A file as text (none when it isn't text), with the version it was read as, to save it with. */
+  file(path: string): Promise<FilePreview> {
+    return this.transport.request("GET", this.at("/file", path));
+  }
+
+  /** Saves a file read as `version`. Throws ApiError (409), with nothing saved, when it changed since. */
+  save(path: string, text: string, version: string): Promise<SavedFile> {
+    return this.transport.request("PUT", this.at("/file", path), { text, version });
+  }
+
+  /** What changed in a file git lists as changed, as `git diff` shows it (a new file whole); 404 for any other. */
+  diff(path: string): Promise<FileDiff> {
+    return this.transport.request("GET", this.at("/diff", path));
+  }
+
+  /** Moves a file to the system's trash, never a folder. Throws ApiError (403) while deleting is off
+   * (FoldersGroup.deleting). */
+  async delete(path: string): Promise<void> {
+    await this.transport.request("DELETE", this.at("/file", path));
+  }
+
+  /** Puts a file or folder ("" for itself) on the Mac's clipboard as Finder's Copy does, so Paste in Finder copies it.
+   * Throws ApiError (503) when it can't (not a Mac, nobody logged in to take it). */
+  async copy(path: string): Promise<void> {
+    await this.transport.request("POST", this.at("/clipboard", path));
+  }
+
+  /** Copies the files on the Mac's clipboard (copied by Finder or the panel) into the folder at `path` ("" for itself),
+   * or the one holding the file there, as Finder's Paste does: a name taken gets " copy". None when the clipboard held no
+   * files. Throws ApiError (503) when it can't be read. */
+  paste(path: string): Promise<Pasted> {
+    return this.transport.request("POST", this.at("/paste", path));
+  }
+
+  private at(route: string, ...paths: string[]): string {
+    const query = paths.map((path) => `path=${encodeURIComponent(path)}`);
+    if (this.folder !== undefined) query.unshift(`folder=${encodeURIComponent(this.folder)}`);
+    return `${this.base}${route}?${query.join("&")}`;
+  }
+}
+
 export class FoldersGroup {
   constructor(private readonly transport: Transport) {}
 
-  /** The files and folders in `path` of the user's home folder ("" for itself), folders first, as the panel shows
-   * them beside a conversation not handed to an agent; hidden ones only when `hidden`. Throws ApiError as
-   * ConversationsGroup.agentFolder. */
-  home(path = "", hidden = false): Promise<FolderContents> {
-    return this.transport.request("GET", `/folders/home?path=${encodeURIComponent(path)}${hiddenQuery(hidden)}`);
+  /** The folder the conversation is handed to. */
+  handed(threadId: string): ShownFolder {
+    return new ShownFolder(this.transport, `/conversations/${encodeURIComponent(threadId)}/agent/folder`, true);
   }
 
-  /** A file of the home folder as text to preview (none when it isn't text). Throws ApiError as home. */
-  homeFile(path: string): Promise<FilePreview> {
-    return this.transport.request("GET", `/folders/home/file?path=${encodeURIComponent(path)}`);
+  /** The user's home folder, shown beside a conversation not handed to an agent. */
+  home(): ShownFolder {
+    return new ShownFolder(this.transport, "/folders/home", false);
   }
 
-  /** Puts a file or folder of the home folder on the Mac's clipboard, as ConversationsGroup.copyAgentFile. */
-  async copyHomeFile(path: string): Promise<void> {
-    await this.transport.request("POST", `/folders/home/clipboard?path=${encodeURIComponent(path)}`);
-  }
-
-  /** Copies the files on the Mac's clipboard into the home folder at `path`, as ConversationsGroup.pasteIntoAgentFolder. */
-  pasteIntoHome(path: string): Promise<Pasted> {
-    return this.transport.request("POST", `/folders/home/paste?path=${encodeURIComponent(path)}`);
-  }
-
-  /** Moves a file of the home folder to the trash, never a folder. Throws ApiError as home, and 403 while deleting is
-   * off. */
-  async deleteHomeFile(path: string): Promise<void> {
-    await this.transport.request("DELETE", `/folders/home/file?path=${encodeURIComponent(path)}`);
+  /** Any folder of the user's, by its full path (or from ~): one a plugin's page opens. */
+  at(folder: string): ShownFolder {
+    return new ShownFolder(this.transport, "/folders/at", true, folder);
   }
 
   /** Whether the panel may delete files (this folder's or the handed one's); off until the user turns it on. */

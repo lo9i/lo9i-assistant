@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { beforeNavigate, goto } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
@@ -12,6 +12,7 @@
     folderPickAsked,
     folderPicked,
     handToAgentAsked,
+    openFolderAsked,
     pagesOrigin,
     pageUrl,
     themeMessage,
@@ -21,6 +22,7 @@
     workStates,
     Press,
     type CardsAsked,
+    type FolderAsked,
     type FolderPick,
     type HandToAgent,
     type Ticket,
@@ -33,8 +35,10 @@
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
   import AskPanel from "$lib/ui/pages/AskPanel.svelte";
+  import FolderPanel from "$lib/ui/pages/FolderPanel.svelte";
   import WorkOnTicket, { type Answer } from "$lib/ui/pages/WorkOnTicket.svelte";
   import { openConversation } from "$lib/ui/openConversation";
+  import UnsavedGuard from "$lib/ui/UnsavedGuard.svelte";
 
   const servers = resource((c) => c.mcp.servers(), ["mcp"]);
   const name = $derived(page.params.name ?? "");
@@ -70,6 +74,8 @@
     if (asked) return void (asked.ticket ? askTicket(asked, asked.ticket) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (pick) return pickFolder(pick);
+    const folder = openFolderAsked(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (folder) return openFolder(folder);
     const work = workAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (work) void ("open" in work ? openWork(work.open) : tellStates(work.links));
     const cards = cardsAsked(event, frame?.contentWindow, pagesOrigin(window.location));
@@ -77,21 +83,20 @@
   }
 
   // The page has changes not saved: going elsewhere in the app asks first. Leaving the app, the browser asks the page.
-  let unsaved = false;
-  let leavingTo = $state<URL | null>(null);
-  beforeNavigate((navigation) => {
-    if (!unsaved || navigation.willUnload || !navigation.to) return;
-    navigation.cancel();
-    leavingTo = navigation.to.url;
-  });
+  let unsaved = $state(false);
 
-  function leaveAnswered(yes: boolean): void {
-    const to = leavingTo;
-    leavingTo = null;
-    if (!yes || !to) return;
-    unsaved = false;
-    void goto(to);
+  // The folder the page asked to show, in the folder panel over it; another page's closes it. One asked while one is
+  // open takes its place, once the user was asked about edits there.
+  let opened = $state.raw<FolderAsked | null>(null);
+  let folderPanel = $state<FolderPanel>();
+  function openFolder(asked: FolderAsked): void {
+    if (folderPanel) folderPanel.leave(() => (opened = asked));
+    else opened = asked;
   }
+  $effect(() => {
+    void name;
+    opened = null;
+  });
 
   // The page's cards as the user laid them out (docs/page-cards.md): the page asks for them, says each change, and
   // asks to go back to its own layout, which the user is asked about here.
@@ -231,6 +236,7 @@
     <!-- The page's own origin (daemon/pages.py): it can't reach the web app or its API. -->
     <iframe bind:this={frame} title={pluginLabel(name)} {src} allow="clipboard-write" onload={() => (unsaved = false)}></iframe>
     {#key name}<AskPanel plugin={name} {frame} />{/key}
+    {#key opened}{#if opened}<FolderPanel bind:this={folderPanel} asked={opened} onclose={() => (opened = null)} />{/if}{/key}
   {/if}
 </div>
 
@@ -254,14 +260,7 @@
   />
 {/if}
 
-{#if leavingTo}
-  <Confirm
-    title={t("pagesPage.leaveTitle")}
-    text={t("pagesPage.leaveText", { page: pluginLabel(name) })}
-    action={t("pagesPage.leave")}
-    onanswer={leaveAnswered}
-  />
-{/if}
+<UnsavedGuard {unsaved} name={pluginLabel(name)} unload={false} onleave={() => (unsaved = false)} />
 
 {#if picking}
   <FolderPicker title={t("folders.pickFor", { page: pluginLabel(name) })} start={picking.start} onpick={picked} />

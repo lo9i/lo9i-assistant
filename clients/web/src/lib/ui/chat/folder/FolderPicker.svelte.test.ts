@@ -18,7 +18,14 @@ vi.mock("$lib/daemon.svelte", () => ({
     client: {
       conversations: { agentFolders: async () => ({ home: "/Users/me", workspace: "/Users/me/.lo9i/claude-workspace", recent: [] }) },
       folders: {
-        home: async (path: string): Promise<FolderContents> => ({ path, root: "/Users/me", truncated: false, entries: home[path] ?? [] }),
+        home: () => ({
+          contents: async (path: string): Promise<FolderContents> => ({
+            path,
+            root: "/Users/me",
+            truncated: false,
+            entries: home[path] ?? [],
+          }),
+        }),
       },
     },
     notices: { report: vi.fn() },

@@ -1382,12 +1382,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Handed Folder Contents
+         * Folder Contents
          * @description The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
-         *     says were deleted there marked `deleted`. A folder deleted with everything in it lists those files. Hidden
-         *     ones (named with a dot) only when `hidden`.
+         *     says were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists
+         *     those files. Hidden ones (named with a dot) only when `hidden`.
          */
-        get: operations["handed_folder_contents_conversations__thread_id__agent_folder_get"];
+        get: operations["folder_contents_conversations__thread_id__agent_folder_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1404,39 +1404,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Handed Folder File
-         * @description A file's text to preview, its start for a big one; none for a file that isn't text.
+         * Folder File
+         * @description A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,
+         *     to save it with.
          */
-        get: operations["handed_folder_file_conversations__thread_id__agent_folder_file_get"];
-        put?: never;
+        get: operations["folder_file_conversations__thread_id__agent_folder_file_get"];
+        /**
+         * Save Folder File
+         * @description Saves a file read as `version`, whole; 409, with nothing saved, when it changed since.
+         */
+        put: operations["save_folder_file_conversations__thread_id__agent_folder_file_put"];
         post?: never;
         /**
-         * Delete Handed File
+         * Delete Folder File
          * @description Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a
          *     path not there).
          */
-        delete: operations["delete_handed_file_conversations__thread_id__agent_folder_file_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/conversations/{thread_id}/agent/folder/diff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Handed Folder Diff
-         * @description What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file
-         *     whole, as added); its start for a big one. 404 for a path git doesn't list as a changed file.
-         */
-        get: operations["handed_folder_diff_conversations__thread_id__agent_folder_diff_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
+        delete: operations["delete_folder_file_conversations__thread_id__agent_folder_file_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1452,11 +1436,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Copy Handed File
+         * Copy Folder File
          * @description Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
          *     does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).
          */
-        post: operations["copy_handed_file_conversations__thread_id__agent_folder_clipboard_post"];
+        post: operations["copy_folder_file_conversations__thread_id__agent_folder_clipboard_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1473,55 +1457,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Paste Into Handed
+         * Paste Into Folder
          * @description Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
          *     `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
          *     gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
          *     can't be read (not a Mac, nobody logged in).
          */
-        post: operations["paste_into_handed_conversations__thread_id__agent_folder_paste_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/conversations/{thread_id}/agent/folder/changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Handed Folder Changes
-         * @description What git says changed in the folder; nothing outside a repository.
-         */
-        get: operations["handed_folder_changes_conversations__thread_id__agent_folder_changes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/conversations/{thread_id}/agent/folder/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Refresh Handed Folder
-         * @description Each folder in `path` (repeated, "" for the folder itself) as `/folder` lists it, and what git says changed,
-         *     git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since, a path
-         *     it doesn't show) says why in its `error` instead of failing the rest.
-         */
-        get: operations["refresh_handed_folder_conversations__thread_id__agent_folder_refresh_get"];
-        put?: never;
-        post?: never;
+        post: operations["paste_into_folder_conversations__thread_id__agent_folder_paste_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1536,11 +1478,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Home Folder Contents
-         * @description The files and folders in `path` of the user's home folder, which the panel shows beside a conversation
-         *     not handed to an agent; read as the handed folder's, hidden ones only when `hidden`.
+         * Folder Contents
+         * @description The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
+         *     says were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists
+         *     those files. Hidden ones (named with a dot) only when `hidden`.
          */
-        get: operations["home_folder_contents_folders_home_get"];
+        get: operations["folder_contents_folders_home_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1557,17 +1500,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Home Folder File
-         * @description A file of the home folder's text to preview, as the handed folder's.
+         * Folder File
+         * @description A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,
+         *     to save it with.
          */
-        get: operations["home_folder_file_folders_home_file_get"];
-        put?: never;
+        get: operations["folder_file_folders_home_file_get"];
+        /**
+         * Save Folder File
+         * @description Saves a file read as `version`, whole; 409, with nothing saved, when it changed since.
+         */
+        put: operations["save_folder_file_folders_home_file_put"];
         post?: never;
         /**
-         * Delete Home File
-         * @description Moves a file of the home folder to the trash, as the handed folder's.
+         * Delete Folder File
+         * @description Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a
+         *     path not there).
          */
-        delete: operations["delete_home_file_folders_home_file_delete"];
+        delete: operations["delete_folder_file_folders_home_file_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1583,10 +1532,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Copy Home File
-         * @description Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's.
+         * Copy Folder File
+         * @description Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
+         *     does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).
          */
-        post: operations["copy_home_file_folders_home_clipboard_post"];
+        post: operations["copy_folder_file_folders_home_clipboard_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1603,10 +1553,235 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Paste Into Home
-         * @description Copies the files on the Mac's clipboard into the home folder at `path`, as the handed folder's.
+         * Paste Into Folder
+         * @description Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
+         *     `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
+         *     gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
+         *     can't be read (not a Mac, nobody logged in).
          */
-        post: operations["paste_into_home_folders_home_paste_post"];
+        post: operations["paste_into_folder_folders_home_paste_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folder Contents
+         * @description The files and folders in `path`, "" for the folder itself: folders first, then files, by name, those git
+         *     says were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists
+         *     those files. Hidden ones (named with a dot) only when `hidden`.
+         */
+        get: operations["folder_contents_folders_at_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folder File
+         * @description A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,
+         *     to save it with.
+         */
+        get: operations["folder_file_folders_at_file_get"];
+        /**
+         * Save Folder File
+         * @description Saves a file read as `version`, whole; 409, with nothing saved, when it changed since.
+         */
+        put: operations["save_folder_file_folders_at_file_put"];
+        post?: never;
+        /**
+         * Delete Folder File
+         * @description Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a
+         *     path not there).
+         */
+        delete: operations["delete_folder_file_folders_at_file_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at/clipboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Folder File
+         * @description Puts a file or folder the panel shows ("" for the folder itself) on the Mac's clipboard, as Finder's Copy
+         *     does, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).
+         */
+        post: operations["copy_folder_file_folders_at_clipboard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at/paste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paste Into Folder
+         * @description Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at
+         *     `path` ("" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken
+         *     gets " copy". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it
+         *     can't be read (not a Mac, nobody logged in).
+         */
+        post: operations["paste_into_folder_folders_at_paste_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/agent/folder/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folder Diff
+         * @description What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file
+         *     whole, as added); its start for a big one. 404 for a path git doesn't list as a changed file.
+         */
+        get: operations["folder_diff_conversations__thread_id__agent_folder_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/agent/folder/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folder Changes
+         * @description What git says changed in the folder; nothing outside a repository.
+         */
+        get: operations["folder_changes_conversations__thread_id__agent_folder_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{thread_id}/agent/folder/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refresh Folder
+         * @description Each folder in `path` (repeated, "" for the folder itself) as its listing gives it, and what git says
+         *     changed, git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since,
+         *     a path it doesn't show) says why in its `error` instead of failing the rest.
+         */
+        get: operations["refresh_folder_conversations__thread_id__agent_folder_refresh_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folder Diff
+         * @description What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file
+         *     whole, as added); its start for a big one. 404 for a path git doesn't list as a changed file.
+         */
+        get: operations["folder_diff_folders_at_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Folder Changes
+         * @description What git says changed in the folder; nothing outside a repository.
+         */
+        get: operations["folder_changes_folders_at_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/folders/at/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refresh Folder
+         * @description Each folder in `path` (repeated, "" for the folder itself) as its listing gives it, and what git says
+         *     changed, git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since,
+         *     a path it doesn't show) says why in its `error` instead of failing the rest.
+         */
+        get: operations["refresh_folder_folders_at_refresh_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5821,6 +5996,16 @@ export interface components {
             /** Truncated */
             truncated: boolean;
         };
+        /**
+         * FileEdit
+         * @description A file of the folder panel edited: its whole text, and the version it was read as.
+         */
+        FileEdit: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: string;
+        };
         /** FilePaths */
         FilePaths: {
             /** Paths */
@@ -5836,6 +6021,11 @@ export interface components {
             text: string | null;
             /** Truncated */
             truncated: boolean;
+            /**
+             * Version
+             * @default
+             */
+            version: string;
         };
         /** FolderChanges */
         FolderChanges: {
@@ -8028,6 +8218,15 @@ export interface components {
         SandboxSwitch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** SavedFile */
+        SavedFile: {
+            /** Path */
+            path: string;
+            /** Size */
+            size: number;
+            /** Version */
+            version: string;
         };
         /** SavedHost */
         SavedHost: {
@@ -11431,7 +11630,7 @@ export interface operations {
             };
         };
     };
-    handed_folder_contents_conversations__thread_id__agent_folder_get: {
+    folder_contents_conversations__thread_id__agent_folder_get: {
         parameters: {
             query?: {
                 path?: string;
@@ -11465,7 +11664,7 @@ export interface operations {
             };
         };
     };
-    handed_folder_file_conversations__thread_id__agent_folder_file_get: {
+    folder_file_conversations__thread_id__agent_folder_file_get: {
         parameters: {
             query: {
                 path: string;
@@ -11498,7 +11697,44 @@ export interface operations {
             };
         };
     };
-    delete_handed_file_conversations__thread_id__agent_folder_file_delete: {
+    save_folder_file_conversations__thread_id__agent_folder_file_put: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_folder_file_conversations__thread_id__agent_folder_file_delete: {
         parameters: {
             query: {
                 path: string;
@@ -11531,40 +11767,7 @@ export interface operations {
             };
         };
     };
-    handed_folder_diff_conversations__thread_id__agent_folder_diff_get: {
-        parameters: {
-            query: {
-                path: string;
-            };
-            header?: never;
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FileDiff"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    copy_handed_file_conversations__thread_id__agent_folder_clipboard_post: {
+    copy_folder_file_conversations__thread_id__agent_folder_clipboard_post: {
         parameters: {
             query: {
                 path: string;
@@ -11597,7 +11800,7 @@ export interface operations {
             };
         };
     };
-    paste_into_handed_conversations__thread_id__agent_folder_paste_post: {
+    paste_into_folder_conversations__thread_id__agent_folder_paste_post: {
         parameters: {
             query?: {
                 path?: string;
@@ -11630,7 +11833,428 @@ export interface operations {
             };
         };
     };
-    handed_folder_changes_conversations__thread_id__agent_folder_changes_get: {
+    folder_contents_folders_home_get: {
+        parameters: {
+            query?: {
+                path?: string;
+                hidden?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderContents"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folder_file_folders_home_file_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_folder_file_folders_home_file_put: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_folder_file_folders_home_file_delete: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_folder_file_folders_home_clipboard_post: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paste_into_folder_folders_home_paste_post: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pasted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folder_contents_folders_at_get: {
+        parameters: {
+            query: {
+                path?: string;
+                hidden?: boolean;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderContents"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folder_file_folders_at_file_get: {
+        parameters: {
+            query: {
+                path: string;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_folder_file_folders_at_file_put: {
+        parameters: {
+            query: {
+                path: string;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_folder_file_folders_at_file_delete: {
+        parameters: {
+            query: {
+                path: string;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_folder_file_folders_at_clipboard_post: {
+        parameters: {
+            query: {
+                path: string;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paste_into_folder_folders_at_paste_post: {
+        parameters: {
+            query: {
+                path?: string;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pasted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folder_diff_conversations__thread_id__agent_folder_diff_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folder_changes_conversations__thread_id__agent_folder_changes_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -11661,7 +12285,7 @@ export interface operations {
             };
         };
     };
-    refresh_handed_folder_conversations__thread_id__agent_folder_refresh_get: {
+    refresh_folder_conversations__thread_id__agent_folder_refresh_get: {
         parameters: {
             query: {
                 path: string[];
@@ -11695,11 +12319,75 @@ export interface operations {
             };
         };
     };
-    home_folder_contents_folders_home_get: {
+    folder_diff_folders_at_diff_get: {
         parameters: {
-            query?: {
-                path?: string;
+            query: {
+                path: string;
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    folder_changes_folders_at_changes_get: {
+        parameters: {
+            query: {
+                folder: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderChanges"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_folder_folders_at_refresh_get: {
+        parameters: {
+            query: {
+                path: string[];
                 hidden?: boolean;
+                folder: string;
             };
             header?: never;
             path?: never;
@@ -11713,131 +12401,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FolderContents"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    home_folder_file_folders_home_file_get: {
-        parameters: {
-            query: {
-                path: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilePreview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_home_file_folders_home_file_delete: {
-        parameters: {
-            query: {
-                path: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    copy_home_file_folders_home_clipboard_post: {
-        parameters: {
-            query: {
-                path: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ok"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    paste_into_home_folders_home_paste_post: {
-        parameters: {
-            query?: {
-                path?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pasted"];
+                    "application/json": components["schemas"]["FolderRefresh"];
                 };
             };
             /** @description Validation Error */

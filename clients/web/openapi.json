@@ -3041,9 +3041,9 @@
     },
     "/conversations/{thread_id}/agent/folder": {
       "get": {
-        "summary": "Handed Folder Contents",
-        "description": "The files and folders in `path`, \"\" for the folder itself: folders first, then files, by name, those git\nsays were deleted there marked `deleted`. A folder deleted with everything in it lists those files. Hidden\nones (named with a dot) only when `hidden`.",
-        "operationId": "handed_folder_contents_conversations__thread_id__agent_folder_get",
+        "summary": "Folder Contents",
+        "description": "The files and folders in `path`, \"\" for the folder itself: folders first, then files, by name, those git\nsays were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists\nthose files. Hidden ones (named with a dot) only when `hidden`.",
+        "operationId": "folder_contents_conversations__thread_id__agent_folder_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -3101,9 +3101,9 @@
     },
     "/conversations/{thread_id}/agent/folder/file": {
       "get": {
-        "summary": "Handed Folder File",
-        "description": "A file's text to preview, its start for a big one; none for a file that isn't text.",
-        "operationId": "handed_folder_file_conversations__thread_id__agent_folder_file_get",
+        "summary": "Folder File",
+        "description": "A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,\nto save it with.",
+        "operationId": "folder_file_conversations__thread_id__agent_folder_file_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -3147,10 +3147,67 @@
           }
         }
       },
+      "put": {
+        "summary": "Save Folder File",
+        "description": "Saves a file read as `version`, whole; 409, with nothing saved, when it changed since.",
+        "operationId": "save_folder_file_conversations__thread_id__agent_folder_file_put",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
-        "summary": "Delete Handed File",
+        "summary": "Delete Folder File",
         "description": "Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a\npath not there).",
-        "operationId": "delete_handed_file_conversations__thread_id__agent_folder_file_delete",
+        "operationId": "delete_folder_file_conversations__thread_id__agent_folder_file_delete",
         "parameters": [
           {
             "name": "thread_id",
@@ -3195,60 +3252,11 @@
         }
       }
     },
-    "/conversations/{thread_id}/agent/folder/diff": {
-      "get": {
-        "summary": "Handed Folder Diff",
-        "description": "What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file\nwhole, as added); its start for a big one. 404 for a path git doesn't list as a changed file.",
-        "operationId": "handed_folder_diff_conversations__thread_id__agent_folder_diff_get",
-        "parameters": [
-          {
-            "name": "thread_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Thread Id"
-            }
-          },
-          {
-            "name": "path",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FileDiff"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/conversations/{thread_id}/agent/folder/clipboard": {
       "post": {
-        "summary": "Copy Handed File",
+        "summary": "Copy Folder File",
         "description": "Puts a file or folder the panel shows (\"\" for the folder itself) on the Mac's clipboard, as Finder's Copy\ndoes, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).",
-        "operationId": "copy_handed_file_conversations__thread_id__agent_folder_clipboard_post",
+        "operationId": "copy_folder_file_conversations__thread_id__agent_folder_clipboard_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -3295,9 +3303,9 @@
     },
     "/conversations/{thread_id}/agent/folder/paste": {
       "post": {
-        "summary": "Paste Into Handed",
+        "summary": "Paste Into Folder",
         "description": "Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at\n`path` (\"\" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken\ngets \" copy\". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it\ncan't be read (not a Mac, nobody logged in).",
-        "operationId": "paste_into_handed_conversations__thread_id__agent_folder_paste_post",
+        "operationId": "paste_into_folder_conversations__thread_id__agent_folder_paste_post",
         "parameters": [
           {
             "name": "thread_id",
@@ -3343,11 +3351,630 @@
         }
       }
     },
+    "/folders/home": {
+      "get": {
+        "summary": "Folder Contents",
+        "description": "The files and folders in `path`, \"\" for the folder itself: folders first, then files, by name, those git\nsays were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists\nthose files. Hidden ones (named with a dot) only when `hidden`.",
+        "operationId": "folder_contents_folders_home_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hidden"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderContents"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/home/file": {
+      "get": {
+        "summary": "Folder File",
+        "description": "A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,\nto save it with.",
+        "operationId": "folder_file_folders_home_file_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save Folder File",
+        "description": "Saves a file read as `version`, whole; 409, with nothing saved, when it changed since.",
+        "operationId": "save_folder_file_folders_home_file_put",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Folder File",
+        "description": "Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a\npath not there).",
+        "operationId": "delete_folder_file_folders_home_file_delete",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/home/clipboard": {
+      "post": {
+        "summary": "Copy Folder File",
+        "description": "Puts a file or folder the panel shows (\"\" for the folder itself) on the Mac's clipboard, as Finder's Copy\ndoes, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).",
+        "operationId": "copy_folder_file_folders_home_clipboard_post",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/home/paste": {
+      "post": {
+        "summary": "Paste Into Folder",
+        "description": "Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at\n`path` (\"\" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken\ngets \" copy\". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it\ncan't be read (not a Mac, nobody logged in).",
+        "operationId": "paste_into_folder_folders_home_paste_post",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pasted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/at": {
+      "get": {
+        "summary": "Folder Contents",
+        "description": "The files and folders in `path`, \"\" for the folder itself: folders first, then files, by name, those git\nsays were deleted there marked `deleted` (not in the home folder). A folder deleted with everything in it lists\nthose files. Hidden ones (named with a dot) only when `hidden`.",
+        "operationId": "folder_contents_folders_at_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hidden"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderContents"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/at/file": {
+      "get": {
+        "summary": "Folder File",
+        "description": "A file's text, its start for a big one; none for a file that isn't text. `version` is what it was read as,\nto save it with.",
+        "operationId": "folder_file_folders_at_file_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save Folder File",
+        "description": "Saves a file read as `version`, whole; 409, with nothing saved, when it changed since.",
+        "operationId": "save_folder_file_folders_at_file_put",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFile"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Folder File",
+        "description": "Moves a file the panel shows to the system's trash, when the user asks from it; never a folder (404, as a\npath not there).",
+        "operationId": "delete_folder_file_folders_at_file_delete",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/at/clipboard": {
+      "post": {
+        "summary": "Copy Folder File",
+        "description": "Puts a file or folder the panel shows (\"\" for the folder itself) on the Mac's clipboard, as Finder's Copy\ndoes, so Paste in Finder copies it. 503 when it can't (not a Mac, nobody logged in to take it).",
+        "operationId": "copy_folder_file_folders_at_clipboard_post",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/at/paste": {
+      "post": {
+        "summary": "Paste Into Folder",
+        "description": "Copies the files and folders on the Mac's clipboard (copied by Finder or the panel) into the folder at\n`path` (\"\" for the folder itself), or the one holding the file there, as Finder's Paste does: a name taken\ngets \" copy\". `paths` lists them as the panel names them; none when the clipboard held no files. 503 when it\ncan't be read (not a Mac, nobody logged in).",
+        "operationId": "paste_into_folder_folders_at_paste_post",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pasted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{thread_id}/agent/folder/diff": {
+      "get": {
+        "summary": "Folder Diff",
+        "description": "What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file\nwhole, as added); its start for a big one. 404 for a path git doesn't list as a changed file.",
+        "operationId": "folder_diff_conversations__thread_id__agent_folder_diff_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Thread Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileDiff"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/conversations/{thread_id}/agent/folder/changes": {
       "get": {
-        "summary": "Handed Folder Changes",
+        "summary": "Folder Changes",
         "description": "What git says changed in the folder; nothing outside a repository.",
-        "operationId": "handed_folder_changes_conversations__thread_id__agent_folder_changes_get",
+        "operationId": "folder_changes_conversations__thread_id__agent_folder_changes_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -3385,9 +4012,9 @@
     },
     "/conversations/{thread_id}/agent/folder/refresh": {
       "get": {
-        "summary": "Refresh Handed Folder",
-        "description": "Each folder in `path` (repeated, \"\" for the folder itself) as `/folder` lists it, and what git says changed,\ngit asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since, a path\nit doesn't show) says why in its `error` instead of failing the rest.",
-        "operationId": "refresh_handed_folder_conversations__thread_id__agent_folder_refresh_get",
+        "summary": "Refresh Folder",
+        "description": "Each folder in `path` (repeated, \"\" for the folder itself) as its listing gives it, and what git says\nchanged, git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since,\na path it doesn't show) says why in its `error` instead of failing the rest.",
+        "operationId": "refresh_folder_conversations__thread_id__agent_folder_refresh_get",
         "parameters": [
           {
             "name": "thread_id",
@@ -3445,19 +4072,110 @@
         }
       }
     },
-    "/folders/home": {
+    "/folders/at/diff": {
       "get": {
-        "summary": "Home Folder Contents",
-        "description": "The files and folders in `path` of the user's home folder, which the panel shows beside a conversation\nnot handed to an agent; read as the handed folder's, hidden ones only when `hidden`.",
-        "operationId": "home_folder_contents_folders_home_get",
+        "summary": "Folder Diff",
+        "description": "What changed in a file git lists as changed, as `git diff` against the last commit shows it (a new file\nwhole, as added); its start for a big one. 404 for a path git doesn't list as a changed file.",
+        "operationId": "folder_diff_folders_at_diff_get",
         "parameters": [
           {
             "name": "path",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
-              "default": "",
+              "title": "Path"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileDiff"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/at/changes": {
+      "get": {
+        "summary": "Folder Changes",
+        "description": "What git says changed in the folder; nothing outside a repository.",
+        "operationId": "folder_changes_folders_at_changes_get",
+        "parameters": [
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderChanges"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/folders/at/refresh": {
+      "get": {
+        "summary": "Refresh Folder",
+        "description": "Each folder in `path` (repeated, \"\" for the folder itself) as its listing gives it, and what git says\nchanged, git asked once: the panel's refresh, with every open folder. A folder that can't be read (gone since,\na path it doesn't show) says why in its `error` instead of failing the rest.",
+        "operationId": "refresh_folder_folders_at_refresh_get",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
               "title": "Path"
             }
           },
@@ -3470,45 +4188,14 @@
               "default": false,
               "title": "Hidden"
             }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FolderContents"
-                }
-              }
-            }
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/folders/home/file": {
-      "get": {
-        "summary": "Home Folder File",
-        "description": "A file of the home folder's text to preview, as the handed folder's.",
-        "operationId": "home_folder_file_folders_home_file_get",
-        "parameters": [
           {
-            "name": "path",
+            "name": "folder",
             "in": "query",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Path"
+              "title": "Folder"
             }
           }
         ],
@@ -3518,126 +4205,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FilePreview"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete Home File",
-        "description": "Moves a file of the home folder to the trash, as the handed folder's.",
-        "operationId": "delete_home_file_folders_home_file_delete",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/folders/home/clipboard": {
-      "post": {
-        "summary": "Copy Home File",
-        "description": "Puts a file or folder of the home folder on the Mac's clipboard, as the handed folder's.",
-        "operationId": "copy_home_file_folders_home_clipboard_post",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Ok"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/folders/home/paste": {
-      "post": {
-        "summary": "Paste Into Home",
-        "description": "Copies the files on the Mac's clipboard into the home folder at `path`, as the handed folder's.",
-        "operationId": "paste_into_home_folders_home_paste_post",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Pasted"
+                  "$ref": "#/components/schemas/FolderRefresh"
                 }
               }
             }
@@ -12850,6 +13418,25 @@
         ],
         "title": "FileDiff"
       },
+      "FileEdit": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "version"
+        ],
+        "title": "FileEdit",
+        "description": "A file of the folder panel edited: its whole text, and the version it was read as."
+      },
       "FilePaths": {
         "properties": {
           "paths": {
@@ -12891,6 +13478,11 @@
           "truncated": {
             "type": "boolean",
             "title": "Truncated"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": ""
           }
         },
         "type": "object",
@@ -17104,6 +17696,29 @@
           "enabled"
         ],
         "title": "SandboxSwitch"
+      },
+      "SavedFile": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "size",
+          "version"
+        ],
+        "title": "SavedFile"
       },
       "SavedHost": {
         "properties": {

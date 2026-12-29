@@ -1,5 +1,6 @@
-"""A file of the handed folder as the panel previews it: its text, up to MAX_BYTES, or none for a file that isn't
-text. It's sent as text, never served as a file, so nothing in it runs in the app's page."""
+"""A file of the handed folder as the panel shows it: its text, up to MAX_BYTES, or none for a file that isn't text, and
+the version it was read as, which saving it takes (saving.py). It's sent as text, never served as a file, so nothing in
+it runs in the app's page."""
 
 import asyncio
 import codecs
@@ -7,11 +8,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from lo9i.core.handed_folder import paths
+from lo9i.core.handed_folder import paths, saving
 from lo9i.core.handed_folder.paths import HandedFolderError, MissingPathError
 from lo9i.core.i18n import said
 
-MAX_BYTES = 256 * 1024
+# As much as the editor saves, so a file it can save always shows whole.
+MAX_BYTES = saving.MAX_BYTES
 # A NUL byte in the start of a file says it isn't text.
 _SNIFF_BYTES = 8192
 
@@ -26,6 +28,8 @@ class FilePreview:
     text: str | None
     # Bigger than MAX_BYTES: `text` is its start.
     truncated: bool
+    # What it was read as, to save it with; empty for one that can't be saved (not text, or not whole here).
+    version: str = ""
 
 
 async def preview(root: Path, path: str) -> FilePreview:
@@ -35,7 +39,9 @@ async def preview(root: Path, path: str) -> FilePreview:
     target = await paths.shown(root, where)
     size, data = await asyncio.to_thread(_read, target, where)
     truncated = size > MAX_BYTES
-    return FilePreview(where, size, as_text(data, whole=not truncated), truncated)
+    text = as_text(data, whole=not truncated)
+    version = saving.version_of(data) if text is not None and not truncated else ""
+    return FilePreview(where, size, text, truncated, version)
 
 
 def as_text(data: bytes, whole: bool = True) -> str | None:

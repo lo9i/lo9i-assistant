@@ -10,6 +10,8 @@ import {
   PRESSED,
   handToAgentAsked,
   pageHref,
+  OPEN_FOLDER,
+  openFolderAsked,
   PICK_FOLDER,
   pageUrl,
   themeMessage,
@@ -199,6 +201,27 @@ describe("folderPickAsked", () => {
   it("answers with the request's id and the folder, or null when cancelled", () => {
     expect(folderPicked("pick-1", "/Users/me/app")).toEqual({ type: FOLDER_PICKED, id: "pick-1", folder: "/Users/me/app" });
     expect(folderPicked("pick-1", null)).toEqual({ type: FOLDER_PICKED, id: "pick-1", folder: null });
+  });
+});
+
+describe("openFolderAsked", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const asked = (data: unknown, from = { origin, source: frame }) => openFolderAsked({ ...from, data }, frame, origin);
+
+  it("takes a full path, and a file in it, from the page's own frame", () => {
+    expect(asked({ type: OPEN_FOLDER, folder: "/Users/me/app" })).toEqual({ folder: "/Users/me/app", path: null });
+    expect(asked({ type: OPEN_FOLDER, folder: "~/app", path: "src/a.py" })).toEqual({ folder: "~/app", path: "src/a.py" });
+  });
+
+  it("ignores other windows, origins, messages and values", () => {
+    const ok = { type: OPEN_FOLDER, folder: "/Users/me/app" };
+    expect(asked(ok, { origin, source: {} as MessageEventSource })).toBeNull();
+    expect(asked(ok, { origin: "http://evil.example", source: frame })).toBeNull();
+    for (const wrong of [{ type: PICK_FOLDER }, { folder: "app" }, { folder: 3 }, { path: "/etc/hosts" }, { path: "../x" }, { path: 3 }]) {
+      expect(asked({ ...ok, ...wrong })).toBeNull();
+    }
+    expect(asked(null)).toBeNull();
   });
 });
 

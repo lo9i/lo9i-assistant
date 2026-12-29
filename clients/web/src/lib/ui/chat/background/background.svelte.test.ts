@@ -20,7 +20,7 @@ vi.mock("$lib/daemon.svelte", async (actual) => ({
     client: {
       tasks,
       subagents,
-      folders: { home: async () => ({ root: "/home/me", entries: [], truncated: false }) },
+      folders: { home: () => ({ contents: async () => ({ root: "/home/me", entries: [], truncated: false }) }) },
     },
     hub: { on: () => () => {}, onReconnect: () => () => {} },
     notices: {},

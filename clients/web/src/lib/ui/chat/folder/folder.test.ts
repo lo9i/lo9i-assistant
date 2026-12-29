@@ -131,25 +131,33 @@ describe("ChangedFiles", () => {
 });
 
 describe("FileText", () => {
-  const shown = { change: null, view: "text" as const, diff: null, error: "", onview: nothing, onback: nothing };
+  const editing = {
+    folder: "~",
+    onsave: async () => ({ path: "", size: 0, version: "" }),
+    onsaved: nothing,
+    onreload: nothing,
+    onproblem: nothing,
+    onkept: nothing,
+  };
+  const shown = { change: null, view: "text" as const, diff: null, error: "", editing, onview: nothing, onback: nothing };
 
-  it("shows a text file's text, saying when it's only its start", () => {
-    const preview = { path: "a.py", size: 300 * 1024, text: "<b>x</b>", truncated: true };
+  it("says when a big file shows only its start, not to be saved", () => {
+    const preview = { path: "a.py", size: 300 * 1024, text: "<b>x</b>", truncated: true, version: "" };
     const { body } = render(FileText, { props: { ...shown, path: "a.py", preview, ondelete: nothing } });
-    expect(body).toMatch(/<pre[^>]*>&lt;b>x&lt;\/b><\/pre>/);
+    expect(body).not.toContain("Save");
     expect(body).toContain("Too big to show whole (300.0 KB)");
     expect(body).not.toContain("Whole file"); // a file git doesn't list as changed has nothing else to show
   });
 
   it("says a file that isn't text can't be previewed", () => {
-    const preview = { path: "a.png", size: 10, text: null, truncated: false };
+    const preview = { path: "a.png", size: 10, text: null, truncated: false, version: "" };
     const { body } = render(FileText, { props: { ...shown, path: "a.png", preview, ondelete: nothing } });
     expect(body).toContain("Can't be previewed");
     expect(body).not.toContain("<pre");
   });
 
   it("offers to move a file to the trash once it's read, not while it loads or can't be read", () => {
-    const preview = { path: "a.py", size: 1, text: "x", truncated: false };
+    const preview = { path: "a.py", size: 1, text: "x", truncated: false, version: "v1" };
     const props = { ...shown, path: "a.py", ondelete: nothing };
     expect(render(FileText, { props: { ...props, preview } }).body).toContain('aria-label="Move this file to the trash"');
     expect(render(FileText, { props: { ...props, preview: null } }).body).not.toContain("to the trash");
@@ -157,7 +165,7 @@ describe("FileText", () => {
   });
 
   it("doesn't offer to delete while deleting is off", () => {
-    const preview = { path: "a.py", size: 1, text: "x", truncated: false };
+    const preview = { path: "a.py", size: 1, text: "x", truncated: false, version: "v1" };
     const { body } = render(FileText, { props: { ...shown, path: "a.py", preview } });
     expect(body).not.toContain("to the trash");
   });

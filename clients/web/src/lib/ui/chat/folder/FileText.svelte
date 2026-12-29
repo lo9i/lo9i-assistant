@@ -1,15 +1,19 @@
 <script lang="ts">
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+  import Search from "@lucide/svelte/icons/search";
   import Trash2 from "@lucide/svelte/icons/trash-2";
+  import type { ComponentProps } from "svelte";
   import type { FileDiff, FilePreview } from "$lib/api/types";
   import { diffLines, type ChangeKind, type FileView } from "$lib/chat/folderChanges";
   import { t } from "$lib/i18n.svelte";
   import { fileSize } from "$lib/logs";
+  import FileEditor from "./FileEditor.svelte";
 
   // A file of the folder in place of the tree, as the daemon sent it (never served as a page, so nothing in it runs):
   // for a file git says changed, what changed (`git diff`), its lines coloured, with its whole text a click away while
-  // it's still there; for any other, its text, its start for a big one, or a line saying it isn't text. Once it's
-  // read, a file still there can be deleted (`ondelete`, which asks first) when deleting is allowed.
+  // it's still there; for any other, its text in the editor (FileEditor.svelte), only the start for a big one, not to be
+  // edited then, or a line saying it isn't text. While it has edits not saved (`unsaved`), they stay in the editor
+  // whatever reading it again says. Once it's read, a file still there can be deleted (`ondelete`, which asks first) when deleting is allowed.
   type Props = {
     path: string;
     // What git says changed in it; null for a file it doesn't list (or the home folder's).
@@ -18,13 +22,18 @@
     preview: FilePreview | null;
     diff: FileDiff | null;
     error: string;
+    unsaved?: boolean;
+    /** What the editor needs of the folder's panel. */
+    editing: Pick<ComponentProps<typeof FileEditor>, "folder" | "onsave" | "onsaved" | "onreload" | "onproblem" | "onkept">;
     onview: (view: FileView) => void;
     onback: () => void;
     ondelete?: (path: string) => void;
   };
-  let { path, change, view, preview, diff, error, onview, onback, ondelete }: Props = $props();
+  let { path, change, view, preview, diff, error, unsaved = $bindable(false), editing, onview, onback, ondelete }: Props = $props();
   const read = $derived(view === "diff" ? diff : preview);
   const there = $derived(change !== "deleted");
+  let editor = $state<FileEditor>();
+  let saving = $state(false);
 </script>
 
 <section class="file" aria-label={path}>
@@ -34,6 +43,20 @@
     >
     <span class="path" title={path}>{path}</span>
     {#if preview && view === "text"}<span class="text-caption">{fileSize(preview.size)}</span>{/if}
+    {#if editor && preview && view === "text"}
+      <button class="btn btn--ghost btn--icon" title={t("editor.find")} aria-label={t("editor.find")} onclick={() => editor?.find()}
+        ><Search size={14} /></button
+      >
+      {#if preview.version}
+        <!-- Pressed, it leaves the focus in the editor: it's disabled once saved, and what's typed next would go nowhere. -->
+        <button
+          class="btn btn--primary btn--sm"
+          disabled={!unsaved || saving}
+          onmousedown={(e) => e.preventDefault()}
+          onclick={() => void editor?.save()}>{t("common.save")}</button
+        >
+      {/if}
+    {/if}
     {#if read && there && ondelete}
       <button
         class="btn btn--ghost btn--icon delete"
@@ -61,7 +84,7 @@
       >
     </div>
   {/if}
-  {#if error}
+  {#if error && !unsaved}
     <p class="note error-text">{error}</p>
   {:else if !read}
     <p class="note text-caption">{t("common.loading")}</p>
@@ -70,9 +93,9 @@
   {:else if view === "diff"}
     {#if read.truncated}<p class="note text-caption">{t("handedFolder.diffTruncated")}</p>{/if}
     <pre class="diff">{#each diffLines(read.text) as line, i (i)}<span class="line line--{line.kind}">{line.text || " "}</span>{/each}</pre>
-  {:else}
-    {#if read.truncated && preview}<p class="note text-caption">{t("handedFolder.truncated", { size: fileSize(preview.size) })}</p>{/if}
-    <pre>{read.text}</pre>
+  {:else if preview}
+    {#if preview.truncated}<p class="note text-caption">{t("handedFolder.truncated", { size: fileSize(preview.size) })}</p>{/if}
+    <FileEditor bind:this={editor} bind:unsaved bind:saving {preview} {error} {...editing} />
   {/if}
 </section>
 
