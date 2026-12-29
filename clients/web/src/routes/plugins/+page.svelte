@@ -1,5 +1,7 @@
 <script lang="ts">
   import { keptKeys } from "$lib/keptKeys.svelte";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
   import Download from "@lucide/svelte/icons/download";
   import GitBranch from "@lucide/svelte/icons/git-branch";
   import Puzzle from "@lucide/svelte/icons/puzzle";
@@ -67,6 +69,14 @@
   });
 
   let picked = $state<string | null>(null);
+  // Categories the user folded, kept in this browser. A search shows every match, folded or not.
+  const FOLDED_KEY = "lo9i.plugins.folded";
+  let folded = $state<string[]>(JSON.parse(localStorage.getItem(FOLDED_KEY) ?? "[]"));
+  function toggleCategory(category: string) {
+    folded = folded.includes(category) ? folded.filter((c) => c !== category) : [...folded, category];
+    localStorage.setItem(FOLDED_KEY, JSON.stringify(folded));
+  }
+  const isFolded = (category: string) => !query.trim() && folded.includes(category);
   let query = $state("");
   // By name, description, kind or category; grouped by category.
   const shown = $derived(
@@ -229,8 +239,15 @@
               >
               <tbody>
                 {#each shown as group (group.category)}
-                  <tr class="category"><th colspan="4" class="micro-label">{categoryLabel(group.category)}</th></tr>
-                  {#each group.plugins as p (keyOf(p))}
+                  <tr class="category" onclick={() => toggleCategory(group.category)}
+                    ><th colspan="4" class="micro-label"
+                      ><button class="category-button" aria-expanded={!isFolded(group.category)}
+                        >{#if isFolded(group.category)}<ChevronRight size={14} />{:else}<ChevronDown size={14} />{/if}
+                        {categoryLabel(group.category)} <span class="category-count">{group.plugins.length}</span></button
+                      ></th
+                    ></tr
+                  >
+                  {#each isFolded(group.category) ? [] : group.plugins as p (keyOf(p))}
                     <tr class:selected={plugin && keyOf(p) === keyOf(plugin)} onclick={() => (picked = keyOf(p))}>
                       <td>
                         <button class="row-button" onclick={() => (picked = keyOf(p))}
@@ -456,7 +473,23 @@
     cursor: pointer;
   }
   tr.category {
-    cursor: default;
+    cursor: pointer;
+  }
+  .category-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  .category-count {
+    opacity: 0.6;
   }
   tr.category th {
     padding-top: 16px;
