@@ -51,9 +51,9 @@ Nothing has to be called, also when the page draws a card or the whole grid agai
 Its slots, each for one element or several, all children of the card:
 
 - `icon`, before the title. `title`. `sub`, under the title, also while it's collapsed.
-- `actions`, at the right of the title bar: buttons, an amount. One with `data-on-hover` shows, and takes room, only while the
+- `actions`, at the right of the title bar, before the card's own arrows and full-screen button: buttons, an amount. One with `data-on-hover` shows, and takes room, only while the
   pointer or the focus is on the card. The title bar is one line: a long title is cut short, whole in its tooltip. Only the
-  actions that would leave the title less than `--card-title-room` (120px, its icons included) go under it. A count
+  actions that would leave the title less than `--card-title-room` (100px, its icons included) go under it. A count
   (`.pill`, `.count`) comes before the others, so it stays beside the title; give each action the slot itself, as those in one
   element go together.
 - Anything without a slot is its content.

@@ -107,12 +107,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 :host([scrolls]) .body ::slotted(*) { flex: none; }
 /* Over the whole page, the app's sidebar included; dialogs still open above it. */
 :host([maximized]) { position: fixed; inset: 12px; z-index: 60; overflow-y: auto; background: var(--surface-modal-bg); }
-/* One line: the title is cut short to leave its actions room. Only what doesn't fit beside --card-title-room of it goes
-   under it, a count (.pill, .count) the last. */
-header { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-end; gap: 4px 6px; min-height: 50px; padding: 10px 16px; }
+/* One line: the title and the page's actions, then the card's own tools at the far right. The title is cut short to leave
+   the actions room. Only what doesn't fit beside --card-title-room of it goes under it, a count (.pill, .count) the last. */
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; align-content: center; row-gap: 4px; min-height: 50px; padding: 10px 16px; }
+.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; min-width: 0; }
+/* As tall as the title, so the tools are level with it, not with what goes under it. */
+.lead::before, .tools::before { content: ""; width: 0; height: 22px; }
+.lead::before { margin-right: -4px; }
 header.movable { cursor: grab; }
 header.movable:active { cursor: grabbing; }
-.lead { display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: min(var(--card-title-room, 120px), 100%); }
+.lead { display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: min(var(--card-title-room, 100px), 100%); }
 .grip, .icon { display: inline-flex; flex: none; align-items: center; height: 22px; color: var(--color-text-faint, #84878f); }
 .icon { color: var(--color-text-muted, #b6b9c0); }
 .icon ::slotted(*) { margin-right: 4px; }
@@ -121,12 +125,13 @@ header.movable:active { cursor: grabbing; }
 .toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-height: 22px; }
 h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-header > ::slotted(*) { order: 2; max-width: 100%; }
-header > ::slotted(:is(.pill, .count)) { order: 1; }
+.line > ::slotted(*) { order: 2; max-width: 100%; }
+.line > ::slotted(:is(.pill, .count)) { order: 1; }
 /* Under the title, as wide as the card, from where the title starts. */
-.sub { order: 3; flex: 1 0 100%; box-sizing: border-box; min-width: 0; padding-left: 48px; }
+.sub { grid-column: 1 / -1; min-width: 0; padding-left: 48px; }
 .sub.beside-icon { padding-left: 74px; }
-.tools { display: flex; flex: none; gap: 2px; }
+.tools { display: flex; align-items: center; margin-left: 4px; }
+.move { display: flex; gap: 2px; }
 .body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
 :host([flush]) .body { gap: 0; padding: 0; }
 /* The browser's own margins go, for the gap; one the page sets stays. */
@@ -141,32 +146,34 @@ header > ::slotted(:is(.pill, .count)) { order: 1; }
 .resize.dragging::after, .resize:focus-visible::after { background: var(--color-accent, #30d158); }
 /* What moves it shows on hover or focus, so the cards read as content; the page's own actions too, with data-on-hover. */
 @media (hover: hover) {
-  /* Dragging is the pointer's way to move it: these leave the title the room. */
+  /* Dragging is the pointer's way to move it: these leave the title the room, and go up to the edge that resizes it. */
+  .tools { margin-right: -6px; }
   .move { flex-direction: column; gap: 0; }
   .move button { width: 20px; height: 14px; border-radius: 4px; }
   .move svg { width: 12px; height: 12px; }
-  .tools, header > ::slotted([data-on-hover]) { transition: opacity 0.12s ease; }
-  /* Until then they leave their room to the title; the keyboard still reaches them. */
-  :host(:not(:hover, :focus-within, [maximized])) .tools { width: 0; margin-left: -4px; overflow: hidden; opacity: 0; }
-  :host(:not(:hover, :focus-within, [maximized])) header > ::slotted([data-on-hover]) { width: 0 !important; min-width: 0 !important; margin-left: -6px !important; padding-inline: 0 !important; border-inline-width: 0 !important; overflow: hidden !important; opacity: 0; }
-}
-/* On a touch screen they always show, so the title keeps more. */
-@media (hover: none) {
-  .lead { min-width: min(var(--card-title-room, 160px), 100%); }
+  .tools, .line > ::slotted([data-on-hover]) { transition: opacity 0.12s ease; }
+  /* The tools keep their room, so nothing beside them moves as they show. The page's leave it to the title until then. The
+     keyboard still reaches them all. */
+  :host(:not(:hover, :focus-within, [maximized])) .tools { opacity: 0; }
+  :host(:not(:hover, :focus-within, [maximized])) .line > ::slotted([data-on-hover]) { width: 0 !important; min-width: 0 !important; margin-left: -6px !important; padding-inline: 0 !important; border-inline-width: 0 !important; overflow: hidden !important; opacity: 0; }
 }
 `;
   const CARD = `<style>${PARTS}${CARD_STYLE}</style><style></style>
 <section>
   <header part="header">
-    <div class="lead">
-      <span class="grip" aria-hidden="true">${icon("grip", 14)}</span>
-      <button type="button" class="toggle">${icon("chevron", 16)}</button>
-      <span class="icon"><slot name="icon"></slot></span>
-      <h2 part="title"><slot name="title"></slot></h2>
-      <span class="tools move"><button type="button" class="up">${icon("up", 16)}</button><button type="button" class="down">${icon("down", 16)}</button></span>
-      <span class="tools"><button type="button" class="full"></button></span>
+    <div class="line">
+      <div class="lead">
+        <span class="grip" aria-hidden="true">${icon("grip", 14)}</span>
+        <button type="button" class="toggle">${icon("chevron", 16)}</button>
+        <span class="icon"><slot name="icon"></slot></span>
+        <h2 part="title"><slot name="title"></slot></h2>
+      </div>
+      <slot name="actions"></slot>
     </div>
-    <slot name="actions"></slot>
+    <div class="tools">
+      <span class="move"><button type="button" class="up">${icon("up", 16)}</button><button type="button" class="down">${icon("down", 16)}</button></span>
+      <button type="button" class="full"></button>
+    </div>
     <div class="sub"><slot name="sub"></slot></div>
   </header>
   <div class="body" part="body"><slot></slot></div>
@@ -655,7 +662,8 @@ header > ::slotted(:is(.pill, .count)) { order: 1; }
       named(up, says.up);
       named(down, says.down);
       [up.disabled, down.disabled] = [this.placed?.first === true, this.placed?.last === true];
-      full.parentElement.hidden = !this.hasAttribute("full-screen");
+      full.hidden = !this.hasAttribute("full-screen");
+      full.parentElement.hidden = move.hidden && full.hidden;
       full.setAttribute("aria-pressed", String(maximized));
       named(full, says[maximized ? "restore" : "full"]);
       if (full.dataset.shows !== String(maximized)) full.innerHTML = icon(maximized ? "restore" : "full", 16);

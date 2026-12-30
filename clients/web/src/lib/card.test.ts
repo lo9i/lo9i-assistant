@@ -407,7 +407,7 @@ describe("<lo9i-card>", () => {
 
   it("shows full screen whole until Esc, which a dialog over it takes first", () => {
     document.body.innerHTML = grid(key);
-    expect(part("a", ".full").parentElement?.hidden).toBe(true);
+    expect(part("a", ".full").hidden).toBe(true);
     card("a").setAttribute("full-screen", "");
     part("a", ".toggle").click();
     expect(part("a", ".body").hidden).toBe(true);
@@ -446,6 +446,16 @@ describe("<lo9i-card>", () => {
     card("a").insertAdjacentHTML("beforeend", `<p slot="sub">Under it</p>`);
     await Promise.resolve();
     expect(part("a", ".sub").hidden).toBe(false);
+  });
+
+  it("has its own tools at the end of its title bar, after the page's actions, and no room for them without any", () => {
+    document.body.innerHTML = `<lo9i-cards id="parts" key="${key}"><lo9i-card name="a" full-screen></lo9i-card></lo9i-cards>`;
+    const actions = part("a", '[name="actions"]');
+    for (const tool of [".up", ".down", ".full"])
+      expect(actions.compareDocumentPosition(part("a", tool)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(part("a", ".tools").hidden).toBe(false);
+    document.body.innerHTML = `<div id="parts"><lo9i-card name="a"></lo9i-card></div>`;
+    expect(part("a", ".tools").hidden).toBe(true);
   });
 
   it("stays where it is on the screen when the page gets shorter than where it's scrolled to, until it's scrolled up", () => {
