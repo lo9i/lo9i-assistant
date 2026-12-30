@@ -11,6 +11,7 @@ from lo9i.core.agent import (
     ModelStatus,
     ProviderField,
 )
+from lo9i.core.agent.plugin_router import PluginRouterSaved
 from lo9i.core.conversation.dispatch_setting import DispatchSetting, DispatchSettingError
 from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
 
@@ -91,12 +92,25 @@ class ModelApi:
         """Whether a local model picks the plugins to load before each reply, and how it's asked."""
         return PluginRouterSetting(**await self._transport.request("GET", "/settings/plugin-router"))
 
-    async def set_plugin_router(self, setting: PluginRouterSetting) -> PluginRouterSetting:
-        """Raises PluginRouterSettingError."""
+    async def set_plugin_router(self, setting: PluginRouterSetting) -> PluginRouterSaved:
+        """Turned on, its model is tried first (`problem` says why it didn't answer). Raises
+        PluginRouterSettingError."""
         data = await self._transport.request(
-            "PUT", "/settings/plugin-router", json=asdict(setting), errors={400: PluginRouterSettingError}
+            "PUT",
+            "/settings/plugin-router",
+            json=asdict(setting),
+            errors={400: PluginRouterSettingError},
+            timeout=_CHECK_TIMEOUT,
         )
-        return PluginRouterSetting(**data)
+        return PluginRouterSaved(PluginRouterSetting(**data["setting"]), data["problem"])
+
+    async def decision_models(self, provider: str) -> list[ModelOption]:
+        """The provider's decision models, the one to suggest first. Raises ModelSettingsError when it can't be
+        reached."""
+        data = await self._transport.request(
+            "GET", "/settings/plugin-router/models", params={"provider": provider}, errors={400: ModelSettingsError}
+        )
+        return [ModelOption(**m) for m in data]
 
 
 def _backups(data: list[dict]) -> list[BackupModelStatus]:

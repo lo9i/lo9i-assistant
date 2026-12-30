@@ -69,6 +69,8 @@ class ModelProvider:
     installed: bool = True
     # How long its prompt cache lasts after its last use, in minutes.
     prompt_cache_minutes: float = CACHE_MINUTES
+    # It has decision models, which the plugin router can ask (core/plugin_router/).
+    decides: bool = False
 
 
 _API_KEY = said("API key")
@@ -111,6 +113,7 @@ def _lc(
     max_tokens_key: str = "max_tokens",
     model_key: str = "",
     prompt_cache_minutes: float = CACHE_MINUTES,
+    decides: bool = False,
 ) -> ModelProvider:
     return ModelProvider(
         id,
@@ -122,6 +125,7 @@ def _lc(
         max_tokens_key=max_tokens_key,
         model_key=model_key,
         prompt_cache_minutes=prompt_cache_minutes,
+        decides=decides,
     )
 
 
@@ -275,6 +279,7 @@ LANGCHAIN_PROVIDERS = [
         "langchain_ollama",
         [_url(help=said("Empty for Ollama on this computer (http://localhost:11434)."))],
         max_tokens_key="num_predict",
+        decides=True,
     ),
     _lc(
         "litellm",

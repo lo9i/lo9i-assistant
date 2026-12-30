@@ -23,8 +23,6 @@ from lo9i.core.llm.choice import ModelChoice
 from lo9i.core.llm.listing import ModelListError, ModelOption, available
 from lo9i.core.llm.packages import PackageError
 from lo9i.core.llm.providers import PROVIDERS, ModelProvider, ProviderField, provider
-from lo9i.core.plugin_router import setting as plugin_router_setting
-from lo9i.core.plugin_router.setting import PluginRouterSetting
 from lo9i.core.proactive.writing import build_proactive_models
 from lo9i.core.secret_store import SecretBox
 from lo9i.core.subagent import build_subagents
@@ -102,13 +100,6 @@ class ModelMixin(ServiceBase):
             if value:
                 values[f.key] = value
         return values
-
-    async def plugin_router_setting(self) -> PluginRouterSetting:
-        return await plugin_router_setting.load(self._storage.store)
-
-    async def set_plugin_router_setting(self, setting: PluginRouterSetting) -> PluginRouterSetting:
-        """Applies from the next message. Raises PluginRouterSettingError."""
-        return await plugin_router_setting.save(self._storage.store, setting)
 
     async def available_models(self, provider_id: str, values: dict[str, str]) -> list[ModelOption]:
         """The models the provider offers for these values (a secret left empty uses the saved one),

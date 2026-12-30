@@ -9608,7 +9608,7 @@
       },
       "put": {
         "summary": "Set Plugin Router Setting",
-        "description": "400: an address that isn't one, no model, or a threshold outside 0 to 1.",
+        "description": "Turned on, its model is tried, and the answer says why when it didn't answer; it's saved all the same. 400:\na provider without decision models, no model, or a threshold outside 0 to 1.",
         "operationId": "set_plugin_router_setting_settings_plugin_router_put",
         "requestBody": {
           "content": {
@@ -9626,7 +9626,51 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PluginRouterSetting"
+                  "$ref": "#/components/schemas/PluginRouterSaved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/plugin-router/models": {
+      "get": {
+        "summary": "Decision Models",
+        "description": "The provider's decision models to pick from, the one to suggest first. 400: it can't be reached.",
+        "operationId": "decision_models_settings_plugin_router_models_get",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelOption"
+                  },
+                  "title": "Response Decision Models Settings Plugin Router Models Get"
                 }
               }
             }
@@ -15867,6 +15911,11 @@
             "type": "number",
             "title": "Prompt Cache Minutes",
             "default": 5.0
+          },
+          "decides": {
+            "type": "boolean",
+            "title": "Decides",
+            "default": false
           }
         },
         "type": "object",
@@ -16880,6 +16929,23 @@
         "type": "object",
         "title": "PluginIcon"
       },
+      "PluginRouterSaved": {
+        "properties": {
+          "setting": {
+            "$ref": "#/components/schemas/PluginRouterSetting"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "setting"
+        ],
+        "title": "PluginRouterSaved"
+      },
       "PluginRouterSetting": {
         "properties": {
           "enabled": {
@@ -16887,15 +16953,15 @@
             "title": "Enabled",
             "default": false
           },
-          "url": {
+          "provider": {
             "type": "string",
-            "title": "Url",
-            "default": "http://localhost:11434"
+            "title": "Provider",
+            "default": "ollama"
           },
           "model": {
             "type": "string",
             "title": "Model",
-            "default": "d1"
+            "default": ""
           },
           "threshold": {
             "type": "number",

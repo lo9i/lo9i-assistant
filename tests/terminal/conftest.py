@@ -110,6 +110,7 @@ from lo9i.core.agent import (
     UsageReport,
     WebSearchStatus,
 )
+from lo9i.core.agent.plugin_router import PluginRouterSaved
 from lo9i.core.agent.skill_imports import Importable, Importables, ImportOutcome
 from lo9i.core.agent.skills import FoundSkill, SkillSummary
 from lo9i.core.conversation.dispatch_setting import DispatchSetting, DispatchSettingError
@@ -527,6 +528,7 @@ class FakeModel:
         self.saved = None
         self.dispatching = DispatchSetting()
         self.routing = PluginRouterSetting()
+        self.routing_problem = ""
         self.backup_list: list[BackupModelStatus] = []
         # Groq's package isn't installed yet, to show what saving will do.
         self.list = [replace(p, installed=p.id != "groq") for p in PROVIDERS_FOR_MODEL]
@@ -579,7 +581,10 @@ class FakeModel:
         if not 0 <= setting.threshold <= 1:
             raise PluginRouterSettingError("The threshold goes from 0 to 1.")
         self.routing = setting
-        return setting
+        return PluginRouterSaved(setting, self.routing_problem)
+
+    async def decision_models(self, provider):
+        return [ModelOption("d1", "d1"), ModelOption("d2", "d2")] if provider == "ollama" else []
 
     async def set_dispatch(self, setting):
         if not 0 <= setting.confidence <= 1:

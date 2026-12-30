@@ -87,16 +87,21 @@ async def test_the_confidence_to_continue_a_conversation_is_set(app, client):
         await wait_for(pilot, lambda: client.model.dispatching == DispatchSetting(0.6))
 
 
-async def test_the_plugin_router_is_turned_on(app, client):
+async def test_the_plugin_router_is_turned_on_with_a_decision_model_its_provider_lists(app, client):
     async with app.run_test(size=(110, 70)) as pilot:
         screen = await _open(pilot, app)
-        threshold = screen.query_one("#plugin-router-threshold", Input)
-        await wait_for(pilot, lambda: threshold.value == "0.3")
+        model = screen.query_one("#plugin-router-model", Select)
+        await wait_for(pilot, lambda: model.value == "d1")  # the one suggested, until another is picked
+        assert screen.query_one("#plugin-router-provider", Select).value == "ollama"
         screen.query_one("#plugin-router-enabled", Switch).value = True
         message = screen.query_one("#plugin-router-message", Label)
+        threshold = screen.query_one("#plugin-router-threshold", Input)
         threshold.value = "3"
         screen.query_one("#plugin-router-save", Button).press()
         await wait_for(pilot, lambda: "from 0 to 1" in str(message.render()))
         threshold.value = "0.4"
+        model.value = "d2"
+        client.model.routing_problem = "Couldn't reach Ollama."
         screen.query_one("#plugin-router-save", Button).press()
-        await wait_for(pilot, lambda: client.model.routing == PluginRouterSetting(enabled=True, threshold=0.4))
+        await wait_for(pilot, lambda: client.model.routing == PluginRouterSetting(True, "ollama", "d2", 0.4))
+        await wait_for(pilot, lambda: "Couldn't reach Ollama." in str(message.render()))

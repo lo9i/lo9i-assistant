@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 
 import httpx
 from langchain_core.messages import BaseMessage, HumanMessage
@@ -11,7 +11,7 @@ from langgraph.store.base import BaseStore
 from lo9i.core.conversation import prompts, turn_header
 from lo9i.core.plugin_loading import Catalog
 from lo9i.core.plugin_router import decisions, setting
-from lo9i.core.plugin_router.decisions import DecisionError
+from lo9i.core.plugin_router.decisions import DecisionError, DecisionModel
 from lo9i.core.plugin_router.descriptions import describe
 from lo9i.core.plugin_router.setting import PluginRouterSetting
 
@@ -26,17 +26,23 @@ _MAX_BEFORE = 300
 
 class PluginRouter:
     def __init__(
-        self, store: BaseStore, transport: httpx.AsyncBaseTransport | None = None, wait_seconds: float = WAIT_SECONDS
+        self,
+        store: BaseStore,
+        model_of: Callable[[PluginRouterSetting], Awaitable[DecisionModel]],
+        transport: httpx.AsyncBaseTransport | None = None,
+        wait_seconds: float = WAIT_SECONDS,
     ) -> None:
-        """`transport` replaces the network in tests."""
+        """`model_of`: the model a setting names, where its provider is now (core/agent/plugin_router.py).
+        `transport` replaces the network in tests."""
         self._store = store
+        self._model_of = model_of
         self._transport = transport
         self._wait_seconds = wait_seconds
         # A request no turn waits for any more. It isn't cancelled: Ollama drops a model it's loading when the
         # request goes away, so one slow to load would never be ready.
         self._late: asyncio.Task[dict[str, float]] | None = None
-        # The settings it last failed with, so a failure is logged once and not every turn.
-        self._failing: PluginRouterSetting | None = None
+        # The model that last failed, so a failure is logged once and not every turn.
+        self._failing: DecisionModel | None = None
 
     async def pick(self, messages: Sequence[BaseMessage], deferred: Catalog) -> set[str]:
         """Those of `deferred`, the plugins and groups not loaded yet, that the last of `messages` probably needs;
@@ -45,32 +51,33 @@ class PluginRouter:
         state = _state(messages)
         if not current.enabled or not deferred or not state or self._busy():
             return set()
-        likely = await self._ask(current, state, await asyncio.to_thread(_questions, deferred))
+        model = await self._model_of(current)
+        likely = await self._ask(model, state, await asyncio.to_thread(_questions, deferred))
         return {name for name, chance in likely.items() if name in deferred and chance >= current.threshold}
 
     def _busy(self) -> bool:
         return self._late is not None and not self._late.done()
 
-    async def _ask(self, current: PluginRouterSetting, state: str, questions: dict[str, str]) -> dict[str, float]:
-        asking = asyncio.create_task(decisions.ask(current, state, questions, self._transport))
+    async def _ask(self, model: DecisionModel, state: str, questions: dict[str, str]) -> dict[str, float]:
+        asking = asyncio.create_task(decisions.ask(model, state, questions, self._transport))
         asking.add_done_callback(_settle)
         self._late = asking
         done, _ = await asyncio.wait({asking}, timeout=self._wait_seconds)
         if not done:
-            self._failed(current, f"no answer in {self._wait_seconds:g} s")
+            self._failed(model, f"no answer in {self._wait_seconds:g} s")
             return {}
         try:
             likely = asking.result()
         except DecisionError as e:
-            self._failed(current, str(e))
+            self._failed(model, str(e))
             return {}
         self._failing = None
         return likely
 
-    def _failed(self, current: PluginRouterSetting, why: str) -> None:
-        if self._failing != current:
+    def _failed(self, model: DecisionModel, why: str) -> None:
+        if self._failing != model:
             logger.info("The plugin router's model didn't answer (%s); plugins load when they're asked for.", why)
-        self._failing = current
+        self._failing = model
 
 
 def _settle(asked: asyncio.Task[dict[str, float]]) -> None:

@@ -4083,9 +4083,30 @@ export interface paths {
         get: operations["plugin_router_setting_settings_plugin_router_get"];
         /**
          * Set Plugin Router Setting
-         * @description 400: an address that isn't one, no model, or a threshold outside 0 to 1.
+         * @description Turned on, its model is tried, and the answer says why when it didn't answer; it's saved all the same. 400:
+         *     a provider without decision models, no model, or a threshold outside 0 to 1.
          */
         put: operations["set_plugin_router_setting_settings_plugin_router_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/plugin-router/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decision Models
+         * @description The provider's decision models to pick from, the one to suggest first. 400: it can't be reached.
+         */
+        get: operations["decision_models_settings_plugin_router_models_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -7224,6 +7245,11 @@ export interface components {
              * @default 5
              */
             prompt_cache_minutes: number;
+            /**
+             * Decides
+             * @default false
+             */
+            decides: boolean;
         };
         /**
          * ModelStatus
@@ -7786,6 +7812,15 @@ export interface components {
              */
             mono: boolean;
         };
+        /** PluginRouterSaved */
+        PluginRouterSaved: {
+            setting: components["schemas"]["PluginRouterSetting"];
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+        };
         /** PluginRouterSetting */
         PluginRouterSetting: {
             /**
@@ -7794,13 +7829,13 @@ export interface components {
              */
             enabled: boolean;
             /**
-             * Url
-             * @default http://localhost:11434
+             * Provider
+             * @default ollama
              */
-            url: string;
+            provider: string;
             /**
              * Model
-             * @default d1
+             * @default
              */
             model: string;
             /**
@@ -16818,7 +16853,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PluginRouterSetting"];
+                    "application/json": components["schemas"]["PluginRouterSaved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decision_models_settings_plugin_router_models_get: {
+        parameters: {
+            query: {
+                provider: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOption"][];
                 };
             };
             /** @description Validation Error */

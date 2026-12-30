@@ -635,12 +635,18 @@
   },
   "pluginRouter": {
     "title": "Loading plugins ahead",
-    "sub": "Before each reply, a small model on your own Ollama picks the plugins your message probably needs, so the assistant starts with their tools and saves a step.",
-    "use": "Pick plugins with a local model",
-    "url": "Ollama's address",
+    "sub": "Before each reply, a small decision model picks the plugins your message probably needs, so the assistant starts with their tools and saves a step.",
+    "on": "On",
+    "off": "Off",
+    "use": "Pick plugins with a decision model",
     "model": "Decision model",
     "threshold": "Load a plugin from",
-    "hint": "The lower the percentage, the more plugins load. If Ollama isn't running or doesn't have the model, nothing changes: the assistant loads plugins itself, as always."
+    "hint": "The lower the percentage, the more plugins load. Ollama is used at the address it has as your main or backup model's provider, else on the assistant's computer. If it isn't running, the assistant loads plugins itself, as always.",
+    "none": "Ollama has no decision models, such as d1. Until it has one, the assistant loads plugins itself.",
+    "testing": "Testing the decision model…",
+    "saved": "Saved ✓ The decision model answered. It's used from your next message.",
+    "savedOff": "Saved. The assistant loads plugins itself.",
+    "savedWithProblem": "Saved, but its model didn't answer: {problem} Until it does, the assistant loads plugins itself."
   },
   "doctor": {
     "new": "New",
@@ -1297,8 +1303,8 @@
     "worker": "Worker model",
     "workerHint": "Worker model (summaries, titles)",
     "available": {
-      "one": "{count} model available with this key.",
-      "other": "{count} models available with this key."
+      "one": "{count} model available.",
+      "other": "{count} models available."
     },
     "listFailed": "Couldn't list the models: {error}",
     "saveAndTest": "Save and test"

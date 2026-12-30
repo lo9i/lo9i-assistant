@@ -100,6 +100,7 @@ import type {
   RunEvent,
   DispatchSetting,
   PluginRouterSetting,
+  PluginRouterSaved,
   RunInProgress,
   RunningTask,
   TaskMessageSent,
@@ -671,12 +672,18 @@ export class ModelGroup {
     return this.transport.request("GET", "/settings/plugin-router");
   }
 
-  /** 400 (ApiError): an address that isn't one, no model, or a threshold outside 0 to 1. */
-  setPluginRouter(setting: PluginRouterSetting): Promise<PluginRouterSetting> {
+  /** Turned on, its model is tried: `problem` says why it didn't answer. 400 (ApiError): no model picked, or a
+   * threshold outside 0 to 1. */
+  setPluginRouter(setting: PluginRouterSetting): Promise<PluginRouterSaved> {
     return this.transport.request("PUT", "/settings/plugin-router", setting);
   }
 
   /** Providers to pick from, with the models to suggest. */
+  /** The provider's decision models, the one to suggest first. 400 (ApiError): it can't be reached. */
+  decisionModels(provider: string): Promise<ModelOption[]> {
+    return this.transport.request("GET", `/settings/plugin-router/models?provider=${encodeURIComponent(provider)}`);
+  }
+
   providers(): Promise<ModelProvider[]> {
     return this.transport.request("GET", "/settings/model/providers");
   }

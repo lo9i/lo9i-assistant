@@ -141,6 +141,7 @@ from lo9i.core.agent import (
     VoiceKeyError,
     WebSearchStatus,
 )
+from lo9i.core.agent.plugin_router import PluginRouterSaved
 from lo9i.core.anonymous import is_anonymous
 from lo9i.core.channels.chat.conversations import ChannelChats
 from lo9i.core.channels.chat.port import ChatLimits
@@ -2931,11 +2932,20 @@ def _add_plugin_router_routes(app: FastAPI, service: AssistantService) -> None:
         return await service.plugin_router_setting()
 
     @app.put("/settings/plugin-router")
-    async def set_plugin_router_setting(body: PluginRouterSetting) -> PluginRouterSetting:
-        """400: an address that isn't one, no model, or a threshold outside 0 to 1."""
+    async def set_plugin_router_setting(body: PluginRouterSetting, texts: _Answering) -> PluginRouterSaved:
+        """Turned on, its model is tried, and the answer says why when it didn't answer; it's saved all the same. 400:
+        a provider without decision models, no model, or a threshold outside 0 to 1."""
         try:
-            return await service.set_plugin_router_setting(body)
+            return texts.within(await service.set_plugin_router_setting(body))
         except PluginRouterSettingError as e:
+            raise HTTPException(400, message(e)) from e
+
+    @app.get("/settings/plugin-router/models")
+    async def decision_models(provider: str) -> list[ModelOption]:
+        """The provider's decision models to pick from, the one to suggest first. 400: it can't be reached."""
+        try:
+            return await service.decision_models(provider)
+        except ModelSettingsError as e:
             raise HTTPException(400, message(e)) from e
 
 

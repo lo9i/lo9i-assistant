@@ -6,6 +6,8 @@
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
   import SecretInput from "../SecretInput.svelte";
+  import ModelSelect from "./ModelSelect.svelte";
+  import ProviderSelect from "./ProviderSelect.svelte";
 
   const { client } = useDaemon();
   const loaded = resource((c) => c.model.status(), ["settings"]);
@@ -16,15 +18,9 @@
   let testing = $state(false);
   const provider = $derived<ModelProvider | undefined>(providers.data?.find((p) => p.id === form.provider));
   const current = $derived(s !== undefined && form.provider === s.provider);
-  // The provider's models for the key typed or saved, to pick from (Copilot and OpenRouter list them); empty
+  // The provider's models for the key typed or saved, to pick from (Copilot, OpenRouter and Ollama list them); empty
   // otherwise, and the model ids are typed.
   let options = $state<ModelOption[]>([]);
-  // Sorted by name; a model in use that the provider no longer lists stays offered, so it shows.
-  function choices(current: string): ModelOption[] {
-    const known =
-      options.some((m) => m.id === current) || !current ? [] : [{ id: current, name: t("model.notListed", { model: current }) }];
-    return [...options, ...known].sort((a, b) => a.name.localeCompare(b.name));
-  }
   let listing = $state("");
 
   // The form starts from what's in use, and follows it when it changes elsewhere.
@@ -55,7 +51,7 @@
     }
   }
 
-  // Again whenever the provider changes; after a key is typed, when it's left (SecretInput's onchange).
+  // Again whenever the provider changes; after a key or an address is typed, when it's left.
   $effect(() => {
     void form.provider;
     untrack(loadModels);
@@ -87,17 +83,6 @@
   }
 </script>
 
-<!-- A dropdown of the provider's models when it lists them, else the model id typed. -->
-{#snippet modelField(label: string, key: "model" | "worker_model")}
-  {#if options.length}
-    <select class="input" aria-label={label} bind:value={form[key]}>
-      {#each choices(form[key]) as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
-    </select>
-  {:else}
-    <input class="input" aria-label={label} bind:value={form[key]} />
-  {/if}
-{/snippet}
-
 <SettingsCard id="model" columns="half" title={t("model.title")} sub={t("model.sub")}>
   {#snippet status()}
     {#if s}
@@ -116,14 +101,7 @@
         void save();
       }}
     >
-      <label class="fields">
-        <span class="text-label">{t("model.provider")}</span>
-        <select class="input" value={form.provider} aria-label={t("model.provider")} onchange={(e) => choose(e.currentTarget.value)}>
-          {#each providers.data ?? [] as p (p.id)}
-            <option value={p.id}>{p.name}</option>
-          {/each}
-        </select>
-      </label>
+      <ProviderSelect providers={providers.data ?? []} value={form.provider} onchange={choose} />
       {#if provider}
         {#if provider.help}<span class="text-caption">{provider.help}</span>{/if}
         {#each provider.fields as f (f.key)}
@@ -151,6 +129,7 @@
                 placeholder={placeholder(f.key, f.label, f.required)}
                 aria-label={f.label}
                 bind:value={form.values[f.key]}
+                onchange={loadModels}
               />
             {/if}
             {#if f.help}<span class="text-caption">{f.help}</span>{/if}
@@ -161,14 +140,8 @@
         {/if}
       {/if}
       <div class="row">
-        <label class="fields grow">
-          <span class="text-label">{t("model.main")}</span>
-          {@render modelField(t("model.main"), "model")}
-        </label>
-        <label class="fields grow">
-          <span class="text-label">{t("model.workerHint")}</span>
-          {@render modelField(t("model.worker"), "worker_model")}
-        </label>
+        <ModelSelect label={t("model.main")} {options} bind:value={form.model} />
+        <ModelSelect label={t("model.worker")} hint={t("model.workerHint")} {options} bind:value={form.worker_model} />
       </div>
       {#if options.length}
         <span class="text-caption">{t("model.available", { count: options.length })}</span>
@@ -193,10 +166,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .grow {
-    flex: 1;
-    min-width: 200px;
   }
   p {
     margin: 0;

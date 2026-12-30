@@ -12,10 +12,15 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.store.memory import InMemoryStore
 
 import lo9i.core.agent.service as service_module
-from lo9i.core.agent import AssistantService, Session
+from lo9i.core.agent import AssistantService, ModelOption, Session
 from lo9i.core.config import settings
 from lo9i.core.conversation import turn_header
-from lo9i.core.plugin_router import setting
+from lo9i.core.llm import backups, listing
+from lo9i.core.llm import ollama as ollama_module
+from lo9i.core.llm.backups import Backup
+from lo9i.core.llm.choice import ModelChoice
+from lo9i.core.plugin_router import decisions, setting
+from lo9i.core.plugin_router.decisions import DecisionError, DecisionModel
 from lo9i.core.plugin_router.descriptions import describe
 from lo9i.core.plugin_router.router import PluginRouter
 from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
@@ -24,7 +29,7 @@ from lo9i.core.skills import store as skills
 from lo9i.core.tools.registry import tool_groups
 from tests.conftest import collect
 
-ON = PluginRouterSetting(enabled=True)
+ON = PluginRouterSetting(enabled=True, model="d1")
 DEFERRED = {"billing": ["create_invoice"], "email": ["send_email"], "trips": ["add_trip"]}
 
 
@@ -49,10 +54,14 @@ class Ollama(httpx.AsyncBaseTransport):
         return httpx.Response(200, json={"model": body["model"], "answers": answers, "usage": {}})
 
 
+async def _here(chosen: PluginRouterSetting) -> DecisionModel:
+    return DecisionModel("http://localhost:11434", chosen.model)
+
+
 async def _router(ollama: Ollama, saved: PluginRouterSetting = ON, wait_seconds: float = 5) -> PluginRouter:
     store = InMemoryStore()
     await setting.save(store, saved)
-    return PluginRouter(store, ollama, wait_seconds)
+    return PluginRouter(store, _here, ollama, wait_seconds)
 
 
 async def test_it_picks_every_plugin_from_the_threshold_on():
@@ -67,7 +76,7 @@ async def test_it_picks_every_plugin_from_the_threshold_on():
 
 async def test_it_is_off_until_turned_on_and_then_asks_nothing_when_theres_nothing_to_ask():
     ollama = Ollama(billing=0.9)
-    assert await PluginRouter(InMemoryStore(), ollama).pick([HumanMessage("hi")], DEFERRED) == set()
+    assert await PluginRouter(InMemoryStore(), _here, ollama).pick([HumanMessage("hi")], DEFERRED) == set()
     router = await _router(ollama)
     assert await router.pick([HumanMessage("hi")], {}) == set()
     noted = HumanMessage([turn_header.note_block("A task ended.")])  # a turn with no words of the user's
@@ -153,7 +162,11 @@ def test_each_of_the_assistants_groups_has_a_description():
 
 @pytest.mark.parametrize(
     "wrong",
-    [PluginRouterSetting(url="localhost"), PluginRouterSetting(model=" "), PluginRouterSetting(threshold=1.1)],
+    [
+        PluginRouterSetting(provider="anthropic", model="claude"),
+        PluginRouterSetting(enabled=True, model=" "),
+        PluginRouterSetting(threshold=1.1),
+    ],
 )
 async def test_settings_that_cant_work_arent_saved(wrong):
     store = InMemoryStore()
@@ -162,11 +175,70 @@ async def test_settings_that_cant_work_arent_saved(wrong):
     assert await setting.load(store) == setting.DEFAULT
 
 
+async def test_a_field_it_no_longer_has_is_left_out():
+    store = InMemoryStore()
+    await store.aput(("settings",), "plugin_router", {"enabled": True, "url": "http://x", "model": "d1"})
+    assert await setting.load(store) == ON
+
+
+def _tags(request: httpx.Request) -> httpx.Response:
+    assert str(request.url) == "http://box:11434/api/tags"
+    models = [("chat:7b", ["completion"]), ("other:latest", ["decision"]), ("d1:latest", ["decision", "vision"])]
+    return httpx.Response(200, json={"models": [{"name": n, "capabilities": c} for n, c in models]})
+
+
+async def test_ollamas_models_are_listed_by_what_they_can_do(monkeypatch):
+    list_models = ollama_module.list_models
+    monkeypatch.setattr(ollama_module, "list_models", lambda url: list_models(url, httpx.MockTransport(_tags)))
+    values = {"base_url": "http://box:11434/"}
+    assert await listing.deciding("ollama", values) == [ModelOption("d1", "d1"), ModelOption("other", "other")]
+    assert await listing.available("ollama", values) == [ModelOption("chat:7b", "chat:7b")]
+    assert await listing.deciding("anthropic", {}) == []
+
+
+@pytest.mark.parametrize("answer", [_refused, lambda: httpx.Response(404), lambda: httpx.Response(200, text="<html>")])
+async def test_an_ollama_that_cant_list_its_models_says_so(answer):
+    with pytest.raises(ollama_module.OllamaError, match="http://box"):
+        await ollama_module.list_models("http://box", httpx.MockTransport(lambda request: answer()))
+
+
+async def test_ollama_is_where_the_main_models_or_a_backups_provider_says(service):
+    async def where() -> str:
+        return (await service._decision_model(ON)).url
+
+    assert await where() == ollama_module.LOCAL
+    backup = Backup("b1", "ollama", "qwen", {"base_url": "http://backup:11434"})
+    await backups.save(service._storage.store, service.secrets, [backup])
+    assert await where() == "http://backup:11434"
+    service._model = ModelChoice("ollama", "qwen", "qwen", {"base_url": "http://main:11434/"})
+    assert await where() == "http://main:11434"
+
+
+async def test_turning_it_on_tries_the_model_and_saves_it_all_the_same(service, monkeypatch):
+    async def check(model: DecisionModel) -> None:
+        raise DecisionError("Couldn't reach Ollama.")
+
+    monkeypatch.setattr(decisions, "check", check)
+    assert (await service.set_plugin_router_setting(PluginRouterSetting())).problem == ""  # off: not tried
+    assert (await service.set_plugin_router_setting(ON)).problem == "Couldn't reach Ollama."
+    assert await service.plugin_router_setting() == ON
+
+
+@pytest.fixture(autouse=True)
+def tried(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Turning the router on doesn't reach the network."""
+
+    async def check(model: DecisionModel) -> None:
+        pass
+
+    monkeypatch.setattr(decisions, "check", check)
+
+
 @pytest.fixture
 def ollama(monkeypatch: pytest.MonkeyPatch) -> Ollama:
     """What the service's router reaches; named before `service` in a test, so it's there when that one opens."""
     fake = Ollama()
-    monkeypatch.setattr(service_module, "PluginRouter", lambda store: PluginRouter(store, fake))
+    monkeypatch.setattr(service_module, "PluginRouter", lambda store, model_of: PluginRouter(store, model_of, fake))
     return fake
 
 

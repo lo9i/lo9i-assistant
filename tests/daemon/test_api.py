@@ -22,10 +22,13 @@ from lo9i.core.agent import (
     InvalidSearchKeyError,
     LanguageError,
     McpServer,
+    ModelOption,
+    ModelSettingsError,
     Session,
     ShownStep,
     SpeechSettingsError,
 )
+from lo9i.core.agent.plugin_router import PluginRouterSaved
 from lo9i.core.attachments import Attachment
 from lo9i.core.config import settings
 from lo9i.core.conversation import held, queued
@@ -36,8 +39,11 @@ from lo9i.core.conversations import Conversation
 from lo9i.core.events import ApprovalRequired, Cancelled, Dispatched, Done, ToolFinished
 from lo9i.core.home import results
 from lo9i.core.internet import brave_key
+from lo9i.core.llm import ollama
 from lo9i.core.logs import LogWriter, log_sources
 from lo9i.core.mcp import servers
+from lo9i.core.plugin_router import decisions
+from lo9i.core.plugin_router.decisions import DecisionError
 from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
 from lo9i.core.speech.heard import HeardOnce
 from lo9i.core.usage.limits import SpendingLimits, SpendingLimitsError
@@ -420,12 +426,28 @@ async def test_the_inbox_sends_a_message_on_and_the_client_sends_it_where_it_wen
         await client.model.set_dispatch(DispatchSetting(2))
 
 
-async def test_the_plugin_router_is_set(client):
+async def test_the_plugin_router_is_set_with_a_decision_model_its_provider_lists(client, monkeypatch):
+    async def list_models(url):
+        if url != ollama.LOCAL:
+            raise ollama.OllamaError("Couldn't reach Ollama.")
+        return [ollama.OllamaModel("d1", frozenset({"decision"}))]
+
+    async def check(model):
+        raise DecisionError(f"no answer from {model.model} at {model.url}")
+
+    monkeypatch.setattr(ollama, "list_models", list_models)
+    monkeypatch.setattr(decisions, "check", check)
     assert await client.model.plugin_router() == PluginRouterSetting()
-    chosen = PluginRouterSetting(True, "http://10.0.0.2:11434", "d2", 0.4)
-    assert await client.model.set_plugin_router(chosen) == chosen == await client.model.plugin_router()
+    assert await client.model.decision_models("ollama") == [ModelOption("d1", "d1")]
+    chosen = PluginRouterSetting(True, "ollama", "d1", 0.4)
+    saved = await client.model.set_plugin_router(chosen)
+    assert saved == PluginRouterSaved(chosen, f"no answer from d1 at {ollama.LOCAL}")
+    assert await client.model.plugin_router() == chosen
     with pytest.raises(PluginRouterSettingError):
         await client.model.set_plugin_router(PluginRouterSetting(threshold=2))
+    monkeypatch.setattr(ollama, "address", lambda values: "http://gone")
+    with pytest.raises(ModelSettingsError, match="Couldn't reach Ollama"):
+        await client.model.decision_models("ollama")
 
 
 async def test_a_new_conversations_first_message_is_routed_without_being_sent(dispatch, app, service):

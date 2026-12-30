@@ -42,6 +42,7 @@ from lo9i.core.agent.page_cards import PageCardsMixin
 from lo9i.core.agent.page_questions import PageQuestionsMixin
 from lo9i.core.agent.passkeys import PasskeysMixin
 from lo9i.core.agent.pinned import PinnedSkillsMixin
+from lo9i.core.agent.plugin_router import PluginRouterMixin
 from lo9i.core.agent.plugin_settings import PluginSettingsMixin
 from lo9i.core.agent.proactive import ProactiveMixin
 from lo9i.core.agent.processes import ProcessesMixin
@@ -179,6 +180,7 @@ class AssistantService(
     RepositoriesMixin,
     ModelMixin,
     BackupModelsMixin,
+    PluginRouterMixin,
     SignInLinksMixin,
     DevicesMixin,
     PasskeysMixin,
@@ -247,7 +249,7 @@ class AssistantService(
             AgentTools(self.agent_tasks, self._task_reports, self.tasks_beside, self.ending, storage.store),
             tool_groups(settings.toolsets),
         )
-        self._plugin_router = PluginRouter(storage.store)
+        self._plugin_router = PluginRouter(storage.store, self._decision_model)
         coded = {
             home_sections.COPILOT: CopilotSection(storage.store, lambda: self._model),
             home_sections.CONVERSATIONS: ConversationsSection(

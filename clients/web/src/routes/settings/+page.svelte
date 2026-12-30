@@ -77,9 +77,9 @@
         <SandboxCard />
       {:else if tab === "model"}
         <ModelCard />
+        <PluginRouterCard />
         <BackupModelsCard />
         <DispatchCard />
-        <PluginRouterCard />
         <SpendingLimitsCard />
       {:else if tab === "context"}
         <!-- What the context is made of, the ring and what the part picked lists, then the texts it starts with on the

@@ -7,7 +7,7 @@
   }: { checked: boolean; label: string; onchange: (on: boolean) => void; disabled?: boolean } = $props();
 </script>
 
-<button class="toggle" role="switch" aria-checked={checked} aria-label={label} {disabled} onclick={() => onchange(!checked)}>
+<button type="button" class="toggle" role="switch" aria-checked={checked} aria-label={label} {disabled} onclick={() => onchange(!checked)}>
   <span class="knob"></span>
 </button>
 

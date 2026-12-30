@@ -470,6 +470,10 @@ ModalScreen Markdown > MarkdownHeader:first-child, PageScreen Markdown > Markdow
     width: 1fr;
 }
 
+#plugin-router-message {
+    width: 1fr;
+}
+
 /* Each spending limit in /limits: its label, then its amount. */
 .spending-limit {
     height: auto;

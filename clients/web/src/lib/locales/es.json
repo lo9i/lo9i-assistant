@@ -635,12 +635,18 @@
   },
   "pluginRouter": {
     "title": "Cargar plugins por adelantado",
-    "sub": "Antes de cada respuesta, un modelo pequeño en tu propio Ollama elige los plugins que tu mensaje probablemente necesita, así el asistente empieza con sus herramientas y se ahorra un paso.",
-    "use": "Elegir plugins con un modelo local",
-    "url": "Dirección de Ollama",
+    "sub": "Antes de cada respuesta, un modelo de decisión pequeño elige los plugins que tu mensaje probablemente necesita, así el asistente empieza con sus herramientas y se ahorra un paso.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "use": "Elegir plugins con un modelo de decisión",
     "model": "Modelo de decisión",
     "threshold": "Cargar un plugin desde",
-    "hint": "Cuanto más bajo el porcentaje, más plugins se cargan. Si Ollama no está en marcha o no tiene el modelo, nada cambia: el asistente carga los plugins él mismo, como siempre."
+    "hint": "Cuanto más bajo el porcentaje, más plugins se cargan. Ollama se usa en la dirección que tiene como proveedor de tu modelo principal o de respaldo; si no, en la computadora del asistente. Si no está en marcha, el asistente carga los plugins él mismo, como siempre.",
+    "none": "Ollama no tiene modelos de decisión, como d1. Hasta que tenga uno, el asistente carga los plugins él mismo.",
+    "testing": "Probando el modelo de decisión…",
+    "saved": "Guardado ✓ El modelo de decisión respondió. Se usa desde tu próximo mensaje.",
+    "savedOff": "Guardado. El asistente carga los plugins él mismo.",
+    "savedWithProblem": "Guardado, pero su modelo no respondió: {problem} Hasta que responda, el asistente carga los plugins él mismo."
   },
   "doctor": {
     "new": "Nueva",
@@ -1297,8 +1303,8 @@
     "worker": "Modelo auxiliar",
     "workerHint": "Modelo auxiliar (resúmenes, títulos)",
     "available": {
-      "one": "{count} modelo disponible con esta clave.",
-      "other": "{count} modelos disponibles con esta clave."
+      "one": "{count} modelo disponible.",
+      "other": "{count} modelos disponibles."
     },
     "listFailed": "No se pudieron listar los modelos: {error}",
     "saveAndTest": "Guardar y probar"
