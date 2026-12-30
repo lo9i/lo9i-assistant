@@ -126,10 +126,8 @@
 <div class="cards-page">
   <CardGrid tab="subagents" label={t("subagents.title")}>
     <Card id="subagents" title={t("subagentsPage.title")} sub={t("subagentsPage.hint")} columns="rest" flush scrolls>
-      {#snippet status()}
-        <ActiveOnly bind:checked={activeOnly} />
-        <SearchField bind:value={query} label={t("subagentsPage.search")} />
-      {/snippet}
+      {#snippet search()}<SearchField bind:value={query} label={t("subagentsPage.search")} />{/snippet}
+      {#snippet actions()}<ActiveOnly bind:checked={activeOnly} />{/snippet}
       {#if subagents.error || sessions.error}
         <p class="error-text pad">{subagents.error || sessions.error}</p>
       {:else if loaded && rows.length === 0}
@@ -203,7 +201,7 @@
       {@const session = row.kind === "task" ? row.session : row.kind === "agent" ? sessionOf(row.subagent) : undefined}
       {@const glow = row.kind === "subagent" ? undefined : session ? accent(session) : "var(--color-agent)"}
       <Card id="subagent" title={titled(row)} style={glow && `--glow: ${glow}`}>
-        {#snippet status()}
+        {#snippet actions()}
           {#if row.kind === "task"}
             {#if taskWorking(row.session)}
               <button class="btn btn--ghost btn--sm" onclick={() => (stopping = row.session)}>{t("tasks.stop")}</button>

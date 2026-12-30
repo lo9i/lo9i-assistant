@@ -33,6 +33,14 @@ const found: DoctorPage = {
   checking: false,
   repository: "/src/lo9i",
 };
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  },
+);
 const shown = vi.hoisted(() => ({ page: null as unknown }));
 const goto = vi.hoisted(() => vi.fn(async () => {}));
 const send = vi.fn(async (_text: string, _files: File[]) => {});
@@ -56,6 +64,7 @@ const notices = { report: vi.fn(), notify: vi.fn() };
 vi.mock("$app/navigation", () => ({ goto }));
 vi.mock("$app/paths", () => ({ resolve: (path: string) => `/app${path}` }));
 vi.mock("$app/state", () => ({ page: { url: new URL("http://localhost/app/doctor") } }));
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ layout: () => null, keep: () => {} }) }));
 vi.mock("$lib/ui/TopBar.svelte", () => ({ default: () => {} }));
 vi.mock("$lib/ui/settings/SettingsTabs.svelte", () => ({ default: () => {} }));
 vi.mock("$lib/daemon.svelte", () => ({

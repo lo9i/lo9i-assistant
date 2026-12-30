@@ -68,8 +68,11 @@
   sub={today ? t("usagePage.hintToday") : t("usagePage.hint", { days })}
   flush
 >
+  {#snippet search()}<SearchField bind:value={query} label={t("usagePage.search")} />{/snippet}
   {#snippet status()}
-    <SearchField bind:value={query} label={t("usagePage.search")} />
+    {#if rows}<span class="pill">{rows.length}</span>{/if}
+  {/snippet}
+  {#snippet actions()}
     <div class="tabs" role="radiogroup" aria-label={t("usagePage.show")}>
       {#each FILTERS as f (f.id)}
         <button role="radio" aria-checked={f.id === filter} class:active={f.id === filter} onclick={() => (filter = f.id)}>
@@ -77,7 +80,6 @@
         </button>
       {/each}
     </div>
-    {#if rows}<span class="pill">{rows.length}</span>{/if}
   {/snippet}
   {#if report.error}
     <p class="error-text pad">{report.error}</p>

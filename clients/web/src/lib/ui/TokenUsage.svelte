@@ -95,7 +95,7 @@
 </script>
 
 <SettingsCard id="usage-totals" columns="full" title={t("tokens.totals")}>
-  {#snippet status()}
+  {#snippet actions()}
     <div class="tabs" role="radiogroup" aria-label={t("usagePage.period")}>
       {#each USAGE_PERIODS as p (p)}
         <button role="radio" aria-checked={p === period} class:active={p === period} onclick={() => (period = p)}
@@ -161,7 +161,7 @@
 </SettingsCard>
 
 <SettingsCard id="tokens" columns="full" title={t("tokens.title")} sub={hint} flush>
-  {#snippet status()}
+  {#snippet actions()}
     <div class="tabs" role="radiogroup" aria-label={t("tokens.groupBy")}>
       {#each GROUPS as g (g.id)}
         <button role="radio" aria-checked={g.id === group} class:active={g.id === group} onclick={() => (group = g.id)}>{t(g.label)}</button

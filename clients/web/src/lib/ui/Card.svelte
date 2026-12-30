@@ -15,15 +15,20 @@
     icon?: Snippet;
     /** The title drawn some other way; `title` still names the card. */
     heading?: Snippet;
-    /** At the right of the title bar: how it's doing, its buttons. */
+    /** At the right of the title bar, which stays one line whatever its width (docs/page-cards.md). How it's doing, a count, a
+     * switch: always there, its words cut short when there's no room. */
     status?: Snippet;
+    /** What searches in it: a button that opens it when there's no room. */
+    search?: Snippet;
+    /** Its buttons and other controls: in a ⋯ menu when there's no room. */
+    actions?: Snippet;
     /** Its content goes from edge to edge (a table), under a line. */
     flush?: boolean;
     /** It's never taller than the window: its content scrolls inside. */
     scrolls?: boolean;
     children: Snippet;
   };
-  let { id, title, sub, columns, icon, heading, status, flush, scrolls, children, ...rest }: Props = $props();
+  let { id, title, sub, columns, icon, heading, status, search, actions, flush, scrolls, children, ...rest }: Props = $props();
 </script>
 
 <!-- An attribute that's there is on, whatever it says: undefined leaves it out. -->
@@ -31,7 +36,9 @@
   {#if icon}<span slot="icon" class="icon">{@render icon()}</span>{/if}
   {#if heading}<span slot="title">{@render heading()}</span>{/if}
   {#if sub}<p slot="sub" class="text-label">{sub}</p>{/if}
-  {#if status}<div slot="actions" class="actions">{@render status()}</div>{/if}
+  {#if status}<div slot="actions" class="status">{@render status()}</div>{/if}
+  {#if search}<div slot="actions" class="search" data-search>{@render search()}</div>{/if}
+  {#if actions}<div slot="actions" class="actions">{@render actions()}</div>{/if}
   {@render children()}
 </lo9i-card>
 
@@ -61,15 +68,31 @@
     align-items: center;
     gap: 6px;
   }
-  /* Each is the title bar's own, so only one that doesn't fit goes under the title, a count the last. */
+  .status,
+  .search,
   .actions {
-    display: contents;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  .actions > :global(*) {
-    order: 2;
-  }
-  .actions > :global(.pill) {
+  .status {
     order: 1;
+  }
+  .status:not(:has(*)),
+  .search:not(:has(*)),
+  .actions:not(:has(*)) {
+    display: none;
+  }
+  /* Cut short, each in its own words. */
+  .status > :global(.pill) {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search > :global(*) {
+    flex: 1 1 auto;
   }
   /* On a phone the page scrolls, not the card. */
   @media (max-width: 900px) {

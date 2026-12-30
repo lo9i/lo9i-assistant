@@ -6,6 +6,7 @@ vi.stubGlobal(
   "ResizeObserver",
   class {
     observe(): void {}
+    unobserve(): void {}
     disconnect(): void {}
   },
 );
@@ -456,6 +457,62 @@ describe("<lo9i-card>", () => {
     expect(part("a", ".tools").hidden).toBe(false);
     document.body.innerHTML = `<div id="parts"><lo9i-card name="a"></lo9i-card></div>`;
     expect(part("a", ".tools").hidden).toBe(true);
+  });
+
+  describe("its title bar, one line whatever its width", () => {
+    const actions = `<input slot="actions" id="q" type="search" aria-label="Search bills"><span slot="actions" id="n" class="pill">12 bills</span>
+      <button slot="actions" id="edit">Edit budget</button><button slot="actions" id="add">Add</button><button slot="actions" id="icon"></button>`;
+    // The title's icons and 80px of words, and what each action takes with all the room.
+    const WIDTHS: Record<string, number> = { q: 200, n: 60, edit: 110, add: 70, icon: 30 };
+    const fits = () => ["q", "n", "edit", "add", "icon"].map((id) => document.getElementById(id)?.dataset.fit ?? "");
+
+    async function inRoom(room: number): Promise<void> {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(room);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        return new DOMRect(0, 0, WIDTHS[this.id] ?? (this.localName === "h2" ? 80 : 130), 20);
+      });
+      document.body.innerHTML = `<lo9i-cards id="parts" key="${key}"><lo9i-card name="a" heading="Bills">${actions}</lo9i-card></lo9i-cards>`;
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+
+    it.each([
+      ["all of it", 640, ["search", "", "", "", ""], [true, true]],
+      ["a narrower search", 560, ["search", "", "", "", ""], [true, true]],
+      ["the search as a button", 500, ["tucked", "", "", "", ""], [false, true]],
+      ["the first controls in the menu, the main one last", 420, ["tucked", "", "tucked", "", ""], [false, false]],
+      ["only what's small, its words cut short", 280, ["tucked", "cut", "tucked", "tucked", ""], [false, false]],
+    ])("has %s", async (_, room, expected, [find, more]) => {
+      await inRoom(room);
+      expect(fits()).toEqual(expected);
+      expect([part("a", ".find").hidden, part("a", ".more").hidden]).toEqual([find, more]);
+    });
+
+    it("opens its search over the title until it's left, and marks the button while something is searched", async () => {
+      await inRoom(420);
+      const q = document.getElementById("q") as HTMLInputElement;
+      expect(part("a", ".find").title).toBe("Search bills");
+      part("a", ".find").click();
+      expect([q.dataset.fit, document.activeElement]).toEqual(["finding", q]);
+      q.value = "rent";
+      q.blur();
+      await Promise.resolve();
+      expect([q.dataset.fit, part("a", ".find").title, part("a", ".find").classList.contains("set")]).toEqual([
+        "tucked",
+        "Search bills: rent",
+        true,
+      ]);
+    });
+
+    it("shows in its menu what's tucked, but the search, and takes it back as it closes", async () => {
+      await inRoom(280);
+      const slots = () => ["q", "edit", "add", "icon"].map((id) => document.getElementById(id)?.slot);
+      const toggle = (newState: string) => part("a", ".menu").dispatchEvent(Object.assign(new Event("beforetoggle"), { newState }));
+      toggle("open");
+      expect(slots()).toEqual(["actions", "more", "more", "actions"]);
+      toggle("closed");
+      expect(slots()).toEqual(["actions", "actions", "actions", "actions"]);
+    });
   });
 
   it("stays where it is on the screen when the page gets shorter than where it's scrolled to, until it's scrolled up", () => {

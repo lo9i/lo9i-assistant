@@ -41,6 +41,8 @@
 <SettingsCard id="plugin-updates" columns="rest" title={t("host.updates")} sub={t("pluginUpdates.hint")} flush>
   {#snippet status()}
     <span class="pill">{plugins.length}</span>
+  {/snippet}
+  {#snippet actions()}
     <button class="btn btn--neutral btn--sm" disabled={busy || !picked.length || all} onclick={() => onupdate(picked)}
       >{t("pluginUpdates.selected", { count: picked.length })}</button
     >

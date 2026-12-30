@@ -108,6 +108,8 @@
     >
       {#snippet status()}
         {#if report}<span class="pill">{report.causes.length}</span>{/if}
+      {/snippet}
+      {#snippet actions()}
         <button
           class="btn btn--primary btn--sm"
           disabled={doctor.data?.checking}

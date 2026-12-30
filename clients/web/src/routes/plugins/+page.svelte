@@ -201,9 +201,11 @@
   <CardGrid tab="plugins" label={t("settings.tabs.plugins")}>
     {#if newer.length}<PluginUpdates plugins={newer} {busy} {steps} onupdate={updateMany} />{/if}
     <SettingsCard id="plugins" columns="rest" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
+      {#snippet search()}<SearchField bind:value={query} label={t("pluginsPage.search")} />{/snippet}
       {#snippet status()}
-        <SearchField bind:value={query} label={t("pluginsPage.search")} />
         {#if all}<span class="pill">{all.length}</span>{/if}
+      {/snippet}
+      {#snippet actions()}
         <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
         <button class="btn btn--ghost btn--sm" title={t("pluginsPage.repositoriesHint")} onclick={() => (managing = true)}
           ><GitBranch size={14} />{t("repositories.title")}</button

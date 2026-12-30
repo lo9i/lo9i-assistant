@@ -87,6 +87,8 @@
     <StatusPill status={doing} />
     <AnonymousPill {threadId} />
     {#if archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
+  {/snippet}
+  {#snippet actions()}
     <button class="btn btn--ghost btn--icon" aria-label={t("board.openBeside")} title={t("board.openBesideCard")} onclick={onbeside}
       ><Columns2 size={14} /></button
     >

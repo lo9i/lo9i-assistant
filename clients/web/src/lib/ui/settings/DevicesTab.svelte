@@ -100,6 +100,8 @@
 <SettingsCard id="devices" columns="rest" title={t("devices.title")} sub={t("devices.hint")} flush scrolls>
   {#snippet status()}
     {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
+  {/snippet}
+  {#snippet actions()}
     <button class="btn btn--primary btn--sm" aria-label={t("devices.pairBrowser")} onclick={pair}>
       <Link size={16} /><span class="hide-narrow">{t("devices.pairBrowser")}</span>
     </button>
@@ -141,7 +143,7 @@
 
 {#if code}
   <SettingsCard id="pairing-code" class="pairing" title={t("devices.code")}>
-    {#snippet status()}
+    {#snippet actions()}
       <button class="btn btn--ghost btn--sm" onclick={() => (code = null)}>{t("secret.hide")}</button>
     {/snippet}
     <p>{t("devices.codeHint")}</p>

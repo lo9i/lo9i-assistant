@@ -236,7 +236,7 @@
         </div>
       </SettingsCard>
       <SettingsCard id="mcp-tools" title={t("mcp.tools")} scrolls>
-        {#snippet status()}
+        {#snippet actions()}
           {#if dirty}<button class="btn btn--primary btn--sm" onclick={() => saveTools(server)}>{t("common.save")}</button>{/if}
         {/snippet}
         {#if server.status === "needs_sign_in"}

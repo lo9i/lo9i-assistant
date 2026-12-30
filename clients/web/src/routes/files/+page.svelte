@@ -113,8 +113,8 @@
 <div class="cards-page">
   <CardGrid tab="files" label={t("nav.files")}>
     <Card id="files" title={t("files.title")} sub={t("files.hint")} columns="rest" flush scrolls>
+      {#snippet search()}<SearchField bind:value={query} label={t("files.search")} />{/snippet}
       {#snippet status()}
-        <SearchField bind:value={query} label={t("files.search")} />
         {#if listing.data}<span class="pill">{total}</span>{/if}
       {/snippet}
       {#if confirming}

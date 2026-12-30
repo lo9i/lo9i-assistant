@@ -40,6 +40,16 @@
   const MARK = 4;
   // What in a title bar is pressed for itself, never to drag the card.
   const CONTROLS = "a, button, input, select, textarea, label, summary";
+  // What the title bar makes room with (`Card.fit`): the search among a card's actions, what a title keeps of its words and may give up,
+  // what a search box is still of use with, and what's no wider than the button that would hold it.
+  const SEARCH = "input[type=search], .search, [data-search]";
+  const TITLE = 100;
+  const SLACK = 20;
+  const SEARCHING = 120;
+  const SMALL = 48;
+  // The title bar's own buttons, and the space between what's in it, as CARD_STYLE has them.
+  const BUTTON = 28;
+  const SPACE = 6;
 
   const TEXTS = {
     en: {
@@ -55,6 +65,8 @@
       wider: "Drag to make it wider",
       narrower: "Drag to make it narrower",
       reset: "Use the original layout",
+      search: "Search",
+      more: "More",
     },
     es: {
       up: "Subir",
@@ -69,6 +81,8 @@
       wider: "Arrastra para hacerla más ancha",
       narrower: "Arrastra para hacerla más angosta",
       reset: "Usar la disposición original",
+      search: "Buscar",
+      more: "Más",
     },
   };
   const text = () => TEXTS[document.documentElement.lang.slice(0, 2)] ?? TEXTS.en;
@@ -81,6 +95,8 @@
     chevron: '<path d="m6 9 6 6 6-6"/>',
     full: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
     restore: '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
+    search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   };
   const icon = (name, size) =>
@@ -107,16 +123,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 :host([scrolls]) .body ::slotted(*) { flex: none; }
 /* Over the whole page, the app's sidebar included; dialogs still open above it. */
 :host([maximized]) { position: fixed; inset: 12px; z-index: 60; overflow-y: auto; background: var(--surface-modal-bg); }
-/* One line: the title and the page's actions, then the card's own tools at the far right. The title is cut short to leave
-   the actions room. Only what doesn't fit beside --card-title-room of it goes under it, a count (.pill, .count) the last. */
+/* Always one line: the title and the page's actions, then the card's own tools at the far right. What doesn't fit beside
+   the title is made to ('Card.fit', which says how in each action's data-fit). */
 header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; align-content: center; row-gap: 4px; min-height: 50px; padding: 10px 16px; }
-.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; min-width: 0; }
-/* As tall as the title, so the tools are level with it, not with what goes under it. */
-.lead::before, .tools::before { content: ""; width: 0; height: 22px; }
-.lead::before { margin-right: -4px; }
+.line { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+/* As tall as the title, so the tools are level with it. */
+.line::before, .tools::before { content: ""; width: 0; height: 22px; }
+.line::before { margin-right: -6px; }
 header.movable { cursor: grab; }
 header.movable:active { cursor: grabbing; }
-.lead { display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: min(var(--card-title-room, 100px), 100%); }
+.lead { display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: var(--lead, 0); }
 .grip, .icon { display: inline-flex; flex: none; align-items: center; height: 22px; color: var(--color-text-faint, #84878f); }
 .icon { color: var(--color-text-muted, #b6b9c0); }
 .icon ::slotted(*) { margin-right: 4px; }
@@ -125,8 +141,27 @@ header.movable:active { cursor: grabbing; }
 .toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-height: 22px; }
 h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.line > ::slotted(*) { order: 2; max-width: 100%; }
+.line > ::slotted(*) { order: 2; flex: none; max-width: 100%; white-space: nowrap; }
 .line > ::slotted(:is(.pill, .count)) { order: 1; }
+.find { order: 2; }
+.find.set { color: var(--color-accent, #30d158); }
+.more { order: 3; }
+/* Short of room: a search box narrows, words are cut short, and what's tucked waits in the menu. */
+.line > ::slotted([data-fit="search"]) { flex: 0 1 auto !important; min-width: 0 !important; }
+.line > ::slotted([data-fit="cut"]) { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis; }
+.line > ::slotted(.pill[data-fit="cut"]) { display: inline-block !important; }
+.line > ::slotted([data-fit="tucked"]) { display: none !important; }
+/* A search opened from its button takes the line until it's left. */
+.line.finding { margin-block: -4px; }
+.line.finding > :not(slot) { display: none; }
+.line.finding > ::slotted(*) { display: none !important; }
+.line.finding > ::slotted([data-fit="finding"]) { display: flex !important; flex: 1 !important; min-width: 0 !important; }
+/* As wide as they'd be with all the room, to be measured. */
+.measuring .lead, .measuring h2 { flex: none; width: max-content; min-width: 0; }
+/* Over everything, and out of the card, which may clip what it holds. */
+.menu { position: fixed; inset: auto; box-sizing: border-box; margin: 0; padding: 8px; border: 1px solid var(--surface-glass-border); border-radius: var(--radius-md, 12px); background: var(--color-bg-page); color: inherit; box-shadow: var(--shadow-modal, 0 8px 24px rgb(0 0 0 / 0.3)); }
+.menu:popover-open { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.menu ::slotted(*) { flex-wrap: wrap !important; justify-content: flex-start !important; max-width: 100%; }
 /* Under the title, as wide as the card, from where the title starts. */
 .sub { grid-column: 1 / -1; min-width: 0; padding-left: 48px; }
 .sub.beside-icon { padding-left: 74px; }
@@ -155,7 +190,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
   /* The tools keep their room, so nothing beside them moves as they show. The page's leave it to the title until then. The
      keyboard still reaches them all. */
   :host(:not(:hover, :focus-within, [maximized])) .tools { opacity: 0; }
-  :host(:not(:hover, :focus-within, [maximized])) .line > ::slotted([data-on-hover]) { width: 0 !important; min-width: 0 !important; margin-left: -6px !important; padding-inline: 0 !important; border-inline-width: 0 !important; overflow: hidden !important; opacity: 0; }
+  :host(:not(:hover, :focus-within, [maximized])) .line:not(.measuring) > ::slotted([data-on-hover]) { width: 0 !important; min-width: 0 !important; margin-left: -6px !important; padding-inline: 0 !important; border-inline-width: 0 !important; overflow: hidden !important; opacity: 0; }
 }
 `;
   const CARD = `<style>${PARTS}${CARD_STYLE}</style><style></style>
@@ -168,7 +203,10 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
         <span class="icon"><slot name="icon"></slot></span>
         <h2 part="title"><slot name="title"></slot></h2>
       </div>
+      <button type="button" class="find" hidden>${icon("search", 14)}</button>
       <slot name="actions"></slot>
+      <button type="button" class="more" popovertarget="menu" hidden>${icon("more", 16)}</button>
+      <div class="menu" id="menu" popover><slot name="more"></slot></div>
     </div>
     <div class="tools">
       <span class="move"><button type="button" class="up">${icon("up", 16)}</button><button type="button" class="down">${icon("down", 16)}</button></span>
@@ -514,7 +552,16 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
         title: part('[name="title"]'),
         icon: part('[name="icon"]'),
         sub: part(".sub"),
+        line: part(".line"),
+        lead: part(".lead"),
+        find: part(".find"),
+        more: part(".more"),
+        menu: part(".menu"),
       });
+      // Its search is open over the title, or its menu is: what's in the title bar stays as it is until then.
+      this.using = false;
+      this.leave = () => this.parts.menu.hidePopover();
+      this.changes = new MutationObserver(() => refit(this));
       this.placed = null;
       // Its height on the page, and the one it has there expanded.
       this.tall = 0;
@@ -540,11 +587,133 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       edge.addEventListener("keydown", (e) => this.grid?.resizeBy(e, this.name));
       for (const slot of this.shadowRoot.querySelectorAll(".lead slot, .sub slot"))
         slot.addEventListener("slotchange", () => this.draw());
+      this.listenToActions();
       // A title cut short says the whole of it.
       const cut = this.parts.title.parentElement;
       cut.addEventListener("pointerenter", () => (cut.title = cut.scrollWidth > cut.clientWidth ? this.words : ""));
       // Its own scrolling (`scrolls`) isn't heard outside it: it's said again on the card, for a list that loads as it's scrolled.
       this.parts.body.addEventListener("scroll", () => this.dispatchEvent(new Event("scroll")));
+    }
+
+    /** What the title bar made room with: its search and its menu. */
+    listenToActions() {
+      const { line, find, menu } = this.parts;
+      for (const name of ["title", "actions"])
+        this.shadowRoot.querySelector(`[name="${name}"]`).addEventListener("slotchange", () => this.watch());
+      find.onclick = () => this.search(true);
+      line.addEventListener("focusout", (e) => {
+        const box = e.target.closest?.('[data-fit="finding"]');
+        if (box && !box.contains(e.relatedTarget)) this.search(false);
+      });
+      line.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !line.classList.contains("finding")) return;
+        // Not for the box, which would be emptied, nor for a card full screen.
+        e.preventDefault();
+        this.search(false);
+        find.focus();
+      });
+      menu.addEventListener("beforetoggle", (e) => this.unfold(e.newState === "open"));
+      menu.addEventListener("click", (e) => e.target.closest("a, button") && this.leave());
+      line.addEventListener("pointerover", (e) => sayWhole(e.target));
+    }
+
+    get actions() {
+      return [...this.children].filter((el) => el.slot === "actions" || el.slot === "more");
+    }
+
+    /** Fits its title bar again when what's in it changes. */
+    watch() {
+      this.changes.disconnect();
+      const seen = { subtree: true, childList: true, characterData: true, attributeFilter: ["hidden"] };
+      for (const el of this.children) if (el.slot === "title" || el.slot === "actions") this.changes.observe(el, seen);
+      refit(this);
+    }
+
+    /** Its search, from its button: over the title while it has the focus. What's searched stays, and marks the button. */
+    search(open) {
+      const { line } = this.parts;
+      const box = this.actions.find((el) => el.matches(SEARCH));
+      if (!box || open === line.classList.contains("finding")) return;
+      this.using = open;
+      line.classList.toggle("finding", open);
+      box.dataset.fit = open ? "finding" : "tucked";
+      if (open) field(box).focus();
+      else refit(this);
+    }
+
+    /** Its menu, under its button: what's tucked shows there while it's open. */
+    unfold(open) {
+      const { more, menu } = this.parts;
+      this.using = open;
+      for (const el of this.actions)
+        if (el.dataset.fit === "tucked" && !el.matches(SEARCH)) el.slot = open ? "more" : "actions";
+      // It would stay where it is as the page scrolls.
+      if (!open) {
+        removeEventListener("scroll", this.leave, { capture: true });
+        return refit(this);
+      }
+      addEventListener("scroll", this.leave, { capture: true });
+      const { top, bottom, right } = more.getBoundingClientRect();
+      const { clientWidth: wide, clientHeight: tall } = document.documentElement;
+      const below = bottom < tall - 200;
+      Object.assign(menu.style, {
+        right: `${Math.max(12, wide - right)}px`,
+        maxWidth: `${Math.min(320, right - 12)}px`,
+        top: below ? `${bottom + 4}px` : "auto",
+        bottom: below ? "auto" : `${tall - top + 4}px`,
+      });
+    }
+
+    /** Makes the title bars of `cards` one line each: all are measured at once, so the page is laid out once. */
+    static fit(cards) {
+      for (const card of cards) {
+        card.parts.line.classList.add("measuring");
+        for (const el of card.actions) delete el.dataset.fit;
+      }
+      const sizes = cards.map((card) => card.sizes());
+      cards.forEach((card, i) => card.makeRoom(sizes[i]));
+    }
+
+    /** How wide the title bar is, and what's in it with all the room. */
+    sizes() {
+      const { line, lead, title } = this.parts;
+      const words = widthOf(title.parentElement);
+      const kept = Number.parseFloat(getComputedStyle(this).getPropertyValue("--card-title-room")) || TITLE;
+      const actions = this.actions.map((el) => ({ el, width: widthOf(el) })).filter(({ width }) => width > 0);
+      return { room: line.clientWidth, title: widthOf(lead) - words + Math.min(words, kept), actions };
+    }
+
+    /** The title keeps its room (--card-title-room of its words). For the rest to fit beside it, in this order: the search
+     * box narrows, then it's a button; the controls go in the menu, the first ones first, as the last is the main one;
+     * and words are cut short. */
+    makeRoom({ room, title, actions }) {
+      const { line, find, more } = this.parts;
+      let over = actions.reduce((sum, { width }) => sum + width + SPACE, title) - room;
+      const search = actions.find(({ el }) => el.matches(SEARCH));
+      find.hidden = !search || over <= Math.max(0, search.width - SEARCHING);
+      if (search) search.el.dataset.fit = find.hidden ? "search" : "tucked";
+      if (search) over -= find.hidden ? Math.max(0, over) : search.width - BUTTON;
+      more.hidden = true;
+      const controls = actions.filter(({ el, width }) => el !== search?.el && width > SMALL && hasControls(el));
+      for (const { el, width } of controls) {
+        if (over <= 0) break;
+        if (more.hidden) over += BUTTON + SPACE;
+        more.hidden = false;
+        el.dataset.fit = "tucked";
+        over -= width + SPACE;
+      }
+      if (over > 0) for (const { el } of actions) if (el !== search?.el && !hasControls(el)) el.dataset.fit = "cut";
+      if (search) this.nameSearch(field(search.el));
+      // The title gives a little too, so a word isn't cut for a few pixels.
+      line.style.setProperty("--lead", `${title - Math.min(SLACK, Math.max(0, over))}px`);
+      line.classList.remove("measuring");
+    }
+
+    nameSearch(input) {
+      const { find } = this.parts;
+      const says = input.getAttribute("aria-label") || input.placeholder || text().search;
+      find.classList.toggle("set", input.value !== "");
+      named(find, input.value ? `${says}: ${input.value}` : says);
     }
 
     get name() {
@@ -601,11 +770,16 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       if (!this.grid)
         console.error("lo9i cards: a <lo9i-card> goes right in a <lo9i-cards> (docs/page-cards.md)", this);
       this.draw();
+      widths.observe(this.parts.line);
+      this.watch();
     }
 
     disconnectedCallback() {
       removeEventListener("keydown", this);
       shown.delete(this);
+      widths.unobserve(this.parts.line);
+      this.changes.disconnect();
+      removeEventListener("scroll", this.leave, { capture: true });
     }
 
     attributeChangedCallback(name) {
@@ -643,10 +817,13 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
 
     /** Its title bar and its edge as it is now. */
     draw() {
-      const { section, title, body, grip, move, toggle, up, down, full, header, icon: before, sub } = this.parts;
+      const { section, title, body, grip, move, toggle, up, down, full, more, header, icon: before, sub } = this.parts;
       const says = text();
       const heading = this.getAttribute("heading") ?? "";
-      if (title.textContent !== heading) title.textContent = heading;
+      if (title.textContent !== heading) {
+        title.textContent = heading;
+        refit(this);
+      }
       const maximized = this.hasAttribute("maximized");
       const collapsed = this.hasAttribute("collapsed");
       section.setAttribute("aria-label", this.label);
@@ -659,6 +836,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       toggle.hidden = maximized || !this.grid;
       toggle.setAttribute("aria-expanded", String(!collapsed));
       named(toggle, says[collapsed ? "expand" : "collapse"](this.label));
+      named(more, says.more);
       named(up, says.up);
       named(down, says.down);
       [up.disabled, down.disabled] = [this.placed?.first === true, this.placed?.last === true];
@@ -686,6 +864,33 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       edge.classList.toggle("narrower", way === "narrower" && !dragging);
       edge.classList.toggle("dragging", dragging);
     }
+  }
+
+  // The cards whose title bar is fitted again, together, before they're drawn.
+  const unfit = new Set();
+  function refit(card) {
+    if (!unfit.size) queueMicrotask(fitAll);
+    unfit.add(card);
+  }
+  function fitAll() {
+    const cards = [...unfit].filter((card) => card.isConnected && !card.using);
+    unfit.clear();
+    Card.fit(cards);
+  }
+  const widths = new ResizeObserver((entries) => entries.forEach(({ target }) => refit(target.getRootNode().host)));
+  document.fonts?.ready.then(() => shown.forEach((el) => el instanceof Card && refit(el)));
+
+  const widthOf = (el) => Math.ceil(el.getBoundingClientRect().width);
+  const field = (box) => (box.matches("input") ? box : box.querySelector("input"));
+  const hasControls = (el) => el.matches(CONTROLS) || el.querySelector(CONTROLS) !== null;
+
+  /** Words cut short in a title bar say the whole of them, unless they say something else already. */
+  const whole = new WeakSet();
+  function sayWhole(el) {
+    if (el.matches("input, select, slot") || (el.title && !whole.has(el))) return;
+    if (el.scrollWidth <= el.clientWidth) return whole.has(el) && el.removeAttribute("title");
+    whole.add(el);
+    el.title = el.textContent.trim().replace(/\s+/g, " ");
   }
 
   function named(button, name) {

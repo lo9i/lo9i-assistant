@@ -51,11 +51,18 @@ Nothing has to be called, also when the page draws a card or the whole grid agai
 Its slots, each for one element or several, all children of the card:
 
 - `icon`, before the title. `title`. `sub`, under the title, also while it's collapsed.
-- `actions`, at the right of the title bar, before the card's own arrows and full-screen button: buttons, an amount. One with `data-on-hover` shows, and takes room, only while the
-  pointer or the focus is on the card. The title bar is one line: a long title is cut short, whole in its tooltip. Only the
-  actions that would leave the title less than `--card-title-room` (100px, its icons included) go under it. A count
-  (`.pill`, `.count`) comes before the others, so it stays beside the title; give each action the slot itself, as those in one
-  element go together.
+- `actions`, at the right of the title bar, before the card's own arrows and full-screen button: buttons, an amount. One with
+  `data-on-hover` shows, and takes room, only while the pointer or the focus is on the card. A count (`.pill`, `.count`) comes
+  before the others. The title bar is always one line. A long title is cut short, whole in its tooltip, but keeps
+  `--card-title-room` (100px) of its words, and what doesn't fit beside it makes room, in this order:
+  - a search box (`<input type="search">`, `.search`, or anything with `data-search` around one) narrows, then becomes a
+    button that opens it over the title while it has the focus, marked while something is searched;
+  - buttons, lists and other controls go in a ⋯ menu, the first ones first, so put the main one last. One as small as an icon
+    stays;
+  - words (anything without a control in it) are cut short, whole in their tooltip.
+
+  Give each action the slot itself: those in one element make room together. While the menu is open what's in it has the slot
+  `more`, so don't look for actions by their slot.
 - Anything without a slot is its content.
 
 The page's own touches go on the element (`lo9i-card { … }`), and on `::part(header)`, `::part(title)` and `::part(body)`. The

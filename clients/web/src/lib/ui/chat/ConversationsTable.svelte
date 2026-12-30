@@ -34,7 +34,7 @@
 </script>
 
 <Card id="conversations" title={t("conversations.title")} sub={t("conversations.hint")} columns="rest" flush scrolls>
-  {#snippet status()}<SearchField bind:value={query} label={t("conversations.search")} />{/snippet}
+  {#snippet search()}<SearchField bind:value={query} label={t("conversations.search")} />{/snippet}
   {#if conversations.error && !conversations.items.length}
     <p class="error-text pad">{conversations.error}</p>
   {:else if conversations.loaded && !conversations.items.length && !query.trim()}

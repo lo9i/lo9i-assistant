@@ -93,7 +93,7 @@
 <div class="cards-page">
   <CardGrid tab="jobs" label={t("jobsPage.title")}>
     <Card id="jobs" title={t("commands.jobs")} sub={t("jobsPage.hint")} columns="rest" flush scrolls>
-      {#snippet status()}<SearchField bind:value={query} label={t("jobsPage.search")} />{/snippet}
+      {#snippet search()}<SearchField bind:value={query} label={t("jobsPage.search")} />{/snippet}
       {#if jobs.error}
         <p class="error-text pad">{jobs.error}</p>
       {:else if jobs.data?.length === 0}

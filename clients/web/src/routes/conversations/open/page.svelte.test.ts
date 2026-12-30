@@ -5,7 +5,7 @@ import type { ChatClient } from "$lib/chat/controller";
 import type { Daemon } from "$lib/daemon.svelte";
 
 const goto = vi.hoisted(() => vi.fn());
-vi.mock("$app/navigation", () => ({ goto }));
+vi.mock("$app/navigation", () => ({ beforeNavigate: () => {}, goto }));
 vi.mock("$app/paths", () => ({ resolve: (path: string) => `/app${path}` }));
 vi.mock("$app/state", () => ({ page: { url: new URL("http://localhost/app/conversations/open") } }));
 vi.mock("$lib/availableUpdates.svelte", () => ({ useUpdates: () => ({ data: [] }) }));

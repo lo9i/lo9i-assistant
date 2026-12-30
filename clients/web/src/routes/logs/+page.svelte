@@ -153,6 +153,8 @@
       {#snippet heading()}<span class="file">{fileName}</span>{/snippet}
       {#snippet status()}
         {#if shown}<span class="pill" title={shown.path}>{shown.size === null ? t("logsPage.journal") : fileSize(shown.size)}</span>{/if}
+      {/snippet}
+      {#snippet actions()}
         {#if options.data}<LogLevelSelect levels={options.data.levels} />{/if}
         <label class="follow">
           <span class="micro-label">{t("logsPage.autoRefresh")}</span>

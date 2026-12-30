@@ -72,8 +72,10 @@
 <SettingsCard {id} {title} {sub} columns="half">
   {#snippet icon()}<span class="icon"><Icon size={14} /></span>{/snippet}
   {#snippet heading()}<span class="micro-label">{title}</span>{/snippet}
-  {#snippet status()}
+  {#snippet search()}
     {#if items.length > PAGE}<SearchField bind:value={query} label={t("memory.search", { title: title.toLowerCase() })} />{/if}
+  {/snippet}
+  {#snippet status()}
     <span class="pill">{items.length}</span>
   {/snippet}
   {#if !items.length}
