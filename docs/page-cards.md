@@ -30,6 +30,8 @@ Nothing has to be called, also when the page draws a card or the whole grid agai
 - `key`: the layout's name. A page that shows many things of one kind (a trip each) uses one key, so they all share the
   layout. Several grids on one page may share a key too (a month's cards each): a card with the same `name` in more than
   one is placed, sized and collapsed alike, and the way back is under the last. Without a key nothing is kept.
+- `fixed`: the cards only collapse, each keeping its own `collapsed` as one outside a grid does, and the page has its own way
+  to order them. They're one column wide and read down one column, then the next, as the app's About you.
 - It's `waiting` (an attribute) until its layout has come, unseen; the page can watch for it to go before scrolling to a card.
 
 `<lo9i-card>`:
@@ -72,6 +74,9 @@ content scrolls under the title bar when the page limits the card's height.
   that draws its cards again meanwhile doesn't end the drag.
 - The chevron collapses the card down to its title bar, and expands it again. A collapsed one is still moved and resized. One
   that draws by its size (a chart, a map) draws again when it's shown, with a `ResizeObserver`.
+- Collapsing or expanding one leaves its title bar where it is on the screen, and every card in its column and order: only
+  what's under it moves. A card's column is picked by the heights the cards have expanded, and kept from the first one
+  collapsed until a card is moved, resized, added or gone, or the page's columns change.
 - **Use the original layout**, under the cards once the user changed something, goes back to the page's own, every card
   expanded. The app asks first, in its own dialog.
 

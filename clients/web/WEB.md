@@ -67,7 +67,9 @@ is `src/lib/ui/Card.svelte`: lo9i's card (`<lo9i-card>`) in a fixed place, which
 which never changes, since the daemon keeps by it whether it's collapsed (`src/lib/settingsCards.svelte.ts`); `title`, `sub`,
 an `icon`, and `status` for what goes at the right of the title bar; `flush` for a table, from edge to edge; and `scrolls`
 where the page limits its height and its list scrolls inside. A new one uses it, with no header, padding or surface of its
-own. Settings-style forms (connecting a service, preferences) are cards in the settings page grid.
+own. Settings-style forms (connecting a service, preferences) are cards in the settings page grid. Cards sit in columns of
+their own (a `.stack` each, or `<lo9i-cards fixed>` as About you), never in CSS columns or a grid's rows, which move the
+others when one collapses.
 
 An icon button's tooltip is lo9i's own (`{@attach tooltip(...)}`, `src/lib/tooltip.ts`), never `title`, which shows late.
 The sidebar's say what each page is for (`nav.about` in the locales): a new page, or an app in the extras with a page

@@ -139,7 +139,8 @@
   {#if memory.error}
     <p class="error-text">{memory.error}</p>
   {:else if memory.data}
-    <div class="grid">
+    <!-- Read down one column and then the next, each section right under the one above it, also as one collapses. -->
+    <lo9i-cards fixed>
       {#each order as name (name)}
         <ProfileSection
           {name}
@@ -152,7 +153,7 @@
           drop={mark?.name === name ? (mark.after ? "after" : "before") : null}
         />
       {/each}
-    </div>
+    </lo9i-cards>
   {/if}
   <header class="intro">
     <h2 class="text-heading">{t("memoryPage.saved")}</h2>
@@ -195,17 +196,5 @@
     grid-template-columns: repeat(auto-fill, minmax(min(520px, 100%), 1fr));
     gap: 16px;
     align-items: start;
-  }
-  /* Columns rather than a grid: a short section sits right under the one above it, instead of leaving
-     the space a long neighbor takes in its row. */
-  .grid {
-    column-width: 360px;
-    column-gap: 16px;
-    /* The last section's margin, so the page's gap alone separates what follows. */
-    margin-bottom: -16px;
-  }
-  .grid > :global(*) {
-    break-inside: avoid;
-    margin-bottom: 16px;
   }
 </style>

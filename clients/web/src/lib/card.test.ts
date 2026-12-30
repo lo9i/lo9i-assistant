@@ -15,7 +15,8 @@ type Placed = { column: number; span: number; row: number; rows: number };
 type Sums = {
   columnsThatFit: (width: number, gap: number) => number;
   pulledColumns: (from: number, pulled: number, column: number, gap: number, available: number) => number;
-  masonry: (spans: number[], heights: number[], available: number, gap: number) => Placed[];
+  masonry: (spans: number[], wholes: number[], available: number, gap: number, heights?: number[]) => Placed[];
+  filled: (wholes: number[], available: number, gap: number) => number[];
   droppedAt: (
     ids: string[],
     spans: number[],
@@ -29,10 +30,10 @@ type Sums = {
   orderOf: (shown: string[], saved: { id: string }[] | null) => string[];
   reordered: (order: string[], shown: string[]) => string[];
 };
-type Card = HTMLElement & { placed: { at: number; span: number; dragging: boolean } };
+type Card = HTMLElement & { placed: Placed & { at: number; dragging: boolean } };
 type Grid = HTMLElement & { layout: CardLayout[] | null };
 
-const { columnsOf, columnsThatFit, droppedAt, masonry, orderOf, pulledColumns, reordered } = (
+const { columnsOf, columnsThatFit, droppedAt, filled, masonry, orderOf, pulledColumns, reordered } = (
   customElements.get("lo9i-cards") as unknown as { sums: Sums }
 ).sums;
 
@@ -70,6 +71,36 @@ describe("where a card goes", () => {
       { column: 1, span: 1, row: 28, rows: 1 },
     ]);
     expect(masonry([], [], 3, 16)).toEqual([]);
+  });
+
+  it("keeps every card's column when one is collapsed, and moves up only what's under it", () => {
+    const [spans, wholes] = [
+      [1, 1, 1, 1],
+      [300, 100, 80, 200],
+    ];
+    const places = (heights: number[]) => masonry(spans, wholes, 2, 16, heights).map(({ column, row }) => [column, row]);
+    expect(places(wholes)).toEqual([
+      [1, 1],
+      [2, 1],
+      [2, 117],
+      [2, 213],
+    ]);
+    // The first collapsed: by the heights there are now, the third would go under it.
+    expect(places([50, 100, 80, 200])).toEqual(places(wholes));
+    expect(places([300, 50, 80, 200])).toEqual([
+      [1, 1],
+      [2, 1],
+      [2, 67],
+      [2, 163],
+    ]);
+  });
+
+  it("fills one column after another, as even as their order allows", () => {
+    expect(filled([100, 100, 100, 100], 2, 10)).toEqual([0, 0, 1, 1]);
+    expect(filled([300, 100, 100, 50], 3, 10)).toEqual([0, 1, 1, 1]);
+    expect(filled([300, 100, 100], 1, 10)).toEqual([0, 0, 0]);
+    expect(filled([10, 20], 4, 10)).toEqual([0, 1]);
+    expect(filled([], 3, 10)).toEqual([]);
   });
 });
 
@@ -222,6 +253,49 @@ describe("<lo9i-cards>", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it("keeps each card in its column once one was collapsed, also when what's in it is drawn taller, until one is moved", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(700);
+    const wholes: Record<string, number> = { a: 300, b: 100, c: 80 };
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute("collapsed") ? 50 : (wholes[this.getAttribute("name") ?? ""] ?? 0);
+    });
+    document.body.innerHTML = grid(key);
+    const places = () => ["a", "b", "c"].map((id) => [card(id).placed.column, card(id).placed.row]);
+    const open = places();
+    expect(open).toEqual([
+      [1, 1],
+      [2, 1],
+      [2, 117],
+    ]);
+    part("a", ".toggle").click();
+    expect(places()).toEqual(open);
+    part("b", ".toggle").click();
+    expect(places()).toEqual([
+      [1, 1],
+      [2, 1],
+      [2, 67],
+    ]);
+    // Drawn again after a reload with both collapsed, the same.
+    document.body.innerHTML = grid(key);
+    expect(places()[2]).toEqual([2, 67]);
+    wholes.b = 900;
+    part("b", ".toggle").click();
+    expect(places()[2]).toEqual([2, 917]);
+    part("c", ".up").click();
+    part("c", ".up").click();
+    expect(places().map(([column]) => column)).toEqual([2, 1, 1]);
+  });
+
+  it("only places its cards when it's fixed, each keeping whether it's collapsed", () => {
+    document.body.innerHTML = `<lo9i-cards id="parts" fixed>${["a", "b"].map(html).join("")}</lo9i-cards>`;
+    expect([".grip", ".move", ".resize"].map((selector) => part("a", selector).hidden)).toEqual([true, true, true]);
+    const told: boolean[] = [];
+    card("a").addEventListener("collapsechange", (e) => told.push((e as CustomEvent<boolean>).detail));
+    part("a", ".toggle").click();
+    expect([told, card("a").hasAttribute("collapsed"), card("b").hasAttribute("collapsed")]).toEqual([[true], true, false]);
+    expect(card("a").placed.at).toBe(0);
+  });
+
   it("lays out alike every grid with the same key, with one way back", () => {
     document.body.innerHTML = `<div>${grid(key)}</div><div>${grid(key, ["b", "c", "d"], "next")}</div>`;
     part("c", ".up", "#next").click();
@@ -290,6 +364,28 @@ describe("<lo9i-card>", () => {
     document.body.innerHTML = `<lo9i-card heading="Alone">Body</lo9i-card>`;
     inside(".toggle").click();
     expect(own().hasAttribute("collapsed")).toBe(true);
+  });
+
+  it("stays where it is on the screen when the page gets shorter than where it's scrolled to, until it's scrolled up", () => {
+    const page = document.documentElement;
+    document.body.innerHTML = `<lo9i-card heading="Last">Body</lo9i-card>`;
+    const last = document.querySelector("lo9i-card") as HTMLElement;
+    // A window 600px tall over 1000px, 400 of them the card's body.
+    let scrolled = 400;
+    const tall = () => (last.hasAttribute("collapsed") ? 600 : 1000) + (Number.parseFloat(page.style.paddingBottom) || 0);
+    vi.spyOn(page, "clientHeight", "get").mockReturnValue(600);
+    vi.spyOn(page, "scrollHeight", "get").mockImplementation(tall);
+    vi.spyOn(page, "scrollTop", "get").mockImplementation(() => (scrolled = Math.min(scrolled, tall() - 600)));
+    vi.spyOn(page, "scrollTop", "set").mockImplementation((to) => (scrolled = to));
+    vi.spyOn(last, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 500 - page.scrollTop, 300, 50));
+    (last.shadowRoot?.querySelector(".toggle") as HTMLButtonElement).click();
+    expect([scrolled, page.style.paddingBottom]).toEqual([400, "400px"]);
+    scrolled = 100;
+    document.dispatchEvent(new Event("scroll"));
+    expect(page.style.paddingBottom).toBe("100px");
+    scrolled = 0;
+    document.dispatchEvent(new Event("scroll"));
+    expect(page.style.paddingBottom).toBe("");
   });
 
   it("tells whoever keeps it that it was collapsed, and follows the attribute they set", () => {
