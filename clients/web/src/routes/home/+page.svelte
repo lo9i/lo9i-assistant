@@ -20,6 +20,7 @@
     movedBefore,
     updatedLabel,
     whileVisible,
+    withCollapsed,
     withColumns,
     withCoded,
     withSection,
@@ -52,8 +53,9 @@
   const refreshing = $derived(home.data?.refreshing ?? false);
   // Moving, removing and saving a section build on the list last asked for, so quick clicks add up.
   const saves = new HomeSaves(async (next) => show(await client.home.saveSections(next)));
-  // Each card's width as last asked for, so a resized card doesn't spring back while its save is on its way.
-  const widths = $derived(new Map(saves.latest(sections).map((s) => [s.id, s.columns])));
+  // Each card's width and whether it's folded as last asked for, so one just changed doesn't spring back while its save
+  // is on its way.
+  const latest = $derived(new Map(saves.latest(sections).map((s) => [s.id, s])));
   // The grid's columns as laid out now (read again as its width changes), each card's height as measured, and where
   // each card goes in them: in the saved order, each right under the card above it (masonry), so short cards leave no
   // hole below them.
@@ -69,7 +71,7 @@
   );
 
   function asked(card: HomeCard): number {
-    return cardColumns({ columns: widths.get(card.section.id) ?? card.section.columns }, card.result?.items ?? []);
+    return cardColumns({ columns: (latest.get(card.section.id) ?? card.section).columns }, card.result?.items ?? []);
   }
 
   // The clock the labels read, moved on every minute so "Updated" and the days stay right.
@@ -250,7 +252,8 @@
   {@const id = card.section.id ?? ""}
   <SectionCard
     {card}
-    columns={widths.get(card.section.id) ?? card.section.columns}
+    columns={(latest.get(card.section.id) ?? card.section).columns}
+    collapsed={(latest.get(card.section.id) ?? card.section).collapsed}
     place={full ? null : (placed[i] ?? null)}
     {available}
     bind:height={() => heights[id] ?? 0, (h) => !full && (heights[id] = h)}
@@ -263,6 +266,7 @@
     ondelete={() => (removing = card.section)}
     onmove={(by) => change((latest) => moved(latest, id, by))}
     onresize={(columns) => change((latest) => withColumns(latest, id, columns))}
+    oncollapse={(collapsed) => change((latest) => withCollapsed(latest, id, collapsed))}
     maximized={full}
     onmaximize={() => (maximized = toggled(maximized, id))}
     ondragstart={(e) => dragStart(e, id)}

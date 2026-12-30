@@ -184,12 +184,17 @@ export function withoutSection(sections: HomeSection[], id: string): HomeSection
  * `title`, unless Home has it. The daemon gives it its own text. */
 export function withCoded(sections: HomeSection[], id: string, title: string): HomeSection[] {
   if (sections.some((s) => s.id === id)) return sections;
-  return [...sections, { id, title, prompt: title, plugins: [], columns: 0, use_model: false, coded: true }];
+  return [...sections, { id, title, prompt: title, plugins: [], columns: 0, collapsed: false, use_model: false, coded: true }];
 }
 
 /** The section with its card `columns` wide. */
 export function withColumns(sections: HomeSection[], id: string, columns: number): HomeSection[] {
   return sections.map((s) => (s.id === id ? { ...s, columns } : s));
+}
+
+/** The section with its card folded down to its header, or whole again. */
+export function withCollapsed(sections: HomeSection[], id: string, collapsed: boolean): HomeSection[] {
+  return sections.map((s) => (s.id === id ? { ...s, collapsed } : s));
 }
 
 /** The section moved one place up (-1) or down (1); unchanged at either end. */

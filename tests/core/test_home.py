@@ -283,14 +283,16 @@ async def test_saving_builds_new_and_changed_sections_and_forgets_removed_ones(s
     assert set(await results.load(service.store, "owner")) == {"agenda", page.cards[1].section.id}
 
 
-async def test_a_cards_width_is_saved_with_its_section_without_building_it_again(service, formats):
+async def test_a_cards_width_and_fold_are_saved_with_its_section_without_building_it_again(service, formats):
     await _install_calendar(service)
     await _only(service, "Agenda")
     built = len(formats.requests)
     agenda = (await service.home("owner")).cards[0].section
-    page = await service.save_home_sections("owner", [agenda.model_copy(update={"columns": 3})])
+    page = await service.save_home_sections("owner", [agenda.model_copy(update={"columns": 3, "collapsed": True})])
     await service.home_refresh.wait("owner")
     assert page.cards[0].section.columns == 3 and len(formats.requests) == built
+    assert (await service.home("owner")).cards[0].section.collapsed
+    assert not any(c.section.collapsed for c in (await service.reset_home_sections("owner")).cards)
     with pytest.raises(ValueError):
         HomeSection(title="A", prompt="x", columns=MAX_COLUMNS + 1)
 

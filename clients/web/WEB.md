@@ -57,8 +57,8 @@ the layout kept per browser (`src/lib/conversationLayout.svelte.ts`).
 Home (`src/routes/home/+page.svelte`) is a grid of cards, one per section, saved by the daemon with their order and
 width: the page shows them in that order, packed into rows with the last card of a row widened to fill it, never
 moved up into a hole (`packed` in `src/lib/home.ts`), so its arrows move it past the cards beside it on screen. A card
-moves by dragging its header or with its arrows (for keyboards and phones), resizes by dragging its right edge, and
-shows full screen with its button until pressed again or Esc (`src/lib/fullScreen.ts`; a full-screen
+moves by dragging its header or with its arrows (for keyboards and phones), resizes by dragging its right edge, collapses
+to its header with the chevron beside its title (`collapsed`, saved with its section), and shows full screen with its button until pressed again or Esc (`src/lib/fullScreen.ts`; a full-screen
 card is drawn outside the grid, whose container query would hold it). The Conversations card (`CONVERSATIONS`) is
 drawn live instead of from its result (`src/lib/ui/home/HomeConversations.svelte`): the most recent conversations
 (`src/lib/homeConversations.ts`); removed, the editor of a new section offers it back.

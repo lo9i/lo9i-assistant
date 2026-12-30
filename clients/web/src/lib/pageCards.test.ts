@@ -122,6 +122,51 @@ describe("a page's cards", () => {
     expect(document.querySelector(".lo9i-cards-foot")).not.toBeNull();
   });
 
+  it("fold down to their header with the chevron beside their title, kept with the layout until it's reset", async () => {
+    const post = vi.fn();
+    const app = { postMessage: post } as unknown as Window;
+    vi.spyOn(window, "parent", "get").mockReturnValue(app);
+    const origin = `${location.protocol}//${location.hostname}:${Number(location.port || 80) - 1}`;
+    const say = (data: object) =>
+      window.dispatchEvent(new MessageEvent("message", { data: { key: "trip", ...data }, origin, source: app }));
+    const body = (id: string) => getComputedStyle(document.querySelector(`[data-card="${id}"] > p`) as Element).display;
+    const toggle = (id: string) => document.querySelector<HTMLButtonElement>(`[data-card="${id}"] h2 > .lo9i-card-toggle`);
+    const draw = () => {
+      const whole = (id: string) => `<section data-card="${id}"><header><h2>${id}</h2></header><p>Body</p></section>`;
+      document.body.innerHTML = `<div id="parts">${["a", "b"].map(whole).join("")}</div>`;
+    };
+    draw();
+    script()({ grid: "#parts", key: "trip" });
+    say({ type: "lo9i:cards:load", cards: [{ id: "a", columns: 2, collapsed: true }] });
+    expect([body("a"), body("b")]).toEqual(["none", "block"]);
+    expect(toggle("a")?.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle("a")?.title).toBe("Expand a");
+    toggle("b")?.click();
+    toggle("a")?.click();
+    expect([body("a"), body("b")]).toEqual(["block", "none"]);
+    const cards = [
+      { id: "a", columns: 2, collapsed: false },
+      { id: "b", columns: 0, collapsed: true },
+    ];
+    expect(post).toHaveBeenLastCalledWith({ type: "lo9i:cards:save", key: "trip", cards }, origin);
+    draw();
+    await Promise.resolve();
+    expect(body("b")).toBe("none");
+    say({ type: "lo9i:cards:reset", cards: null });
+    expect(body("b")).toBe("block");
+    vi.restoreAllMocks();
+  });
+
+  it("aren't dragged by their chevron", () => {
+    script()({ grid: "#parts", key: "trip" });
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    const header = vi.fn();
+    document.querySelector("header")?.addEventListener("dragstart", header);
+    document.querySelector(".lo9i-card-toggle")?.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+    expect(header).not.toHaveBeenCalled();
+  });
+
   it("are laid out by naming the layout on their grid, also in one htmx brings later", () => {
     const month = (id: string) => `<div id="${id}" data-cards="bills">${["a", "b"].map(card).join("")}</div>`;
     document.body.innerHTML = month("cards-2026-10");
@@ -164,11 +209,13 @@ describe("cardsAsked", () => {
   const frame = {} as MessageEventSource;
   const origin = "http://127.0.0.1:8766";
   const asked = (data: unknown, source = frame, from = origin) => cardsAsked({ origin: from, source, data }, frame, origin);
-  const cards = [{ id: "map", columns: 4 }];
+  const cards = [{ id: "map", columns: 4, collapsed: true }];
 
   it("takes a layout to load, save or reset from the page's own frame", () => {
     expect(asked({ type: "lo9i:cards:load", key: "trip" })).toEqual({ load: "trip" });
     expect(asked({ type: "lo9i:cards:save", key: "trip", cards })).toEqual({ save: "trip", cards });
+    const older = [{ id: "map", columns: 4 }];
+    expect(asked({ type: "lo9i:cards:save", key: "trip", cards: older })).toMatchObject({ cards: [{ id: "map", collapsed: false }] });
     expect(asked({ type: "lo9i:cards:reset", key: "trip" })).toEqual({ reset: "trip" });
     expect(asked({ type: "lo9i:cards:load", key: "trip" }, {} as MessageEventSource)).toBeNull();
     expect(asked({ type: "lo9i:cards:load", key: "trip" }, frame, "http://evil.example")).toBeNull();
@@ -178,6 +225,7 @@ describe("cardsAsked", () => {
     const save = (given: unknown, key = "trip") => asked({ type: "lo9i:cards:save", key, cards: given });
     expect(save([...cards, { id: "x", columns: 5 }])).toBeNull();
     expect(save([{ id: "../x", columns: 1 }])).toBeNull();
+    expect(save([{ id: "x", columns: 1, collapsed: "yes" }])).toBeNull();
     expect(save([null])).toBeNull();
     expect(save("map")).toBeNull();
     expect(save(cards, "../trip")).toBeNull();

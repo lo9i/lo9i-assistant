@@ -129,6 +129,7 @@ class HomeSectionScreen(ModalScreen[str | None]):
             prompt=prompt,
             plugins=plugins,
             columns=self._section.columns if self._section else 0,
+            collapsed=self._section.collapsed if self._section else False,
             coded=self._section.coded if self._section else False,
             use_model=self._use_model(),
         )

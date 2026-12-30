@@ -1,6 +1,7 @@
-"""How the user laid out the cards of a plugin's web page (docs/page-cards.md): their order and each one's width in
-columns, as Home's sections have. One Store record per user, plugin and layout (`key`: a plugin's page may have more
-than one grid of cards), so saving one never touches another. No record: the page's own layout."""
+"""How the user laid out the cards of a plugin's web page (docs/page-cards.md): their order, each one's width in
+columns and whether it's folded, as Home's sections have. One Store record per user, plugin and layout (`key`: a
+plugin's page may have more than one grid of cards), so saving one never touches another. No record: the page's own
+layout."""
 
 from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
@@ -16,6 +17,8 @@ class PageCard(BaseModel):
     id: str = Field(pattern=NAME)
     # 0 for the width the page gives it.
     columns: int = Field(0, ge=0, le=MAX_COLUMNS)
+    # Folded down to its header.
+    collapsed: bool = False
 
 
 def _namespace(user_id: str, plugin: str) -> tuple[str, ...]:

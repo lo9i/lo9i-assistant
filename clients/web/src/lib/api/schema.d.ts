@@ -6377,6 +6377,11 @@ export interface components {
              */
             columns: number;
             /**
+             * Collapsed
+             * @default false
+             */
+            collapsed: boolean;
+            /**
              * Use Model
              * @default false
              */
@@ -7447,6 +7452,11 @@ export interface components {
              * @default 0
              */
             columns: number;
+            /**
+             * Collapsed
+             * @default false
+             */
+            collapsed: boolean;
         };
         /**
          * PageCards

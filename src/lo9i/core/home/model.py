@@ -86,11 +86,13 @@ class HomeSection(BaseModel):
     # How many of the page's columns its card spans where the page has them: 0 for the apps to choose (two for a
     # busy one), up to MAX_COLUMNS.
     columns: int = Field(default=0, ge=0, le=MAX_COLUMNS)
+    # Its card is folded down to its header.
+    collapsed: bool = False
     # A section of one plugin that lists its day (core/mcp/today.py) shows that list, without the model, unless this is
     # set: then the model builds it from `prompt`, as a section of a plugin without one.
     use_model: bool = False
-    # Built by code (coded.py), not by the model: `prompt` says what it shows, and only its title and width change.
-    # The daemon sets it, whatever an app sends.
+    # Built by code (coded.py), not by the model: `prompt` says what it shows, and only its title, its width and whether
+    # it's folded change. The daemon sets it, whatever an app sends.
     coded: bool = False
 
 

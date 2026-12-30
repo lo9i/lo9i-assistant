@@ -12,6 +12,7 @@ describe("SectionEditor", () => {
       prompt: "Today's events.",
       plugins: ["calendar"],
       columns: 0,
+      collapsed: false,
       use_model: false,
       coded: false,
     };
@@ -28,6 +29,7 @@ describe("SectionEditor", () => {
       prompt: "Today's events.",
       plugins: ["calendar"],
       columns: 0,
+      collapsed: false,
       use_model: false,
       coded: false,
     };
@@ -45,6 +47,7 @@ describe("SectionEditor", () => {
       prompt: "The Copilot plan.",
       plugins: [],
       columns: 0,
+      collapsed: false,
       use_model: false,
       coded: true,
     };

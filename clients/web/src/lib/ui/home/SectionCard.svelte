@@ -2,6 +2,7 @@
   import { resolve } from "$app/paths";
   import ArrowDown from "@lucide/svelte/icons/arrow-down";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import ExternalLink from "@lucide/svelte/icons/external-link";
   import GripVertical from "@lucide/svelte/icons/grip-vertical";
   import Maximize2 from "@lucide/svelte/icons/maximize-2";
@@ -20,6 +21,8 @@
     card: HomeCard;
     // The width saved for it (0 for automatic), the one last asked for while a save is on its way.
     columns: number;
+    // Folded down to its header; full screen it shows whole.
+    collapsed: boolean;
     // Where it is on the page now (`masonry`); null full screen.
     place: Placed | null;
     // The columns the page has now.
@@ -37,6 +40,7 @@
     ondelete: () => void;
     onmove: (by: -1 | 1) => void;
     onresize: (columns: number) => void;
+    oncollapse: (collapsed: boolean) => void;
     /** Shown full screen: over the page, without the tools that place it. */
     maximized?: boolean;
     onmaximize: () => void;
@@ -50,6 +54,7 @@
   let {
     card,
     columns,
+    collapsed,
     place,
     available,
     height = $bindable(0),
@@ -62,6 +67,7 @@
     ondelete,
     onmove,
     onresize,
+    oncollapse,
     maximized = false,
     onmaximize,
     ondragstart,
@@ -69,6 +75,8 @@
     children,
   }: Props = $props();
   const result = $derived(card.result);
+  const folded = $derived(collapsed && !maximized);
+  const foldLabel = $derived(t(collapsed ? "home.expand" : "home.collapse", { title: card.section.title }));
   const items = $derived(result?.items ?? []);
   const timed = $derived(items.some((item) => itemWhen(item, today)));
 
@@ -113,6 +121,12 @@
     resize(settled + by);
   }
 
+  /** Pressing the chevron with the mouse moving a little would drag the card by its header. */
+  function dontDrag(e: DragEvent): void {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
   function resize(to: number): void {
     if (to >= 1 && to <= Math.min(available, MAX) && to !== settled) onresize(to);
   }
@@ -121,6 +135,7 @@
 <section
   class="card surface--glass"
   class:maximized
+  class:folded
   class:drop-before={drop === "before"}
   class:drop-after={drop === "after"}
   style:grid-column={place ? `${column} / span ${dragged ?? place.span}` : undefined}
@@ -136,6 +151,17 @@
     <h2 class="text-heading title">
       {#if !maximized && ondragstart}<span class="grip" aria-hidden="true" title={t("home.dragToMove")}><GripVertical size={14} /></span
         >{/if}
+      {#if !maximized}
+        <button
+          class="btn btn--icon fold"
+          title={foldLabel}
+          aria-label={foldLabel}
+          aria-expanded={!collapsed}
+          draggable="true"
+          ondragstart={dontDrag}
+          onclick={() => oncollapse(!collapsed)}><ChevronDown size={16} /></button
+        >
+      {/if}
       {#if icon}<span class="plugin-icon"><PluginIcon {icon} size={18} /></span>{/if}{card.section.title}
     </h2>
     <div class="tools">
@@ -175,7 +201,9 @@
     </div>
   </header>
 
-  {#if children}
+  {#if folded}
+    <!-- Only its header. -->
+  {:else if children}
     {@render children()}
   {:else if !result}
     <p class="text-meta">{refreshing ? t("home.building") : t("home.notBuilt")}</p>
@@ -239,6 +267,19 @@
     align-items: center;
     gap: 8px;
   }
+  /* Beside the title, always shown, so a folded card says it is. */
+  .fold {
+    --btn-icon-size: 22px;
+    flex: none;
+    margin: -2px -4px;
+    color: var(--color-text-faint);
+  }
+  .fold :global(svg) {
+    transition: transform 0.12s ease;
+  }
+  .fold[aria-expanded="false"] :global(svg) {
+    transform: rotate(-90deg);
+  }
   .plugin-icon {
     display: inline-flex;
     color: var(--color-text-muted);
@@ -250,6 +291,9 @@
     gap: 12px;
     padding: 20px;
     min-width: 0;
+  }
+  .card.folded {
+    padding-block: 12px;
   }
   /* Over the whole app, sidebar included; dialogs still open above it. */
   .card.maximized {
@@ -322,6 +366,14 @@
     .resize {
       display: block;
     }
+  }
+  /* A header's height has room for a shorter grip. */
+  .folded .resize {
+    top: 0;
+    bottom: 0;
+  }
+  .folded .resize::after {
+    height: 20px;
   }
   .resize.wider:not(.dragging) {
     cursor: e-resize;

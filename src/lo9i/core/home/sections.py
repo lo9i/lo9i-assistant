@@ -111,7 +111,7 @@ def _coded_since(known: list[str], saved: list[HomeSection], t: Texts) -> list[H
 
 def _cleaned(section: HomeSection, t: Texts) -> HomeSection:
     """A section built by code keeps its own text whatever the app sends, so an app adds one back by its id; only its
-    title and width are the app's."""
+    title, its width and whether it's folded are the app's."""
     plugins = list(dict.fromkeys(p.strip() for p in section.plugins if p.strip()))
     cleaned = HomeSection(
         id=section.id.strip() or uuid4().hex[:8],
@@ -119,6 +119,7 @@ def _cleaned(section: HomeSection, t: Texts) -> HomeSection:
         prompt=section.prompt.strip(),
         plugins=plugins,
         columns=section.columns,
+        collapsed=section.collapsed,
         use_model=section.use_model,
     )
     return _as_coded(cleaned, t)

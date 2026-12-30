@@ -98,8 +98,8 @@ async def test_a_section_is_added_with_its_plugins_and_a_refusal_keeps_it_open(a
         await wait_for(pilot, lambda: "Not built yet" in home.query_one("#home-body", Markdown).source)
 
 
-async def test_editing_a_section_keeps_the_width_its_card_was_given(app, client):
-    client.home.sections[0] = client.home.sections[0].model_copy(update={"columns": 2})
+async def test_editing_a_section_keeps_the_width_and_fold_its_card_was_given(app, client):
+    client.home.sections[0] = client.home.sections[0].model_copy(update={"columns": 2, "collapsed": True})
     async with app.run_test(size=(140, 44)) as pilot:
         await pilot.click("#prompt")
         await pilot.press(*"/home", "enter")
@@ -111,7 +111,7 @@ async def test_editing_a_section_keeps_the_width_its_card_was_given(app, client)
         app.screen.query_one("#home-section-name", Input).value = "Agenda"
         app.screen.query_one("#save", Button).press()
         await wait_for(pilot, lambda: app.screen is home)
-        assert [(s.title, s.columns) for s in client.home.sections] == [("Agenda", 2)]
+        assert [(s.title, s.columns, s.collapsed) for s in client.home.sections] == [("Agenda", 2, True)]
 
 
 async def test_a_section_built_by_code_says_so_and_changes_only_its_title(app, client):

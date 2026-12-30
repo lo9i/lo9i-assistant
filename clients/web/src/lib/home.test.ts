@@ -16,6 +16,7 @@ import {
   pulledColumns,
   updatedLabel,
   whileVisible,
+  withCollapsed,
   withColumns,
   withCoded,
   withSection,
@@ -28,6 +29,7 @@ const section = (id: string, title = id): HomeSection => ({
   prompt: `${title} today.`,
   plugins: [],
   columns: 0,
+  collapsed: false,
   use_model: false,
   coded: false,
 });
@@ -79,6 +81,15 @@ describe("a card's width", () => {
 
   it("is saved with its section", () => {
     expect(withColumns([section("a"), section("b")], "b", 2).map((s) => s.columns)).toEqual([0, 2]);
+  });
+
+  it("is folded and unfolded without changing the rest", () => {
+    const folded = withCollapsed([section("a"), { ...section("b"), columns: 2 }], "b", true);
+    expect(folded.map((s) => [s.columns, s.collapsed])).toEqual([
+      [0, false],
+      [2, true],
+    ]);
+    expect(withCollapsed(folded, "b", false)[1].collapsed).toBe(false);
   });
 
   it("sits right under the card above it in its columns, not below its row's tallest card", () => {

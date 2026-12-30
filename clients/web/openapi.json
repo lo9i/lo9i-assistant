@@ -14092,6 +14092,11 @@
             "title": "Columns",
             "default": 0
           },
+          "collapsed": {
+            "type": "boolean",
+            "title": "Collapsed",
+            "default": false
+          },
           "use_model": {
             "type": "boolean",
             "title": "Use Model",
@@ -16206,6 +16211,11 @@
             "minimum": 0.0,
             "title": "Columns",
             "default": 0
+          },
+          "collapsed": {
+            "type": "boolean",
+            "title": "Collapsed",
+            "default": false
           }
         },
         "type": "object",

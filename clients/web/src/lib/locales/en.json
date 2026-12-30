@@ -940,6 +940,8 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "dragToMove": "Drag to move it",
+    "collapse": "Collapse {title}",
+    "expand": "Expand {title}",
     "maximize": "Full screen",
     "restore": "Back to Home (Esc)",
     "editName": "Edit {title}",

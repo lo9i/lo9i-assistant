@@ -940,6 +940,8 @@
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "dragToMove": "Arrastra para moverla",
+    "collapse": "Contraer {title}",
+    "expand": "Expandir {title}",
     "maximize": "Pantalla completa",
     "restore": "Volver al Inicio (Esc)",
     "editName": "Editar {title}",

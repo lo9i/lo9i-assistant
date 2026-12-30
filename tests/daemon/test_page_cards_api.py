@@ -10,7 +10,7 @@ from lo9i.daemon.auth import trusted
 from lo9i.daemon.runs import RunHub
 from lo9i.protocol import CLIENT_HEADER
 
-LAID = [{"id": "map", "columns": 4}, {"id": "budget", "columns": 0}]
+LAID = [{"id": "map", "columns": 4, "collapsed": False}, {"id": "budget", "columns": 0, "collapsed": True}]
 
 
 @pytest.fixture
@@ -41,6 +41,11 @@ async def test_a_layout_is_kept_per_plugin_and_key_until_its_reset(http):
 async def test_a_layout_that_isnt_one_is_refused(http, cards):
     assert (await http.put("/pages/trips/cards/trip", json={"cards": cards})).status_code == 422
     assert (await http.get("/pages/trips/cards/trip")).json() == {"cards": None}
+
+
+async def test_a_card_saved_without_saying_so_is_whole(http):
+    answer = await http.put("/pages/trips/cards/trip", json={"cards": [{"id": "map", "columns": 2}]})
+    assert answer.json() == {"cards": [{"id": "map", "columns": 2, "collapsed": False}]}
 
 
 async def test_a_plugin_without_a_page_has_no_layout(http):

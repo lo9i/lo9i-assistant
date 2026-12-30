@@ -1,6 +1,6 @@
-// lo9i's Home cards for plugins' pages (docs/page-cards.md): the user moves a page's cards by dragging their header and
-// sets their width by dragging their right edge, which snaps to the grid's columns, and lo9i keeps the layout. A page
-// marks its cards, each with a header, and includes this:
+// lo9i's Home cards for plugins' pages (docs/page-cards.md): the user moves a page's cards by dragging their header,
+// sets their width by dragging their right edge, which snaps to the grid's columns, and folds one down to its header with
+// the chevron beside its title, and lo9i keeps the layout. A page marks its cards, each with a header, and includes this:
 //
 //   <div id="parts" data-cards="trip">
 //     <section data-card="map" data-columns="full"><header><h2>Map</h2></header>…</section>…
@@ -35,6 +35,8 @@
       up: "Move up",
       down: "Move down",
       drag: "Drag to move it",
+      collapse: (title) => `Collapse ${title}`,
+      expand: (title) => `Expand ${title}`,
       width: (title) => `Width of ${title}, in columns`,
       resize: "Drag to make it wider or narrower",
       wider: "Drag to make it wider",
@@ -45,6 +47,8 @@
       up: "Subir",
       down: "Bajar",
       drag: "Arrastra para moverla",
+      collapse: (title) => `Contraer ${title}`,
+      expand: (title) => `Expandir ${title}`,
       width: (title) => `Ancho de ${title}, en columnas`,
       resize: "Arrastra para hacerla más ancha o más angosta",
       wider: "Arrastra para hacerla más ancha",
@@ -59,6 +63,7 @@
     grip: '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
     up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   };
   const icon = (name, size) =>
@@ -72,6 +77,10 @@
 [data-lo9i-cards] > [data-card] > header { cursor: grab; }
 [data-lo9i-cards] > [data-card] > header:active { cursor: grabbing; }
 .lo9i-card-grip { display: inline-flex; margin-right: 8px; vertical-align: -2px; color: var(--color-text-faint, #84878f); }
+button.lo9i-card-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; margin: -3px 4px -3px -4px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--color-text-faint, #84878f); vertical-align: middle; cursor: pointer; }
+button.lo9i-card-toggle:hover:not(:disabled) { background: var(--color-bg-card-hover, transparent); border-color: var(--color-border, currentColor); color: var(--color-text-primary, inherit); }
+.lo9i-card-toggle svg { transition: transform 0.12s ease; }
+.lo9i-card-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .lo9i-card-tools { display: flex; flex: none; gap: 2px; margin: 0; }
 .lo9i-card-tools button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--color-text-muted, #b6b9c0); cursor: pointer; }
 .lo9i-card-tools button:hover:not(:disabled) { background: var(--color-bg-card-hover, transparent); border-color: var(--color-border, currentColor); color: var(--color-text-primary, inherit); }
@@ -161,7 +170,7 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
     return below ? { id: below.id, after: false } : null;
   }
 
-  // --- The order and widths a page's cards have ---
+  // --- The order, widths and folds a page's cards have ---
 
   /** Every card known, in order: as saved, those that aren't on the page now included, so one that comes back (a list
    * that was empty) has its place; one never placed goes after the card the page has before it. */
@@ -212,7 +221,7 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
       this.grid = null;
       this.cards = new Map();
       this.dressed = new WeakSet();
-      // The user's layout, [{id, columns}]; null for the page's own.
+      // The user's layout, [{id, columns, collapsed}]; null for the page's own.
       this.saved = null;
       this.touched = false;
       this.waiting = window.parent !== window;
@@ -286,12 +295,13 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
       grid.addEventListener("drop", (e) => this.drop(e));
     }
 
-    /** What the user moves and resizes a card with, as Home's. */
+    /** What the user moves, resizes and folds a card with, as Home's. */
     dress(id, card) {
       if (this.dressed.has(card)) return;
       this.dressed.add(card);
       // Going back, htmx draws the page from its HTML as it was, with these but not what they do.
-      const drawn = ":scope > .lo9i-card-resize, :scope > header > .lo9i-card-tools, :scope > header .lo9i-card-grip";
+      const drawn =
+        ":scope > .lo9i-card-resize, :scope > header > .lo9i-card-tools, :scope > header :is(.lo9i-card-grip, .lo9i-card-toggle)";
       for (const old of card.querySelectorAll(drawn)) old.remove();
       const header = card.querySelector(":scope > header");
       const heading = header?.querySelector("h1, h2, h3, h4");
@@ -305,7 +315,7 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
         });
         grip.title = text().drag;
         grip.setAttribute("aria-hidden", "true");
-        (heading ?? header).prepend(grip);
+        (heading ?? header).prepend(grip, this.toggle(id, title));
         const tools = Object.assign(document.createElement("span"), { className: "lo9i-card-tools" });
         tools.append(
           this.tool("up", () => this.moveBy(id, -1)),
@@ -314,6 +324,24 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
         header.firstElementChild.after(tools);
       }
       card.append(this.edge(id, card, title));
+    }
+
+    /** The chevron beside the title. `showToggle` says what it does now. */
+    toggle(id, title) {
+      const button = Object.assign(document.createElement("button"), {
+        type: "button",
+        className: "lo9i-card-toggle",
+        innerHTML: icon("chevron", 16),
+        draggable: true,
+        onclick: () => this.keep(this.order(), { [id]: { collapsed: !this.given(id)?.collapsed } }),
+      });
+      button.dataset.title = title;
+      // Pressed with the mouse moving a little, it would drag the card by its header.
+      button.addEventListener("dragstart", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      return button;
     }
 
     tool(name, onclick) {
@@ -358,6 +386,11 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
       return orderOf([...this.cards.keys()], this.saved);
     }
 
+    /** What the user gave a card: its width, whether it's folded. */
+    given(id) {
+      return this.saved?.find((card) => card.id === id);
+    }
+
     /** The cards on the page in their order, with the columns each asks for and its height. */
     laid() {
       const { available } = this.page();
@@ -383,7 +416,8 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
         const [up, down] = card.querySelectorAll(":scope > header > .lo9i-card-tools > button");
         if (up) [up.disabled, down.disabled] = [i === 0, i === ids.length - 1];
         this.showEdge(card.querySelector(":scope > .lo9i-card-resize"), span, available, at !== null);
-        return `[data-lo9i-grid="${this.number}"] > [data-card="${ids[i]}"] { order: ${i}; grid-column: ${column} / span ${span}; grid-row: ${place.row} / span ${place.rows};${at ? " z-index: 2;" : ""} }`;
+        const fold = this.showToggle(ids[i], card);
+        return `${fold}[data-lo9i-grid="${this.number}"] > [data-card="${ids[i]}"] { order: ${i}; grid-column: ${column} / span ${span}; grid-row: ${place.row} / span ${place.rows};${at ? " z-index: 2;" : ""} }`;
       });
       // On one column there's nothing to resize.
       if (available < 2)
@@ -401,6 +435,27 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
       edge.classList.toggle("wider", way === "wider");
       edge.classList.toggle("narrower", way === "narrower");
       edge.classList.toggle("dragging", dragging);
+    }
+
+    /** A card's chevron as the card is now, and the rules that fold it down to its header, "" for a whole one. The page's
+     * own spacing under the header goes too, so it's as tall as its header and the space the card has above it. */
+    showToggle(id, card) {
+      const toggle = card.querySelector(":scope > header .lo9i-card-toggle");
+      // Without its chevron there's no way to unfold it.
+      if (!toggle) return "";
+      const collapsed = this.given(id)?.collapsed === true;
+      const label = text()[collapsed ? "expand" : "collapse"](toggle.dataset.title);
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      if (!collapsed) return "";
+      const at = `[data-lo9i-grid="${this.number}"] > [data-card="${id}"]`;
+      return `${at} { min-height: 0 !important; padding-bottom: ${getComputedStyle(card).paddingTop || 0} !important; }
+${at} > :not(header, .lo9i-card-resize) { display: none !important; }
+${at} > header { margin-bottom: 0 !important; border-bottom-color: transparent !important; }
+${at} > .lo9i-card-resize { top: 0; bottom: 0; }
+${at} > .lo9i-card-resize::after { height: 20px; }
+`;
     }
 
     /** The page's other grids with this layout. */
@@ -429,9 +484,9 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
 
     // --- What the user changes ---
 
-    keep(order, widths = {}) {
-      const had = new Map((this.saved ?? []).map((card) => [card.id, card.columns]));
-      const cards = order.map((id) => ({ id, columns: widths[id] ?? had.get(id) ?? 0 }));
+    /** Saves the cards in `order`, with what `changes` gives some of them (`columns`, `collapsed`). */
+    keep(order, changes = {}) {
+      const cards = order.map((id) => ({ id, columns: 0, collapsed: false, ...this.given(id), ...changes[id] }));
       this.saved =
         cards.length > MAX_CARDS ? cards.filter((card) => this.cards.has(card.id)).slice(0, MAX_CARDS) : cards;
       this.touched = true;
@@ -456,7 +511,7 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
     resize(id, to) {
       const { available, ids, spans } = this.laid();
       if (to >= 1 && to <= Math.min(available, MAX_COLUMNS) && to !== Math.min(spans[ids.indexOf(id)], available))
-        this.keep(this.order(), { [id]: to });
+        this.keep(this.order(), { [id]: { columns: to } });
     }
 
     resizeBy(e, id) {
@@ -549,7 +604,7 @@ html.lo9i-card-resizing, html.lo9i-card-resizing * { cursor: ew-resize !importan
     }
   }
 
-  /** Lays the cards of `grid` out as lo9i's Home, moved and resized by the user, and keeps the layout in lo9i. `grid`: the
+  /** Lays the cards of `grid` out as lo9i's Home, moved, resized and folded by the user, and keeps the layout in lo9i. `grid`: the
    * element, or a selector for one the page draws again; its cards are its children with `data-card`, an id that stays the
    * same. `key`: which of the page's layouts it is; grids with the same one share it. */
   function cards({ grid, key }) {
