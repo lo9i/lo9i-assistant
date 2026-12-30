@@ -196,15 +196,11 @@
 
 <div class="screen">
   {#if home.error && !home.data}
-    <section class="surface--glass">
-      <EmptyState icon={CircleAlert} title={t("homePage.couldntLoad")} text={home.error} />
-    </section>
+    <EmptyState icon={CircleAlert} title={t("homePage.couldntLoad")} text={home.error} />
   {:else if home.data === undefined}
     <p class="text-meta">{t("common.loading")}</p>
   {:else if home.data.cards.length === 0}
-    <section class="surface--glass">
-      <EmptyState icon={House} title={t("homePage.none")} text={t("homePage.noneHint")} />
-    </section>
+    <EmptyState icon={House} title={t("homePage.none")} text={t("homePage.noneHint")} />
   {:else}
     <!-- lo9i's cards (docs/page-cards.md): moved, resized and collapsed there, and saved here with their sections. -->
     <lo9i-cards

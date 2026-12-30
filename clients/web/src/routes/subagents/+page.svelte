@@ -12,6 +12,8 @@
   import { localTime } from "$lib/health";
   import { t } from "$lib/i18n.svelte";
   import { iconColor, installedIcon } from "$lib/pluginIcons";
+  import Card from "$lib/ui/Card.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import Confirm from "$lib/ui/Confirm.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
@@ -97,6 +99,11 @@
     return threadId === chats.inboxId ? t("subagentsPage.inbox") : conversationTitle(threadId, conversations.data ?? []);
   }
 
+  function titled(row: Row): string {
+    if (row.kind === "task") return row.session.title;
+    return row.kind === "agent" ? row.subagent.title : taskTitle(row.subagent.task);
+  }
+
   function folder(session: TaskSession): string {
     return session.repository.split("/").filter(Boolean).at(-1) ?? session.repository;
   }
@@ -116,19 +123,13 @@
 
 <TopBar title={t("subagents.title")} />
 
-<div class="screen" class:idle={!row}>
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("subagentsPage.title")}</h2>
-        <p class="text-meta">{t("subagentsPage.hint")}</p>
-      </div>
-      <div class="filters">
+<div class="cards-page">
+  <CardGrid tab="subagents" label={t("subagents.title")}>
+    <Card id="subagents" title={t("subagentsPage.title")} sub={t("subagentsPage.hint")} columns="rest" flush scrolls>
+      {#snippet status()}
         <ActiveOnly bind:checked={activeOnly} />
         <SearchField bind:value={query} label={t("subagentsPage.search")} />
-      </div>
-    </header>
-    <div class="scroll">
+      {/snippet}
       {#if subagents.error || sessions.error}
         <p class="error-text pad">{subagents.error || sessions.error}</p>
       {:else if loaded && rows.length === 0}
@@ -136,7 +137,7 @@
       {:else if loaded && active.length === 0}
         <EmptyState icon={Bot} title={t("subagentsPage.noneActive")} text={t("subagentsPage.noneActiveHint")} />
       {:else if loaded}
-        <table class="data-table">
+        <table class="data-table data-table--picks">
           <thead
             ><tr
               ><th>{t("subagentsPage.status")}</th><th>{t("subagentsPage.task")}</th><th>{t("subagentsPage.conversation")}</th><th
@@ -196,89 +197,61 @@
           </tbody>
         </table>
       {/if}
-    </div>
-  </section>
-
-  <div class="column">
-    {#if row?.kind === "subagent"}
-      {@const subagent = row.subagent}
-      <section class="details surface--glass">
-        <dl>
+    </Card>
+    {#if row}
+      {@const work = row.kind === "task" ? row.session : row.subagent}
+      {@const session = row.kind === "task" ? row.session : row.kind === "agent" ? sessionOf(row.subagent) : undefined}
+      {@const glow = row.kind === "subagent" ? undefined : session ? accent(session) : "var(--color-agent)"}
+      <Card id="subagent" title={titled(row)} style={glow && `--glow: ${glow}`}>
+        {#snippet status()}
+          {#if row.kind === "task"}
+            {#if taskWorking(row.session)}
+              <button class="btn btn--ghost btn--sm" onclick={() => (stopping = row.session)}>{t("tasks.stop")}</button>
+            {:else}
+              <button
+                class="btn btn--ghost btn--sm"
+                title={t("tasks.closeHint")}
+                onclick={() => act(() => client.tasks.remove(row.session.thread_id, row.session.id))}>{t("subagents.remove")}</button
+              >
+            {/if}
+          {/if}
+        {/snippet}
+        <dl class="facts">
           <dt class="micro-label">{t("subagentsPage.conversation")}</dt>
-          <dd>{@render conversation(subagent.thread_id)}</dd>
+          <dd>{@render conversation(work.thread_id)}</dd>
+          {#if row.kind === "task"}
+            <dt class="micro-label">{t("subagentsPage.folder")}</dt>
+            <dd class="where" title={row.session.repository}>{folder(row.session)}</dd>
+          {/if}
           <dt class="micro-label">{t("subagentsPage.started")}</dt>
-          <dd>{localTime(subagent.started_at)}</dd>
-          {#if subagent.ended_at}
+          <dd>{localTime(work.started_at)}</dd>
+          {#if work.ended_at}
             <dt class="micro-label">{t("subagentsPage.ended")}</dt>
-            <dd>{localTime(subagent.ended_at)}</dd>
+            <dd>{localTime(work.ended_at)}</dd>
           {/if}
           <dt class="micro-label">{t("subagentsPage.took")}</dt>
-          <dd>{duration(subagent.started_at, subagent.ended_at || time.now)}</dd>
+          <dd>{duration(work.started_at, work.ended_at || time.now)}</dd>
         </dl>
-        {#key subagent.id}
-          <SubagentView id={subagent.id} />
-        {/key}
-      </section>
-    {:else if row?.kind === "agent"}
-      {@const subagent = row.subagent}
-      {@const session = sessionOf(subagent)}
-      <section class="details surface--glass" style:--glow={session ? accent(session) : "var(--color-agent)"}>
-        <dl>
-          <dt class="micro-label">{t("subagentsPage.conversation")}</dt>
-          <dd>{@render conversation(subagent.thread_id)}</dd>
-          <dt class="micro-label">{t("subagentsPage.started")}</dt>
-          <dd>{localTime(subagent.started_at)}</dd>
-          {#if subagent.ended_at}
-            <dt class="micro-label">{t("subagentsPage.ended")}</dt>
-            <dd>{localTime(subagent.ended_at)}</dd>
-          {/if}
-          <dt class="micro-label">{t("subagentsPage.took")}</dt>
-          <dd>{duration(subagent.started_at, subagent.ended_at || time.now)}</dd>
-        </dl>
-        {#if session}
-          {#key `${session.thread_id}:${session.id}`}
-            <TaskSessionView threadId={session.thread_id} {session} />
-          {/key}
+        {#if row.kind === "subagent"}
+          <div class="view">
+            {#key row.key}
+              <SubagentView id={row.subagent.id} />
+            {/key}
+          </div>
+        {:else if session}
+          <div class="view">
+            {#key taskKey(session)}
+              <TaskSessionView threadId={session.thread_id} {session} />
+            {/key}
+          </div>
         {/if}
-      </section>
-    {:else if row?.kind === "task"}
-      {@const session = row.session}
-      <section class="details surface--glass" style:--glow={accent(session)}>
-        <dl>
-          <dt class="micro-label">{t("subagentsPage.conversation")}</dt>
-          <dd>{@render conversation(session.thread_id)}</dd>
-          <dt class="micro-label">{t("subagentsPage.folder")}</dt>
-          <dd class="where" title={session.repository}>{folder(session)}</dd>
-          <dt class="micro-label">{t("subagentsPage.started")}</dt>
-          <dd>{localTime(session.started_at)}</dd>
-          {#if session.ended_at}
-            <dt class="micro-label">{t("subagentsPage.ended")}</dt>
-            <dd>{localTime(session.ended_at)}</dd>
-          {/if}
-          <dt class="micro-label">{t("subagentsPage.took")}</dt>
-          <dd>{duration(session.started_at, session.ended_at || time.now)}</dd>
-        </dl>
-        <div class="actions">
-          {#if taskWorking(session)}
-            <button class="btn btn--ghost btn--sm" onclick={() => (stopping = session)}>{t("tasks.stop")}</button>
-          {:else}
-            <button
-              class="btn btn--ghost btn--sm"
-              title={t("tasks.closeHint")}
-              onclick={() => act(() => client.tasks.remove(session.thread_id, session.id))}>{t("subagents.remove")}</button
-            >
-          {/if}
-        </div>
-        {#key row.key}
-          <TaskSessionView threadId={session.thread_id} {session} />
-        {/key}
-      </section>
+      </Card>
     {:else}
-      <section class="placeholder surface--glass">
+      <Card id="subagent" title={t("subagents.one")}>
         <EmptyState icon={Bot} title={t("subagentsPage.noneSelected")} text={t("subagentsPage.noneSelectedHint")} />
-      </section>
+      </Card>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 {#snippet conversation(id: string)}
@@ -310,80 +283,6 @@
 {/if}
 
 <style>
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    padding: 0 16px 8px;
-    height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-  /* With none to show, the row is as tall as the table and the placeholder matches it. */
-  .idle {
-    height: auto;
-    align-items: stretch;
-  }
-  .placeholder {
-    flex: 1;
-  }
-  /* The table takes three quarters of the width, the subagent the rest. */
-  .table-card {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .column {
-    flex: 1 1 0;
-    align-self: stretch;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .filters {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
-  }
-  .data-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  .pad {
-    padding: 24px;
-  }
-  tr {
-    cursor: pointer;
-  }
-  tr.selected {
-    background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  }
-  tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--color-accent);
-  }
   .state {
     display: inline-flex;
     align-items: center;
@@ -421,18 +320,6 @@
     font-size: var(--font-size-xs);
     font-weight: 400;
   }
-  .actions {
-    display: flex;
-    gap: 6px;
-  }
-  .row-button {
-    border: 0;
-    background: none;
-    padding: 0;
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
-  }
   .link {
     border: 0;
     background: none;
@@ -445,42 +332,14 @@
   .link:hover {
     text-decoration: underline;
   }
-  .details {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-    padding: 20px;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 16px;
-    margin: 0;
-    align-items: baseline;
-  }
-  dd {
-    margin: 0;
-    text-align: right;
-    overflow-wrap: anywhere;
-  }
   dd .link {
     text-align: right;
   }
-  /* Stacked, the page scrolls: each part takes its own height instead of a share of the screen. */
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .table-card,
-    .column {
-      flex: none;
-    }
-    .details {
-      min-height: 360px;
-    }
+  /* Its work scrolls inside, over what's written to its agent. */
+  .view {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--top-bar-height) - 300px);
+    min-height: 360px;
   }
 </style>

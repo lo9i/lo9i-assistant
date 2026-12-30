@@ -1,4 +1,4 @@
-"""The layout the user gave the cards of Settings' tabs, kept so they show so in every browser."""
+"""The layout the user gave the cards of the app's pages and Settings' tabs, kept so they show so in every browser."""
 
 from typing import Annotated
 

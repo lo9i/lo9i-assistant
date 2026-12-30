@@ -5,36 +5,29 @@ Conventions for the web UI (SvelteKit, `web/`).
 ## Default page layout: list and details
 
 A page that shows a collection (jobs, conversations, files) uses the list-and-details layout.
-References: `src/routes/jobs/+page.svelte`, `src/routes/conversations/+page.svelte`. Settings' tabs with a table and its
-details have them in a `CardGrid` instead of `.screen` (`src/lib/ui/settings/DevicesTab.svelte`; below).
+References: `src/routes/jobs/+page.svelte`, `src/routes/files/+page.svelte`, and in Settings
+`src/lib/ui/settings/DevicesTab.svelte`. Every box on a page is one of lo9i's cards (below): none is drawn by the page.
 
 - `TopBar` with the page title. The page's main action (New conversation, Pair a browser) goes in
   its `actions` snippet as a `btn--primary` with an icon, its label wrapped in `hide-narrow`.
-- `.screen`: a row as tall as the viewport below the top bar (`height: calc(100dvh - 76px)`,
-  `max-width: 1600px`, centered, `padding: 0 16px 16px` so content starts right under the title, 16px gap) with `align-items: flex-start`, so cards take
-  the height of their content. The table card has `max-height: 100%`, so a long list scrolls inside
-  it. A details column that needs room (messages, run history) gets `align-self: stretch`.
-- Left, three quarters of the width (`flex: 3 1 0`): a `table-card surface--glass` with a `toolbar`
-  header (`text-heading` title, a `text-meta` line ending in "Click one to see it on the right.",
-  and a count `pill`), then a `scroll` area holding a `data-table` with a sticky header.
+- `.cards-page` (as wide as the app's pages, centered; the page scrolls) holds a `CardGrid` with an id of its own, and the
+  cards right in it.
+- The table's: `<Card columns="rest" flush scrolls>` with its title, a `sub` ending in "Click one to see it on the right.", and
+  a count `pill` or the search in `status`; in it, a `data-table data-table--picks`. It's never taller than the window, its
+  rows scrolling under a header that stays.
 - A list that grows without end (notifications, conversations) loads a page at a time as it's scrolled:
   `pagedResource` (`src/lib/daemon.svelte.ts`) with `ListEnd` after its items, its search done by the daemon, and the
   item picked read by its id when the list may not have loaded it.
 - Rows are selectable: clicking a row picks it, the picked row has the `selected` style (tinted,
   accent bar on the left). Until the user picks one, select a sensible default (this browser, this
   tab's conversation, the first job).
-- Right, one quarter (`flex: 1 1 0`): a column of `details surface--glass` cards for the selected
-  item: `text-heading` title with its status or toggle, a `dl` of `micro-label` terms with values
-  right-aligned, then its actions (`btn--sm`; destructive ones `btn--danger` and confirmed with
-  `Confirm`). Transient panels (a pairing code) go above the details card in this column.
+- Beside it, one column: a `Card` for the selected item, its status or toggle in `status`, a `dl.facts` of `micro-label` terms
+  with values right-aligned, then its actions (`btn--sm`; destructive ones `btn--danger` and confirmed with `Confirm`).
+  More of it (runs, messages) goes in a card of its own; one that scrolls inside (a conversation) gives its content a height.
 - Empty and error states: `EmptyState` with an icon in the table and in the details column;
   load errors as `error-text pad`.
-- Narrow screens: below 900px the screen stacks (`flex-direction: column; align-items: stretch;
-height: auto`) and both parts get `flex: none`, so each takes its own height and the page scrolls. Columns that the
-  details card also shows get `hide-narrow`.
-
-Chat (`src/routes/conversations/+page.svelte`) is this layout with a message box above it: the screen is
-a column, the box first, then the list and details in a row (`.lists`) that takes the rest.
+- Narrow: the grid goes down to one column, and columns that the details card also shows get `hide-narrow`, which hides them in
+  a card the user made narrow too.
 
 The conversation page (`src/routes/conversations/open`, `src/lib/ui/chat/board/Columns.svelte`) shows several
 conversations side by side, where the user is when they want a second one: Open beside in its top bar picks one
@@ -50,9 +43,9 @@ or a group of its own. The one the user is in is the conversation shown, which t
 how many are shown; showing one that isn't there shows it alone, and the others come back with one of them. A new
 conversation started there joins them (`startNewHere`). Below
 900px one shows at a time, picked from tabs. Chat's list also shows the conversations as cards (its top bar's List /
-Cards, `ConversationBoard.svelte`): each card has its last messages, a live status and a small composer, reorders by
-dragging and shows full screen. The rules are pure functions (`src/lib/chat/cardLayout.ts`: `columnsOf`, `besideOf`),
-the layout kept per browser (`src/lib/conversationLayout.svelte.ts`).
+Cards, `ConversationBoard.svelte`): each conversation is one of lo9i's cards with its last messages, a live status and a
+small composer, and expands to the whole page. The rules are pure functions (`src/lib/chat/cardLayout.ts`: `columnsOf`, `besideOf`),
+that layout kept per browser (`src/lib/conversationLayout.svelte.ts`); the cards' own by the daemon, as every page's.
 
 Home (`src/routes/home/+page.svelte`) is a grid of lo9i's cards, one per section, saved by the daemon with their order,
 width and whether they're collapsed. The card and its grid are the same as in plugins' pages: `<lo9i-card>` and
@@ -61,9 +54,8 @@ new grid of cards uses them, and a new card feature goes in them, never in a pag
 drawn live instead of from its result (`src/lib/ui/home/HomeConversations.svelte`): the most recent conversations
 (`src/lib/homeConversations.ts`); removed, the editor of a new section offers it back.
 
-Every card of Settings, its tabs with a page of their own included (About you, Plugins, MCP servers, Skills, Logs, Health),
-is `src/lib/ui/Card.svelte`: lo9i's card (`<lo9i-card>`), right in its tab's `CardGrid.svelte` (`<lo9i-cards>`), so the user
-moves, resizes and collapses it, and the daemon keeps each tab's layout (`src/lib/settingsCards.svelte.ts`). It takes an `id`
+Every other card of the app, on its pages and in Settings' tabs, is `src/lib/ui/Card.svelte`: lo9i's card (`<lo9i-card>`), right in its page's `CardGrid.svelte` (`<lo9i-cards>`), so the user
+moves, resizes and collapses it, and the daemon keeps each page's layout (`src/lib/settingsCards.svelte.ts`). It takes an `id`
 of its own, which never changes, since the layout goes by it; `title`, `sub`, an `icon`, and `status` for what goes at the
 right of the title bar; `columns` for its width until the user changes it (`half`, `full`, `rest` for a table beside its
 details); `flush` for a table, from edge to edge; and `scrolls` for one never taller than the window. A new one uses it, with

@@ -5,15 +5,15 @@
   import { useSettingsCards } from "$lib/settingsCards.svelte";
   import Confirm from "./Confirm.svelte";
 
-  // The cards of one of Settings' tabs: lo9i's grid (<lo9i-cards>, docs/page-cards.md), where the user moves, resizes and
-  // collapses them, its layout kept by the daemon under the tab's id. Its children are Card.svelte's, with nothing
-  // around them.
+  // The cards of one of the app's pages, or of one of Settings' tabs: lo9i's grid (<lo9i-cards>, docs/page-cards.md), where
+  // the user moves, resizes and collapses them, its layout kept by the daemon under `tab`, an id no other page has. Its
+  // children are Card.svelte's, with nothing around them.
   type Props = {
     tab: string;
-    /** The tab, as its name shows. */
+    /** The page or tab, as its name shows. */
     label: string;
     children: Snippet;
-    /** The user laid the cards out, or went back to the tab's own layout (null). */
+    /** The user laid the cards out, or went back to the original one (null). */
     onchange?: (cards: CardLayout[] | null) => void;
   };
   let { tab, label, children, onchange }: Props = $props();
@@ -24,6 +24,11 @@
   function change(next: CardLayout[] | null): void {
     void cards.keep(tab, next);
     onchange?.(next);
+  }
+
+  /** Asks to go back to the original layout, as the button under the cards does. */
+  export function reset(): void {
+    resetting = true;
   }
 
   // A link to a card (Settings#voice-calls) shows what's in it, once it's known to be collapsed; the user may collapse it

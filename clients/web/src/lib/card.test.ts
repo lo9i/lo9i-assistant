@@ -369,4 +369,15 @@ describe("<lo9i-card>", () => {
     document.dispatchEvent(new Event("scroll"));
     expect(page.style.paddingBottom).toBe("");
   });
+
+  it("says its own scrolling outside it, for a list that loads as it's scrolled", () => {
+    document.body.innerHTML = '<lo9i-cards key="list"><lo9i-card name="a" heading="A" scrolls></lo9i-card></lo9i-cards>';
+    const heard: EventTarget[] = [];
+    const listen = (e: Event): void => void heard.push(e.target!);
+    window.addEventListener("scroll", listen, { capture: true });
+    const card = document.querySelector("lo9i-card")!;
+    card.shadowRoot!.querySelector(".body")!.dispatchEvent(new Event("scroll"));
+    window.removeEventListener("scroll", listen, { capture: true });
+    expect(heard).toEqual([card]);
+  });
 });

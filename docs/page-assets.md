@@ -48,14 +48,17 @@ In both:
   `.tabs` with `.active`.
 - **Text**: `.text-heading`, `.text-label`, `.text-meta`, `.text-caption`, `.micro-label`, `.muted`, `.faint`, `.ok`,
   `.warn`, `.danger`, `.small`, `.mono`.
-- **A table with the details of the row picked**: `.split` holds a `.table-card` (its `.toolbar`, a `.scroll` with a
-  `.data-table`) and a `.column` of `.details`. Each scrolls inside; set its height with `--split-height` on `.split`
-  (`calc(100dvh - 66px)`). On a narrow screen they stack. A row's name is a `.row-button`; the row picked is `.selected`.
+- **Boxes**: only lo9i's cards ([page-cards.md](page-cards.md)), a table with the details of the row picked included: a
+  `.data-table` in a `<lo9i-card columns="rest" flush scrolls class="lined">` and a `<lo9i-card class="details">` (its `dl`,
+  `.part`, `.actions`) beside it. A row's name is a `.row-button`; the row picked is `.selected`.
 - **State**: `.pill` with `.pill--ok`, `--warn`, `--danger`, `--accent`; `.status-dot`, its color in `--tone`; `.spinner`.
 - **Fields**: `form.fields`, `.form-grid` with `.wide`, `.segmented`, `.choices` of `.choice`, `.hint`.
 - **Dialogs and notes**: `dialog.modal` with `.modal-foot`; `.toast`, with `.problem` for what went wrong.
-- With `plain` only: `.card`, `.tile`, `.list` of `.row` (`.main`, `.title`, `.amount`, `.actions`), `.filters`, `.tag`,
+- With `plain` only: `.list` of `.row` (`.main`, `.title`, `.amount`, `.actions`), `.filters`, `.tag`,
   `.empty`, `.error`, `.banner`, `.notice`.
+
+`.split`, `.table-card`, `.toolbar`, `.column`, `.surface--glass`, `.card` and `.tile` are what pages drew their boxes with before the
+cards. They stay for pages already installed; a new one doesn't use them.
 
 The extras' projects page is an example of `plain`, their hosts page of classes.
 

@@ -1,4 +1,4 @@
-// How Chat lays out the conversations: its list as a table or as cards, the cards' order, the conversations the
+// How Chat lays out the conversations: its list as a table or as cards, the conversations the
 // conversation page shows together and where, and the one shown full screen. Kept per browser, all but the one full
 // screen, which its button or Esc gives back. Pure functions, so the rules are testable without a page.
 
@@ -14,11 +14,9 @@ export type Group = { ids: string[]; shares: number[] };
 
 export type Layout = {
   view: View;
-  // The cards' order as the user dragged them, by thread id; null until they do: newest activity first.
+  // The cards' order this browser kept before the daemon kept their layout (settingsCards.svelte.ts), by thread id: the
+  // cards view hands it over, and then it's null.
   order: string[] | null;
-  // When they last dragged one (ms), which tells a conversation started since from an older one that wasn't loaded
-  // then; null for an order kept before this was, which had every conversation there was.
-  orderedAt: number | null;
   // The conversations the conversation page shows together, in groups along `arrange`, and each group's share of the
   // page that way (together 1). A page split in half with two stacked in one half is two columns, one holding two.
   groups: Group[];
@@ -33,48 +31,12 @@ export const MAX_PANES = 3;
 // The smallest share a divider drags a conversation, or a group, to.
 export const MIN_SHARE = 0.2;
 
-export const initial: Layout = { view: "list", order: null, orderedAt: null, groups: [], shares: [], arrange: "side", maximized: null };
+export const initial: Layout = { view: "list", order: null, groups: [], shares: [], arrange: "side", maximized: null };
 
-/** The cards in order: those new since the user last dragged one (`isNew`) first, then the user's order, then the older
- * ones they never placed, loaded since; each part newest first. `newestFirst` are the conversations loaded; one in the
- * order that isn't among them isn't shown. */
-export function ordered(
-  newestFirst: readonly string[],
-  order: readonly string[] | null,
-  isNew: (id: string) => boolean = () => true,
-): string[] {
-  if (order === null) return [...newestFirst];
-  const listed = new Set(newestFirst);
-  const placed = order.filter((id) => listed.has(id));
-  const known = new Set(placed);
-  const unplaced = newestFirst.filter((id) => !known.has(id));
-  return [...unplaced.filter(isNew), ...placed, ...unplaced.filter((id) => !isNew(id))];
-}
-
-/** `shown`, the cards as ordered, with those of the user's order that aren't loaded in their places, so moving a card
- * doesn't lose them. */
-export function withUnloaded(shown: readonly string[], order: readonly string[] | null): string[] {
-  const placed = new Set(order);
-  const first = shown.findIndex((id) => placed.has(id));
-  if (order === null || first < 0) return [...shown, ...(order ?? [])];
-  return [...shown.slice(0, first), ...order, ...shown.slice(first).filter((id) => !placed.has(id))];
-}
-
-/** What a drop on `target`, past its middle when `after`, puts things before: `target`, or the one after it (null at
- * the end). */
-export function beforeOf(list: readonly string[], target: string, after: boolean): string | null {
-  if (!after) return target;
-  return list[list.indexOf(target) + 1] ?? null;
-}
-
-/** `all`, the cards as ordered (`withUnloaded`), with `id` moved before `before` (to the end for null) at `now` (ms). */
-export function movedCard(layout: Layout, all: readonly string[], id: string, before: string | null, now: number): Layout {
-  return { ...layout, order: placed(all, id, before), orderedAt: now };
-}
-
-/** Back to newest activity first. */
-export function unordered(layout: Layout): Layout {
-  return { ...layout, order: null, orderedAt: null };
+/** A conversation's name as a card (`name` of <lo9i-card>), from its id, whose end tells it from any other.
+ * core/settings_cards.py forgets a deleted one's by the same. */
+export function cardName(threadId: string): string {
+  return `c${threadId.replace(/[^A-Za-z0-9_-]/g, "_").slice(-63)}`;
 }
 
 /** Every conversation shown together, group by group. */
@@ -218,8 +180,8 @@ export function expandedOn(layout: Layout, current: string): Layout {
 
 /** What's kept of `layout`: everything but the one full screen. */
 export function serialized(layout: Layout): string {
-  const { view, order, orderedAt, groups, shares, arrange } = canonical(layout);
-  return JSON.stringify({ view, order, orderedAt, groups, shares, arrange });
+  const { view, order, groups, shares, arrange } = canonical(layout);
+  return JSON.stringify({ view, order, groups, shares, arrange });
 }
 
 /** The layout kept as `text`; the initial one for nothing, or for what isn't one (an older or broken record), part
@@ -235,7 +197,6 @@ export function parsed(text: string | null): Layout {
   return canonical({
     view: kept.view === "cards" ? "cards" : "list",
     order: isStrings(kept.order) ? kept.order : null,
-    orderedAt: typeof kept.orderedAt === "number" ? kept.orderedAt : null,
     ...keptGroups(kept),
     arrange: kept.arrange === "stacked" ? "stacked" : "side",
     maximized: null,
@@ -336,13 +297,6 @@ function canonical(layout: Layout): Layout {
 function fitted(shares: readonly (number | undefined)[], count: number): number[] {
   const known = shares.length === count && shares.every((s) => typeof s === "number" && s > 0);
   return known ? normalized(shares as number[]) : Array.from({ length: count }, () => 1 / count);
-}
-
-/** `list` with `id` moved before `before`, or to the end for null or one that isn't there. */
-function placed(list: readonly string[], id: string, before: string | null): string[] {
-  const rest = list.filter((x) => x !== id);
-  const at = before !== null && rest.includes(before) ? rest.indexOf(before) : rest.length;
-  return [...rest.slice(0, at), id, ...rest.slice(at)];
 }
 
 function normalized(shares: readonly number[]): number[] {

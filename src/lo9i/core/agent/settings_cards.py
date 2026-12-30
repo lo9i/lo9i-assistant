@@ -1,4 +1,4 @@
-"""The layout the user gave the cards of Settings' tabs (core/settings_cards.py)."""
+"""The layout the user gave the cards of the app's pages and Settings' tabs (core/settings_cards.py)."""
 
 from lo9i.core import settings_cards
 from lo9i.core.agent.base import ServiceBase

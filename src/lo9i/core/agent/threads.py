@@ -4,7 +4,7 @@ from pathlib import Path
 
 from langchain_core.messages import AIMessage
 
-from lo9i.core import conversations, inbox, notifications
+from lo9i.core import conversations, inbox, notifications, settings_cards
 from lo9i.core.agent.archive import ArchiveMixin
 from lo9i.core.agent.session import Session
 from lo9i.core.agent.thread_files import ThreadFilesMixin, referenced
@@ -122,6 +122,7 @@ class ThreadsMixin(ArchiveMixin, ThreadFilesMixin):
             await self._forget_channel_pointers(user_id, thread_id)
             await inbox.forget(self._storage.store, user_id, thread_id)
             await pinned.forget(self._storage.store, user_id, thread_id)
+            await settings_cards.forget_conversation(self._storage.store, user_id, thread_id)
             await relevant.forget(self._storage.store, user_id, thread_id)
             await own_model.forget(self._storage.store, user_id, thread_id)
             await summaries.forget(self._storage.store, user_id, thread_id)

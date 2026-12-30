@@ -496,6 +496,55 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+/* In one whose rows are picked, to show in the card beside it: its header stays while they scroll (lib/ui/Card.svelte). */
+.data-table--picks thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.data-table--picks tbody tr {
+  cursor: pointer;
+}
+.data-table--picks tbody tr.selected {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+.data-table--picks tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+/* A row's name, which picks the row: a button that reads as text. */
+.data-table--picks .row-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+/* What a table says when it has no rows, over its card's whole width. */
+.pad {
+  padding: 24px;
+}
+/* What's known of the thing shown: each term with its value at the right. */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  align-items: baseline;
+}
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* A page of cards (lib/ui/CardGrid.svelte). */
+.cards-page {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 16px 16px;
+}
+
 /* Markdown from the assistant */
 .prose > :first-child {
   margin-top: 0;

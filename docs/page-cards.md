@@ -1,9 +1,11 @@
 # Cards
 
-lo9i's cards are one feature, the same on Home, in every tab of Settings and in every plugin's page: cards in their grid,
+lo9i's cards are one feature, the same on every page of the app (Home, Chat's list, Jobs, each tab of Settings…) and in every
+plugin's page: cards in their grid,
 which the user moves, sets the width of and collapses, their layout kept by lo9i, so it's the same in every browser and after
 a reload, with a way back to the original one. A card always comes with its grid, and a page with cards has all of it:
-there's no card on its own, and nothing turns a part of it off. Don't build a card, a grid or a collapsing part in a plugin.
+there's no card on its own, and nothing turns a part of it off. A box a page draws itself (`.surface--glass`, `.card`, `.tile`) is a
+card outside this feature: don't. What's in a card is rows, tables and fields, not more boxes.
 
 It's two custom elements, `<lo9i-card>` and `<lo9i-cards>`, in plain JavaScript (`src/lo9i/daemon/page_assets/card.js`): a
 page loads it from `/_lo9i/card.js`, and the web app builds the same file in (`clients/web/src/lib/card.ts`). What a card
@@ -61,8 +63,29 @@ The order in the page is the layout it comes with. A card the user never placed 
 and one that isn't there now (an empty list) keeps its place for when it comes back.
 
 A `<lo9i-card>` goes right in a `<lo9i-cards>`, with no element between them: anywhere else it can't be moved, resized or
-collapsed, and the browser's console says it's a mistake. One card alone in a page has a grid too. With `scrolls`, its content
-scrolls under the title bar when the page limits the card's height.
+collapsed, and the browser's console says it's a mistake. One card alone in a page has a grid too.
+
+With `scrolls`, the card is never taller than the window and its content scrolls under the title bar (on a narrow screen, the
+page does); for a list that loads more as it's scrolled, a `scroll` event is sent on the card itself. `class="lined"` puts a line
+under the title bar, for a `flush` one.
+
+A list and the details of what's picked in it are two cards of one grid:
+
+```html
+<lo9i-cards key="customers">
+  <lo9i-card name="customers" heading="Customers" columns="rest" flush scrolls class="lined">
+    <span slot="actions" class="pill">12</span>
+    <table class="data-table">…</table>
+  </lo9i-card>
+  <lo9i-card name="customer" heading="Ada" class="details">
+    <dl>…</dl>
+    <div class="actions">…</div>
+  </lo9i-card>
+</lo9i-cards>
+```
+
+What's in a card is laid out by the card's width, which the user sets: `@container card (max-width: …)`, not `@media`.
+`.hide-narrow` and `.hide-sm` hide in one of up to 560px too.
 
 ## What the user gets
 
@@ -101,8 +124,9 @@ the cards in its `detail`, and **Use the original layout** as a `layoutreset` ev
 
 - Home (`clients/web/src/routes/home/+page.svelte`) keeps it in its sections (`laidOut` and `layoutOf` in `lib/home.ts`); going
   back (`DELETE /home/layout`) keeps the sections, the built-in ones first.
-- Settings: each tab's cards (`Card.svelte`) are in a `CardGrid.svelte` with the tab's id, a Store record per tab
-  (`core/settings_cards.py`; `GET /settings/cards`, `PUT` and `DELETE /settings/cards/<tab>`).
+- Every other page, and each tab of Settings: its cards (`Card.svelte`) are in a `CardGrid.svelte` with an id of its own, a Store
+  record each (`core/settings_cards.py`; `GET /settings/cards`, `PUT` and `DELETE /settings/cards/<id>`). In Chat's list as cards
+  each conversation is one, forgotten with the conversation.
 
 `clients/web/src/lib/card.test.ts` tests both elements. Installed pages use these attributes, slots and parts, so none is
 renamed or removed.

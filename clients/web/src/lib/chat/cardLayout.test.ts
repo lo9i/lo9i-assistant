@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  beforeOf,
   besideOf,
+  cardName,
   columnsOf,
   docked,
   edgeOf,
@@ -10,8 +10,6 @@ import {
   initial,
   MAX_PANES,
   MIN_SHARE,
-  movedCard,
-  ordered,
   parsed,
   rearranged,
   replacedPane,
@@ -21,8 +19,6 @@ import {
   restored,
   serialized,
   toggledMax,
-  unordered,
-  withUnloaded,
   withoutPane,
   type Layout,
 } from "./cardLayout";
@@ -38,49 +34,10 @@ const two = docked(initial, "a", "b", "right");
 // The page split in half, b and c stacked in the right half.
 const three = docked(two, "b", "c", "bottom");
 
-describe("card order", () => {
-  it("is newest activity first until the user drags a card", () => {
-    expect(ordered(["c", "b", "a"], null)).toEqual(["c", "b", "a"]);
-  });
-
-  it("keeps the order the user dragged, with conversations new since first and those gone left out", () => {
-    expect(ordered(["d", "c", "b", "a"], ["a", "gone", "c", "b"])).toEqual(["d", "a", "c", "b"]);
-  });
-
-  it("moves a card before another, or to the end", () => {
-    const shown = ["a", "b", "c", "d"];
-    expect(movedCard(initial, shown, "d", "b", 1).order).toEqual(["a", "d", "b", "c"]);
-    expect(movedCard(initial, shown, "a", "c", 1).order).toEqual(["b", "a", "c", "d"]);
-    expect(movedCard(initial, shown, "b", null, 1).order).toEqual(["a", "c", "d", "b"]);
-    expect(movedCard(initial, shown, "b", "b", 1).order).toEqual(["a", "c", "d", "b"]);
-  });
-
-  it("drops before the card pointed at, or after it past its middle", () => {
-    expect(beforeOf(["a", "b", "c"], "b", false)).toBe("b");
-    expect(beforeOf(["a", "b", "c"], "b", true)).toBe("c");
-    expect(beforeOf(["a", "b", "c"], "c", true)).toBeNull();
-  });
-
-  it("goes back to newest first", () => {
-    expect(unordered(movedCard(initial, ["a", "b"], "a", null, 1)).order).toBeNull();
-  });
-});
-
-describe("card order while only the latest conversations are loaded", () => {
-  it("puts older ones the user never placed at the end, not among the new", () => {
-    expect(ordered(["new", "b", "a", "old"], ["a", "b"], (id) => id === "new")).toEqual(["new", "a", "b", "old"]);
-  });
-
-  it("keeps the placed ones that aren't loaded when a card is moved", () => {
-    const order = ["a", "unloaded", "b"];
-    const all = withUnloaded(["new", "a", "b", "old"], order);
-    expect(all).toEqual(["new", "a", "unloaded", "b", "old"]);
-    expect(movedCard({ ...initial, order }, all, "b", "a", 7)).toMatchObject({
-      order: ["new", "b", "a", "unloaded", "old"],
-      orderedAt: 7,
-    });
-    expect(withUnloaded(["a", "b"], null)).toEqual(["a", "b"]);
-    expect(withUnloaded(["c"], ["gone"])).toEqual(["c", "gone"]);
+describe("a conversation's card", () => {
+  it("is named after its id, in what a card's name may have, by its end when it's long", () => {
+    expect(cardName("owner:4f2a")).toBe("cowner_4f2a");
+    expect(cardName(`${"x".repeat(80)}:1`)).toBe(`c${"x".repeat(61)}_1`);
   });
 });
 
@@ -251,7 +208,7 @@ describe("full screen", () => {
 
 describe("keeping the layout", () => {
   it("reads back what it kept, but the one full screen", () => {
-    const layout: Layout = { ...resizedGroups(three, 0, 0.1), view: "cards", order: ["b", "a"], orderedAt: 5, maximized: "a" };
+    const layout: Layout = { ...resizedGroups(three, 0, 0.1), view: "cards", order: ["b", "a"], maximized: "a" };
     expect(parsed(serialized(layout))).toEqual({ ...layout, maximized: null });
   });
 

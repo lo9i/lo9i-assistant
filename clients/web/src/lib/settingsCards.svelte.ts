@@ -1,5 +1,6 @@
-// How the user laid out the cards of Settings' tabs: one list for the whole app, kept by the daemon, so a tab shows the
-// same after a reload and in every browser. Read as the app opens, so a tab shows its cards where they are at once.
+// How the user laid out the cards of the app's pages, each of Settings' tabs included (a `tab` here is any of them): one
+// list for the whole app, kept by the daemon, so a page shows the same after a reload and in every browser. Read as the app
+// opens, so a page shows its cards where they are at once. Home's go with its sections.
 import { getContext, setContext } from "svelte";
 import type { SettingsCardsGroup } from "./api/client";
 import type { CardLayout } from "./card";
@@ -56,7 +57,7 @@ export class SettingsCards {
 
 const KEY = Symbol("settingsCards");
 
-/** Call in the app shell's setup; Settings' tabs take it with useSettingsCards. */
+/** Call in the app shell's setup; CardGrid takes it with useSettingsCards. */
 export function provideSettingsCards(): void {
   const { client, notices } = useDaemon();
   const list = resource((c) => c.settingsCards.layouts(), ["settings_cards"]);

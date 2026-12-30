@@ -15,7 +15,9 @@ from lo9i.core.attachments import Attachment
 from lo9i.core.background_subagents import records as subagent_records
 from lo9i.core.config import settings
 from lo9i.core.events import Error
+from lo9i.core.mcp.page_cards import PageCard
 from lo9i.core.memoryless import REFUSED
+from lo9i.core.settings_cards import conversation_card
 from tests.conftest import collect
 
 # In what the user, the assistant and its tools say: nothing on disk may hold it once the conversation is gone.
@@ -133,9 +135,13 @@ async def test_deleting_or_closing_one_leaves_nothing_of_it(service, script):
         await collect(service.send(session, f"{MARK}?", [NOTE]))
         await _settled(service)
         assert _held(MARK)
+        # Laid out among Chat's cards.
+        cards = [PageCard(id=conversation_card(session.thread_id), columns=2), PageCard(id="cother", columns=0)]
+        await service.save_settings_cards("owner", "conversation-cards", cards)
         await end("owner", session.thread_id)
         await _settled(service)
         assert _held(MARK) == [] and _held(session.thread_id) == []
+        assert await service.settings_cards("owner") == {"conversation-cards": cards[1:]}
         assert await conversations.anonymous(service.store, "owner") == []
 
 

@@ -14,6 +14,15 @@ vi.mock("$lib/ui/chat/ConversationPreview.svelte", () => ({
   default: (_anchor: unknown, props: { conversation: Conversation | null }) => void (preview.props = props),
 }));
 
+const layouts = vi.hoisted(() => ({ cards: null as { id: string }[] | null, keep: vi.fn() }));
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ layout: () => layouts.cards, keep: layouts.keep }) }));
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe(): void {}
+    disconnect(): void {}
+  },
+);
 const cards = vi.hoisted(() => ({ shown: [] as string[] }));
 vi.mock("$lib/ui/chat/board/ConversationCard.svelte", () => ({
   default: (_anchor: unknown, props: { title: string }) => void cards.shown.push(props.title),
@@ -53,9 +62,11 @@ const daemon = {
 
 /** Scrolls the list, its end left `away` pixels below what shows of it. */
 function scroll(away: number): void {
-  const area = document.querySelector(".scroll")!;
-  area.querySelector<HTMLElement>("p.end")!.getBoundingClientRect = () => ({ top: away }) as DOMRect;
-  area.dispatchEvent(new Event("scroll"));
+  const end = document.querySelector<HTMLElement>("p.end")!;
+  end.getBoundingClientRect = () => ({ top: away }) as DOMRect;
+  // The table's card scrolls; the cards view, the page.
+  const card = end.closest("lo9i-card");
+  (card?.shadowRoot?.querySelector(".body") ?? document.body).dispatchEvent(new Event("scroll"));
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -144,17 +155,20 @@ describe("the list of conversations", () => {
 });
 
 describe("the conversations as cards", () => {
-  it("load as the list does, the user's order first and older ones they never placed after it", async () => {
-    conversationLayout.change({ ...initial, view: "cards", order: ["t2", "t30", "t0"], orderedAt: Date.parse("2026-06-01") });
-    all.unshift(conversation(99, { title: "New", started_at: "2026-07-01" }));
+  it("load as the list does, newest first, the order this browser kept before handed to the daemon once", async () => {
+    conversationLayout.change({ ...initial, view: "cards", order: ["t2", "t30"] });
     cards.shown = [];
     page = mount(PageWithDaemon, { target: document.body, props: { daemon } });
     flushSync();
     await vi.waitFor(() => expect(cards.shown).toHaveLength(20));
-    expect(cards.shown.slice(0, 4)).toEqual(["New", "Talk 2", "Talk 0", "Talk 1"]);
+    expect(cards.shown.slice(0, 2)).toEqual(["Talk 0", "Talk 1"]);
+    const card = (id: string) => ({ id, columns: 0, collapsed: false });
+    expect(layouts.keep.mock.calls).toEqual([["conversation-cards", [card("ct2"), card("ct30")]]]);
+    expect(conversationLayout.current.order).toBeNull();
+    scroll(9999);
+    await settle();
+    expect(cards.shown).toHaveLength(20);
     scroll(0);
     await vi.waitFor(() => expect(cards.shown).toHaveLength(40));
-    const slots = document.querySelectorAll(".slot");
-    expect(slots).toHaveLength(40);
   });
 });

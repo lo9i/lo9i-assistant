@@ -8,6 +8,8 @@
   import { localTime } from "$lib/health";
   import { t } from "$lib/i18n.svelte";
   import { runQuery } from "$lib/jobs";
+  import Card from "$lib/ui/Card.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import Confirm from "$lib/ui/Confirm.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import ListEnd from "$lib/ui/ListEnd.svelte";
@@ -84,22 +86,18 @@
   {/snippet}
 </TopBar>
 
-<div class="screen">
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("notificationsPage.title")}</h2>
-        <p class="text-meta">{t("notificationsPage.hint")}</p>
-      </div>
-      {#if notifications.loaded}<span class="pill">{notifications.items.length}{notifications.done ? "" : "+"}</span>{/if}
-    </header>
-    <div class="scroll">
+<div class="cards-page">
+  <CardGrid tab="notifications" label={t("nav.notifications")}>
+    <Card id="notifications" title={t("notificationsPage.title")} sub={t("notificationsPage.hint")} columns="rest" flush scrolls>
+      {#snippet status()}
+        {#if notifications.loaded}<span class="pill">{notifications.items.length}{notifications.done ? "" : "+"}</span>{/if}
+      {/snippet}
       {#if notifications.error && !notifications.items.length}
         <p class="error-text pad">{notifications.error}</p>
       {:else if notifications.loaded && !notifications.items.length}
         <EmptyState icon={ListChecks} title={t("notificationsPage.none")} text={t("notificationsPage.noneHint")} />
       {:else if shown}
-        <table class="data-table">
+        <table class="data-table data-table--picks">
           <thead
             ><tr
               ><th>{t("notificationsPage.about")}</th><th>{t("notificationsPage.what")}</th><th class="hide-narrow">{t("alerts.when")}</th
@@ -124,19 +122,15 @@
         </table>
         <ListEnd list={notifications} />
       {/if}
-    </div>
-  </section>
-
-  <div class="column">
+    </Card>
     {#if shown}
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading">{shown.title}</h2>
+      <Card id="notification" title={shown.title}>
+        {#snippet status()}
           <span class="pill" class:pill--danger={!shown.ok}
             >{shown.ok ? t("notificationsPage.done") : t("notificationsPage.needsLook")}</span
           >
-        </header>
-        <dl>
+        {/snippet}
+        <dl class="facts">
           <dt class="micro-label">{t("alerts.kind")}</dt>
           <dd>{kind(shown)}</dd>
           <dt class="micro-label">{t("alerts.when")}</dt>
@@ -159,13 +153,13 @@
           {/if}
           <button class="btn btn--ghost btn--sm" onclick={() => dismiss(shown)}>{t("common.dismiss")}</button>
         </div>
-      </section>
+      </Card>
     {:else}
-      <section class="details surface--glass">
+      <Card id="notification" title={t("nav.notifications")}>
         <EmptyState icon={ListChecks} title={t("notificationsPage.noneSelected")} text={t("notificationsPage.noneSelectedHint")} />
-      </section>
+      </Card>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 {#if clearing}
@@ -178,66 +172,6 @@
 {/if}
 
 <style>
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    padding: 0 16px 8px;
-    height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-  /* The table takes three quarters of the width, the notification the rest. */
-  .table-card {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .column {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
-  }
-  .data-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  .pad {
-    padding: 24px;
-  }
-  tr {
-    cursor: pointer;
-  }
-  tr.selected {
-    background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  }
-  tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--color-accent);
-  }
   tr.failed td:first-child .row-button {
     color: var(--color-danger);
   }
@@ -248,14 +182,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .row-button {
-    border: 0;
-    background: none;
-    padding: 0;
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
-  }
+  /* A plugin's icon before the name. */
   .row-button {
     display: inline-flex;
     align-items: center;
@@ -265,30 +192,6 @@
     display: inline-flex;
     color: var(--color-text-muted);
   }
-  .details {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 16px;
-    margin: 0;
-    align-items: baseline;
-  }
-  dd {
-    margin: 0;
-    text-align: right;
-  }
   .text {
     margin: 0;
     white-space: pre-wrap;
@@ -297,17 +200,5 @@
   .actions {
     display: flex;
     gap: 8px;
-  }
-  /* Stacked, the page scrolls: each part takes its own height instead of a share of the screen. */
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .table-card,
-    .column {
-      flex: none;
-    }
   }
 </style>

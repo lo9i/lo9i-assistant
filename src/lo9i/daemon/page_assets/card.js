@@ -124,7 +124,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 .body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
 :host([flush]) .body { gap: 0; padding: 0; }
 /* The browser's own margins go, for the gap; one the page sets stays. */
-.body ::slotted(*) { margin-block: 0; }
+.body ::slotted(*), .titles ::slotted(*) { margin-block: 0; }
 .resize { position: absolute; z-index: 2; top: 16px; bottom: 16px; right: 0; width: 10px; cursor: ew-resize; touch-action: none; outline: none; }
 .resize.wider { cursor: e-resize; }
 .resize.narrower { cursor: w-resize; }
@@ -517,6 +517,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       edge.addEventListener("pointerdown", (e) => this.grid?.resizeStart(e, this.name));
       edge.addEventListener("keydown", (e) => this.grid?.resizeBy(e, this.name));
       this.parts.title.addEventListener("slotchange", () => this.draw());
+      // Its own scrolling (`scrolls`) isn't heard outside it: it's said again on the card, for a list that loads as it's scrolled.
+      this.parts.body.addEventListener("scroll", () => this.dispatchEvent(new Event("scroll")));
     }
 
     get name() {

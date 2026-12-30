@@ -3,8 +3,8 @@
   import type { HTMLAttributes } from "svelte/elements";
   import "$lib/card";
 
-  // A card of Settings: lo9i's card (<lo9i-card>, docs/page-cards.md), right in its tab's CardGrid, which moves, resizes and
-  // collapses it. Its layout is kept by its `id`, so each card has one of its own that never changes.
+  // A card of the app's pages: lo9i's card (<lo9i-card>, docs/page-cards.md), right in its page's CardGrid, which moves,
+  // resizes and collapses it. Its layout is kept by its `id`, so each card has one of its own that never changes.
   type Props = Omit<HTMLAttributes<HTMLElement>, "title"> & {
     id: string;
     title: string;

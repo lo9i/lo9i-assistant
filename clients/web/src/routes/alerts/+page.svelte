@@ -8,6 +8,8 @@
   import { doctorProblem } from "$lib/doctor";
   import { localTime } from "$lib/health";
   import { t, type Key } from "$lib/i18n.svelte";
+  import Card from "$lib/ui/Card.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import Confirm from "$lib/ui/Confirm.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
@@ -100,22 +102,16 @@
   />
 {/if}
 
-<div class="screen">
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("alerts.title")}</h2>
-        <p class="text-meta">{t("alerts.hint")}</p>
-      </div>
-      {#if alerts.data}<span class="pill">{alerts.data.length}</span>{/if}
-    </header>
-    <div class="scroll">
+<div class="cards-page">
+  <CardGrid tab="alerts" label={t("nav.alerts")}>
+    <Card id="alerts" title={t("alerts.title")} sub={t("alerts.hint")} columns="rest" flush scrolls>
+      {#snippet status()}{#if alerts.data}<span class="pill">{alerts.data.length}</span>{/if}{/snippet}
       {#if alerts.error}
         <p class="error-text pad">{alerts.error}</p>
       {:else if alerts.data?.length === 0}
         <EmptyState icon={CircleCheck} title={t("alerts.nothing")} text={t("alerts.nothingHint")} />
       {:else if alerts.data && alert}
-        <table class="data-table">
+        <table class="data-table data-table--picks">
           <thead
             ><tr
               ><th>{t("alerts.name")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th>{t("alerts.problem")}</th><th
@@ -135,17 +131,11 @@
           </tbody>
         </table>
       {/if}
-    </div>
-  </section>
-
-  <div class="column">
+    </Card>
     {#if alert}
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading">{label(alert)}</h2>
-          <span class="pill pill--danger">{pill(alert)}</span>
-        </header>
-        <dl>
+      <Card id="alert" title={label(alert)}>
+        {#snippet status()}<span class="pill pill--danger">{pill(alert)}</span>{/snippet}
+        <dl class="facts">
           <dt class="micro-label">{t("alerts.kind")}</dt>
           <dd>{kind(alert)}</dd>
           <dt class="micro-label">{t("alerts.problem")}</dt>
@@ -158,107 +148,16 @@
           <a class="btn btn--neutral btn--sm" href={href(alert)}>{t("common.open")}</a>
           <button class="btn btn--ghost btn--sm" onclick={() => dismiss(alert)}>{t("common.dismiss")}</button>
         </div>
-      </section>
+      </Card>
     {:else}
-      <section class="details surface--glass">
+      <Card id="alert" title={t("nav.alerts")}>
         <EmptyState icon={Bell} title={t("alerts.noneSelected")} text={t("alerts.noneSelectedHint")} />
-      </section>
+      </Card>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 <style>
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    padding: 0 16px 8px;
-    height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-  /* The table takes three quarters of the width, the alert the rest. */
-  .table-card {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .column {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
-  }
-  .data-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  .pad {
-    padding: 24px;
-  }
-  tr {
-    cursor: pointer;
-  }
-  tr.selected {
-    background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  }
-  tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--color-accent);
-  }
-  .row-button {
-    border: 0;
-    background: none;
-    padding: 0;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .details {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 16px;
-    margin: 0;
-    align-items: baseline;
-  }
-  dd {
-    margin: 0;
-    text-align: right;
-  }
   .error {
     margin: 0;
     padding: 12px;
@@ -274,17 +173,5 @@
   .actions {
     display: flex;
     gap: 8px;
-  }
-  /* Stacked, the page scrolls: each part takes its own height instead of a share of the screen. */
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .table-card,
-    .column {
-      flex: none;
-    }
   }
 </style>

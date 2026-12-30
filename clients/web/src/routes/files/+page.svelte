@@ -8,6 +8,8 @@
   import { pageWithFiles, stillShown, ticked, tickedAll } from "$lib/fileSelection";
   import { size, source, when } from "$lib/files";
   import { t } from "$lib/i18n.svelte";
+  import Card from "$lib/ui/Card.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FilePreview from "$lib/ui/FilePreview.svelte";
   import Pager from "$lib/ui/Pager.svelte";
@@ -108,45 +110,39 @@
 
 <TopBar title={t("nav.files")} />
 
-<div class="screen">
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("files.title")}</h2>
-        <p class="text-meta">{t("files.hint")}</p>
-      </div>
-      <div class="tools">
+<div class="cards-page">
+  <CardGrid tab="files" label={t("nav.files")}>
+    <Card id="files" title={t("files.title")} sub={t("files.hint")} columns="rest" flush scrolls>
+      {#snippet status()}
         <SearchField bind:value={query} label={t("files.search")} />
         {#if listing.data}<span class="pill">{total}</span>{/if}
-      </div>
-    </header>
-    {#if confirming}
-      {@const asked = confirming}
-      <div class="action-bar confirming" role="status">
-        <div>
-          <strong class="text-label">{question(asked)}</strong>
-          <p class="text-meta">{t("files.deleteText")}</p>
+      {/snippet}
+      {#if confirming}
+        {@const asked = confirming}
+        <div class="action-bar confirming" role="status">
+          <div>
+            <strong class="text-label">{question(asked)}</strong>
+            <p class="text-meta">{t("files.deleteText")}</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn--ghost btn--sm" disabled={deleting} onclick={() => (confirming = null)}>{t("common.cancel")}</button>
+            <button class="btn btn--danger btn--sm" disabled={deleting} onclick={() => deleteConfirmed(asked)}>
+              <Trash2 size={14} />
+              {deleting ? t("files.deleting") : t("common.delete")}
+            </button>
+          </div>
         </div>
-        <div class="actions">
-          <button class="btn btn--ghost btn--sm" disabled={deleting} onclick={() => (confirming = null)}>{t("common.cancel")}</button>
-          <button class="btn btn--danger btn--sm" disabled={deleting} onclick={() => deleteConfirmed(asked)}>
-            <Trash2 size={14} />
-            {deleting ? t("files.deleting") : t("common.delete")}
-          </button>
+      {:else if chosen.length}
+        <div class="action-bar" role="status">
+          <span class="text-label">{t("files.selected", { count: chosen.length })}</span>
+          <div class="actions">
+            <button class="btn btn--ghost btn--sm" onclick={() => (picks = [])}>{t("files.clearSelection")}</button>
+            <button class="btn btn--danger btn--sm" onclick={() => (confirming = chosen)}
+              ><Trash2 size={14} /> {t("files.deleteSelected")}</button
+            >
+          </div>
         </div>
-      </div>
-    {:else if chosen.length}
-      <div class="action-bar" role="status">
-        <span class="text-label">{t("files.selected", { count: chosen.length })}</span>
-        <div class="actions">
-          <button class="btn btn--ghost btn--sm" onclick={() => (picks = [])}>{t("files.clearSelection")}</button>
-          <button class="btn btn--danger btn--sm" onclick={() => (confirming = chosen)}
-            ><Trash2 size={14} /> {t("files.deleteSelected")}</button
-          >
-        </div>
-      </div>
-    {/if}
-    <div class="scroll">
+      {/if}
       {#if listing.error && !listing.data}
         <p class="error-text pad">{listing.error}</p>
       {:else if listing.data && !shown.length && page === 0}
@@ -156,7 +152,7 @@
           <EmptyState icon={Files} title={t("files.none")} text={t("files.noneHint")} />
         {/if}
       {:else if file}
-        <table class="data-table">
+        <table class="data-table data-table--picks">
           <thead>
             <tr>
               <th class="check">
@@ -215,17 +211,11 @@
           </tbody>
         </table>
       {/if}
-    </div>
-    {#if total > PAGE_SIZE}<Pager bind:page {total} size={PAGE_SIZE} />{/if}
-  </section>
-
-  <div class="column">
+      {#if total > PAGE_SIZE}<Pager bind:page {total} size={PAGE_SIZE} />{/if}
+    </Card>
     {#if file}
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading">{file.name}</h2>
-        </header>
-        <dl>
+      <Card id="file" title={file.name}>
+        <dl class="facts">
           <dt class="micro-label">{t("files.type")}</dt>
           <dd>{file.media_type}</dd>
           <dt class="micro-label">{t("files.size")}</dt>
@@ -238,84 +228,32 @@
           <dd><a href="{resolve('/conversations')}?c={file.thread_id}">{file.conversation || t("common.untitled")}</a></dd>
         </dl>
         <FilePreview {file} />
-      </section>
+      </Card>
     {:else}
-      <section class="details surface--glass">
+      <Card id="file" title={t("nav.files")}>
         <EmptyState icon={FileIcon} title={t("files.noneSelected")} text={t("files.pickOne")} />
-      </section>
+      </Card>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 <style>
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    padding: 0 16px 8px;
-    height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-  /* The table takes three quarters of the width, the file the rest. */
-  .table-card {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .column {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
-  }
-  .data-table thead th {
+  /* What's ticked, or the question before deleting it: over the table, in sight as it scrolls. */
+  .action-bar {
     position: sticky;
     top: 0;
-    z-index: 1;
-  }
-  .pad {
-    padding: 24px;
-  }
-  /* What's ticked, or the question before deleting it: between the toolbar and the table, so it stays in sight. */
-  .action-bar {
+    z-index: 2;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     padding: 10px 24px;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-    background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 6%, var(--color-bg-page));
   }
   .action-bar.confirming {
-    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 8%, var(--color-bg-page));
   }
   .action-bar p {
     margin: 2px 0 0;
@@ -359,60 +297,5 @@
   }
   .tool:hover:not(:disabled) {
     color: var(--color-danger);
-  }
-  tr {
-    cursor: pointer;
-  }
-  tr.selected {
-    background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  }
-  tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--color-accent);
-  }
-  .row-button {
-    border: 0;
-    background: none;
-    padding: 0;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .details {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 16px;
-    margin: 0;
-    align-items: baseline;
-  }
-  dd {
-    margin: 0;
-    text-align: right;
-  }
-  /* Stacked, the page scrolls: each part takes its own height instead of a share of the screen. */
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .table-card,
-    .column {
-      flex: none;
-    }
-    .action-bar {
-      flex-wrap: wrap;
-    }
   }
 </style>

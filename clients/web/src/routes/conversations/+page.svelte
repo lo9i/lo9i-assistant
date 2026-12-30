@@ -9,6 +9,7 @@
   import { conversationLayout } from "$lib/conversationLayout.svelte";
   import { external, pagedResource, resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import ConversationBoard from "$lib/ui/chat/board/ConversationBoard.svelte";
   import ConversationPreview from "$lib/ui/chat/ConversationPreview.svelte";
   import ConversationsTable from "$lib/ui/chat/ConversationsTable.svelte";
@@ -125,7 +126,7 @@
   {#if view === "cards"}
     <ConversationBoard {conversations} bind:query />
   {:else}
-    <div class="lists">
+    <CardGrid tab="conversations" label={t("nav.chat")}>
       <ConversationsTable
         {conversations}
         bind:query
@@ -142,7 +143,7 @@
         oncontinue={continueWith}
         ondelete={remove}
       />
-    </div>
+    </CardGrid>
   {/if}
 </div>
 
@@ -162,43 +163,7 @@
     color: var(--color-text-primary);
   }
   .screen {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
     /* As an open conversation: 10px from the sidebar, 8px from the right edge. */
-    padding: 0 8px 8px 0;
-    height: calc(100dvh - var(--top-bar-height));
-    margin-left: 10px;
-  }
-  .lists {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    /* The table takes the height of its rows, up to the screen; the preview keeps the full height. */
-    align-items: flex-start;
-    gap: 16px;
-  }
-  /* The table takes three quarters of the width, the preview the rest. */
-  .lists > :global(:first-child) {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-  }
-  .lists > :global(:last-child) {
-    flex: 1 1 0;
-    align-self: stretch;
-    min-width: 0;
-  }
-  @media (max-width: 900px) {
-    .lists {
-      flex-direction: column;
-      align-items: stretch;
-    }
-  }
-  @media (max-width: 680px) {
-    .screen {
-      padding: 0 8px 8px;
-      gap: 8px;
-    }
+    padding: 0 8px 16px 10px;
   }
 </style>

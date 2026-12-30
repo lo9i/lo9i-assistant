@@ -142,6 +142,13 @@ a.link:hover { text-decoration: underline; }
 :where(.plain) .card { padding: 12px 16px; }
 /* lo9i's card draws itself (card.js, docs/page-cards.md): nothing shows of one until it does. */
 lo9i-card:not(:defined), lo9i-cards:not(:defined) { visibility: hidden; }
+/* The user sets its width, so what's in it is laid out by it (@container card), not by the window's. */
+lo9i-card { container: card / inline-size; overflow-wrap: break-word; }
+/* A table's, or any list that may be long: up to the window's height, its content scrolling inside. */
+lo9i-card[scrolls] { max-height: calc(100dvh - 96px); }
+/* From edge to edge, its content starts under a line. */
+lo9i-card.lined:not([collapsed])::part(header) { border-bottom: 1px solid var(--color-divider); }
+lo9i-card.lined::part(body) { overflow-x: auto; }
 
 /* --- Buttons --- */
 
@@ -260,15 +267,16 @@ form.fields { display: flex; flex-direction: column; gap: 14px; }
 :where(.plain) .data-table td.status .pill { margin-left: 0; }
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data-table td.empty { cursor: default; text-align: center; padding: 32px 24px; }
-/* In .split, rows are picked and the header stays while they scroll. */
-:where(.split) .data-table th { position: sticky; top: 0; z-index: 1; }
-:where(.split) .data-table tr:has(.row-button) { cursor: pointer; }
+/* In a card (or in .split), rows are picked and the header stays while they scroll. */
+:where(.split, lo9i-card) .data-table th { position: sticky; top: 0; z-index: 1; }
+:where(.split, lo9i-card) .data-table tr:has(.row-button) { cursor: pointer; }
 /* A row's name, which picks the row: a button that reads as text. */
 .row-button { display: inline; border: 0; border-radius: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
 :where(.plain) .row-button { line-height: 1.2; }
 .row-button:hover { background: none; }
 
-/* .split holds a .table-card (three quarters of the width) and a .column of .details; each takes its content's height, up
+/* From before lo9i's cards, for the installed pages that still have it; a new one has a card with columns="rest" and one beside
+   it (docs/page-assets.md). .split holds a .table-card (three quarters of the width) and a .column of .details; each takes its content's height, up
    to the screen's, and scrolls inside. A page says how high .split is with --split-height; stacked on a narrow screen, the page scrolls. */
 .split { display: flex; align-items: flex-start; gap: 16px; height: var(--split-height, auto); }
 .split > * + * { margin-top: 0; }
@@ -284,6 +292,10 @@ form.fields { display: flex; flex-direction: column; gap: 14px; }
 .details dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; align-items: baseline; }
 :where(.details) dt { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .details dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* A card of details: its padding and its header are the card's. */
+lo9i-card.details { display: block; padding: 0; }
+lo9i-card.details[scrolls] { display: flex; gap: 0; }
 
 .details > .pill { align-self: flex-start; }
 .details .part { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--color-divider); }
@@ -344,6 +356,12 @@ dialog.modal::backdrop { background: color-mix(in srgb, #000 45%, transparent); 
   .split { flex-direction: column; align-items: stretch; height: auto; }
   :where(.split) .table-card, :where(.split) .column { flex: none; max-height: none; }
   .hide-narrow { display: none; }
+  lo9i-card[scrolls] { max-height: none; }
+}
+/* And in a card the user made narrow. */
+@container card (max-width: 560px) {
+  .hide-narrow, .hide-sm { display: none; }
+  .form-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
   .topbar { min-height: 44px; }

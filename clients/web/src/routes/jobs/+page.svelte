@@ -9,6 +9,8 @@
   import { t, type Key } from "$lib/i18n.svelte";
   import { markdown } from "$lib/markdown";
   import Markdown from "$lib/ui/Markdown.svelte";
+  import Card from "$lib/ui/Card.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import Confirm from "$lib/ui/Confirm.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
@@ -45,7 +47,7 @@
   };
 
   /** A run's status as shown. */
-  function status(value: string): string {
+  function statusName(value: string): string {
     return value in STATUSES ? t(STATUSES[value]) : value;
   }
 
@@ -88,22 +90,16 @@
 
 <TopBar title={t("jobsPage.title")} />
 
-<div class="screen" class:idle={!job}>
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("commands.jobs")}</h2>
-        <p class="text-meta">{t("jobsPage.hint")}</p>
-      </div>
-      <SearchField bind:value={query} label={t("jobsPage.search")} />
-    </header>
-    <div class="scroll">
+<div class="cards-page">
+  <CardGrid tab="jobs" label={t("jobsPage.title")}>
+    <Card id="jobs" title={t("commands.jobs")} sub={t("jobsPage.hint")} columns="rest" flush scrolls>
+      {#snippet status()}<SearchField bind:value={query} label={t("jobsPage.search")} />{/snippet}
       {#if jobs.error}
         <p class="error-text pad">{jobs.error}</p>
       {:else if jobs.data?.length === 0}
         <EmptyState icon={CalendarClock} title={t("jobsPage.none")} text={t("jobsPage.noneHint")} />
       {:else if jobs.data && job}
-        <table class="data-table">
+        <table class="data-table data-table--picks">
           <thead
             ><tr
               ><th>{t("tokens.job")}</th><th class="hide-narrow">{t("jobsPage.schedule")}</th><th>{t("jobsPage.state")}</th><th
@@ -128,7 +124,7 @@
                 </td>
                 <td class="hide-narrow">
                   <span class="state">
-                    <span class="status-dot" style:--tone={TONES[last(j)]}></span>{last(j) ? status(last(j)) : t("jobsPage.notRunYet")}
+                    <span class="status-dot" style:--tone={TONES[last(j)]}></span>{last(j) ? statusName(last(j)) : t("jobsPage.notRunYet")}
                   </span>
                 </td>
               </tr>
@@ -138,66 +134,58 @@
           </tbody>
         </table>
       {/if}
-    </div>
-  </section>
-
-  <div class="column">
+    </Card>
     {#if job}
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading">{label(job)}</h2>
+      <Card id="job" title={label(job)}>
+        {#snippet status()}
           <Toggle
             checked={job.enabled}
             label={job.enabled ? t("jobsPage.pause") : t("jobsPage.resume")}
             onchange={(on) => change(() => client.jobs.setEnabled(job.name, on))}
           />
-        </header>
+        {/snippet}
         <div class="prose task">{@html markdown(job.task)}</div>
-        <dl>
+        <dl class="facts">
           <dt class="micro-label">{t("jobsPage.schedule")}</dt>
           <dd>{every(job)}<span class="text-caption">{timing(job)}</span></dd>
           <dt class="micro-label">{t("jobsPage.state")}</dt>
           <dd>{jobState(job)}</dd>
           <dt class="micro-label">{t("jobsPage.lastRun")}</dt>
-          <dd>{last(job) ? status(last(job)) : t("jobsPage.notRunYet")}</dd>
+          <dd>{last(job) ? statusName(last(job)) : t("jobsPage.notRunYet")}</dd>
         </dl>
         <button class="btn btn--danger btn--sm delete" onclick={() => (confirming = true)}
           ><Trash2 size={14} />{t("jobsPage.delete")}</button
         >
-      </section>
-      <section class="runs-card surface--glass">
-        <h3 class="micro-label">{t("jobsPage.recentRuns")}</h3>
-        <p class="text-caption hint">{t("jobsPage.runsHint")}</p>
-        <div class="runs-scroll">
-          {#if runs.length === 0}
-            <EmptyState icon={History} title={t("jobsPage.notRunYetTitle")} text={t("jobsPage.notRunYetHint")} />
-          {:else}
-            <ul class="runs">
-              {#each runs as run (run.at)}
-                <li class:opened={run.at === opened}>
-                  <span class="status-dot" style:--tone={TONES[run.status]}></span>
-                  <div>
-                    <button class="run-button" aria-expanded={run.at === opened} onclick={() => toggle(run.at)}>
-                      {local(run.at, job.timezone)} · <strong>{status(run.status)}</strong>
-                    </button>
-                    {#if run.at === opened && reply?.at === run.at}
-                      <div class="prose reply"><Markdown text={reply.text} /></div>
-                    {:else if run.summary}
-                      <p class="text-meta">{run.summary}</p>
-                    {/if}
-                  </div>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      </section>
+      </Card>
+      <Card id="runs" title={t("jobsPage.recentRuns")} sub={t("jobsPage.runsHint")} scrolls>
+        {#if runs.length === 0}
+          <EmptyState icon={History} title={t("jobsPage.notRunYetTitle")} text={t("jobsPage.notRunYetHint")} />
+        {:else}
+          <ul class="runs">
+            {#each runs as run (run.at)}
+              <li class:opened={run.at === opened}>
+                <span class="status-dot" style:--tone={TONES[run.status]}></span>
+                <div>
+                  <button class="run-button" aria-expanded={run.at === opened} onclick={() => toggle(run.at)}>
+                    {local(run.at, job.timezone)} · <strong>{statusName(run.status)}</strong>
+                  </button>
+                  {#if run.at === opened && reply?.at === run.at}
+                    <div class="prose reply"><Markdown text={reply.text} /></div>
+                  {:else if run.summary}
+                    <p class="text-meta">{run.summary}</p>
+                  {/if}
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </Card>
     {:else}
-      <section class="placeholder surface--glass">
+      <Card id="job" title={t("commands.jobs")}>
         <EmptyState icon={CalendarClock} title={t("jobsPage.noneSelected")} text={t("jobsPage.noneSelectedHint")} />
-      </section>
+      </Card>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 {#if confirming && job}
@@ -213,136 +201,20 @@
 {/if}
 
 <style>
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    padding: 0 16px 8px;
-    height: calc(100dvh - var(--top-bar-height));
-    max-width: 1600px;
-    margin: 0 auto;
-  }
-  /* With no job to show (none yet), the row is as tall as the table and the placeholder matches it. */
-  .idle {
-    height: auto;
-    align-items: stretch;
-  }
-  .placeholder {
-    flex: 1;
-  }
-  /* The table takes three quarters of the width, the job the rest. */
-  .table-card {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .column {
-    flex: 1 1 0;
-    align-self: stretch;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
-  }
-  .data-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  .pad {
-    padding: 24px;
-  }
-  tr {
-    cursor: pointer;
-  }
-  tr.selected {
-    background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
-  }
-  tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--color-accent);
-  }
-  .row-button {
-    border: 0;
-    background: none;
-    padding: 0;
-    font-weight: 500;
-    cursor: pointer;
-  }
   .state {
     display: inline-flex;
     align-items: center;
     gap: 8px;
   }
-  .details {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
   .task {
     max-height: 30vh;
     overflow-y: auto;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px 16px;
-    margin: 0;
-    align-items: baseline;
-  }
-  dd {
-    margin: 0;
-    text-align: right;
   }
   dd .text-caption {
     display: block;
   }
   .delete {
     align-self: flex-start;
-  }
-  .runs-card {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-  }
-  h3 {
-    margin: 0;
-    padding: 16px 16px 0;
-  }
-  .runs-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
   }
   .runs {
     list-style: none;
@@ -363,10 +235,6 @@
   .runs li > div {
     min-width: 0;
   }
-  .hint {
-    margin: 4px 0 0;
-    padding: 0 16px;
-  }
   .run-button {
     border: 0;
     background: none;
@@ -379,19 +247,5 @@
   .reply {
     margin-top: 6px;
     overflow-wrap: anywhere;
-  }
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .table-card,
-    .column {
-      flex: none;
-    }
-    .runs-card {
-      min-height: 240px;
-    }
   }
 </style>
