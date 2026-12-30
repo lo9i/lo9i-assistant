@@ -9589,6 +9589,61 @@
         }
       }
     },
+    "/settings/plugin-router": {
+      "get": {
+        "summary": "Plugin Router Setting",
+        "operationId": "plugin_router_setting_settings_plugin_router_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginRouterSetting"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Set Plugin Router Setting",
+        "description": "400: an address that isn't one, no model, or a threshold outside 0 to 1.",
+        "operationId": "set_plugin_router_setting_settings_plugin_router_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginRouterSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginRouterSetting"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings/language": {
       "get": {
         "summary": "Language",
@@ -16824,6 +16879,32 @@
         },
         "type": "object",
         "title": "PluginIcon"
+      },
+      "PluginRouterSetting": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": "http://localhost:11434"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": "d1"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold",
+            "default": 0.3
+          }
+        },
+        "type": "object",
+        "title": "PluginRouterSetting"
       },
       "PluginSettings": {
         "properties": {

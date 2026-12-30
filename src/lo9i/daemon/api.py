@@ -168,6 +168,7 @@ from lo9i.core.mcp.badges import PluginBadges
 from lo9i.core.mcp.owner_approval import NotApprovedError
 from lo9i.core.memory.about_you import HelpTopic, ReplyLength
 from lo9i.core.memory.profile import MAX_ITEMS, Section
+from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
 from lo9i.core.proactive.schedule import Work
 from lo9i.core.repositories import contents, listed
 from lo9i.core.repositories.known import EXTRAS
@@ -877,6 +878,7 @@ def create_app(
     add_plugin_call_routes(app, service)
     _add_log_level_routes(app, service)
     _add_dispatch_routes(app, service)
+    _add_plugin_router_routes(app, service)
     _add_language_routes(app, service)
     _add_model_routes(app, service)
     _add_usage_routes(app, service)
@@ -2918,6 +2920,22 @@ def _add_dispatch_routes(app: FastAPI, service: AssistantService) -> None:
         try:
             return await service.set_dispatch_setting(body)
         except DispatchSettingError as e:
+            raise HTTPException(400, message(e)) from e
+
+
+def _add_plugin_router_routes(app: FastAPI, service: AssistantService) -> None:
+    """Loading the plugins a message probably needs before the model answers (core/plugin_router/)."""
+
+    @app.get("/settings/plugin-router")
+    async def plugin_router_setting() -> PluginRouterSetting:
+        return await service.plugin_router_setting()
+
+    @app.put("/settings/plugin-router")
+    async def set_plugin_router_setting(body: PluginRouterSetting) -> PluginRouterSetting:
+        """400: an address that isn't one, no model, or a threshold outside 0 to 1."""
+        try:
+            return await service.set_plugin_router_setting(body)
+        except PluginRouterSettingError as e:
             raise HTTPException(400, message(e)) from e
 
 

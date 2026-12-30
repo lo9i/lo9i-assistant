@@ -1,6 +1,7 @@
-from textual.widgets import Button, Input, Label, Markdown, Select
+from textual.widgets import Button, Input, Label, Markdown, Select, Switch
 
 from lo9i.core.conversation.dispatch_setting import DispatchSetting
+from lo9i.core.plugin_router.setting import PluginRouterSetting
 from lo9i_terminal.tui.screens import ModelSection
 from tests.terminal.conftest import wait_for, wait_for_section
 
@@ -84,3 +85,18 @@ async def test_the_confidence_to_continue_a_conversation_is_set(app, client):
         confidence.value = "0.6"
         screen.query_one("#dispatch-save", Button).press()
         await wait_for(pilot, lambda: client.model.dispatching == DispatchSetting(0.6))
+
+
+async def test_the_plugin_router_is_turned_on(app, client):
+    async with app.run_test(size=(110, 70)) as pilot:
+        screen = await _open(pilot, app)
+        threshold = screen.query_one("#plugin-router-threshold", Input)
+        await wait_for(pilot, lambda: threshold.value == "0.3")
+        screen.query_one("#plugin-router-enabled", Switch).value = True
+        message = screen.query_one("#plugin-router-message", Label)
+        threshold.value = "3"
+        screen.query_one("#plugin-router-save", Button).press()
+        await wait_for(pilot, lambda: "from 0 to 1" in str(message.render()))
+        threshold.value = "0.4"
+        screen.query_one("#plugin-router-save", Button).press()
+        await wait_for(pilot, lambda: client.model.routing == PluginRouterSetting(enabled=True, threshold=0.4))

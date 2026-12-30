@@ -118,6 +118,7 @@ from lo9i.core.events import ApprovalRequired, Dispatched, Done, TextDelta, Tool
 from lo9i.core.integrations.email.providers import EmailProvider
 from lo9i.core.llm.choice import PROVIDERS as PROVIDERS_FOR_MODEL
 from lo9i.core.logs import COMPONENTS, LogEntry, LogFileInfo, LogOptions, LogPage, LogQuery
+from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
 from lo9i.core.repositories.known import EXTRAS
 from lo9i.core.setup_check import SetupCheck, SetupReport
 from lo9i.core.usage.limits import SpendingLimits, SpendingLimitsError
@@ -525,6 +526,7 @@ class FakeModel:
         self.state = _env_model()
         self.saved = None
         self.dispatching = DispatchSetting()
+        self.routing = PluginRouterSetting()
         self.backup_list: list[BackupModelStatus] = []
         # Groq's package isn't installed yet, to show what saving will do.
         self.list = [replace(p, installed=p.id != "groq") for p in PROVIDERS_FOR_MODEL]
@@ -569,6 +571,15 @@ class FakeModel:
     async def remove_backup(self, backup_id):
         self.backup_list = [b for b in self.backup_list if b.id != backup_id]
         return list(self.backup_list)
+
+    async def plugin_router(self):
+        return self.routing
+
+    async def set_plugin_router(self, setting):
+        if not 0 <= setting.threshold <= 1:
+            raise PluginRouterSettingError("The threshold goes from 0 to 1.")
+        self.routing = setting
+        return setting
 
     async def set_dispatch(self, setting):
         if not 0 <= setting.confidence <= 1:

@@ -4,7 +4,8 @@ first time, then asks each model to answer once, so a wrong key or model id show
 values are typed here and go straight to the daemon; they're never shown again.
 
 Below them, how sure the worker model has to be that a message in the inbox continues a conversation for it
-to go there; below that, it starts a new one (core/conversation/dispatch_setting.py)."""
+to go there; below that, it starts a new one (core/conversation/dispatch_setting.py); and the plugin router's
+settings (tui/plugin_router.py)."""
 
 from typing import ClassVar
 
@@ -18,6 +19,7 @@ from lo9i.core.agent import ModelProvider, ModelSettingsError, ModelStatus, Prov
 from lo9i.core.conversation.dispatch_setting import DispatchSetting, DispatchSettingError
 from lo9i_terminal.i18n import t
 from lo9i_terminal.tui.daemon_errors import reports_daemon_unavailable
+from lo9i_terminal.tui.plugin_router import PluginRouterForm
 from lo9i_terminal.tui.section import SettingsSection
 
 
@@ -49,6 +51,7 @@ class ModelSection(SettingsSection):
                 yield Input(placeholder=t("Confidence (0 to 1)"), id="dispatch-confidence")
                 yield Button(t("Save"), id="dispatch-save")
             yield Label("", id="dispatch-message")
+            yield PluginRouterForm(self._model)
 
     @reports_daemon_unavailable
     async def on_mount(self) -> None:
@@ -67,6 +70,7 @@ class ModelSection(SettingsSection):
         self._status = await self._model.status()
         await self._show()
         self._show_dispatch(await self._model.dispatch())
+        await self.query_one(PluginRouterForm).reload()
 
     @on(Button.Pressed, "#dispatch-save")
     @reports_daemon_unavailable

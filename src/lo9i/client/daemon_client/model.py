@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 import httpx
 
 from lo9i.client.daemon_client.transport import Transport
@@ -10,6 +12,7 @@ from lo9i.core.agent import (
     ProviderField,
 )
 from lo9i.core.conversation.dispatch_setting import DispatchSetting, DispatchSettingError
+from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
 
 _PATH = "/settings/model"
 # Saving may install the provider's package (up to 10 minutes) and asks each model to answer once.
@@ -83,6 +86,17 @@ class ModelApi:
         body = {"confidence": setting.confidence}
         data = await self._transport.request("PUT", "/settings/dispatch", json=body, errors={400: DispatchSettingError})
         return DispatchSetting(**data)
+
+    async def plugin_router(self) -> PluginRouterSetting:
+        """Whether a local model picks the plugins to load before each reply, and how it's asked."""
+        return PluginRouterSetting(**await self._transport.request("GET", "/settings/plugin-router"))
+
+    async def set_plugin_router(self, setting: PluginRouterSetting) -> PluginRouterSetting:
+        """Raises PluginRouterSettingError."""
+        data = await self._transport.request(
+            "PUT", "/settings/plugin-router", json=asdict(setting), errors={400: PluginRouterSettingError}
+        )
+        return PluginRouterSetting(**data)
 
 
 def _backups(data: list[dict]) -> list[BackupModelStatus]:

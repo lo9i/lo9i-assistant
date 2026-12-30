@@ -106,6 +106,7 @@ export type SubagentStatus = Schemas["SubagentStatus"];
 export type RunInProgress = Schemas["RunInProgress"];
 export type ShownConversation = Schemas["ShownConversation"];
 export type DispatchSetting = Schemas["DispatchSetting"];
+export type PluginRouterSetting = Schemas["PluginRouterSetting"];
 export type Skill = Schemas["Skill"];
 export type Importable = Schemas["Importable"];
 export type Importables = Schemas["Importables"];

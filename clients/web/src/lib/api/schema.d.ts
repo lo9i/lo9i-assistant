@@ -4072,6 +4072,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/plugin-router": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plugin Router Setting */
+        get: operations["plugin_router_setting_settings_plugin_router_get"];
+        /**
+         * Set Plugin Router Setting
+         * @description 400: an address that isn't one, no model, or a threshold outside 0 to 1.
+         */
+        put: operations["set_plugin_router_setting_settings_plugin_router_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/language": {
         parameters: {
             query?: never;
@@ -7764,6 +7785,29 @@ export interface components {
              * @default false
              */
             mono: boolean;
+        };
+        /** PluginRouterSetting */
+        PluginRouterSetting: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Url
+             * @default http://localhost:11434
+             */
+            url: string;
+            /**
+             * Model
+             * @default d1
+             */
+            model: string;
+            /**
+             * Threshold
+             * @default 0.3
+             */
+            threshold: number;
         };
         /** PluginSettings */
         PluginSettings: {
@@ -16722,6 +16766,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DispatchSetting"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plugin_router_setting_settings_plugin_router_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginRouterSetting"];
+                };
+            };
+        };
+    };
+    set_plugin_router_setting_settings_plugin_router_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginRouterSetting"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginRouterSetting"];
                 };
             };
             /** @description Validation Error */

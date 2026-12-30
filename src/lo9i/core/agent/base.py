@@ -44,6 +44,7 @@ from lo9i.core.memory.recall import MemoryRecall
 from lo9i.core.oauth import SignIns
 from lo9i.core.outbox import Outbox
 from lo9i.core.passkeys import Ceremonies
+from lo9i.core.plugin_router.router import PluginRouter
 from lo9i.core.plugin_tools import PluginTools
 from lo9i.core.proactive.schedule import ProactiveRuns, ProactiveSchedule
 from lo9i.core.proactive.writing import ProactiveModels
@@ -97,6 +98,8 @@ class ServiceBase:
     ending: EndingState
     # The tools plugins bring, MCP servers' and the agents' task tools, for the graph and subagents.
     _plugin_tools: PluginTools
+    # Picks the plugins a message probably needs, for the graph (core/plugin_router/), once the user turns it on.
+    _plugin_router: PluginRouter
     # The web pages MCP servers come with, run like `mcp`.
     pages: McpPages
     # Embeds new facts and episodes for memory search. The daemon runs it as a supervised task.

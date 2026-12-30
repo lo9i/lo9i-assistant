@@ -436,6 +436,16 @@ def installed_icon(name: str) -> icons.PluginIcon | None:
         return None
 
 
+def installed_description(name: str) -> str:
+    """What the server installed here is for, as its installed server.yaml says it; "" when it doesn't, can't be read
+    or the server was added by hand."""
+    try:
+        data = yaml.safe_load((folders.code(name) / SERVER_FILE).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+        return ""
+    return str(data.get("description") or "").strip() if isinstance(data, dict) else ""
+
+
 def installed_fields(name: str, language: str) -> list[ServerField]:
     """The fields the server installed here asks for, as its installed server.yaml declares them, in `language`
     where it translates them. Raises McpServerError when it wasn't installed from a repository or its server.yaml

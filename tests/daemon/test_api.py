@@ -38,6 +38,7 @@ from lo9i.core.home import results
 from lo9i.core.internet import brave_key
 from lo9i.core.logs import LogWriter, log_sources
 from lo9i.core.mcp import servers
+from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
 from lo9i.core.speech.heard import HeardOnce
 from lo9i.core.usage.limits import SpendingLimits, SpendingLimitsError
 from lo9i.daemon.api import create_app
@@ -417,6 +418,14 @@ async def test_the_inbox_sends_a_message_on_and_the_client_sends_it_where_it_wen
     assert await client.model.set_dispatch(DispatchSetting(0.5)) == DispatchSetting(0.5)
     with pytest.raises(DispatchSettingError):
         await client.model.set_dispatch(DispatchSetting(2))
+
+
+async def test_the_plugin_router_is_set(client):
+    assert await client.model.plugin_router() == PluginRouterSetting()
+    chosen = PluginRouterSetting(True, "http://10.0.0.2:11434", "d2", 0.4)
+    assert await client.model.set_plugin_router(chosen) == chosen == await client.model.plugin_router()
+    with pytest.raises(PluginRouterSettingError):
+        await client.model.set_plugin_router(PluginRouterSetting(threshold=2))
 
 
 async def test_a_new_conversations_first_message_is_routed_without_being_sent(dispatch, app, service):

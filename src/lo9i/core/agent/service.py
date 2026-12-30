@@ -119,6 +119,7 @@ from lo9i.core.memory.recall import MemoryRecall
 from lo9i.core.oauth import SignIns
 from lo9i.core.outbox import Outbox
 from lo9i.core.passkeys import Ceremonies
+from lo9i.core.plugin_router.router import PluginRouter
 from lo9i.core.plugin_tools import PluginTools
 from lo9i.core.proactive.briefing import Briefer
 from lo9i.core.proactive.mail import UnreadMail
@@ -246,6 +247,7 @@ class AssistantService(
             AgentTools(self.agent_tasks, self._task_reports, self.tasks_beside, self.ending, storage.store),
             tool_groups(settings.toolsets),
         )
+        self._plugin_router = PluginRouter(storage.store)
         coded = {
             home_sections.COPILOT: CopilotSection(storage.store, lambda: self._model),
             home_sections.CONVERSATIONS: ConversationsSection(

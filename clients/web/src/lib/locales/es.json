@@ -633,6 +633,15 @@
     "label": "Cuán seguro tiene que estar el modelo para continuar una conversación",
     "hint": "Cuando el modelo está menos seguro que esto de que un mensaje continúa una conversación, empieza una nueva."
   },
+  "pluginRouter": {
+    "title": "Cargar plugins por adelantado",
+    "sub": "Antes de cada respuesta, un modelo pequeño en tu propio Ollama elige los plugins que tu mensaje probablemente necesita, así el asistente empieza con sus herramientas y se ahorra un paso.",
+    "use": "Elegir plugins con un modelo local",
+    "url": "Dirección de Ollama",
+    "model": "Modelo de decisión",
+    "threshold": "Cargar un plugin desde",
+    "hint": "Cuanto más bajo el porcentaje, más plugins se cargan. Si Ollama no está en marcha o no tiene el modelo, nada cambia: el asistente carga los plugins él mismo, como siempre."
+  },
   "doctor": {
     "new": "Nueva",
     "growing": "En aumento",

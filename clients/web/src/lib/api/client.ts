@@ -99,6 +99,7 @@ import type {
   RepositoryPlugins,
   RunEvent,
   DispatchSetting,
+  PluginRouterSetting,
   RunInProgress,
   RunningTask,
   TaskMessageSent,
@@ -663,6 +664,16 @@ export class ModelGroup {
   /** 400 (ApiError): a confidence outside 0 to 1. */
   setDispatch(setting: DispatchSetting): Promise<DispatchSetting> {
     return this.transport.request("PUT", "/settings/dispatch", setting);
+  }
+
+  /** Whether a local model picks the plugins to load before each reply, and how it's asked. */
+  pluginRouter(): Promise<PluginRouterSetting> {
+    return this.transport.request("GET", "/settings/plugin-router");
+  }
+
+  /** 400 (ApiError): an address that isn't one, no model, or a threshold outside 0 to 1. */
+  setPluginRouter(setting: PluginRouterSetting): Promise<PluginRouterSetting> {
+    return this.transport.request("PUT", "/settings/plugin-router", setting);
   }
 
   /** Providers to pick from, with the models to suggest. */

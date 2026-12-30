@@ -125,14 +125,26 @@ class McpTools(Protocol):
     def unavailable(self, name: str) -> str: ...
 
 
+class PluginPicks(Protocol):
+    """The plugins a message probably needs, among those not loaded yet (`core/plugin_router/router.py`)."""
+
+    async def pick(self, messages: Sequence[BaseMessage], deferred: plugin_loading.Catalog) -> set[str]: ...
+
+
 def build_graph(
-    storage: Storage, choice: ModelChoice, summarizer: Summarizer, mcp: McpTools, secrets: SecretBox | None = None
+    storage: Storage,
+    choice: ModelChoice,
+    summarizer: Summarizer,
+    mcp: McpTools,
+    secrets: SecretBox | None = None,
+    router: PluginPicks | None = None,
 ) -> Graph:
     """`secrets`: where the backup models' keys are read (llm/backups.py); without it, a failed call isn't tried
-    with them."""
+    with them. `router`: loads the plugins a message probably needs before the model answers; without it they load
+    only when asked for."""
     tools = tools_for(settings.toolsets)
     builder = StateGraph(AgentState, context_schema=Context)
-    builder.add_node("epoch", _epoch_node(summarizer, mcp, choice))
+    builder.add_node("epoch", _epoch_node(summarizer, mcp, choice, router))
     # The groups loaded on demand come with the plugins' tools (core/plugin_tools.py); every tool runs.
     core_tools = offered_tools(settings.toolsets)
     meter = TokenMeter(storage.usage, "reply")
@@ -170,7 +182,7 @@ def _reply_models(choice: ModelChoice, meter: TokenMeter) -> Callable[[str], Bas
     return _model
 
 
-def _epoch_node(summarizer: Summarizer, mcp: McpTools, choice: ModelChoice) -> Node:
+def _epoch_node(summarizer: Summarizer, mcp: McpTools, choice: ModelChoice, router: PluginPicks | None = None) -> Node:
     """Runs once per user message: opens the first epoch, or starts a new one when needed, and trims old
     tool results once the model's prompt cache has expired. Says which model the conversation answers with."""
     cache_minutes = prompt_cache_minutes(choice)
@@ -188,6 +200,8 @@ def _epoch_node(summarizer: Summarizer, mcp: McpTools, choice: ModelChoice) -> N
         if "system_prompt" in update:
             named = await _named_plugins(state, runtime, catalog)
             update |= await _plugins_update(state, update, mcp, catalog, named)
+        if router is not None and not runtime.context.unattended:
+            update |= await _picked_update(cast(AgentState, {**state, **update}), router, mcp, catalog)
         return {**trim, **update, "model": model, "answered_by": "", "last_activity": now.isoformat()}
 
     return _epoch
@@ -246,6 +260,18 @@ async def _named_plugins(state: AgentState, runtime: Runtime[Context], catalog: 
     if not runtime.context.unattended or not state["messages"]:
         return set()
     return await plugin_loading.named(state["messages"][-1].text, catalog)
+
+
+async def _picked_update(state: AgentState, router: PluginPicks, mcp: McpTools, catalog: dict[str, list[str]]) -> dict:
+    """Loads the plugins the router picks for the user's message, as load_tools would, over those already loaded."""
+    before = state.get("loaded_plugins", [])
+    deferred = {plugin: tools for plugin, tools in catalog.items() if plugin not in before}
+    epoch = without_routed(state["messages"][state.get("epoch_start", 0) :])
+    picked = await router.pick(epoch, deferred)
+    if not picked:
+        return {}
+    loaded = sorted({*before, *picked})
+    return {"loaded_plugins": loaded, "mcp_tools": mcp.definitions(loaded)}
 
 
 def _kept_plugins(state: AgentState, epoch: dict, mcp: McpTools) -> set[str]:

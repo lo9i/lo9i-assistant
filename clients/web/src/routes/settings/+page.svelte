@@ -16,6 +16,7 @@
   import ApprovalsCard from "$lib/ui/settings/ApprovalsCard.svelte";
   import BackupModelsCard from "$lib/ui/settings/BackupModelsCard.svelte";
   import DispatchCard from "$lib/ui/settings/DispatchCard.svelte";
+  import PluginRouterCard from "$lib/ui/settings/PluginRouterCard.svelte";
   import ModelCard from "$lib/ui/settings/ModelCard.svelte";
   import PromptCard from "$lib/ui/settings/PromptCard.svelte";
   import ProactiveCard from "$lib/ui/settings/ProactiveCard.svelte";
@@ -78,6 +79,7 @@
         <ModelCard />
         <BackupModelsCard />
         <DispatchCard />
+        <PluginRouterCard />
         <SpendingLimitsCard />
       {:else if tab === "context"}
         <!-- What the context is made of, the ring and what the part picked lists, then the texts it starts with on the

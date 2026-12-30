@@ -451,6 +451,25 @@ ModalScreen Markdown > MarkdownHeader:first-child, PageScreen Markdown > Markdow
     width: 24;
 }
 
+/* The plugin router's settings, under the confidence in /model. */
+#plugin-router {
+    height: auto;
+    margin-top: 1;
+}
+
+.plugin-router-row {
+    height: auto;
+}
+
+.plugin-router-row Label {
+    width: 1fr;
+    padding: 1 1 0 1;
+}
+
+.plugin-router-row Input {
+    width: 1fr;
+}
+
 /* Each spending limit in /limits: its label, then its amount. */
 .spending-limit {
     height: auto;

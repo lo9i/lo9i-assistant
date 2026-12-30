@@ -633,6 +633,15 @@
     "label": "How sure the model has to be to continue a conversation",
     "hint": "When the model is less sure than this that a message continues a conversation, it starts a new one."
   },
+  "pluginRouter": {
+    "title": "Loading plugins ahead",
+    "sub": "Before each reply, a small model on your own Ollama picks the plugins your message probably needs, so the assistant starts with their tools and saves a step.",
+    "use": "Pick plugins with a local model",
+    "url": "Ollama's address",
+    "model": "Decision model",
+    "threshold": "Load a plugin from",
+    "hint": "The lower the percentage, the more plugins load. If Ollama isn't running or doesn't have the model, nothing changes: the assistant loads plugins itself, as always."
+  },
   "doctor": {
     "new": "New",
     "growing": "Growing",
