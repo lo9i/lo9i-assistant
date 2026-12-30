@@ -41,8 +41,6 @@
     /* What's in it is laid out by the card's width, which the user sets, not the window's (`@container card`). */
     container: card / inline-size;
     overflow-wrap: break-word;
-    /* What's at the right goes under the title before it squeezes it. */
-    --card-title-room: 240px;
   }
   /* Below the title bar and the settings tabs. */
   lo9i-card[scrolls] {
@@ -63,12 +61,15 @@
     align-items: center;
     gap: 6px;
   }
+  /* Each is the title bar's own, so only one that doesn't fit goes under the title, a count the last. */
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
+    display: contents;
+  }
+  .actions > :global(*) {
+    order: 2;
+  }
+  .actions > :global(.pill) {
+    order: 1;
   }
   /* On a phone the page scrolls, not the card. */
   @media (max-width: 900px) {

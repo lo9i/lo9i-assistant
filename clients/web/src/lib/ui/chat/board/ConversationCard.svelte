@@ -79,16 +79,14 @@
   }
 </script>
 
-<Card id={cardName(threadId)} {title} style="--card-title-room: 120px">
+<Card id={cardName(threadId)} {title}>
   {#snippet heading()}
-    <button class="title" onclick={onopen} title={t("board.openFull")}>{title}</button>
-    <span class="state">
-      <StatusPill status={doing} />
-      <AnonymousPill {threadId} />
-      {#if archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
-    </span>
+    <button class="title" onclick={onopen} title={`${title}\n${t("board.openFull")}`}>{title}</button>
   {/snippet}
   {#snippet status()}
+    <StatusPill status={doing} />
+    <AnonymousPill {threadId} />
+    {#if archived}<span class="pill" title={t("conversations.archivedHint")}>{t("conversations.archived")}</span>{/if}
     <button class="btn btn--ghost btn--icon" aria-label={t("board.openBeside")} title={t("board.openBesideCard")} onclick={onbeside}
       ><Columns2 size={14} /></button
     >
@@ -159,13 +157,6 @@
   }
   .title:hover {
     text-decoration: underline;
-  }
-  .state {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 2px;
   }
   /* The newest at the bottom, the older ones fading out at the top. */
   .excerpts {

@@ -107,26 +107,30 @@ button:disabled { opacity: 0.5; cursor: default; }
 :host([scrolls]) .body ::slotted(*) { flex: none; }
 /* Over the whole page, the app's sidebar included; dialogs still open above it. */
 :host([maximized]) { position: fixed; inset: 12px; z-index: 60; overflow-y: auto; background: var(--surface-modal-bg); }
-/* The actions go under the title when they'd leave it less room than --card-title-room. */
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 50px; padding: 10px 16px; }
+/* One line: the title is cut short to leave its actions room. Only what doesn't fit beside --card-title-room of it goes
+   under it, a count (.pill, .count) the last. */
+header { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-end; gap: 4px 6px; min-height: 50px; padding: 10px 16px; }
 header.movable { cursor: grab; }
 header.movable:active { cursor: grabbing; }
-.lead { display: flex; flex: 1 1 0; align-items: flex-start; gap: 4px; min-width: min(var(--card-title-room, 132px), 100%); }
+.lead { display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: min(var(--card-title-room, 120px), 100%); }
 .grip, .icon { display: inline-flex; flex: none; align-items: center; height: 22px; color: var(--color-text-faint, #84878f); }
 .icon { color: var(--color-text-muted, #b6b9c0); }
 .icon ::slotted(*) { margin-right: 4px; }
 .toggle { width: 22px; height: 22px; color: var(--color-text-faint, #84878f); }
 .toggle svg { transition: transform 0.12s ease; }
 .toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
-.titles { flex: 1; min-width: 0; }
-h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-height: 22px; overflow-wrap: break-word; }
-.end { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 2px; margin-left: auto; }
-.move { margin-right: 2px; }
+h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-height: 22px; }
+h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header > ::slotted(*) { order: 2; max-width: 100%; }
+header > ::slotted(:is(.pill, .count)) { order: 1; }
+/* Under the title, as wide as the card, from where the title starts. */
+.sub { order: 3; flex: 1 0 100%; box-sizing: border-box; min-width: 0; padding-left: 48px; }
+.sub.beside-icon { padding-left: 74px; }
 .tools { display: flex; flex: none; gap: 2px; }
 .body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
 :host([flush]) .body { gap: 0; padding: 0; }
 /* The browser's own margins go, for the gap; one the page sets stays. */
-.body ::slotted(*), .titles ::slotted(*) { margin-block: 0; }
+.body ::slotted(*), .sub ::slotted(*) { margin-block: 0; }
 .resize { position: absolute; z-index: 2; top: 16px; bottom: 16px; right: 0; width: 10px; cursor: ew-resize; touch-action: none; outline: none; }
 .resize.wider { cursor: e-resize; }
 .resize.narrower { cursor: w-resize; }
@@ -141,8 +145,10 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
   .move { flex-direction: column; gap: 0; }
   .move button { width: 20px; height: 14px; border-radius: 4px; }
   .move svg { width: 12px; height: 12px; }
-  .tools, .end ::slotted([data-on-hover]) { opacity: 0; transition: opacity 0.12s ease; }
-  :host(:is(:hover, :focus-within, [maximized])) .tools, :host(:is(:hover, :focus-within, [maximized])) .end ::slotted([data-on-hover]) { opacity: 1; }
+  .tools, header > ::slotted([data-on-hover]) { transition: opacity 0.12s ease; }
+  /* Until then they leave their room to the title; the keyboard still reaches them. */
+  :host(:not(:hover, :focus-within, [maximized])) .tools { width: 0; margin-left: -4px; overflow: hidden; opacity: 0; }
+  :host(:not(:hover, :focus-within, [maximized])) header > ::slotted([data-on-hover]) { width: 0 !important; min-width: 0 !important; margin-left: -6px !important; padding-inline: 0 !important; border-inline-width: 0 !important; overflow: hidden !important; opacity: 0; }
 }
 /* On a touch screen they always show, so the title keeps more. */
 @media (hover: none) {
@@ -156,13 +162,12 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       <span class="grip" aria-hidden="true">${icon("grip", 14)}</span>
       <button type="button" class="toggle">${icon("chevron", 16)}</button>
       <span class="icon"><slot name="icon"></slot></span>
-      <div class="titles"><h2 part="title"><slot name="title"></slot></h2><slot name="sub"></slot></div>
-    </div>
-    <div class="end">
+      <h2 part="title"><slot name="title"></slot></h2>
       <span class="tools move"><button type="button" class="up">${icon("up", 16)}</button><button type="button" class="down">${icon("down", 16)}</button></span>
-      <slot name="actions"></slot>
       <span class="tools"><button type="button" class="full"></button></span>
     </div>
+    <slot name="actions"></slot>
+    <div class="sub"><slot name="sub"></slot></div>
   </header>
   <div class="body" part="body"><slot></slot></div>
 </section>
@@ -500,6 +505,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
         down: part(".down"),
         section: part("section"),
         title: part('[name="title"]'),
+        icon: part('[name="icon"]'),
+        sub: part(".sub"),
       });
       this.placed = null;
       // Its height on the page, and the one it has there expanded.
@@ -524,7 +531,11 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       header.addEventListener("dragstart", (e) => e.composedPath()[0] === header && this.grid?.dragStart(e, this));
       edge.addEventListener("pointerdown", (e) => this.grid?.resizeStart(e, this.name));
       edge.addEventListener("keydown", (e) => this.grid?.resizeBy(e, this.name));
-      this.parts.title.addEventListener("slotchange", () => this.draw());
+      for (const slot of this.shadowRoot.querySelectorAll(".lead slot, .sub slot"))
+        slot.addEventListener("slotchange", () => this.draw());
+      // A title cut short says the whole of it.
+      const cut = this.parts.title.parentElement;
+      cut.addEventListener("pointerenter", () => (cut.title = cut.scrollWidth > cut.clientWidth ? this.words : ""));
       // Its own scrolling (`scrolls`) isn't heard outside it: it's said again on the card, for a list that loads as it's scrolled.
       this.parts.body.addEventListener("scroll", () => this.dispatchEvent(new Event("scroll")));
     }
@@ -561,15 +572,20 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       this.peeking = false;
     }
 
-    /** Its title in words, for what's said of it. */
-    get label() {
+    /** Its title in words. */
+    get words() {
       const said =
         this.getAttribute("heading") ??
         this.parts.title
           .assignedNodes()
           .map((node) => node.textContent)
           .join(" ");
-      return said.trim().replace(/\s+/g, " ").slice(0, 80);
+      return said.trim().replace(/\s+/g, " ");
+    }
+
+    /** What it's called by in its buttons. */
+    get label() {
+      return this.words.slice(0, 80);
     }
 
     connectedCallback() {
@@ -620,7 +636,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     /** Its title bar and its edge as it is now. */
     draw() {
-      const { section, title, body, grip, move, toggle, up, down, full, header } = this.parts;
+      const { section, title, body, grip, move, toggle, up, down, full, header, icon: before, sub } = this.parts;
       const says = text();
       const heading = this.getAttribute("heading") ?? "";
       if (title.textContent !== heading) title.textContent = heading;
@@ -628,6 +644,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       const collapsed = this.hasAttribute("collapsed");
       section.setAttribute("aria-label", this.label);
       header.classList.toggle("movable", this.movable);
+      sub.hidden = !sub.firstElementChild.assignedElements().length;
+      sub.classList.toggle("beside-icon", before.assignedElements().length > 0);
       body.hidden = collapsed && !maximized;
       grip.hidden = move.hidden = !this.movable;
       grip.title = says.drag;

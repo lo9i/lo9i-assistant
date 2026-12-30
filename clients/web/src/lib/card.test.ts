@@ -432,6 +432,22 @@ describe("<lo9i-card>", () => {
     expect(toggle().title).toBe("Contraer My trip");
   });
 
+  it("says the whole title where it's cut short, and has what goes under it only when there's some", async () => {
+    const long = "A title far longer than its card is wide, and than what its buttons are called by, which stops at eighty";
+    document.body.innerHTML = `<lo9i-cards id="parts" key="${key}"><lo9i-card name="a" heading="${long}"></lo9i-card></lo9i-cards>`;
+    const title = part("a", "h2");
+    const over = () => title.dispatchEvent(new Event("pointerenter"));
+    over();
+    expect(title.title).toBe("");
+    vi.spyOn(title, "scrollWidth", "get").mockReturnValue(400);
+    over();
+    expect(title.title).toBe(long);
+    expect(part("a", ".sub").hidden).toBe(true);
+    card("a").insertAdjacentHTML("beforeend", `<p slot="sub">Under it</p>`);
+    await Promise.resolve();
+    expect(part("a", ".sub").hidden).toBe(false);
+  });
+
   it("stays where it is on the screen when the page gets shorter than where it's scrolled to, until it's scrolled up", () => {
     const page = document.documentElement;
     document.body.innerHTML = grid(key, ["last"]);
