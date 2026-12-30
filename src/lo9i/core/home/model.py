@@ -11,6 +11,8 @@ _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # The widest a card can be: the columns the web app's Home has room for at its widest.
 MAX_COLUMNS = 4
+# More columns than any page has.
+MOST_COLUMNS = 24
 _URL = re.compile(r"^https?://\S+$")
 # A place on a plugin's page: a relative path in it, like titles/12.
 _PAGE_PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-./]{0,199}$")
@@ -88,6 +90,10 @@ class HomeSection(BaseModel):
     columns: int = Field(default=0, ge=0, le=MAX_COLUMNS)
     # Its card is folded down to its header.
     collapsed: bool = False
+    # The column (from 1) the user left its card in, on a page of `of_columns`; 0 for the apps to choose, as they do on
+    # a page with another number of them.
+    column: int = Field(default=0, ge=0, le=MOST_COLUMNS)
+    of_columns: int = Field(default=0, ge=0, le=MOST_COLUMNS)
     # A section of one plugin that lists its day (core/mcp/today.py) shows that list, without the model, unless this is
     # set: then the model builds it from `prompt`, as a section of a plugin without one.
     use_model: bool = False

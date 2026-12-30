@@ -1,6 +1,7 @@
 // The daemon's HTTP API for the web UI, grouped like src/lo9i/client/daemon_client: the
 // conversation on the client, every other area as a group.
 import { ApiError } from "./errors";
+import type { CardLayout } from "../card";
 import type { components } from "./schema";
 import { resumableEvents, type ReconnectPolicy } from "./reconnect";
 import { LogStreams } from "./logStreams";
@@ -99,8 +100,8 @@ import type {
   RepositoryPlugins,
   RunEvent,
   DispatchSetting,
-  PluginRouterSetting,
   PluginRouterSaved,
+  PluginRouterSetting,
   RunInProgress,
   RunningTask,
   TaskMessageSent,
@@ -678,12 +679,12 @@ export class ModelGroup {
     return this.transport.request("PUT", "/settings/plugin-router", setting);
   }
 
-  /** Providers to pick from, with the models to suggest. */
   /** The provider's decision models, the one to suggest first. 400 (ApiError): it can't be reached. */
   decisionModels(provider: string): Promise<ModelOption[]> {
     return this.transport.request("GET", `/settings/plugin-router/models?provider=${encodeURIComponent(provider)}`);
   }
 
+  /** Providers to pick from, with the models to suggest. */
   providers(): Promise<ModelProvider[]> {
     return this.transport.request("GET", "/settings/model/providers");
   }
@@ -1244,7 +1245,7 @@ export class PageCardsGroup {
   }
 
   /** `cards` are all of them, in order. */
-  async save(plugin: string, key: string, cards: Schemas["PageCard"][]): Promise<void> {
+  async save(plugin: string, key: string, cards: CardLayout[]): Promise<void> {
     await this.transport.request("PUT", cardsOf(plugin, key), { cards });
   }
 
@@ -1270,7 +1271,7 @@ export class SettingsCardsGroup {
     return (await this.transport.request<Schemas["SettingsCards"]>("GET", "/settings/cards")).tabs;
   }
 
-  async save(tab: string, cards: Schemas["PageCard"][]): Promise<void> {
+  async save(tab: string, cards: CardLayout[]): Promise<void> {
     await this.transport.request("PUT", `/settings/cards/${encodeURIComponent(tab)}`, { cards });
   }
 

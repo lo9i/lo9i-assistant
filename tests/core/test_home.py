@@ -288,10 +288,13 @@ async def test_a_cards_width_and_fold_are_saved_with_its_section_without_buildin
     await _only(service, "Agenda")
     built = len(formats.requests)
     agenda = (await service.home("owner")).cards[0].section
-    page = await service.save_home_sections("owner", [agenda.model_copy(update={"columns": 3, "collapsed": True})])
+    page = await service.save_home_sections(
+        "owner", [agenda.model_copy(update={"columns": 3, "collapsed": True, "column": 2, "of_columns": 4})]
+    )
     await service.home_refresh.wait("owner")
     assert page.cards[0].section.columns == 3 and len(formats.requests) == built
-    assert (await service.home("owner")).cards[0].section.collapsed
+    saved = (await service.home("owner")).cards[0].section
+    assert (saved.collapsed, saved.column, saved.of_columns) == (True, 2, 4)
     assert not any(c.section.collapsed for c in (await service.reset_home_sections("owner")).cards)
     with pytest.raises(ValueError):
         HomeSection(title="A", prompt="x", columns=MAX_COLUMNS + 1)
@@ -302,12 +305,16 @@ async def test_going_back_to_the_original_layout_keeps_the_sections(service):
     assert not page.laid_out
     own = HomeSection(title="News", prompt="The news.", columns=2)
     built_in = [c.section for c in page.cards]
-    moved = [own, *reversed(built_in[1:]), built_in[0].model_copy(update={"collapsed": True, "title": "My days"})]
+    moved = [
+        own,
+        *reversed(built_in[1:]),
+        built_in[0].model_copy(update={"collapsed": True, "column": 3, "of_columns": 3, "title": "My days"}),
+    ]
     assert (await service.save_home_sections("u", moved)).laid_out
     page = await service.reset_home_layout("u")
     assert not page.laid_out
     assert [c.section.title for c in page.cards] == ["My days", *(s.title for s in built_in[1:]), "News"]
-    assert {(c.section.columns, c.section.collapsed) for c in page.cards} == {(0, False)}
+    assert {(c.section.columns, c.section.collapsed, c.section.column) for c in page.cards} == {(0, False, 0)}
 
 
 @pytest.mark.parametrize(

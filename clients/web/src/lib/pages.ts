@@ -319,6 +319,7 @@ export type CardsAsked = { load: string } | { save: string; cards: CardLayout[] 
 // As the daemon checks them (src/lo9i/core/mcp/page_cards.py).
 const CARD_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const MOST_CARDS = 100;
+const MOST_COLUMNS = 24;
 
 /** What a message from the page's frame (`frame`, its window, at `origin`) asks for with LOAD_CARDS, SAVE_CARDS or
  * RESET_CARDS; null for anything else or from anywhere else, cards that aren't ones included. */
@@ -339,9 +340,13 @@ export function cardsAsked(
 }
 
 function cardOf(value: unknown): CardLayout | null {
-  const { id, columns, collapsed = false } = (value ?? {}) as Record<string, unknown>;
+  const { id, columns, collapsed = false, column = 0, of_columns = 0 } = (value ?? {}) as Record<string, unknown>;
   if (typeof id !== "string" || !CARD_NAME.test(id)) return null;
   if (typeof columns !== "number" || !Number.isInteger(columns) || columns < 0 || columns > MAX_COLUMNS) return null;
-  if (typeof collapsed !== "boolean") return null;
-  return { id, columns, collapsed };
+  if (typeof collapsed !== "boolean" || !isColumn(column) || !isColumn(of_columns)) return null;
+  return { id, columns, collapsed, column, of_columns };
+}
+
+function isColumn(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MOST_COLUMNS;
 }

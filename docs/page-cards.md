@@ -90,16 +90,21 @@ What's in a card is laid out by the card's width, which the user sets: `@contain
 ## What the user gets
 
 - Columns of at least 320px, up to four a card, each card right under the one above it.
-- Dragging the title bar moves the card, and a bar shows where it goes; a button or a field in it doesn't drag. The arrows
-  there, shown on hover and always on a touch screen, move it one place.
+- Dragging the title bar moves the card to where it's dropped, and a bar as wide as the card shows where: over the card under
+  the pointer from its upper half, under it from its lower one, and at the end of a column from the empty space below it. A
+  button or a field in the title bar doesn't drag. The arrows there, shown on hover and always on a touch screen, move it one
+  place in its column, and past its ends to the end of the column before or the top of the one after.
+- Moving one leaves every other card in its column: they only make room, or close up where it was. Each keeps that column
+  while the page has as many; with more or fewer (another window, a phone), the cards are placed again in their order, down the
+  page and across.
 - Dragging the right edge resizes it: a short pull gives it one column more or less, then one per column. ← and → do too
   with the edge focused. Its tooltip and cursor say which ways it can go; on one column there's nothing to resize. A page
   that draws its cards again meanwhile doesn't end the drag.
 - The chevron collapses the card down to its title bar, and expands it again. A collapsed one is still moved and resized. One
   that draws by its size (a chart, a map) draws again when it's shown, with a `ResizeObserver`.
 - Collapsing or expanding one leaves its title bar where it is on the screen, and every card in its column and order: only
-  what's under it moves. A card's column is picked by the heights the cards have expanded, and kept from the
-  first thing pressed in a card until a card is moved, resized, added or gone, or the page's columns change.
+  what's under it moves. Until the user moves one, a card's column is picked by the heights the cards have
+  expanded, and kept from the first thing pressed in a card until one is resized, added or gone, or the page's columns change.
 - **Use the original layout**, under the cards once the user changed something, goes back to the page's own, every card
   expanded. The app asks first, in its own dialog.
 
@@ -110,8 +115,9 @@ Its words follow the page's `lang`, in English and Spanish.
 A plugin's page can't call the daemon, so the grid asks the web app around it with messages (`cardsAsked` in
 `clients/web/src/lib/pages.ts`, `lib/pageCards.ts`), which the app takes only from the page's frame:
 
-- `lo9i:cards:load` `{key}`, answered with the same type and `{key, cards}`: `[{id, columns, collapsed}]` in
-  order, `columns` 0 for the page's own width, or null without a layout. The cards wait for it unseen, up to 800 ms.
+- `lo9i:cards:load` `{key}`, answered with the same type and `{key, cards}`: `[{id, columns, collapsed, column,
+  of_columns}]` in order, or null without a layout: `columns` 0 for the page's own width, `column` the one (from 1) it was left
+  in on a page of `of_columns`, 0 while none was moved. The cards wait for it unseen, up to 800 ms.
 - `lo9i:cards:save` `{key, cards}` after each change.
 - `lo9i:cards:reset` `{key}`, answered with the same once the user said yes.
 

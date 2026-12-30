@@ -20,15 +20,15 @@ async def http(service):
         yield client
 
 
-MODEL = {"id": "model", "columns": 2, "collapsed": True}
-SPENDING = {"id": "spending", "columns": 0, "collapsed": False}
+MODEL = {"id": "model", "columns": 2, "collapsed": True, "column": 1, "of_columns": 2}
+SPENDING = {"id": "spending", "columns": 0, "collapsed": False, "column": 0, "of_columns": 0}
 
 
 async def test_each_tab_keeps_its_layout_until_it_goes_back_to_its_own(http):
     assert (await http.get("/settings/cards")).json() == {"tabs": {}}
     await http.put("/settings/cards/model", json={"cards": [SPENDING, MODEL]})
     answer = await http.put("/settings/cards/usage", json={"cards": [{"id": "tokens"}]})
-    usage = [{"id": "tokens", "columns": 0, "collapsed": False}]
+    usage = [{"id": "tokens", "columns": 0, "collapsed": False, "column": 0, "of_columns": 0}]
     assert answer.json() == {"tabs": {"model": [SPENDING, MODEL], "usage": usage}}
     assert (await http.delete("/settings/cards/model")).json() == {"tabs": {"usage": usage}}
     assert (await http.delete("/settings/cards/never")).json() == {"tabs": {"usage": usage}}

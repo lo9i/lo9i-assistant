@@ -13,6 +13,8 @@ describe("SectionEditor", () => {
       plugins: ["calendar"],
       columns: 0,
       collapsed: false,
+      column: 0,
+      of_columns: 0,
       use_model: false,
       coded: false,
     };
@@ -30,6 +32,8 @@ describe("SectionEditor", () => {
       plugins: ["calendar"],
       columns: 0,
       collapsed: false,
+      column: 0,
+      of_columns: 0,
       use_model: false,
       coded: false,
     };
@@ -48,6 +52,8 @@ describe("SectionEditor", () => {
       plugins: [],
       columns: 0,
       collapsed: false,
+      column: 0,
+      of_columns: 0,
       use_model: false,
       coded: true,
     };

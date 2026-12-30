@@ -95,10 +95,11 @@ async def reset(store: BaseStore, user_id: str) -> list[HomeSection]:
 
 def unlaid(sections: list[HomeSection]) -> list[HomeSection]:
     """The same sections as they come: the built-in ones first, in their order, then the user's in theirs, each with the
-    width the apps choose and expanded."""
+    width and in the column the apps choose, and expanded."""
     places = {i: n for n, i in enumerate([i for i, _, _ in _BUILT_IN] + [i for i, _, _ in _CODED])}
     ordered = sorted(sections, key=lambda s: places.get(s.id, len(places)))
-    return [s.model_copy(update={"columns": 0, "collapsed": False}) for s in ordered]
+    own = {"columns": 0, "collapsed": False, "column": 0, "of_columns": 0}
+    return [s.model_copy(update=own) for s in ordered]
 
 
 def _coded(t: Texts) -> list[HomeSection]:
@@ -119,7 +120,7 @@ def _coded_since(known: list[str], saved: list[HomeSection], t: Texts) -> list[H
 
 def _cleaned(section: HomeSection, t: Texts) -> HomeSection:
     """A section built by code keeps its own text whatever the app sends, so an app adds one back by its id; only its
-    title, its width and whether it's folded are the app's."""
+    title and how its card is laid out are the app's."""
     plugins = list(dict.fromkeys(p.strip() for p in section.plugins if p.strip()))
     cleaned = HomeSection(
         id=section.id.strip() or uuid4().hex[:8],
@@ -128,6 +129,8 @@ def _cleaned(section: HomeSection, t: Texts) -> HomeSection:
         plugins=plugins,
         columns=section.columns,
         collapsed=section.collapsed,
+        column=section.column,
+        of_columns=section.of_columns,
         use_model=section.use_model,
     )
     return _as_coded(cleaned, t)

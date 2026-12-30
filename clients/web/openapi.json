@@ -14327,6 +14327,20 @@
             "title": "Collapsed",
             "default": false
           },
+          "column": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "default": 0
+          },
+          "of_columns": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Of Columns",
+            "default": 0
+          },
           "use_model": {
             "type": "boolean",
             "title": "Use Model",
@@ -16451,6 +16465,20 @@
             "type": "boolean",
             "title": "Collapsed",
             "default": false
+          },
+          "column": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Column",
+            "default": 0
+          },
+          "of_columns": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "Of Columns",
+            "default": 0
           }
         },
         "type": "object",

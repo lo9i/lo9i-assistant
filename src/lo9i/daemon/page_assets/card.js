@@ -36,6 +36,8 @@
   const LOAD_WAIT_MS = 800;
   // Where the pointer holds a dragged card, from its corner.
   const HOLD = 16;
+  // How tall the bar that shows where it goes is.
+  const MARK = 4;
   // What in a title bar is pressed for itself, never to drag the card.
   const CONTROLS = "a, button, input, select, textarea, label, summary";
 
@@ -172,7 +174,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 :host([hidden]) { display: none !important; }
 :host([waiting]) { visibility: hidden; }
 .grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(${COLUMN}px, 100%), 1fr)); grid-auto-rows: 1px; gap: 0 ${GAP}px; align-items: start; reading-flow: grid-order; }
-.mark { position: absolute; z-index: 3; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--glow, rgb(100, 155, 160)) 90%, transparent); pointer-events: none; }
+.mark { position: absolute; z-index: 3; height: ${MARK}px; border-radius: 2px; background: color-mix(in srgb, var(--glow, rgb(100, 155, 160)) 90%, transparent); pointer-events: none; }
 .foot { margin-top: 12px; }
 .foot button { gap: 6px; width: auto; height: auto; padding: 5px 10px; font-size: 0.75rem; font-weight: 600; }
 </style>
@@ -198,27 +200,23 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
   // Which column each card goes in, and how far down it, are two sums: the first takes the cards' whole heights, as if none
   // were collapsed, so collapsing or expanding one never sends another to a different column; only the second takes the
-  // heights they have now, so what's under a collapsed card moves up.
+  // heights they have now, so what's under a collapsed card moves up. Once the user moved one, each keeps the column it was
+  // left in, on a page with as many columns as that one had; on any other, the first sum places them, in their order.
 
-  /** Each card's place on a page `available` columns wide, `gap` pixels between cards, the cards in their order: as many
-   * columns as it asks for (`spans`) that the page has, each right under the card above it, so no row is as tall as its
-   * tallest card. `wholes` are their heights when expanded, `heights` the ones they have, 0 before they're measured. */
-  function masonry(spans, wholes, available, gap, heights = wholes) {
-    return stacked(shortest(spans, wholes, available, gap), spans, heights, available, gap);
-  }
-
-  /** The column (from 0) each card goes in: where its columns' cards end highest, the leftmost of those. */
-  function shortest(spans, wholes, available, gap) {
+  /** The column (from 0) each card goes in, the cards in their order: the one it was left in (`kept`, from 1), or else
+   * where its columns' cards end highest, the leftmost of those. Each takes as many columns as it asks for (`spans`) that
+   * the page has. `wholes` are their heights when expanded, 0 before they're measured. */
+  function columnsIn(spans, wholes, available, gap, kept = []) {
     const ends = Array(Math.max(1, available)).fill(0);
     return spans.map((asked, i) => {
       const span = Math.min(asked, ends.length);
-      const column = highest(ends, span);
+      const column = kept[i] ? Math.min(kept[i] - 1, ends.length - span) : highest(ends, span);
       below(ends, column, span, wholes[i], gap);
       return column;
     });
   }
 
-  /** Each card's place, one under the other in the columns they go in. */
+  /** Each card's place, right under the one above it in the columns they go in, so no row is as tall as its tallest card. */
   function stacked(columns, spans, heights, available, gap) {
     const ends = Array(Math.max(1, available)).fill(0);
     return columns.map((column, i) => {
@@ -250,42 +248,51 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     return best;
   }
 
-  /** Where a card goes in the order when it's dragged to `at` (the column and row of its top-left corner): before the id
-   * that lays it closest to there (its column first, then its row; null for the end), its place now winning a tie, and
-   * the card it then sits right under (`after`) or above, to mark. */
-  function droppedAt(ids, spans, heights, available, gap, dragged, at, wholes = heights) {
-    const from = ids.indexOf(dragged);
-    const others = ids.map((_, i) => i).filter((i) => i !== from);
-    const column = Math.max(1, Math.min(at.column, available - Math.min(spans[from] ?? 1, available) + 1));
-    const tries = [from, ...others.map((_, k) => k).filter((k) => k !== from), others.length];
-    const ordered = (k) => [...others.slice(0, k), from, ...others.slice(k)];
-    let best = { k: from, placed: [], score: Infinity };
-    for (const k of tries) {
-      const order = ordered(k);
-      const placed = masonry(
-        order.map((i) => spans[i]),
-        order.map((i) => wholes[i] ?? 0),
-        available,
-        gap,
-        order.map((i) => heights[i] ?? 0),
-      );
-      const score = Math.abs(placed[k].column - column) * 1e6 + Math.abs(placed[k].row - at.row);
-      if (score < best.score) best = { k, placed, score };
-    }
-    const named = ordered(best.k).map((i) => ids[i]);
-    return { before: ids[others[best.k]] ?? null, mark: neighbour(named, best.placed, best.k) };
+  const middle = (place) => place.row + place.rows / 2;
+  const share = (a, b) => a.column < b.column + b.span && b.column < a.column + a.span;
+
+  /** Where the `from`th card goes when it's put at `at` (a column, from 1, and a row), the cards placed as `placed`: in
+   * that column, under the cards whose middle is above that row and above the others, every other card staying in its
+   * column. Gives the cards' new `order` (their indexes, as they read: down the page, then across), the `columns` they go
+   * in (from 0, by index), and the `mark` where it goes on the page as it is now, right under the lowest card above it
+   * (row 1 at the top). null when that's where it is. */
+  function putAt(placed, from, at, available, gap) {
+    const { span } = placed[from];
+    const column = Math.max(1, Math.min(at.column, available - span + 1));
+    const spot = { column, span };
+    // One above another in a column has its middle above too, so in this order each column's cards stay as they are.
+    const others = placed.map((_, i) => i).filter((i) => i !== from);
+    others.sort((a, b) => middle(placed[a]) - middle(placed[b]) || a - b);
+    const above = others.filter((i) => middle(placed[i]) < at.row);
+    const order = [...above, from, ...others.slice(above.length)];
+    const columns = placed.map((place, i) => (i === from ? column : place.column) - 1);
+    const next = [];
+    stacked(
+      order.map((i) => columns[i]),
+      order.map((i) => placed[i].span),
+      order.map((i) => placed[i].rows),
+      available,
+      gap,
+    ).forEach((place, k) => (next[order[k]] = place));
+    if (next.every((place, i) => place.column === placed[i].column && place.row === placed[i].row)) return null;
+    order.sort((a, b) => next[a].row - next[b].row || next[a].column - next[b].column);
+    const ends = above.filter((i) => share(placed[i], spot)).map((i) => placed[i].row + placed[i].rows + gap);
+    return { order, columns, mark: { ...spot, row: Math.max(1, ...ends) } };
   }
 
-  /** The card right above the `k`th in its columns, or else right below it. */
-  function neighbour(ids, placed, k) {
-    const card = placed[k];
-    const beside = placed
-      .map((p, j) => ({ p, id: ids[j] }))
-      .filter(({ p }, j) => j !== k && p.column < card.column + card.span && card.column < p.column + p.span);
-    const above = beside.filter(({ p }) => p.row < card.row).sort((a, b) => b.p.row - a.p.row)[0];
-    if (above) return { id: above.id, after: true };
-    const below = beside.filter(({ p }) => p.row > card.row).sort((a, b) => a.p.row - b.p.row)[0];
-    return below ? { id: below.id, after: false } : null;
+  /** Where one place up (`by` -1) or down (1) from its own is for the `from`th card: over or under the next card in its
+   * columns, or past the last, the end of the column before or the top of the one after. null when there's none. */
+  function onePlace(placed, from, by, available) {
+    const card = placed[from];
+    const past = placed
+      .filter((place, i) => i !== from && share(place, card))
+      .map(middle)
+      .filter((at) => (at - middle(card)) * by > 0);
+    // Just past its middle.
+    if (past.length) return { column: card.column, row: (by < 0 ? Math.max(...past) : Math.min(...past)) + by / 4 };
+    const column = card.column + by;
+    if (column < 1 || column + card.span - 1 > available) return null;
+    return { column, row: by < 0 ? Infinity : 0 };
   }
 
   /** Every card known, in order: as saved, those that aren't on the page now included, so one that comes back (a list
@@ -408,7 +415,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     constructor(key = null) {
       this.key = key;
       this.origin = webAppOrigin();
-      // The user's layout, [{id, columns, collapsed}]; null for the page's own.
+      // The user's layout, [{id, columns, collapsed, column, of_columns}]; null for the page's own.
       this.saved = null;
       this.touched = false;
       this.users = new Set();
@@ -442,13 +449,14 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       for (const user of this.users) user.layOut();
     }
 
-    /** What the user gave a card: its width, whether it's collapsed. */
+    /** What the user gave a card: its width, whether it's collapsed, and the column it was left in (`column`, from 1) on a
+     * page of `of_columns`. */
     given(id) {
       return this.saved?.find((card) => card.id === id);
     }
 
-    /** The cards in `order`, with what `changes` gives some of them (`columns`, `collapsed`), saved. Past the most the
-     * daemon takes, only those of `shown`. */
+    /** The cards in `order`, with what `changes` gives some of them (`columns`, `collapsed`, `column`), saved. Past the
+     * most the daemon takes, only those of `shown`. */
     keep(order, changes, shown) {
       const cards = order.map((id) => ({ id, columns: 0, collapsed: false, ...this.given(id), ...changes[id] }));
       this.saved = cards.length > MAX_CARDS ? cards.filter((card) => shown.has(card.id)).slice(0, MAX_CARDS) : cards;
@@ -687,8 +695,6 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       this.foot.querySelector("button").onclick = () => this.reset();
       // What the user presses in a card stays where it is, also when it changes how tall the card is.
       for (const type of ["pointerdown", "keydown"]) this.addEventListener(type, () => this.hold(), { capture: true });
-      this.box.addEventListener("dragover", (e) => this.dragOver(e));
-      this.box.addEventListener("drop", (e) => this.drop(e));
     }
 
     get layout() {
@@ -708,7 +714,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       const key = this.getAttribute("key");
       if (!key && !this.owned) console.error("lo9i cards: a <lo9i-cards> needs a key, or its layout", this);
       this.follow(this.owned ?? (key ? Layout.of(key) : (this.arranged ?? new Layout())));
-      addEventListener("dragend", this);
+      for (const type of DRAG) addEventListener(type, this);
       // The page may draw a card again while its edge is dragged, so the page follows the pointer, not the edge.
       for (const type of POINTER) addEventListener(type, this);
       shown.add(this);
@@ -717,7 +723,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     }
 
     disconnectedCallback() {
-      for (const type of ["dragend", ...POINTER]) removeEventListener(type, this);
+      for (const type of [...DRAG, ...POINTER]) removeEventListener(type, this);
       shown.delete(this);
       this.sizes.disconnect();
       this.arranged.users.delete(this);
@@ -732,6 +738,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     handleEvent(e) {
       if (e.type === "dragend") this.dragEnd();
+      else if (e.type === "dragover") this.dragOver(e);
+      else if (e.type === "drop") this.drop(e);
       else if (e.type === "pointermove") this.resizeTo(e);
       else this.resizeEnd(e, e.type === "pointerup");
     }
@@ -764,17 +772,21 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       for (const user of this.arranged?.users ?? []) user.held = true;
     }
 
-    /** The column each card goes in. */
+    /** The column (from 0) each card goes in. */
     columnsFor(ids, spans, wholes, available) {
-      const to = JSON.stringify([available, ids, spans]);
+      const kept = ids.map((id) => {
+        const { column = 0, of_columns } = this.arranged.given(id) ?? {};
+        return of_columns === available ? column : 0;
+      });
+      const to = JSON.stringify([available, ids, spans, kept]);
       if (this.held && this.picked.to === to) return this.picked.columns;
       this.held = false;
-      const columns = shortest(spans, wholes, available, GAP);
+      const columns = columnsIn(spans, wholes, available, GAP, kept);
       this.picked = { to, columns };
       return columns;
     }
 
-    /** The cards on the page in their order, with the columns each asks for and its height, now and expanded. */
+    /** The cards on the page in their order, with the columns each asks for and its place. */
     laid() {
       const { available } = this.page();
       const ids = this.order().filter((id) => this.cards.has(id) && !this.cards.get(id).hidden);
@@ -782,25 +794,28 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
         columnsOf(this.arranged.given(id)?.columns, this.cards.get(id).getAttribute("columns"), available);
       const cards = ids.map((id) => this.cards.get(id));
       Card.measure(cards);
-      const [heights, wholes] = [cards.map((card) => card.tall), cards.map((card) => card.whole)];
-      return { available, ids, spans: ids.map(asked), heights, wholes };
+      const spans = ids.map(asked);
+      const wholes = cards.map((card) => card.whole);
+      const columns = this.columnsFor(ids, spans, wholes, available);
+      const heights = cards.map((card) => card.tall);
+      return { available, ids, spans, placed: stacked(columns, spans, heights, available, GAP) };
     }
 
     layOut() {
       if (!this.isConnected) return;
       for (const [id, card] of this.cards)
         card.toggleAttribute("collapsed", this.arranged.given(id)?.collapsed === true);
-      const { available, ids, spans, heights, wholes } = this.laid();
-      const columns = this.columnsFor(ids, spans, wholes, available);
-      stacked(columns, spans, heights, available, GAP).forEach((place, i) => {
+      const { available, ids, placed } = this.laid();
+      placed.forEach((place, i) => {
         const at = this.resizing?.id === ids[i] ? this.resizing : null;
         const span = at?.to ?? place.span;
         // One dragged wider moves left rather than past the page's columns.
         const column = at ? Math.max(1, Math.min(place.column, at.available - span + 1)) : place.column;
-        const ends = { first: i === 0, last: i === ids.length - 1 };
+        const [first, last] = [-1, 1].map((by) => onePlace(placed, i, by, available) === null);
         this.cards.get(ids[i]).put({
           ...place,
-          ...ends,
+          first,
+          last,
           at: i,
           column,
           span,
@@ -835,12 +850,19 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     }
 
     moveBy(id, by) {
-      const { ids } = this.laid();
-      const from = ids.indexOf(id);
-      const to = from + by;
-      if (from < 0 || to < 0 || to >= ids.length) return;
-      [ids[from], ids[to]] = [ids[to], ids[from]];
-      this.keep(reordered(this.order(), ids));
+      const laid = this.laid();
+      const from = laid.ids.indexOf(id);
+      const at = from < 0 ? null : onePlace(laid.placed, from, by, laid.available);
+      if (at) this.move(laid, putAt(laid.placed, from, at, laid.available, GAP));
+    }
+
+    /** Keeps the cards as `put` (putAt) has them, each in its column from now on. On a page of one column only their order
+     * changes, so the columns they have on a wider one stay. */
+    move({ ids, available }, put) {
+      if (!put) return;
+      const kept = ids.map((id, i) => [id, { column: put.columns[i] + 1, of_columns: available }]);
+      const next = put.order.map((i) => ids[i]);
+      this.keep(reordered(this.order(), next), available > 1 ? Object.fromEntries(kept) : {});
     }
 
     /** The columns a card takes now, and how many there are. */
@@ -906,54 +928,62 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       this.mark.hidden = true;
     }
 
-    /** Where the dragged card would go if dropped where the pointer is, anywhere on the grid: a card or the space below
-     * one, since short columns leave room. Its corner lands HOLD up and left of the pointer, where it's held. */
-    dropAt(e) {
-      const { available, ids, spans, heights, wholes } = this.laid();
-      if (!ids.includes(this.dragged)) return null;
+    /** Where the dragged card goes if dropped where the pointer is, with the cards as they're `laid`: over the card there
+     * from its upper half, under it from its lower one, and in the space under a column's last card, at its end. */
+    dropAt(e, laid) {
+      const from = laid.ids.indexOf(this.dragged);
+      if (from < 0) return null;
       const box = this.box.getBoundingClientRect();
-      const at = {
-        column: Math.floor(Math.max(0, e.clientX - HOLD - box.left) / (this.page().column + GAP)) + 1,
-        row: Math.round(e.clientY - HOLD - box.top) + 1,
-      };
-      return droppedAt(ids, spans, heights, available, GAP, this.dragged, at, wholes);
+      const column = Math.floor((e.clientX - box.left) / (this.page().column + GAP)) + 1;
+      const at = { column, row: e.clientY - box.top + 1 };
+      return putAt(laid.placed, from, at, laid.available, GAP);
+    }
+
+    /** The grid, and what's under it down to the end of the window, for the end of its longest column; never another grid. */
+    takes(e) {
+      if (this.dragged === null) return false;
+      const box = this.box.getBoundingClientRect();
+      const other = e.composedPath().some((el) => el !== this && el.localName === "lo9i-cards");
+      return !other && e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top;
     }
 
     dragOver(e) {
-      if (this.dragged === null) return;
-      e.preventDefault();
-      const mark = this.dropAt(e)?.mark;
+      const taken = this.takes(e);
+      if (taken) e.preventDefault();
+      const mark = taken ? this.dropAt(e, this.laid())?.mark : null;
       this.mark.hidden = !mark;
       if (!mark) return;
-      // A bar right above or under that card, in the gap between cards.
-      const [card, box] = [this.cards.get(mark.id), this.box].map((el) => el.getBoundingClientRect());
-      const top = (mark.after ? card.bottom + 7 : card.top - 10) - box.top;
-      Object.assign(this.mark.style, { left: `${card.left - box.left}px`, width: `${card.width}px`, top: `${top}px` });
+      // A bar as wide as the card will be, in the gap over where its top goes.
+      const { column } = this.page();
+      Object.assign(this.mark.style, {
+        left: `${(mark.column - 1) * (column + GAP)}px`,
+        width: `${mark.span * (column + GAP) - GAP}px`,
+        top: `${mark.row - 1 - (GAP + MARK) / 2}px`,
+      });
     }
 
     drop(e) {
-      const id = this.dragged;
-      if (id === null) return;
+      if (!this.takes(e)) return;
       e.preventDefault();
-      const at = this.dropAt(e);
+      const laid = this.laid();
+      const put = this.dropAt(e, laid);
       this.dragEnd();
-      if (!at || at.before === id) return;
-      const { ids } = this.laid();
-      const next = ids.filter((other) => other !== id);
-      next.splice(at.before === null ? next.length : next.indexOf(at.before), 0, id);
-      if (next.some((other, i) => other !== ids[i])) this.keep(reordered(this.order(), next));
+      this.move(laid, put);
     }
   }
+  const DRAG = ["dragover", "drop", "dragend"];
   const POINTER = ["pointermove", "pointerup", "pointercancel"];
   // For its tests (clients/web/src/lib/card.test.ts).
   Cards.sums = {
+    columnsIn,
     columnsOf,
     columnsThatFit,
-    droppedAt,
-    masonry,
+    onePlace,
     orderOf,
     pulledColumns,
+    putAt,
     reordered,
+    stacked,
   };
 
   // The card first: a grid asks its cards for what they are.

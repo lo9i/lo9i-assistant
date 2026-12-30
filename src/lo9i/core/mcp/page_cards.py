@@ -1,12 +1,12 @@
 """How the user laid out the cards of a plugin's web page (docs/page-cards.md): their order, each one's width in
-columns and whether it's folded, as Home's sections have. One Store record per user, plugin and layout (`key`: a
-plugin's page may have more than one grid of cards), so saving one never touches another. No record: the page's own
-layout."""
+columns, whether it's folded and the column it was left in, as Home's sections have. One Store record per user, plugin
+and layout (`key`: a plugin's page may have more than one grid of cards), so saving one never touches another. No
+record: the page's own layout."""
 
 from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
-from lo9i.core.home.model import MAX_COLUMNS
+from lo9i.core.home.model import MAX_COLUMNS, MOST_COLUMNS
 
 # A layout's key and a card's id, as the page names them.
 NAME = r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
@@ -19,6 +19,10 @@ class PageCard(BaseModel):
     columns: int = Field(0, ge=0, le=MAX_COLUMNS)
     # Folded down to its header.
     collapsed: bool = False
+    # The column (from 1) the user left it in, on a page of `of_columns`; 0 for the grid to choose, as it does on a page
+    # with another number of them.
+    column: int = Field(default=0, ge=0, le=MOST_COLUMNS)
+    of_columns: int = Field(default=0, ge=0, le=MOST_COLUMNS)
 
 
 def _namespace(user_id: str, plugin: str) -> tuple[str, ...]:

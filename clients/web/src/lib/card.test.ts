@@ -12,19 +12,14 @@ vi.stubGlobal(
 await import("./card");
 
 type Placed = { column: number; span: number; row: number; rows: number };
+type Put = { order: number[]; columns: number[]; mark: { column: number; span: number; row: number } };
 type Sums = {
   columnsThatFit: (width: number, gap: number) => number;
   pulledColumns: (from: number, pulled: number, column: number, gap: number, available: number) => number;
-  masonry: (spans: number[], wholes: number[], available: number, gap: number, heights?: number[]) => Placed[];
-  droppedAt: (
-    ids: string[],
-    spans: number[],
-    heights: number[],
-    available: number,
-    gap: number,
-    dragged: string,
-    at: { column: number; row: number },
-  ) => { before: string | null; mark: { id: string; after: boolean } | null };
+  columnsIn: (spans: number[], wholes: number[], available: number, gap: number, kept?: number[]) => number[];
+  stacked: (columns: number[], spans: number[], heights: number[], available: number, gap: number) => Placed[];
+  putAt: (placed: Placed[], from: number, at: { column: number; row: number }, available: number, gap: number) => Put | null;
+  onePlace: (placed: Placed[], from: number, by: number, available: number) => { column: number; row: number } | null;
   columnsOf: (columns: number | undefined, asked: string | undefined, available: number) => number;
   orderOf: (shown: string[], saved: { id: string }[] | null) => string[];
   reordered: (order: string[], shown: string[]) => string[];
@@ -32,9 +27,11 @@ type Sums = {
 type Card = HTMLElement & { placed: Placed & { at: number; dragging: boolean } };
 type Grid = HTMLElement & { layout: CardLayout[] | null | undefined };
 
-const { columnsOf, columnsThatFit, droppedAt, masonry, orderOf, pulledColumns, reordered } = (
+const { columnsIn, columnsOf, columnsThatFit, onePlace, orderOf, pulledColumns, putAt, reordered, stacked } = (
   customElements.get("lo9i-cards") as unknown as { sums: Sums }
 ).sums;
+const masonry = (spans: number[], wholes: number[], available: number, gap: number, heights = wholes): Placed[] =>
+  stacked(columnsIn(spans, wholes, available, gap), spans, heights, available, gap);
 
 describe("where a card goes", () => {
   it("has the columns the page has room for, 320px each and 16px apart", () => {
@@ -95,21 +92,66 @@ describe("where a card goes", () => {
   });
 });
 
-describe("a card dropped on the masonry grid", () => {
-  // Two columns 16px apart: a tall in the first, b and c short in the second.
-  const ids = ["a", "b", "c"];
-  const drop = (dragged: string, column: number, row: number) => droppedAt(ids, [1, 1, 1], [300, 100, 80], 2, 16, dragged, { column, row });
+describe("a card put somewhere", () => {
+  // Three columns 16px apart, as the user had them: a, b and c short in the first; d tall in the second with e under it; f in
+  // the third; and w, two columns wide, under c and e.
+  const ids = ["a", "b", "c", "d", "e", "f", "w"];
+  const placed = stacked([0, 0, 0, 1, 1, 2, 0], [1, 1, 1, 1, 1, 1, 2], [50, 100, 50, 300, 50, 500, 200], 3, 16);
+  /** Each column's cards, down it, once `id` is dropped there, and the mark. */
+  const drop = (id: string, column: number, row: number) => {
+    const put = putAt(placed, ids.indexOf(id), { column, row }, 3, 16);
+    if (!put) return null;
+    const down = [0, 1, 2].map((c) => put.order.filter((i) => put.columns[i] === c).map((i) => ids[i]));
+    return { down: down.map((names) => names.join("")), mark: put.mark };
+  };
 
-  it("goes where masonry lays it closest to the drop, under a short column's last card or at a column's top", () => {
-    // b dropped under c: after it, the end.
-    expect(drop("b", 2, 90)).toEqual({ before: null, mark: { id: "c", after: true } });
-    // b dropped at the top of the first column: first, a moving to the second.
-    expect(drop("b", 1, 1)).toEqual({ before: "a", mark: { id: "c", after: false } });
+  it("goes at the end of a column from the empty space under it, and no other card changes places", () => {
+    expect(placed.map(({ row }) => row)).toEqual([1, 67, 183, 1, 317, 1, 383]);
+    // Under c, over the wide one: what was reported to swap c and e.
+    expect(drop("e", 1, 300)).toEqual({ down: ["abcew", "d", "f"], mark: { column: 1, span: 1, row: 249 } });
+    expect(drop("a", 3, 5000)).toEqual({ down: ["bcw", "de", "fa"], mark: { column: 3, span: 1, row: 517 } });
+    expect(drop("f", 1, 5000)?.down).toEqual(["abcwf", "de", ""]);
   });
 
-  it("stays where it is when it's dropped where it is", () => {
-    expect(drop("b", 2, 1)).toEqual({ before: "c", mark: { id: "c", after: false } });
-    expect(drop("c", 2, 117)).toEqual({ before: null, mark: { id: "b", after: true } });
+  it("goes over a card from its upper half and under it from its lower one, in its own column too", () => {
+    expect(drop("f", 1, 110)).toEqual({ down: ["afbcw", "de", ""], mark: { column: 1, span: 1, row: 67 } });
+    expect(drop("f", 1, 120)).toEqual({ down: ["abfcw", "de", ""], mark: { column: 1, span: 1, row: 183 } });
+    expect(drop("f", 1, 1)).toEqual({ down: ["fabcw", "de", ""], mark: { column: 1, span: 1, row: 1 } });
+    expect(drop("a", 1, 120)?.down).toEqual(["bacw", "de", "f"]);
+  });
+
+  it("stays when it's put where it is", () => {
+    expect([drop("b", 1, 70), drop("b", 1, 160), drop("a", 1, 80), drop("w", 1, 400), drop("f", 3, 5000)]).toEqual(Array(5).fill(null));
+  });
+
+  it("fits a wide card in the page, under what's above it in all its columns", () => {
+    expect(drop("w", 3, 5000)).toEqual({ down: ["abc", "dew", "f"], mark: { column: 2, span: 2, row: 517 } });
+  });
+
+  it("can have a column no card is in", () => {
+    const two = stacked([0, 0], [1, 1], [50, 50], 3, 16);
+    expect(putAt(two, 0, { column: 3, row: 400 }, 3, 16)).toEqual({
+      order: [1, 0],
+      columns: [2, 0],
+      mark: { column: 3, span: 1, row: 1 },
+    });
+  });
+
+  it("goes one place up or down its column, then to the end of the one before or the top of the one after", () => {
+    const step = (id: string, by: number) => {
+      const at = onePlace(placed, ids.indexOf(id), by, 3);
+      return at && drop(id, at.column, at.row)?.down;
+    };
+    expect(step("b", -1)).toEqual(["bacw", "de", "f"]);
+    expect(step("b", 1)).toEqual(["acbw", "de", "f"]);
+    expect(step("d", -1)).toEqual(["abcwd", "e", "f"]);
+    // Under the wide one, which is in its column too.
+    expect(putAt(placed, 4, onePlace(placed, 4, 1, 3)!, 3, 16)?.mark).toEqual({ column: 2, span: 1, row: 599 });
+    expect([step("a", -1), step("f", 1)]).toEqual([null, null]);
+  });
+
+  it("keeps the column it was left in, or one that fits, and takes the shortest without one", () => {
+    expect(columnsIn([1, 1, 2, 1], [10, 10, 10, 10], 3, 16, [1, 1, 3, 0])).toEqual([0, 0, 1, 1]);
   });
 });
 
@@ -278,9 +320,51 @@ describe("<lo9i-cards>", () => {
     wholes.b = 900;
     part("b", ".toggle").click();
     expect(places()[2]).toEqual([2, 917]);
+    // Over b, then the end of the column before.
     part("c", ".up").click();
+    expect(places()).toEqual([
+      [1, 1],
+      [2, 97],
+      [2, 1],
+    ]);
     part("c", ".up").click();
-    expect(places().map(([column]) => column)).toEqual([2, 1, 1]);
+    expect(places().map(([column]) => column)).toEqual([1, 2, 1]);
+  });
+
+  it("puts a card where it's dropped, shown by a bar, and keeps it there when the page is drawn again", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(700);
+    const tall: Record<string, number> = { a: 300, b: 100, c: 80 };
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return tall[this.getAttribute("name") ?? ""] ?? 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 700, 300));
+    document.body.innerHTML = grid(key);
+    const mark = () => at().shadowRoot?.querySelector(".mark") as HTMLElement;
+    const drag = (type: string, el: EventTarget, x = 0, y = 0) => {
+      const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true });
+      el.dispatchEvent(Object.assign(event, { dataTransfer: { setData: vi.fn(), setDragImage: vi.fn() } }));
+      return event.defaultPrevented;
+    };
+    const columns = () => ["a", "b", "c"].map((id) => card(id).placed.column);
+    expect(columns()).toEqual([1, 2, 2]);
+    // Nothing of the grid's is dragged.
+    expect(drag("dragover", at(), 10, 290)).toBe(false);
+    drag("dragstart", part("b", "header"));
+    expect(drag("dragover", document.body, 900, 290)).toBe(false);
+    // Below the grid, the end of its first column.
+    expect(drag("dragover", document.body, 10, 500)).toBe(true);
+    expect([mark().hidden, mark().style.left, mark().style.top, mark().style.width]).toEqual([false, "0px", "306px", "342px"]);
+    drag("drop", document.body, 10, 500);
+    expect([mark().hidden, ...columns()]).toEqual([true, 1, 1, 2]);
+    document.body.innerHTML = grid(key);
+    expect(columns()).toEqual([1, 1, 2]);
+    // Another page's columns: by their order. Back to these, where they were.
+    width.mockReturnValue(1000);
+    document.body.innerHTML = grid(key);
+    expect(columns()).toEqual([1, 3, 2]);
+    width.mockReturnValue(700);
+    document.body.innerHTML = grid(key);
+    expect(columns()).toEqual([1, 1, 2]);
   });
 
   it("lays out alike every grid with the same key, with one way back", () => {

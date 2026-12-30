@@ -23,6 +23,8 @@ const section = (id: string, title = id): HomeSection => ({
   plugins: [],
   columns: 0,
   collapsed: false,
+  column: 0,
+  of_columns: 0,
   use_model: false,
   coded: false,
 });
@@ -115,8 +117,8 @@ describe("editing the sections", () => {
 
   it("follow their cards as the user laid them out: the order, the widths, and which are collapsed", () => {
     const cards = layoutOf(sections);
-    expect(cards[0]).toEqual({ id: "a", columns: 0, collapsed: false });
-    const laid = laidOut(sections, [{ ...cards[2], columns: 3 }, { ...cards[0], collapsed: true }, cards[1]]);
+    expect(cards[0]).toEqual({ id: "a", columns: 0, collapsed: false, column: 0, of_columns: 0 });
+    const laid = laidOut(sections, [{ ...cards[2], columns: 3, column: 2, of_columns: 3 }, { ...cards[0], collapsed: true }, cards[1]]);
     expect(laid.map((s) => [s.id, s.columns, s.collapsed])).toEqual([
       ["c", 3, false],
       ["a", 0, true],

@@ -6,7 +6,7 @@ describe("cardsAsked", () => {
   const frame = {} as MessageEventSource;
   const origin = "http://127.0.0.1:8766";
   const asked = (data: unknown, source = frame, from = origin) => cardsAsked({ origin: from, source, data }, frame, origin);
-  const cards = [{ id: "map", columns: 4, collapsed: true }];
+  const cards = [{ id: "map", columns: 4, collapsed: true, column: 2, of_columns: 5 }];
 
   it("takes a layout to load, save or reset from the page's own frame", () => {
     expect(asked({ type: "lo9i:cards:load", key: "trip" })).toEqual({ load: "trip" });
@@ -23,6 +23,7 @@ describe("cardsAsked", () => {
     expect(save([...cards, { id: "x", columns: 5 }])).toBeNull();
     expect(save([{ id: "../x", columns: 1 }])).toBeNull();
     expect(save([{ id: "x", columns: 1, collapsed: "yes" }])).toBeNull();
+    expect(save([{ id: "x", columns: 1, column: -1 }])).toBeNull();
     expect(save([null])).toBeNull();
     expect(save("map")).toBeNull();
     expect(save(cards, "../trip")).toBeNull();

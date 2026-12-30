@@ -76,22 +76,26 @@ export function withoutSection(sections: HomeSection[], id: string): HomeSection
  * `title`, unless Home has it. The daemon gives it its own text. */
 export function withCoded(sections: HomeSection[], id: string, title: string): HomeSection[] {
   if (sections.some((s) => s.id === id)) return sections;
-  return [...sections, { id, title, prompt: title, plugins: [], columns: 0, collapsed: false, use_model: false, coded: true }];
+  return [
+    ...sections,
+    { id, title, prompt: title, plugins: [], columns: 0, collapsed: false, column: 0, of_columns: 0, use_model: false, coded: true },
+  ];
 }
 
-/** The sections as the user laid their cards out: in the cards' order, each with its width and whether it's collapsed.
+/** The sections as the user laid their cards out: in the cards' order, each with its width, whether it's collapsed and
+ * the column it was left in.
  * One without a card there (added meanwhile) stays, at the end. */
 export function laidOut(sections: HomeSection[], cards: CardLayout[]): HomeSection[] {
-  const placed = cards.flatMap(({ id, columns, collapsed }) => {
+  const placed = cards.flatMap(({ id, columns, collapsed, column = 0, of_columns = 0 }) => {
     const section = sections.find((s) => s.id === id);
-    return section ? [{ ...section, columns, collapsed }] : [];
+    return section ? [{ ...section, columns, collapsed, column, of_columns }] : [];
   });
   return [...placed, ...sections.filter((s) => !cards.some((card) => card.id === s.id))];
 }
 
 /** The cards' layout, as their sections keep it. */
 export function layoutOf(sections: HomeSection[]): CardLayout[] {
-  return sections.map(({ id = "", columns, collapsed }) => ({ id, columns, collapsed }));
+  return sections.map(({ id = "", columns, collapsed, column, of_columns }) => ({ id, columns, collapsed, column, of_columns }));
 }
 
 type Visibility = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;

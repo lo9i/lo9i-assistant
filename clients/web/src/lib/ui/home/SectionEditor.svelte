@@ -44,8 +44,8 @@
   }
 
   function save(): void {
-    const { id = "", collapsed = false, coded = false } = section ?? {};
-    onsave({ id, title, prompt, plugins: picked, columns, collapsed, coded, use_model: useModel });
+    const { id = "", collapsed = false, column = 0, of_columns = 0, coded = false } = section ?? {};
+    onsave({ id, title, prompt, plugins: picked, columns, collapsed, column, of_columns, coded, use_model: useModel });
   }
 </script>
 
