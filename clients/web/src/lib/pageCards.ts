@@ -1,9 +1,10 @@
 // What the web app does for a plugin page's cards (docs/page-cards.md): it loads and saves the layout the user gave them, which
 // the page asks for in messages (lib/pages.ts, cardsAsked).
 import type { PageCardsGroup } from "./api/client";
-import { LOAD_CARDS, RESET_CARDS, type CardsAsked, type PageCard } from "./pages";
+import type { CardLayout } from "./card";
+import { LOAD_CARDS, RESET_CARDS, type CardsAsked } from "./pages";
 
-type Told = { type: typeof LOAD_CARDS | typeof RESET_CARDS; key: string; cards: PageCard[] | null };
+type Told = { type: typeof LOAD_CARDS | typeof RESET_CARDS; key: string; cards: CardLayout[] | null };
 
 export class PageCardsKeeper {
   // One request at a time, in the order asked, so the last layout saved is the last one asked for, and one loaded after

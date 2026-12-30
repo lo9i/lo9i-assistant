@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: { checks: { pluginTimings: false } },
   },
   server: {
-    // The script plugins' pages get, which pageCards.test.ts compares with Home.
+    // The scripts plugins' pages get: the app has its cards from there too (src/lib/card.ts).
     fs: { allow: ["../../src/lo9i/daemon/page_assets"] },
     proxy: {
       "^/(?!app(/|$)).*": { target: DAEMON, changeOrigin: true },

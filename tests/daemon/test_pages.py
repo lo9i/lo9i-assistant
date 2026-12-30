@@ -288,7 +288,7 @@ async def test_revoking_a_device_ends_the_answers_its_pages_are_streaming(pages)
     ("file", "holds", "kind"),
     [
         ("ask-card.js", "offerAsk", "javascript"),
-        ("cards.js", "cards({ grid, key })", "javascript"),
+        ("card.js", 'customElements.define("lo9i-card"', "javascript"),
         ("theme.js", "lo9i:theme", "javascript"),
         ("page.css", ".btn--primary", "text/css"),
     ],

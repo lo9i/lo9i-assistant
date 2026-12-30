@@ -18,9 +18,9 @@ is a WebSocket to the same path, passed through for as long as it lasts (daemon/
 ends when its device is revoked, as the API's event streams do.
 
 lo9i's own files for every page are at /_lo9i/<file> (`SHARED`): its look and theme (docs/page-assets.md), the script
-a page offers the Ask card with (docs/ask-card.md), and the one that lays out its cards as Home's
-(docs/page-cards.md). A browser asks for each again every time, so an update reaches every page at once, and is
-answered 304 while it's the same.
+a page offers the Ask card with (docs/ask-card.md), and lo9i's card, the same as on Home (docs/page-cards.md). A
+browser asks for each again every time, so an update reaches every page at once, and is answered 304 while it's the
+same.
 """
 
 import asyncio
@@ -65,7 +65,7 @@ _READING = {"GET", "HEAD"}
 # lo9i's own files for every page, at /_lo9i/<file>: no server's name starts with "_" (core/mcp/servers.py).
 SHARED_PREFIX = "/_lo9i"
 SHARED = Path(__file__).parent / "page_assets"
-_SHARED_FILES = {"ask-card.js", "cards.js", "page.css", "theme.js"}
+_SHARED_FILES = {"ask-card.js", "card.js", "page.css", "theme.js"}
 _NOT_PAIRED = "Open this page from the assistant's web app on a paired device."
 # What the answer to a request whose browser left says, for the record (nginx's "client closed request").
 _CLIENT_GONE = 499

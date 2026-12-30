@@ -41,7 +41,7 @@ code from it. In its commands, arguments and env values:
                                    # {"type": "lo9i:theme", "theme"} message from its frame's parent on a change;
                                    # and the app's language, ?lang=en|es, loaded again when it changes; it may
                                    # offer lo9i's Ask card, /_lo9i/ask-card.js (docs/ask-card.md), and have its
-                                   # cards moved and resized as Home's, /_lo9i/cards.js (docs/page-cards.md); and it may
+                                   # content in lo9i's cards, /_lo9i/card.js (docs/page-cards.md); and it may
                                    # ask its frame's parent for a new conversation handed to a coding agent in a
                                    # folder, as /claude <folder> does, with a {"type": "lo9i:hand-to-agent",
                                    # "command": "claude", "folder": "/abs/path"} message (clients/web lib/pages.ts),

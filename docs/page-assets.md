@@ -8,7 +8,7 @@ colors, sizes, buttons, fields, cards, tables and dialogs, in light and dark.
 | `/_lo9i/theme.js` | Follows the app's theme: `data-theme="light"` on `<html>` when the app is light. |
 | `/_lo9i/page.css` | The look. |
 | `/_lo9i/ask-card.js` | The Ask card ([ask-card.md](ask-card.md)). |
-| `/_lo9i/cards.js` | Cards moved and resized as Home's ([page-cards.md](page-cards.md)). |
+| `/_lo9i/card.js` | lo9i's card, moved, resized and collapsed as on Home ([page-cards.md](page-cards.md)). |
 
 ## Using them
 

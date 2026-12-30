@@ -1,0 +1,790 @@
+// @ts-nocheck: a plain script, served as it is to plugins' pages (/_lo9i/card.js) and bundled into the web app.
+//
+// lo9i's card, the same on Home and in plugins' pages (docs/page-cards.md). <lo9i-card> is a title bar over its content:
+// a chevron that collapses it, an icon, its title, and its actions at the right. <lo9i-cards> is the grid they're in, where the
+// user moves them by their title bar and sets their width by their right edge, which snaps to its columns:
+//
+//   <lo9i-cards key="trip">
+//     <lo9i-card name="map" columns="full" heading="Map"><button slot="actions">Edit</button> …its content… </lo9i-card>…
+//   </lo9i-cards>
+//   <script src="/_lo9i/card.js" defer></script>
+//
+// What they draw is in their shadow roots, so a page's styles and what draws the page again (htmx) never touch it; the
+// content and the actions stay the page's. In a plugin's page the layout is loaded and saved by the web app around it,
+// asked with messages, as a page's scripts can't call the daemon (daemon/pages.py); Home gives it and saves it itself.
+(() => {
+  if (customElements.get("lo9i-card")) return;
+  // The pages are served on the web app's port plus this (daemon/origins.py).
+  const PAGES_PORT_OFFSET = 1;
+  const LOAD = "lo9i:cards:load";
+  const SAVE = "lo9i:cards:save";
+  const RESET = "lo9i:cards:reset";
+  // The widest a card can be, in columns (MAX_COLUMNS in core/home/model.py).
+  const MAX_COLUMNS = 4;
+  // The space between cards, and a column's least width.
+  const GAP = 16;
+  const COLUMN = 320;
+  // How far a card's edge is pulled for it to take one more column, or one less: little, so it answers at once, and a card
+  // by the page's right side, with hardly any room to pull, can grow too.
+  const PULL = 12;
+  // What the daemon takes (core/mcp/page_cards.py).
+  const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+  const MAX_CARDS = 100;
+  // How long the cards wait, unseen, for the saved layout, so they don't jump to it.
+  const LOAD_WAIT_MS = 800;
+  // Where the pointer holds a dragged card, from its corner.
+  const HOLD = 16;
+  // What in a title bar is pressed for itself, never to drag the card.
+  const CONTROLS = "a, button, input, select, textarea, label, summary";
+
+  const TEXTS = {
+    en: {
+      up: "Move up",
+      down: "Move down",
+      drag: "Drag to move it",
+      collapse: (title) => `Collapse ${title}`,
+      expand: (title) => `Expand ${title}`,
+      full: "Full screen",
+      restore: "Back to the page (Esc)",
+      width: (title) => `Width of ${title}, in columns`,
+      resize: "Drag to make it wider or narrower",
+      wider: "Drag to make it wider",
+      narrower: "Drag to make it narrower",
+      reset: "Use the original layout",
+    },
+    es: {
+      up: "Subir",
+      down: "Bajar",
+      drag: "Arrastra para moverla",
+      collapse: (title) => `Contraer ${title}`,
+      expand: (title) => `Expandir ${title}`,
+      full: "Pantalla completa",
+      restore: "Volver a la página (Esc)",
+      width: (title) => `Ancho de ${title}, en columnas`,
+      resize: "Arrastra para hacerla más ancha o más angosta",
+      wider: "Arrastra para hacerla más ancha",
+      narrower: "Arrastra para hacerla más angosta",
+      reset: "Usar la disposición original",
+    },
+  };
+  const text = () => TEXTS[document.documentElement.lang.slice(0, 2)] ?? TEXTS.en;
+
+  // Lucide's (lucide.dev, ISC), as the app's.
+  const ICONS = {
+    grip: '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
+    up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    full: '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+    restore: '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  };
+  const icon = (name, size) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  // In the colors both the app and page.css name.
+  const PARTS = `
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--color-text-muted, #b6b9c0); font: inherit; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--color-bg-card-hover, transparent); border-color: var(--color-border, currentColor); color: var(--color-text-primary, inherit); }
+button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-text-primary, #84878f) 40%, transparent); outline-offset: 1px; }
+button:disabled { opacity: 0.5; cursor: default; }
+`;
+  const CARD_STYLE = `
+:host { position: relative; display: block; min-width: 0; background: var(--surface-glass-bg); border: 1px solid var(--surface-glass-border); border-radius: var(--radius-lg, 16px); backdrop-filter: var(--surface-glass-blur); -webkit-backdrop-filter: var(--surface-glass-blur); box-shadow: var(--surface-glass-shadow); }
+:host([flush]) { overflow: hidden; }
+:host([hidden]) { display: none !important; }
+/* Over the whole page, the app's sidebar included; dialogs still open above it. */
+:host([maximized]) { position: fixed; inset: 12px; z-index: 60; overflow-y: auto; background: var(--surface-modal-bg); }
+/* The actions go under the title when they'd leave it less room than --card-title-room. */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 50px; padding: 10px 16px; }
+header.movable { cursor: grab; }
+header.movable:active { cursor: grabbing; }
+.lead { display: flex; flex: 1 1 0; align-items: flex-start; gap: 4px; min-width: min(var(--card-title-room, 132px), 100%); }
+.grip, .icon { display: inline-flex; flex: none; align-items: center; height: 22px; color: var(--color-text-faint, #84878f); }
+.icon { color: var(--color-text-muted, #b6b9c0); }
+.icon ::slotted(*) { margin-right: 4px; }
+.toggle { width: 22px; height: 22px; color: var(--color-text-faint, #84878f); }
+.toggle svg { transition: transform 0.12s ease; }
+.toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.titles { flex: 1; min-width: 0; }
+h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-height: 22px; overflow-wrap: break-word; }
+.end { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 2px; margin-left: auto; }
+.move { margin-right: 2px; }
+.tools { display: flex; flex: none; gap: 2px; }
+.body { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
+:host([flush]) .body { gap: 0; padding: 0; }
+/* The browser's own margins go, for the gap; one the page sets stays. */
+.body ::slotted(*) { margin-block: 0; }
+.resize { position: absolute; z-index: 2; top: 16px; bottom: 16px; right: 0; width: 10px; cursor: ew-resize; touch-action: none; outline: none; }
+.resize.wider { cursor: e-resize; }
+.resize.narrower { cursor: w-resize; }
+.resize::after { content: ""; position: absolute; top: 50%; right: 3px; width: 4px; height: 32px; transform: translateY(-50%); border-radius: 2px; background: var(--color-border, #84878f); opacity: 0; transition: opacity 0.12s ease; }
+:host([collapsed]) .resize { top: 0; bottom: 0; }
+:host([collapsed]) .resize::after { height: 20px; }
+:host(:hover) .resize::after, .resize:focus-visible::after, .resize.dragging::after { opacity: 1; }
+.resize.dragging::after, .resize:focus-visible::after { background: var(--color-accent, #30d158); }
+/* What moves it shows on hover or focus, so the cards read as content; the page's own actions too, with data-on-hover. */
+@media (hover: hover) {
+  /* Dragging is the pointer's way to move it: these leave the title the room. */
+  .move { flex-direction: column; gap: 0; }
+  .move button { width: 20px; height: 14px; border-radius: 4px; }
+  .move svg { width: 12px; height: 12px; }
+  .tools, .end ::slotted([data-on-hover]) { opacity: 0; transition: opacity 0.12s ease; }
+  :host(:is(:hover, :focus-within, [maximized])) .tools, :host(:is(:hover, :focus-within, [maximized])) .end ::slotted([data-on-hover]) { opacity: 1; }
+}
+/* On a touch screen they always show, so the title keeps more. */
+@media (hover: none) {
+  .lead { min-width: min(var(--card-title-room, 160px), 100%); }
+}
+`;
+  const CARD = `<style>${PARTS}${CARD_STYLE}</style><style></style>
+<section>
+  <header part="header">
+    <div class="lead">
+      <span class="grip" aria-hidden="true">${icon("grip", 14)}</span>
+      <button type="button" class="toggle">${icon("chevron", 16)}</button>
+      <span class="icon"><slot name="icon"></slot></span>
+      <div class="titles"><h2 part="title"><slot name="title"></slot></h2><slot name="sub"></slot></div>
+    </div>
+    <div class="end">
+      <span class="tools move"><button type="button" class="up">${icon("up", 16)}</button><button type="button" class="down">${icon("down", 16)}</button></span>
+      <slot name="actions"></slot>
+      <span class="tools"><button type="button" class="full"></button></span>
+    </div>
+  </header>
+  <div class="body" part="body"><slot></slot></div>
+</section>
+<div class="resize" role="separator" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="${MAX_COLUMNS}" tabindex="0"></div>`;
+
+  // Each card right under the one above it: rows of one pixel, a card's rows being its height (masonry).
+  const CARDS = `<style>${PARTS}
+:host { display: block; min-width: 0; }
+:host([hidden]) { display: none !important; }
+:host([waiting]) { visibility: hidden; }
+.grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(${COLUMN}px, 100%), 1fr)); grid-auto-rows: 1px; gap: 0 ${GAP}px; align-items: start; reading-flow: grid-order; }
+.mark { position: absolute; z-index: 3; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--glow, rgb(100, 155, 160)) 90%, transparent); pointer-events: none; }
+.foot { margin-top: 12px; }
+.foot button { gap: 6px; width: auto; height: auto; padding: 5px 10px; font-size: 0.75rem; font-weight: 600; }
+</style>
+<div class="width"></div>
+<div class="grid"><slot></slot><div class="mark" hidden></div></div>
+<div class="foot" hidden><button type="button">${icon("reset", 14)}<span></span></button></div>`;
+
+  // --- Where each card goes ---
+
+  /** The columns a card of `from` columns takes with its right edge pulled `pulled` pixels (left when negative), in a grid
+   * of `column`-pixel columns `gap` apart, with `available` of them: one as the pull starts, then one per column. */
+  function pulledColumns(from, pulled, column, gap, available) {
+    const past = Math.abs(pulled) - PULL;
+    const by = past < 0 ? 0 : 1 + Math.floor(past / (column + gap));
+    return Math.max(1, Math.min(from + Math.sign(pulled) * by, available, MAX_COLUMNS));
+  }
+
+  /** The columns a grid `width` pixels wide has room for, `gap` apart. Counted from its width: the tracks its style says
+   * include the ones a card placed for a wider page still holds, so a page made narrower would never lose them. */
+  function columnsThatFit(width, gap) {
+    return Math.max(1, Math.floor((width + gap) / (COLUMN + gap)));
+  }
+
+  /** Each card's place on a page `available` columns wide, `gap` pixels between cards, the cards in their order: as many
+   * columns as it asks for (`spans`) that the page has, laid where its columns' cards end highest (the leftmost of
+   * those), so it sits right under the card above it and no row is as tall as its tallest card. `heights` are their
+   * measured heights, 0 before they're measured. */
+  function masonry(spans, heights, available, gap) {
+    const columns = Math.max(1, available);
+    const ends = Array(columns).fill(0);
+    return spans.map((asked, i) => {
+      const span = Math.max(1, Math.min(asked, columns));
+      const column = highest(ends, span);
+      const top = Math.max(...ends.slice(column, column + span));
+      const rows = Math.max(1, Math.ceil(heights[i] ?? 0));
+      ends.fill(top + rows + gap, column, column + span);
+      return { column: column + 1, span, row: top + 1, rows };
+    });
+  }
+
+  /** The first of the `span` columns where the cards placed end highest, the leftmost of those. */
+  function highest(ends, span) {
+    let best = 0;
+    let bestTop = Infinity;
+    for (let column = 0; column + span <= ends.length; column++) {
+      const top = Math.max(...ends.slice(column, column + span));
+      if (top < bestTop) [best, bestTop] = [column, top];
+    }
+    return best;
+  }
+
+  /** Where a card goes in the order when it's dragged to `at` (the column and row of its top-left corner): before the id
+   * that lays it closest to there (its column first, then its row; null for the end), its place now winning a tie, and
+   * the card it then sits right under (`after`) or above, to mark. */
+  function droppedAt(ids, spans, heights, available, gap, dragged, at) {
+    const from = ids.indexOf(dragged);
+    const others = ids.map((_, i) => i).filter((i) => i !== from);
+    const column = Math.max(1, Math.min(at.column, available - Math.min(spans[from] ?? 1, available) + 1));
+    const tries = [from, ...others.map((_, k) => k).filter((k) => k !== from), others.length];
+    const ordered = (k) => [...others.slice(0, k), from, ...others.slice(k)];
+    let best = { k: from, placed: [], score: Infinity };
+    for (const k of tries) {
+      const order = ordered(k);
+      const placed = masonry(
+        order.map((i) => spans[i]),
+        order.map((i) => heights[i] ?? 0),
+        available,
+        gap,
+      );
+      const score = Math.abs(placed[k].column - column) * 1e6 + Math.abs(placed[k].row - at.row);
+      if (score < best.score) best = { k, placed, score };
+    }
+    const named = ordered(best.k).map((i) => ids[i]);
+    return { before: ids[others[best.k]] ?? null, mark: neighbour(named, best.placed, best.k) };
+  }
+
+  /** The card right above the `k`th in its columns, or else right below it. */
+  function neighbour(ids, placed, k) {
+    const card = placed[k];
+    const beside = placed
+      .map((p, j) => ({ p, id: ids[j] }))
+      .filter(({ p }, j) => j !== k && p.column < card.column + card.span && card.column < p.column + p.span);
+    const above = beside.filter(({ p }) => p.row < card.row).sort((a, b) => b.p.row - a.p.row)[0];
+    if (above) return { id: above.id, after: true };
+    const below = beside.filter(({ p }) => p.row > card.row).sort((a, b) => a.p.row - b.p.row)[0];
+    return below ? { id: below.id, after: false } : null;
+  }
+
+  /** Every card known, in order: as saved, those that aren't on the page now included, so one that comes back (a list
+   * that was empty) has its place; one never placed goes after the card the page has before it. */
+  function orderOf(shown, saved) {
+    const order = (saved ?? []).map((card) => card.id);
+    shown.forEach((id, i) => {
+      if (!order.includes(id)) order.splice(i ? order.indexOf(shown[i - 1]) + 1 : 0, 0, id);
+    });
+    return order;
+  }
+
+  /** `order` with the cards shown in their new order, in the places they had; the others stay where they are. */
+  function reordered(order, shown) {
+    const next = [...shown];
+    return order.map((id) => (shown.includes(id) ? next.shift() : id));
+  }
+
+  /** The columns a card asks for: what the user gave it, else its `columns` attribute: a number, "full" for the whole
+   * width or "half" for half the columns there are; one without it. */
+  function columnsOf(columns, asked, available) {
+    if (columns) return columns;
+    if (asked === "full") return available;
+    if (asked === "half") return Math.max(1, Math.floor(available / 2));
+    return Math.max(1, Number.parseInt(asked, 10) || 1);
+  }
+
+  function webAppOrigin() {
+    const port = Number(location.port || (location.protocol === "https:" ? 443 : 80)) - PAGES_PORT_OFFSET;
+    return `${location.protocol}//${location.host.replace(/:\d+$/, "")}:${port}`;
+  }
+
+  // --- The layouts ---
+
+  /** How the user laid out the cards of a `key`: every <lo9i-cards> with it on the page shares it, also one the page
+   * draws later. Without a key, one given by whoever has the cards (`layout`), or kept only while they show. */
+  class Layout {
+    static byKey = new Map();
+
+    static of(key) {
+      if (!NAME.test(key)) throw new Error(`lo9i cards: ${key} isn't a key`);
+      if (!Layout.byKey.has(key)) Layout.byKey.set(key, new Layout(key));
+      return Layout.byKey.get(key);
+    }
+
+    constructor(key = null) {
+      this.key = key;
+      this.origin = webAppOrigin();
+      // The user's layout, [{id, columns, collapsed}]; null for the page's own.
+      this.saved = null;
+      this.touched = false;
+      this.users = new Set();
+      this.waiting = key !== null && window.parent !== window;
+      if (!this.waiting) return;
+      addEventListener("message", (event) => this.heard(event));
+      this.tell({ type: LOAD, key });
+      setTimeout(() => this.waiting && this.show(), LOAD_WAIT_MS);
+    }
+
+    tell(message) {
+      if (this.key !== null && window.parent !== window) window.parent.postMessage(message, this.origin);
+    }
+
+    heard(event) {
+      if (event.source !== window.parent || event.origin !== this.origin || event.data?.key !== this.key) return;
+      const { type, cards } = event.data;
+      if (type === RESET) this.saved = null;
+      // One that comes after the user already moved something is out of date.
+      else if (type === LOAD && !this.touched) this.saved = Array.isArray(cards) ? cards : null;
+      else return;
+      this.show();
+    }
+
+    show() {
+      this.waiting = false;
+      this.changed();
+    }
+
+    changed() {
+      for (const user of this.users) user.layOut();
+    }
+
+    /** What the user gave a card: its width, whether it's collapsed. */
+    given(id) {
+      return this.saved?.find((card) => card.id === id);
+    }
+
+    /** The cards in `order`, with what `changes` gives some of them (`columns`, `collapsed`), saved. Past the most the
+     * daemon takes, only those of `shown`. */
+    keep(order, changes, shown) {
+      const cards = order.map((id) => ({ id, columns: 0, collapsed: false, ...this.given(id), ...changes[id] }));
+      this.saved = cards.length > MAX_CARDS ? cards.filter((card) => shown.has(card.id)).slice(0, MAX_CARDS) : cards;
+      this.touched = true;
+      this.changed();
+      this.tell({ type: SAVE, key: this.key, cards: this.saved });
+    }
+
+    /** Back to the page's own: the app asks first, in its own dialog, and answers with the same once it's done. */
+    reset() {
+      this.tell({ type: RESET, key: this.key });
+    }
+  }
+
+  // What's on the page, drawn again when the app's language changes.
+  const shown = new Set();
+  new MutationObserver(() => shown.forEach((el) => el.layOut())).observe(document.documentElement, {
+    attributeFilter: ["lang"],
+  });
+
+  // --- The card ---
+
+  /** A card. In a <lo9i-cards>, which places it, it's named by its `name`; anywhere else it only collapses, kept with
+   * the layout of its `key` when it has one. */
+  class Card extends HTMLElement {
+    static observedAttributes = ["name", "heading", "columns", "full-screen", "maximized"];
+
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = CARD;
+      const [, place] = root.querySelectorAll("style");
+      const part = (selector) => root.querySelector(selector);
+      // `place`: where it goes, as a rule here rather than on the card, whose own style the page may draw again.
+      this.parts = { place, body: part(".body"), edge: part(".resize"), full: part(".full"), grip: part(".grip") };
+      Object.assign(this.parts, { header: part("header"), move: part(".move"), toggle: part(".toggle") });
+      Object.assign(this.parts, {
+        up: part(".up"),
+        down: part(".down"),
+        section: part("section"),
+        title: part('[name="title"]'),
+      });
+      this.placed = null;
+      this.tall = 0;
+      this.listen();
+    }
+
+    listen() {
+      const { header, toggle, up, down, full, edge } = this.parts;
+      toggle.onclick = () => this.fold(!this.hasAttribute("collapsed"));
+      up.onclick = () => this.grid?.moveBy(this.name, -1);
+      down.onclick = () => this.grid?.moveBy(this.name, 1);
+      full.onclick = () => this.toggleAttribute("maximized");
+      // Its title bar drags it, but not from a button or a field in it.
+      header.addEventListener("pointerdown", (e) => {
+        const path = e.composedPath();
+        const pressed = path.slice(0, path.indexOf(header));
+        header.draggable = this.movable && !pressed.some((el) => el.matches?.(CONTROLS));
+      });
+      header.addEventListener("dragstart", (e) => e.composedPath()[0] === header && this.grid?.dragStart(e, this));
+      edge.addEventListener("pointerdown", (e) => this.grid?.resizeStart(e, this.name));
+      edge.addEventListener("keydown", (e) => this.grid?.resizeBy(e, this.name));
+      this.parts.title.addEventListener("slotchange", () => this.draw());
+    }
+
+    get name() {
+      return this.getAttribute("name") ?? "";
+    }
+
+    /** The <lo9i-cards> it's in, null anywhere else. */
+    get grid() {
+      return this.parentElement?.localName === "lo9i-cards" ? this.parentElement : null;
+    }
+
+    get movable() {
+      return this.grid !== null && !this.hasAttribute("maximized");
+    }
+
+    /** Its height on the page; full screen, the one it had there, so the others stay where they are. */
+    get height() {
+      if (!this.hasAttribute("maximized")) this.tall = this.offsetHeight;
+      return this.tall;
+    }
+
+    /** Its title in words, for what's said of it. */
+    get label() {
+      const said =
+        this.getAttribute("heading") ??
+        this.parts.title
+          .assignedNodes()
+          .map((node) => node.textContent)
+          .join(" ");
+      return said.trim().replace(/\s+/g, " ").slice(0, 80);
+    }
+
+    connectedCallback() {
+      addEventListener("keydown", this);
+      shown.add(this);
+      const key = this.grid ? null : this.getAttribute("key");
+      this.layout = key ? Layout.of(key) : null;
+      this.layout?.users.add(this);
+      this.layOut();
+    }
+
+    disconnectedCallback() {
+      removeEventListener("keydown", this);
+      shown.delete(this);
+      this.layout?.users.delete(this);
+    }
+
+    attributeChangedCallback(name) {
+      if (!this.isConnected) return;
+      this.draw();
+      // As the page's elements become cards, their grid isn't one yet: it finds them once it is.
+      if (name !== "heading") this.grid?.find?.();
+    }
+
+    /** Esc gives the page back, unless what has the focus took it or a dialog is open, which it closes. */
+    handleEvent(e) {
+      if (e.key !== "Escape" || e.defaultPrevented || !this.hasAttribute("maximized")) return;
+      if (!document.querySelector('[role="dialog"], dialog[open]')) this.removeAttribute("maximized");
+    }
+
+    fold(collapsed) {
+      if (this.grid) this.grid.keep(this.grid.order(), { [this.name]: { collapsed } });
+      else if (this.layout) this.layout.keep([this.layout.key], { [this.layout.key]: { collapsed } });
+      else {
+        this.toggleAttribute("collapsed", collapsed);
+        this.draw();
+      }
+    }
+
+    /** One on its own, as its layout has it. */
+    layOut() {
+      if (this.layout) this.toggleAttribute("collapsed", this.layout.given(this.layout.key)?.collapsed === true);
+      this.draw();
+    }
+
+    /** Where its grid puts it: `{at, column, span, row, rows, available, first, last, collapsed, dragging}`. */
+    put(placed) {
+      this.placed = placed;
+      this.toggleAttribute("collapsed", placed.collapsed);
+      const { at, column, span, row, rows, dragging } = placed;
+      const rule = `:host { order: ${at}; grid-column: ${column} / span ${span}; grid-row: ${row} / span ${rows};${dragging ? " z-index: 2;" : ""} }`;
+      if (this.parts.place.textContent !== rule) this.parts.place.textContent = rule;
+      this.draw();
+    }
+
+    /** Its title bar and its edge as it is now. */
+    draw() {
+      const { section, title, body, grip, move, toggle, up, down, full, header } = this.parts;
+      const says = text();
+      const heading = this.getAttribute("heading") ?? "";
+      if (title.textContent !== heading) title.textContent = heading;
+      const maximized = this.hasAttribute("maximized");
+      const collapsed = this.hasAttribute("collapsed");
+      section.setAttribute("aria-label", this.label);
+      header.classList.toggle("movable", this.movable);
+      body.hidden = collapsed && !maximized;
+      grip.hidden = move.hidden = !this.movable;
+      grip.title = says.drag;
+      toggle.hidden = maximized;
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      named(toggle, says[collapsed ? "expand" : "collapse"](this.label));
+      named(up, says.up);
+      named(down, says.down);
+      [up.disabled, down.disabled] = [this.placed?.first === true, this.placed?.last === true];
+      full.parentElement.hidden = !this.hasAttribute("full-screen");
+      full.setAttribute("aria-pressed", String(maximized));
+      named(full, says[maximized ? "restore" : "full"]);
+      if (full.dataset.shows !== String(maximized)) full.innerHTML = icon(maximized ? "restore" : "full", 16);
+      full.dataset.shows = String(maximized);
+      this.drawEdge(says);
+    }
+
+    /** Its edge says which ways it can go. A focusable separator is a widget (ARIA's window splitter): dragged, or resized
+     * with its arrow keys. */
+    drawEdge(says) {
+      const { edge } = this.parts;
+      const { span = 1, available = 1, dragging = false } = this.placed ?? {};
+      // On one column there's nothing to resize.
+      edge.hidden = !this.movable || available < 2;
+      const way = span === 1 ? "wider" : span >= Math.min(available, MAX_COLUMNS) ? "narrower" : "resize";
+      edge.setAttribute("aria-label", says.width(this.label));
+      edge.setAttribute("aria-valuenow", span);
+      edge.title = says[way];
+      edge.classList.toggle("wider", way === "wider" && !dragging);
+      edge.classList.toggle("narrower", way === "narrower" && !dragging);
+      edge.classList.toggle("dragging", dragging);
+    }
+  }
+
+  function named(button, name) {
+    button.title = name;
+    button.setAttribute("aria-label", name);
+  }
+
+  // --- The grid ---
+
+  /** The grid of cards: its children <lo9i-card name="…">. Its layout is its `key`'s, kept by the web app, or the one given
+   * as its `layout` property, whose owner saves what each `layoutchange` event carries (`detail`, every card in order). */
+  class Cards extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = CARDS;
+      this.box = root.querySelector(".grid");
+      // As wide as the grid and with no height, so placing the cards isn't heard as a change of size.
+      this.wide = root.querySelector(".width");
+      this.mark = root.querySelector(".mark");
+      this.foot = root.querySelector(".foot");
+      this.cards = new Map();
+      this.owned = null;
+      this.arranged = null;
+      this.resizing = null;
+      this.dragged = null;
+      this.sizes = new ResizeObserver(() => this.layOut());
+      root.querySelector("slot").addEventListener("slotchange", () => this.find());
+      this.foot.querySelector("button").onclick = () => this.arranged?.reset();
+      this.box.addEventListener("dragover", (e) => this.dragOver(e));
+      this.box.addEventListener("drop", (e) => this.drop(e));
+    }
+
+    get layout() {
+      return this.arranged?.saved ?? null;
+    }
+
+    set layout(cards) {
+      this.owned ??= new Layout();
+      this.owned.saved = cards;
+      if (!this.isConnected) return;
+      this.follow(this.owned);
+      this.layOut();
+    }
+
+    connectedCallback() {
+      const key = this.getAttribute("key");
+      this.follow(this.owned ?? (key ? Layout.of(key) : (this.arranged ?? new Layout())));
+      addEventListener("dragend", this);
+      // The page may draw a card again while its edge is dragged, so the page follows the pointer, not the edge.
+      for (const type of POINTER) addEventListener(type, this);
+      shown.add(this);
+      this.find();
+      this.arranged.changed();
+    }
+
+    disconnectedCallback() {
+      for (const type of ["dragend", ...POINTER]) removeEventListener(type, this);
+      shown.delete(this);
+      this.sizes.disconnect();
+      this.arranged.users.delete(this);
+      this.arranged.changed();
+    }
+
+    follow(layout) {
+      if (this.arranged !== layout) this.arranged?.users.delete(this);
+      this.arranged = layout;
+      layout.users.add(this);
+    }
+
+    handleEvent(e) {
+      if (e.type === "dragend") this.dragEnd();
+      else if (e.type === "pointermove") this.resizeTo(e);
+      else this.resizeEnd(e, e.type === "pointerup");
+    }
+
+    /** Its cards as they are on the page now. */
+    find() {
+      const found = [...this.children].filter((el) => el.localName === "lo9i-card" && NAME.test(el.name ?? ""));
+      this.cards = new Map(found.map((card) => [card.name, card]));
+      this.sizes.disconnect();
+      if (!this.isConnected) return;
+      this.sizes.observe(this.wide);
+      for (const card of this.cards.values()) this.sizes.observe(card);
+      this.layOut();
+    }
+
+    /** The columns there are, and how wide each is. */
+    page() {
+      const width = this.clientWidth;
+      const available = columnsThatFit(width, GAP);
+      return { available, column: (width - GAP * (available - 1)) / available };
+    }
+
+    order() {
+      return orderOf([...this.cards.keys()], this.arranged.saved);
+    }
+
+    /** The cards on the page in their order, with the columns each asks for and its height. */
+    laid() {
+      const { available } = this.page();
+      const ids = this.order().filter((id) => this.cards.has(id) && !this.cards.get(id).hidden);
+      const asked = (id) =>
+        columnsOf(this.arranged.given(id)?.columns, this.cards.get(id).getAttribute("columns"), available);
+      return { available, ids, spans: ids.map(asked), heights: ids.map((id) => this.cards.get(id).height) };
+    }
+
+    layOut() {
+      if (!this.isConnected) return;
+      const { available, ids, spans, heights } = this.laid();
+      masonry(spans, heights, available, GAP).forEach((place, i) => {
+        const at = this.resizing?.id === ids[i] ? this.resizing : null;
+        const span = at?.to ?? place.span;
+        // One dragged wider moves left rather than past the page's columns.
+        const column = at ? Math.max(1, Math.min(place.column, at.available - span + 1)) : place.column;
+        const collapsed = this.arranged.given(ids[i])?.collapsed === true;
+        const ends = { first: i === 0, last: i === ids.length - 1 };
+        this.cards
+          .get(ids[i])
+          .put({ ...place, ...ends, at: i, column, span, available, collapsed, dragging: at !== null });
+      });
+      this.toggleAttribute("waiting", this.arranged.waiting);
+      this.drawFoot();
+    }
+
+    /** Under the last grid with this layout, while the user has one of their own: the way back to the page's. */
+    drawFoot() {
+      const { key, saved, users } = this.arranged;
+      const follows = (other) => this.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING;
+      const last = ![...users].some((other) => other !== this && other instanceof Cards && follows(other));
+      this.foot.hidden = key === null || !saved || !last;
+      this.foot.querySelector("span").textContent = text().reset;
+    }
+
+    // --- What the user changes ---
+
+    keep(order, changes = {}) {
+      this.arranged.keep(order, changes, this.cards);
+      this.dispatchEvent(new CustomEvent("layoutchange", { detail: this.arranged.saved }));
+    }
+
+    moveBy(id, by) {
+      const { ids } = this.laid();
+      const from = ids.indexOf(id);
+      const to = from + by;
+      if (from < 0 || to < 0 || to >= ids.length) return;
+      [ids[from], ids[to]] = [ids[to], ids[from]];
+      this.keep(reordered(this.order(), ids));
+    }
+
+    /** The columns a card takes now, and how many there are. */
+    spanOf(id) {
+      const { available, ids, spans } = this.laid();
+      return { available, span: Math.min(spans[ids.indexOf(id)], available) };
+    }
+
+    resize(id, to) {
+      const { available, span } = this.spanOf(id);
+      if (to >= 1 && to <= Math.min(available, MAX_COLUMNS) && to !== span)
+        this.keep(this.order(), { [id]: { columns: to } });
+    }
+
+    resizeBy(e, id) {
+      const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!by) return;
+      e.preventDefault();
+      this.resize(id, this.spanOf(id).span + by);
+    }
+
+    resizeStart(e, id) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      // Outside the page's frame too; the root stays when the page draws its cards again.
+      const root = document.documentElement;
+      root.setPointerCapture(e.pointerId);
+      Object.assign(root.style, { cursor: "ew-resize", userSelect: "none" });
+      const { available, span } = this.spanOf(id);
+      this.resizing = { id, pointer: e.pointerId, x: e.clientX, from: span, available, to: span };
+      this.layOut();
+    }
+
+    resizeTo(e) {
+      const at = this.resizing;
+      if (at?.pointer !== e.pointerId) return;
+      const { column, available } = this.page();
+      const to = pulledColumns(at.from, e.clientX - at.x, column, GAP, available);
+      if (to === at.to) return;
+      at.to = to;
+      this.layOut();
+    }
+
+    resizeEnd(e, done) {
+      const was = this.resizing;
+      if (was?.pointer !== e.pointerId) return;
+      Object.assign(document.documentElement.style, { cursor: "", userSelect: "" });
+      this.resizing = null;
+      if (done && this.cards.has(was.id)) this.resize(was.id, was.to);
+      this.layOut();
+    }
+
+    dragStart(e, card) {
+      this.dragged = card.name;
+      // Some browsers drag only what carries data.
+      e.dataTransfer.setData("application/x-lo9i-card", card.name);
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setDragImage(card, HOLD, HOLD);
+    }
+
+    dragEnd() {
+      this.dragged = null;
+      this.mark.hidden = true;
+    }
+
+    /** Where the dragged card would go if dropped where the pointer is, anywhere on the grid: a card or the space below
+     * one, since short columns leave room. Its corner lands HOLD up and left of the pointer, where it's held. */
+    dropAt(e) {
+      const { available, ids, spans, heights } = this.laid();
+      if (!ids.includes(this.dragged)) return null;
+      const box = this.box.getBoundingClientRect();
+      return droppedAt(ids, spans, heights, available, GAP, this.dragged, {
+        column: Math.floor(Math.max(0, e.clientX - HOLD - box.left) / (this.page().column + GAP)) + 1,
+        row: Math.round(e.clientY - HOLD - box.top) + 1,
+      });
+    }
+
+    dragOver(e) {
+      if (this.dragged === null) return;
+      e.preventDefault();
+      const mark = this.dropAt(e)?.mark;
+      this.mark.hidden = !mark;
+      if (!mark) return;
+      // A bar right above or under that card, in the gap between cards.
+      const [card, box] = [this.cards.get(mark.id), this.box].map((el) => el.getBoundingClientRect());
+      const top = (mark.after ? card.bottom + 7 : card.top - 10) - box.top;
+      Object.assign(this.mark.style, { left: `${card.left - box.left}px`, width: `${card.width}px`, top: `${top}px` });
+    }
+
+    drop(e) {
+      const id = this.dragged;
+      if (id === null) return;
+      e.preventDefault();
+      const at = this.dropAt(e);
+      this.dragEnd();
+      if (!at || at.before === id) return;
+      const { ids } = this.laid();
+      const next = ids.filter((other) => other !== id);
+      next.splice(at.before === null ? next.length : next.indexOf(at.before), 0, id);
+      if (next.some((other, i) => other !== ids[i])) this.keep(reordered(this.order(), next));
+    }
+  }
+  const POINTER = ["pointermove", "pointerup", "pointercancel"];
+  // For its tests (clients/web/src/lib/card.test.ts).
+  Cards.sums = { columnsOf, columnsThatFit, droppedAt, masonry, orderOf, pulledColumns, reordered };
+
+  // The card first: a grid asks its cards for what they are.
+  customElements.define("lo9i-card", Card);
+  customElements.define("lo9i-cards", Cards);
+})();

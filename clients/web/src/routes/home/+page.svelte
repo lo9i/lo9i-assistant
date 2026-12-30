@@ -7,25 +7,9 @@
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import { DaemonUnavailableError } from "$lib/api/errors";
   import type { HomeCard, HomePage, HomeSection } from "$lib/api/types";
+  import type { CardLayout } from "$lib/card";
   import { resource, useDaemon } from "$lib/daemon.svelte";
-  import { restoresOnEscape, toggled } from "$lib/fullScreen";
-  import {
-    CONVERSATIONS,
-    cardColumns,
-    columnsThatFit,
-    dayOf,
-    droppedAt,
-    masonry,
-    moved,
-    movedBefore,
-    updatedLabel,
-    whileVisible,
-    withCollapsed,
-    withColumns,
-    withCoded,
-    withSection,
-    withoutSection,
-  } from "$lib/home";
+  import { CONVERSATIONS, dayOf, laidOut, layoutOf, updatedLabel, whileVisible, withCoded, withSection, withoutSection } from "$lib/home";
   import { t } from "$lib/i18n.svelte";
   import { LOOPS } from "$lib/homeLoops";
   import { HomeSaves } from "$lib/homeSaves.svelte";
@@ -53,26 +37,8 @@
   const refreshing = $derived(home.data?.refreshing ?? false);
   // Moving, removing and saving a section build on the list last asked for, so quick clicks add up.
   const saves = new HomeSaves(async (next) => show(await client.home.saveSections(next)));
-  // Each card's width and whether it's folded as last asked for, so one just changed doesn't spring back while its save
-  // is on its way.
-  const latest = $derived(new Map(saves.latest(sections).map((s) => [s.id, s])));
-  // The grid's columns as laid out now (read again as its width changes), each card's height as measured, and where
-  // each card goes in them: in the saved order, each right under the card above it (masonry), so short cards leave no
-  // hole below them.
-  // The space between cards, as the grid's column gap.
-  const GAP = 16;
-
-  let grid = $state<HTMLElement>();
-  let gridWidth = $state(0);
-  const available = $derived(columnsThatFit(gridWidth, GAP));
-  const heights = $state<Record<string, number>>({});
-  const placed = $derived(
-    masonry(home.data?.cards.map(asked) ?? [], home.data?.cards.map((c) => heights[c.section.id ?? ""] ?? 0) ?? [], available, GAP),
-  );
-
-  function asked(card: HomeCard): number {
-    return cardColumns({ columns: (latest.get(card.section.id) ?? card.section).columns }, card.result?.items ?? []);
-  }
+  // As last asked for, so a card just changed doesn't spring back while its save is on its way.
+  const layout = $derived(layoutOf(saves.latest(sections)));
 
   // The clock the labels read, moved on every minute so "Updated" and the days stay right.
   let now = $state(new Date());
@@ -83,12 +49,6 @@
   let editError = $state("");
   let removing = $state<HomeSection | null>(null);
   let resetting = $state(false);
-  // The card shown full screen, by its section's id; its button or Esc gives the page back.
-  let maximized = $state<string | null>(null);
-  const shownFull = $derived(home.data?.cards.find((c) => c.section.id === maximized) ?? null);
-  // The card being dragged to another place, and where it would go.
-  let dragged: string | null = null;
-  let mark = $state<{ id: string; after: boolean } | null>(null);
 
   let visible = false;
 
@@ -186,91 +146,17 @@
     editing = undefined;
     await change((latest) => withCoded(latest, id, title));
   }
-
-  function keydown(e: KeyboardEvent): void {
-    if (maximized !== null && restoresOnEscape(e, document)) maximized = null;
-  }
-
-  function dragStart(e: DragEvent, id: string): void {
-    if (!e.dataTransfer) return;
-    dragged = id;
-    // Some browsers drag only what carries data.
-    e.dataTransfer.setData("application/x-lo9i-home-card", id);
-    e.dataTransfer.effectAllowed = "move";
-    const whole = (e.currentTarget as HTMLElement).closest("section");
-    if (whole) e.dataTransfer.setDragImage(whole, 16, 16);
-  }
-
-  function dragEnd(): void {
-    dragged = null;
-    mark = null;
-  }
-
-  /** Where the dragged card would go if dropped where the pointer is: anywhere on the grid, a card or the space
-   * below one, since masonry leaves room under short columns. The card is held by its header 16px from its corner
-   * (`setDragImage`), so its corner lands that far up and left of the pointer, and it goes in the order where
-   * masonry lays it closest to there. */
-  function dropAt(e: DragEvent, card: string): ReturnType<typeof droppedAt> | null {
-    if (!grid || !home.data) return null;
-    const box = grid.getBoundingClientRect();
-    const track = parseFloat(getComputedStyle(grid).gridTemplateColumns.split(" ")[0]) || box.width;
-    const cards = home.data.cards;
-    return droppedAt(
-      cards.map((c) => c.section.id ?? ""),
-      cards.map(asked),
-      cards.map((c) => heights[c.section.id ?? ""] ?? 0),
-      available,
-      GAP,
-      card,
-      { column: Math.floor(Math.max(0, e.clientX - 16 - box.left) / (track + GAP)) + 1, row: Math.round(e.clientY - 16 - box.top) + 1 },
-    );
-  }
-
-  function dragOver(e: DragEvent): void {
-    if (dragged === null) return;
-    e.preventDefault();
-    mark = dropAt(e, dragged)?.mark ?? null;
-  }
-
-  function drop(e: DragEvent): void {
-    const card = dragged;
-    if (card === null) return;
-    e.preventDefault();
-    const at = dropAt(e, card);
-    dragEnd();
-    if (at) void change((latest) => movedBefore(latest, card, at.before));
-  }
-
-  function dropMark(id: string): "before" | "after" | null {
-    return mark?.id === id ? (mark.after ? "after" : "before") : null;
-  }
 </script>
 
-<svelte:window onkeydown={keydown} ondragend={dragEnd} />
-
-{#snippet sectionCard(card: HomeCard, i: number, full: boolean)}
-  {@const id = card.section.id ?? ""}
+{#snippet sectionCard(card: HomeCard)}
+  {@const id = card.section.id}
   <SectionCard
     {card}
-    columns={(latest.get(card.section.id) ?? card.section).columns}
-    collapsed={(latest.get(card.section.id) ?? card.section).collapsed}
-    place={full ? null : (placed[i] ?? null)}
-    {available}
-    bind:height={() => heights[id] ?? 0, (h) => !full && (heights[id] = h)}
     icon={installedIcon(servers.data, card.section.plugins[0] ?? "")}
     {today}
     {refreshing}
-    first={i === 0}
-    last={i === (home.data?.cards.length ?? 0) - 1}
     onedit={() => edit(card.section)}
     ondelete={() => (removing = card.section)}
-    onmove={(by) => change((latest) => moved(latest, id, by))}
-    onresize={(columns) => change((latest) => withColumns(latest, id, columns))}
-    oncollapse={(collapsed) => change((latest) => withCollapsed(latest, id, collapsed))}
-    maximized={full}
-    onmaximize={() => (maximized = toggled(maximized, id))}
-    ondragstart={(e) => dragStart(e, id)}
-    drop={full ? null : dropMark(id)}
     children={id === CONVERSATIONS ? conversations : id === LOOPS ? openLoops : undefined}
   />
 {/snippet}
@@ -308,16 +194,12 @@
       <EmptyState icon={House} title={t("homePage.none")} text={t("homePage.noneHint")} />
     </section>
   {:else}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="grid" bind:this={grid} bind:clientWidth={gridWidth} ondragover={dragOver} ondrop={drop}>
-      {#each home.data.cards as card, i (card.section.id)}
-        {@render sectionCard(card, i, false)}
+    <!-- lo9i's cards (docs/page-cards.md): moved, resized and collapsed there, and saved here with their sections. -->
+    <lo9i-cards {layout} onlayoutchange={(e: CustomEvent<CardLayout[]>) => change((latest) => laidOut(latest, e.detail))}>
+      {#each home.data.cards as card (card.section.id)}
+        {@render sectionCard(card)}
       {/each}
-    </div>
-    <!-- Outside the grid, whose container query would hold a fixed card inside it. -->
-    {#if shownFull}
-      {@render sectionCard(shownFull, home.data.cards.indexOf(shownFull), true)}
-    {/if}
+    </lo9i-cards>
   {/if}
   <footer class="text-meta">
     {t("homePage.footer")}
@@ -364,16 +246,6 @@
     padding: 0 16px 16px;
     max-width: 1600px;
     margin: 0 auto;
-  }
-  /* Its width is what the cards ask about to show their resize handle (SectionCard). Its rows are one pixel each, so
-   `masonry` places each card by its height right under the one above it; the gap between them is in those rows. */
-  .grid {
-    container: home-grid / inline-size;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-    grid-auto-rows: 1px;
-    column-gap: 16px;
-    align-items: start;
   }
   footer {
     display: flex;

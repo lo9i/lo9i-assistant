@@ -1,5 +1,6 @@
 // MCP servers' web pages are served by the daemon on the web app's port plus this
 // (src/lo9i/daemon/pages.py), a different origin, so their scripts can't call the API as the user.
+import type { CardLayout } from "./card";
 import { MAX_COLUMNS } from "./home";
 import { inEveryLanguage, t, type Locale } from "./i18n.svelte";
 import type { ResolvedTheme } from "./theme.svelte";
@@ -304,7 +305,7 @@ export function unsavedSaid(
 }
 
 /** Page → the web app around it: its cards as the user laid them out (docs/page-cards.md; the page's side is
- * src/lo9i/daemon/page_assets/cards.js). The app answers the frame alone with the same type, the same `key` and `cards`,
+ * src/lo9i/daemon/page_assets/card.js). The app answers the frame alone with the same type, the same `key` and `cards`,
  * null while the page has its own layout. */
 export const LOAD_CARDS = "lo9i:cards:load";
 /** Page → the web app around it: the user moved, resized or folded one; `cards` are all of them, in order. */
@@ -313,9 +314,7 @@ export const SAVE_CARDS = "lo9i:cards:save";
  * alone with the same once it's done. */
 export const RESET_CARDS = "lo9i:cards:reset";
 
-/** A card's id, its width in columns, 0 for the one the page gives it, and whether it's folded down to its header. */
-export type PageCard = { id: string; columns: number; collapsed: boolean };
-export type CardsAsked = { load: string } | { save: string; cards: PageCard[] } | { reset: string };
+export type CardsAsked = { load: string } | { save: string; cards: CardLayout[] } | { reset: string };
 
 // As the daemon checks them (src/lo9i/core/mcp/page_cards.py).
 const CARD_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
@@ -339,7 +338,7 @@ export function cardsAsked(
   return cards.every((card) => card !== null) ? { save: key, cards } : null;
 }
 
-function cardOf(value: unknown): PageCard | null {
+function cardOf(value: unknown): CardLayout | null {
   const { id, columns, collapsed = false } = (value ?? {}) as Record<string, unknown>;
   if (typeof id !== "string" || !CARD_NAME.test(id)) return null;
   if (typeof columns !== "number" || !Number.isInteger(columns) || columns < 0 || columns > MAX_COLUMNS) return null;

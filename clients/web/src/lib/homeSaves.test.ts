@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { HomeSection } from "./api/types";
 import { HomeSaves } from "./homeSaves.svelte";
-import { moved } from "./home";
+import { laidOut, layoutOf } from "./home";
 
 const section = (id: string) => ({ id, title: id, instructions: "", plugins: [] }) as unknown as HomeSection;
+
+/** The card at `from` moved after the next one. */
+const swapped = (sections: HomeSection[], from: number) => {
+  const cards = layoutOf(sections);
+  [cards[from], cards[from + 1]] = [cards[from + 1], cards[from]];
+  return laidOut(sections, cards);
+};
 
 describe("HomeSaves", () => {
   it("builds each change on the last asked for and saves them in order", async () => {
@@ -17,8 +24,8 @@ describe("HomeSaves", () => {
         }),
     );
     const saved = [section("a"), section("b"), section("c")];
-    const first = saves.send(moved(saves.latest(saved), "a", 1));
-    const second = saves.send(moved(saves.latest(saved), "a", 1));
+    const first = saves.send(swapped(saves.latest(saved), 0));
+    const second = saves.send(swapped(saves.latest(saved), 1));
     expect(saves.latest(saved).map((s) => s.id)).toEqual(["b", "c", "a"]);
     await Promise.resolve();
     expect(sent).toEqual([["b", "a", "c"]]);

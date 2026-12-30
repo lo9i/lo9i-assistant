@@ -20,7 +20,7 @@ from lo9i.core.i18n import said
 #    would stop it, and what it does between calls with it.
 # 11: `changes`, other plugins' tools that change things its processes call through lo9i (core/mcp/calls.py): a daemon
 #    that didn't know it would run the plugin without them.
-# 12: the shared page assets, /_lo9i/page.css and theme.js (docs/page-assets.md), and data-cards and an `about`
+# 12: the shared page assets, /_lo9i/page.css and theme.js (docs/page-assets.md), and lo9i's card and an `about`
 #    function in its other scripts: a daemon without them would show the plugin's page without its look.
 CURRENT = 12
 
