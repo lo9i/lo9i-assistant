@@ -19,7 +19,7 @@ type Sums = {
   pulledColumns: (from: number, pulled: number, column: number, gap: number, available: number) => number;
   columnsIn: (spans: number[], wholes: number[], available: number, gap: number, kept?: number[]) => number[];
   stacked: (columns: number[], spans: number[], heights: number[], available: number, gap: number) => Placed[];
-  putAt: (placed: Placed[], from: number, at: { column: number; row: number }, available: number, gap: number) => Put | null;
+  putAt: (placed: Placed[], from: number, at: { column: number; row: number; span?: number }, available: number, gap: number) => Put | null;
   onePlace: (placed: Placed[], from: number, by: number, available: number) => { column: number; row: number } | null;
   columnsOf: (columns: number | undefined, asked: string | undefined, available: number) => number;
   orderOf: (shown: string[], saved: { id: string }[] | null) => string[];
@@ -129,6 +129,22 @@ describe("a card put somewhere", () => {
     expect(drop("w", 3, 5000)).toEqual({ down: ["abc", "dew", "f"], mark: { column: 2, span: 2, row: 517 } });
   });
 
+  it("takes the columns before it, or leaves them, moving only what's in the way", () => {
+    // The tall d of the second column, from the first: a stays above it; b and c go under it, then the wide one.
+    const wider = putAt(placed, 3, { column: 1, row: 1, span: 2 }, 3, 16);
+    expect(wider?.columns).toEqual([0, 0, 0, 0, 1, 2, 0]);
+    const down = (put: Put | null, column: number) =>
+      put?.order
+        .filter((i) => put.columns[i] === column)
+        .map((i) => ids[i])
+        .join("");
+    expect(down(wider, 0)).toBe("dabcw");
+    // The wide one leaves the first column.
+    const narrower = putAt(placed, 6, { column: 2, row: 383, span: 1 }, 3, 16);
+    expect([down(narrower, 0), down(narrower, 1), down(narrower, 2)]).toEqual(["abc", "dew", "f"]);
+    expect(putAt(placed, 6, { column: 1, row: 383, span: 2 }, 3, 16)).toBeNull();
+  });
+
   it("can have a column no card is in", () => {
     const two = stacked([0, 0], [1, 1], [50, 50], 3, 16);
     expect(putAt(two, 0, { column: 3, row: 400 }, 3, 16)).toEqual({
@@ -236,6 +252,50 @@ describe("<lo9i-cards>", () => {
     expect(edge().title).toBe("Drag to make it narrower");
     edge().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
     expect(edge().getAttribute("aria-valuenow")).toBe("1");
+  });
+
+  it("resizes a card by its left edge, its right one and the others' columns staying, and keeps it so", () => {
+    document.documentElement.setPointerCapture = vi.fn();
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100);
+    const ids = ["a", "b", "c", "d"];
+    document.body.innerHTML = grid(key, ids);
+    const places = () => ids.map((id) => [card(id).placed.column, card(id).placed.span, card(id).placed.row]);
+    const edge = (id: string) => part(id, ".resize.left");
+    const drag = (id: string, by: number) => {
+      edge(id).dispatchEvent(pointer("pointerdown", 500));
+      window.dispatchEvent(pointer("pointermove", 500 + by));
+      const shown = [card(id).placed.column, card(id).placed.span];
+      window.dispatchEvent(pointer("pointerup", 500 + by));
+      return shown;
+    };
+    // In the first column and as narrow as it gets, it has no way to go.
+    expect(ids.map((id) => edge(id).hidden)).toEqual([true, false, false, true]);
+    expect(edge("c").title).toBe("Drag to make it wider");
+    // One column, then all there are before it.
+    expect(drag("c", -20)).toEqual([2, 2]);
+    const wide = [
+      [1, 1, 1],
+      [2, 1, 117],
+      [2, 2, 1],
+      [1, 1, 117],
+    ];
+    expect(places()).toEqual(wide);
+    document.body.innerHTML = grid(key, ids);
+    expect(places()).toEqual(wide);
+    expect(drag("c", -900)).toEqual([1, 3]);
+    expect([edge("c").hidden, edge("c").title]).toEqual([false, "Drag to make it narrower"]);
+    const arrow = (key: string) => edge("c").dispatchEvent(new KeyboardEvent("keydown", { key }));
+    arrow("ArrowLeft");
+    expect(places()[2].slice(0, 2)).toEqual([1, 3]);
+    arrow("ArrowRight");
+    arrow("ArrowRight");
+    expect(places().map(([column, span]) => [column, span])).toEqual([
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [1, 1],
+    ]);
   });
 
   it("asks the app around the page for its layout, says each change, and goes back when the app says so", () => {

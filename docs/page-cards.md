@@ -107,9 +107,11 @@ What's in a card is laid out by the card's width, which the user sets: `@contain
 - Moving one leaves every other card in its column: they only make room, or close up where it was. Each keeps that column
   while the page has as many; with more or fewer (another window, a phone), the cards are placed again in their order, down the
   page and across.
-- Dragging the right edge resizes it: a short pull gives it one column more or less, then one per column. ← and → do too
-  with the edge focused. Its tooltip and cursor say which ways it can go; on one column there's nothing to resize. A page
-  that draws its cards again meanwhile doesn't end the drag.
+- Dragging either side edge resizes it: a short pull gives it one column more or less, then one per column. ← and → move the
+  edge that has the focus. The left one takes the columns before the card, or leaves them: the right one stays where it is,
+  and so does every other card's column, as when one is moved, so only what's in the way goes down, or up into the room left.
+  An edge's tooltip and cursor say which ways it can go, and one with none isn't there: the left one of a card one column wide
+  in the first column, and both on one column. A page that draws its cards again meanwhile doesn't end the drag.
 - The chevron collapses the card down to its title bar, and expands it again. A collapsed one is still moved and resized. One
   that draws by its size (a chart, a map) draws again when it's shown, with a `ResizeObserver`.
 - Collapsing or expanding one leaves its title bar where it is on the screen, and every card in its column and order: only
@@ -127,7 +129,8 @@ A plugin's page can't call the daemon, so the grid asks the web app around it wi
 
 - `lo9i:cards:load` `{key}`, answered with the same type and `{key, cards}`: `[{id, columns, collapsed, column,
   of_columns}]` in order, or null without a layout: `columns` 0 for the page's own width, `column` the one (from 1) it was left
-  in on a page of `of_columns`, 0 while none was moved. The cards wait for it unseen, up to 800 ms.
+  in on a page of `of_columns`, 0 while none was moved or
+  resized by its left edge. The cards wait for it unseen, up to 800 ms.
 - `lo9i:cards:save` `{key, cards}` after each change.
 - `lo9i:cards:reset` `{key}`, answered with the same once the user said yes.
 

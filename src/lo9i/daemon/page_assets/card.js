@@ -3,7 +3,7 @@
 // lo9i's cards, the same on Home, in Settings and in plugins' pages (docs/page-cards.md): one feature in two elements,
 // always together. <lo9i-card> is a title bar over its content: a chevron that collapses it, an icon, its title, and its
 // actions at the right. <lo9i-cards> is the grid it has to be in, where the user moves the cards by their title bar and sets
-// their width by their right edge, which snaps to its columns, their layout kept, with a way back to the page's own:
+// their width by either side edge, which snaps to its columns, their layout kept, with a way back to the page's own:
 //
 //   <lo9i-cards key="trip">
 //     <lo9i-card name="map" columns="full" heading="Map"><button slot="actions">Edit</button> …its content… </lo9i-card>…
@@ -61,6 +61,7 @@
       full: "Full screen",
       restore: "Back to the page (Esc)",
       width: (title) => `Width of ${title}, in columns`,
+      widthLeft: (title) => `Width of ${title} from its left edge, in columns`,
       resize: "Drag to make it wider or narrower",
       wider: "Drag to make it wider",
       narrower: "Drag to make it narrower",
@@ -77,6 +78,7 @@
       full: "Pantalla completa",
       restore: "Volver a la página (Esc)",
       width: (title) => `Ancho de ${title}, en columnas`,
+      widthLeft: (title) => `Ancho de ${title} desde el borde izquierdo, en columnas`,
       resize: "Arrastra para hacerla más ancha o más angosta",
       wider: "Arrastra para hacerla más ancha",
       narrower: "Arrastra para hacerla más angosta",
@@ -174,7 +176,11 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
 .resize { position: absolute; z-index: 2; top: 16px; bottom: 16px; right: 0; width: 10px; cursor: ew-resize; touch-action: none; outline: none; }
 .resize.wider { cursor: e-resize; }
 .resize.narrower { cursor: w-resize; }
+.resize.left { right: auto; left: 0; }
+.resize.left.wider { cursor: w-resize; }
+.resize.left.narrower { cursor: e-resize; }
 .resize::after { content: ""; position: absolute; top: 50%; right: 3px; width: 4px; height: 32px; transform: translateY(-50%); border-radius: 2px; background: var(--color-border, #84878f); opacity: 0; transition: opacity 0.12s ease; }
+.resize.left::after { right: auto; left: 3px; }
 :host([collapsed]) .resize { top: 0; bottom: 0; }
 :host([collapsed]) .resize::after { height: 20px; }
 :host(:hover) .resize::after, .resize:focus-visible::after, .resize.dragging::after { opacity: 1; }
@@ -216,7 +222,8 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
   </header>
   <div class="body" part="body"><slot></slot></div>
 </section>
-<div class="resize" role="separator" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="${MAX_COLUMNS}" tabindex="0"></div>`;
+<div class="resize" role="separator" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="${MAX_COLUMNS}" tabindex="0"></div>
+<div class="resize left" role="separator" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="${MAX_COLUMNS}" tabindex="0"></div>`;
 
   // Each card right under the one above it: rows of one pixel, a card's rows being its height (masonry).
   const CARDS = `<style>${PARTS}
@@ -234,8 +241,8 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
 
   // --- Where each card goes ---
 
-  /** The columns a card of `from` columns takes with its right edge pulled `pulled` pixels (left when negative), in a grid
-   * of `column`-pixel columns `gap` apart, with `available` of them: one as the pull starts, then one per column. */
+  /** The columns a card of `from` columns takes with an edge pulled `pulled` pixels outwards (inwards when negative), in a
+   * grid of `column`-pixel columns `gap` apart, with `available` it can have: one as the pull starts, then one per column. */
   function pulledColumns(from, pulled, column, gap, available) {
     const past = Math.abs(pulled) - PULL;
     const by = past < 0 ? 0 : 1 + Math.floor(past / (column + gap));
@@ -298,16 +305,24 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
     return best;
   }
 
+  /** The column a placed card starts in once it takes `span` columns: resized by its left edge, the one that leaves the right
+   * one where it is; by its right one, its own, or one before when it would go past the page's columns. */
+  function startOf(place, span, side, available) {
+    const start = side === "left" ? place.column + place.span - span : Math.min(place.column, available - span + 1);
+    return Math.max(1, start);
+  }
+
   const middle = (place) => place.row + place.rows / 2;
   const share = (a, b) => a.column < b.column + b.span && b.column < a.column + a.span;
 
-  /** Where the `from`th card goes when it's put at `at` (a column, from 1, and a row), the cards placed as `placed`: in
+  /** Where the `from`th card goes when it's put at `at` (a column, from 1, a row, and the columns it takes, or else the ones
+   * it has), the cards placed as `placed`: in
    * that column, under the cards whose middle is above that row and above the others, every other card staying in its
    * column. Gives the cards' new `order` (their indexes, as they read: down the page, then across), the `columns` they go
    * in (from 0, by index), and the `mark` where it goes on the page as it is now, right under the lowest card above it
    * (row 1 at the top). null when that's where it is. */
   function putAt(placed, from, at, available, gap) {
-    const { span } = placed[from];
+    const { span = placed[from].span } = at;
     const column = Math.max(1, Math.min(at.column, available - span + 1));
     const spot = { column, span };
     // One above another in a column has its middle above too, so in this order each column's cards stay as they are.
@@ -319,12 +334,12 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
     const next = [];
     stacked(
       order.map((i) => columns[i]),
-      order.map((i) => placed[i].span),
+      order.map((i) => (i === from ? span : placed[i].span)),
       order.map((i) => placed[i].rows),
       available,
       gap,
     ).forEach((place, k) => (next[order[k]] = place));
-    if (next.every((place, i) => place.column === placed[i].column && place.row === placed[i].row)) return null;
+    if (next.every((place, i) => ["column", "span", "row"].every((is) => place[is] === placed[i][is]))) return null;
     order.sort((a, b) => next[a].row - next[b].row || next[a].column - next[b].column);
     const ends = above.filter((i) => share(placed[i], spot)).map((i) => placed[i].row + placed[i].rows + gap);
     return { order, columns, mark: { ...spot, row: Math.max(1, ...ends) } };
@@ -543,7 +558,13 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       const [, place] = root.querySelectorAll("style");
       const part = (selector) => root.querySelector(selector);
       // `place`: where it goes, as a rule here rather than on the card, whose own style the page may draw again.
-      this.parts = { place, body: part(".body"), edge: part(".resize"), full: part(".full"), grip: part(".grip") };
+      this.parts = {
+        place,
+        body: part(".body"),
+        edge: part(".resize:not(.left)"),
+        full: part(".full"),
+        grip: part(".grip"),
+      };
       Object.assign(this.parts, { header: part("header"), move: part(".move"), toggle: part(".toggle") });
       Object.assign(this.parts, {
         up: part(".up"),
@@ -551,6 +572,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
         section: part("section"),
         title: part('[name="title"]'),
         icon: part('[name="icon"]'),
+        left: part(".resize.left"),
         sub: part(".sub"),
         line: part(".line"),
         lead: part(".lead"),
@@ -571,7 +593,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
     }
 
     listen() {
-      const { header, toggle, up, down, full, edge } = this.parts;
+      const { header, toggle, up, down, full, edge, left } = this.parts;
       toggle.onclick = () => this.fold(!this.hasAttribute("collapsed"));
       up.onclick = () => this.grid?.moveBy(this.name, -1);
       down.onclick = () => this.grid?.moveBy(this.name, 1);
@@ -583,8 +605,13 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
         header.draggable = this.movable && !pressed.some((el) => el.matches?.(CONTROLS));
       });
       header.addEventListener("dragstart", (e) => e.composedPath()[0] === header && this.grid?.dragStart(e, this));
-      edge.addEventListener("pointerdown", (e) => this.grid?.resizeStart(e, this.name));
-      edge.addEventListener("keydown", (e) => this.grid?.resizeBy(e, this.name));
+      for (const [handle, side] of [
+        [edge, "right"],
+        [left, "left"],
+      ]) {
+        handle.addEventListener("pointerdown", (e) => this.grid?.resizeStart(e, this.name, side));
+        handle.addEventListener("keydown", (e) => this.grid?.resizeBy(e, this.name, side));
+      }
       for (const slot of this.shadowRoot.querySelectorAll(".lead slot, .sub slot"))
         slot.addEventListener("slotchange", () => this.draw());
       this.listenToActions();
@@ -806,7 +833,8 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       this.draw();
     }
 
-    /** Where its grid puts it: `{at, column, span, row, rows, available, first, last, dragging}`. */
+    /** Where its grid puts it: `{at, column, span, row, rows, available, first, last, dragging}`, the edge
+     * it's `dragging` by, if any. */
     put(placed) {
       this.placed = placed;
       const { at, column, span, row, rows, dragging } = placed;
@@ -815,7 +843,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       this.draw();
     }
 
-    /** Its title bar and its edge as it is now. */
+    /** Its title bar and its edges as it is now. */
     draw() {
       const { section, title, body, grip, move, toggle, up, down, full, more, header, icon: before, sub } = this.parts;
       const says = text();
@@ -846,18 +874,27 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       named(full, says[maximized ? "restore" : "full"]);
       if (full.dataset.shows !== String(maximized)) full.innerHTML = icon(maximized ? "restore" : "full", 16);
       full.dataset.shows = String(maximized);
-      this.drawEdge(says);
+      this.drawEdges(says);
     }
 
-    /** Its edge says which ways it can go. A focusable separator is a widget (ARIA's window splitter): dragged, or resized
-     * with its arrow keys. */
-    drawEdge(says) {
-      const { edge } = this.parts;
-      const { span = 1, available = 1, dragging = false } = this.placed ?? {};
-      // On one column there's nothing to resize.
-      edge.hidden = !this.movable || available < 2;
-      const way = span === 1 ? "wider" : span >= Math.min(available, MAX_COLUMNS) ? "narrower" : "resize";
-      edge.setAttribute("aria-label", says.width(this.label));
+    /** Its edges, each while it has a way to go: the right one takes columns after the card, or before it at the end of the
+     * page; the left one, those before it, the right one staying where it is. */
+    drawEdges(says) {
+      const { edge, left } = this.parts;
+      const { column = 1, span = 1, available = 1, dragging = "" } = this.placed ?? {};
+      const label = this.label;
+      this.drawEdge(edge, says, { name: says.width(label), span, most: available, dragging: dragging === "right" });
+      const most = column + span - 1;
+      this.drawEdge(left, says, { name: says.widthLeft(label), span, most, dragging: dragging === "left" });
+    }
+
+    /** An edge says which ways it can go, for a card that can take `most` columns with it. A focusable separator is a widget
+     * (ARIA's window splitter): dragged, or resized with its arrow keys. */
+    drawEdge(edge, says, { name, span, most, dragging }) {
+      const widens = span < Math.min(most, MAX_COLUMNS);
+      edge.hidden = !this.movable || (!dragging && !widens && span === 1);
+      const way = widens ? (span === 1 ? "wider" : "resize") : "narrower";
+      edge.setAttribute("aria-label", name);
       edge.setAttribute("aria-valuenow", span);
       edge.title = says[way];
       edge.classList.toggle("wider", way === "wider" && !dragging);
@@ -1040,8 +1077,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       placed.forEach((place, i) => {
         const at = this.resizing?.id === ids[i] ? this.resizing : null;
         const span = at?.to ?? place.span;
-        // One dragged wider moves left rather than past the page's columns.
-        const column = at ? Math.max(1, Math.min(place.column, at.available - span + 1)) : place.column;
+        const column = at ? startOf(place, span, at.side, available) : place.column;
         const [first, last] = [-1, 1].map((by) => onePlace(placed, i, by, available) === null);
         this.cards.get(ids[i]).put({
           ...place,
@@ -1051,7 +1087,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
           column,
           span,
           available,
-          dragging: at !== null,
+          dragging: at?.side ?? "",
         });
       });
       this.toggleAttribute("waiting", this.arranged.waiting);
@@ -1088,50 +1124,62 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
     }
 
     /** Keeps the cards as `put` (putAt) has them, each in its column from now on. On a page of one column only their order
-     * changes, so the columns they have on a wider one stay. */
-    move({ ids, available }, put) {
+     * changes, so the columns they have on a wider one stay. `changes` are what else changed in them. */
+    move({ ids, available }, put, changes = {}) {
       if (!put) return;
-      const kept = ids.map((id, i) => [id, { column: put.columns[i] + 1, of_columns: available }]);
+      const kept = ids.map((id, i) => [id, { column: put.columns[i] + 1, of_columns: available, ...changes[id] }]);
       const next = put.order.map((i) => ids[i]);
       this.keep(reordered(this.order(), next), available > 1 ? Object.fromEntries(kept) : {});
     }
 
-    /** The columns a card takes now, and how many there are. */
-    spanOf(id) {
-      const { available, ids, spans } = this.laid();
-      return { available, span: Math.min(spans[ids.indexOf(id)], available) };
+    /** The columns a card takes now, and the `most` it can with that edge: from the left one, those up to its right one. */
+    spanOf(id, side) {
+      const { available, ids, placed } = this.laid();
+      const { column, span } = placed[ids.indexOf(id)];
+      return { span, most: Math.min(side === "left" ? column + span - 1 : available, MAX_COLUMNS) };
     }
 
-    resize(id, to) {
-      const { available, span } = this.spanOf(id);
-      if (to >= 1 && to <= Math.min(available, MAX_COLUMNS) && to !== span)
-        this.keep(this.order(), { [id]: { columns: to } });
+    resize(id, to, side) {
+      const { span, most } = this.spanOf(id, side);
+      if (to < 1 || to > most || to === span) return;
+      if (side === "left") this.resizeLeft(id, to);
+      else this.keep(this.order(), { [id]: { columns: to } });
     }
 
-    resizeBy(e, id) {
+    /** Its right edge and every other card's column stay: it's put where it is, starting in another column. */
+    resizeLeft(id, to) {
+      const laid = this.laid();
+      const from = laid.ids.indexOf(id);
+      const place = laid.placed[from];
+      const at = { column: startOf(place, to, "left", laid.available), row: place.row, span: to };
+      this.move(laid, putAt(laid.placed, from, at, laid.available, GAP), { [id]: { columns: to } });
+    }
+
+    /** The arrows move the edge their way. */
+    resizeBy(e, id, side) {
       const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!by) return;
       e.preventDefault();
-      this.resize(id, this.spanOf(id).span + by);
+      this.resize(id, this.spanOf(id, side).span + (side === "left" ? -by : by), side);
     }
 
-    resizeStart(e, id) {
+    resizeStart(e, id, side) {
       if (e.button !== 0) return;
       e.preventDefault();
       // Outside the page's frame too; the root stays when the page draws its cards again.
       const root = document.documentElement;
       root.setPointerCapture(e.pointerId);
       Object.assign(root.style, { cursor: "ew-resize", userSelect: "none" });
-      const { available, span } = this.spanOf(id);
-      this.resizing = { id, pointer: e.pointerId, x: e.clientX, from: span, available, to: span };
+      const { span, most } = this.spanOf(id, side);
+      this.resizing = { id, side, pointer: e.pointerId, x: e.clientX, from: span, most, to: span };
       this.layOut();
     }
 
     resizeTo(e) {
       const at = this.resizing;
       if (at?.pointer !== e.pointerId) return;
-      const { column, available } = this.page();
-      const to = pulledColumns(at.from, e.clientX - at.x, column, GAP, available);
+      const pulled = at.side === "left" ? at.x - e.clientX : e.clientX - at.x;
+      const to = pulledColumns(at.from, pulled, this.page().column, GAP, at.most);
       if (to === at.to) return;
       at.to = to;
       this.layOut();
@@ -1142,7 +1190,7 @@ h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-spa
       if (was?.pointer !== e.pointerId) return;
       Object.assign(document.documentElement.style, { cursor: "", userSelect: "" });
       this.resizing = null;
-      if (done && this.cards.has(was.id)) this.resize(was.id, was.to);
+      if (done && this.cards.has(was.id)) this.resize(was.id, was.to, was.side);
       this.layOut();
     }
 
