@@ -47,7 +47,7 @@
   }
 </script>
 
-<SettingsCard id="speech" title={t("speech.title")} sub={t("speech.sub")}>
+<SettingsCard id="speech" columns="half" title={t("speech.title")} sub={t("speech.sub")}>
   {#if s === undefined}
     <p class="text-meta">{loaded.error ?? t("common.loading")}</p>
   {:else}

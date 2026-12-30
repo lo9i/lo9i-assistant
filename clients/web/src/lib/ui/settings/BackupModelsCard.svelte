@@ -86,7 +86,7 @@
   }
 </script>
 
-<SettingsCard id="backup-models" title={t("backupModels.title")} sub={t("backupModels.sub")}>
+<SettingsCard id="backup-models" columns="half" title={t("backupModels.title")} sub={t("backupModels.sub")}>
   {#if loaded.data === undefined}
     <p class="text-meta">{loaded.error ?? t("common.loading")}</p>
   {:else}

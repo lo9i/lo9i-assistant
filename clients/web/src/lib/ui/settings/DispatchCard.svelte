@@ -23,7 +23,7 @@
   }
 </script>
 
-<SettingsCard id="dispatch" title={t("dispatch.title")} sub={t("dispatch.sub")}>
+<SettingsCard id="dispatch" columns="half" title={t("dispatch.title")} sub={t("dispatch.sub")}>
   {#if s === undefined}
     <p class="text-meta">{loaded.error ?? t("common.loading")}</p>
   {:else}

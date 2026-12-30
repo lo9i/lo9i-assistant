@@ -7156,6 +7156,25 @@
         }
       }
     },
+    "/home/layout": {
+      "delete": {
+        "summary": "Reset Home Layout",
+        "description": "The same sections, their cards back in the order and widths they come with.",
+        "operationId": "reset_home_layout_home_layout_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomePage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/proactive": {
       "get": {
         "summary": "Proactive",
@@ -9111,19 +9130,19 @@
         }
       }
     },
-    "/settings/cards/{card}": {
+    "/settings/cards/{tab}": {
       "put": {
-        "summary": "Collapse Settings Card",
-        "operationId": "collapse_settings_card_settings_cards__card__put",
+        "summary": "Save Settings Cards",
+        "operationId": "save_settings_cards_settings_cards__tab__put",
         "parameters": [
           {
-            "name": "card",
+            "name": "tab",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
-              "title": "Card"
+              "title": "Tab"
             }
           }
         ],
@@ -9132,11 +9151,50 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SettingsCardChange"
+                "$ref": "#/components/schemas/PageCardsChange"
               }
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsCards"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Reset Settings Cards",
+        "description": "Back to the tab's own layout.",
+        "operationId": "reset_settings_cards_settings_cards__tab__delete",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+              "title": "Tab"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14111,6 +14169,11 @@
             "type": "boolean",
             "title": "Refreshing",
             "default": false
+          },
+          "laid_out": {
+            "type": "boolean",
+            "title": "Laid Out",
+            "default": false
           }
         },
         "type": "object",
@@ -17932,35 +17995,25 @@
         ],
         "title": "ServerValuesBody"
       },
-      "SettingsCardChange": {
-        "properties": {
-          "collapsed": {
-            "type": "boolean",
-            "title": "Collapsed"
-          }
-        },
-        "type": "object",
-        "required": [
-          "collapsed"
-        ],
-        "title": "SettingsCardChange"
-      },
       "SettingsCards": {
         "properties": {
-          "collapsed": {
-            "items": {
-              "type": "string"
+          "tabs": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/PageCard"
+              },
+              "type": "array"
             },
-            "type": "array",
-            "title": "Collapsed"
+            "type": "object",
+            "title": "Tabs"
           }
         },
         "type": "object",
         "required": [
-          "collapsed"
+          "tabs"
         ],
         "title": "SettingsCards",
-        "description": "The collapsed cards' ids; every other card is expanded."
+        "description": "The cards of each tab the user laid out, in order; any other tab has its own layout."
       },
       "SetupCheck": {
         "properties": {

@@ -38,7 +38,10 @@
   // Moving, removing and saving a section build on the list last asked for, so quick clicks add up.
   const saves = new HomeSaves(async (next) => show(await client.home.saveSections(next)));
   // As last asked for, so a card just changed doesn't spring back while its save is on its way.
-  const layout = $derived(layoutOf(saves.latest(sections)));
+  const layout = $derived.by(() => {
+    const latest = saves.latest(sections);
+    return home.data?.laid_out || latest !== sections ? layoutOf(latest) : null;
+  });
 
   // The clock the labels read, moved on every minute so "Updated" and the days stay right.
   let now = $state(new Date());
@@ -49,6 +52,7 @@
   let editError = $state("");
   let removing = $state<HomeSection | null>(null);
   let resetting = $state(false);
+  let resettingLayout = $state(false);
 
   let visible = false;
 
@@ -128,6 +132,14 @@
     }
   }
 
+  async function resetLayout(): Promise<void> {
+    try {
+      show(await client.home.resetLayout());
+    } catch (e) {
+      notices.report(e);
+    }
+  }
+
   function edit(section: HomeSection | null): void {
     editError = "";
     editing = section;
@@ -195,7 +207,11 @@
     </section>
   {:else}
     <!-- lo9i's cards (docs/page-cards.md): moved, resized and collapsed there, and saved here with their sections. -->
-    <lo9i-cards {layout} onlayoutchange={(e: CustomEvent<CardLayout[]>) => change((latest) => laidOut(latest, e.detail))}>
+    <lo9i-cards
+      {layout}
+      onlayoutchange={(e: CustomEvent<CardLayout[]>) => change((latest) => laidOut(latest, e.detail))}
+      onlayoutreset={() => (resettingLayout = true)}
+    >
       {#each home.data.cards as card (card.section.id)}
         {@render sectionCard(card)}
       {/each}
@@ -226,6 +242,18 @@
     text={t("homePage.removeText")}
     action={t("common.remove")}
     onanswer={(yes) => (yes ? remove(section) : (removing = null))}
+  />
+{/if}
+
+{#if resettingLayout}
+  <Confirm
+    title={t("cards.resetTitle")}
+    text={t("cards.resetText", { page: t("nav.home") })}
+    action={t("prompt.resetAction")}
+    onanswer={(yes) => {
+      resettingLayout = false;
+      if (yes) void resetLayout();
+    }}
   />
 {/if}
 

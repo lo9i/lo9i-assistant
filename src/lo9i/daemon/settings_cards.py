@@ -1,4 +1,4 @@
-"""Which of Settings' cards are collapsed to their title bar, kept so they stay so in every browser."""
+"""The layout the user gave the cards of Settings' tabs, kept so they show so in every browser."""
 
 from typing import Annotated
 
@@ -7,27 +7,30 @@ from pydantic import BaseModel
 
 from lo9i.core.agent import AssistantService
 from lo9i.core.config import settings
-from lo9i.core.mcp.page_cards import NAME
+from lo9i.core.mcp.page_cards import NAME, PageCard
+from lo9i.daemon.page_cards import PageCardsChange
 
-Card = Annotated[str, Path(pattern=NAME)]
+Tab = Annotated[str, Path(pattern=NAME)]
 
 
 class SettingsCards(BaseModel):
-    """The collapsed cards' ids; every other card is expanded."""
+    """The cards of each tab the user laid out, in order; any other tab has its own layout."""
 
-    collapsed: list[str]
-
-
-class SettingsCardChange(BaseModel):
-    collapsed: bool
+    tabs: dict[str, list[PageCard]]
 
 
 def add_settings_card_routes(app: FastAPI, service: AssistantService) -> None:
     @app.get("/settings/cards")
     async def settings_cards() -> SettingsCards:
-        return SettingsCards(collapsed=await service.collapsed_settings_cards(settings.owner_id))
+        return SettingsCards(tabs=await service.settings_cards(settings.owner_id))
 
-    @app.put("/settings/cards/{card}")
-    async def collapse_settings_card(card: Card, body: SettingsCardChange) -> SettingsCards:
-        await service.collapse_settings_card(settings.owner_id, card, body.collapsed)
+    @app.put("/settings/cards/{tab}")
+    async def save_settings_cards(tab: Tab, body: PageCardsChange) -> SettingsCards:
+        await service.save_settings_cards(settings.owner_id, tab, body.cards)
+        return await settings_cards()
+
+    @app.delete("/settings/cards/{tab}")
+    async def reset_settings_cards(tab: Tab) -> SettingsCards:
+        """Back to the tab's own layout."""
+        await service.reset_settings_cards(settings.owner_id, tab)
         return await settings_cards()

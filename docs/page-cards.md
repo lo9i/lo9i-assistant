@@ -1,8 +1,9 @@
 # Cards
 
-lo9i's card is one component, the same on Home and in every plugin's page: a title bar over its content, with a chevron
-that collapses it. In a grid the user moves the cards, sets their width and collapses them, and lo9i keeps the layout, so it's
-the same in every browser and after a reload. Don't build a card, a grid or a collapsing part in a plugin.
+lo9i's cards are one feature, the same on Home, in every tab of Settings and in every plugin's page: cards in their grid,
+which the user moves, sets the width of and collapses, their layout kept by lo9i, so it's the same in every browser and after
+a reload, with a way back to the original one. A card always comes with its grid, and a page with cards has all of it:
+there's no card on its own, and nothing turns a part of it off. Don't build a card, a grid or a collapsing part in a plugin.
 
 It's two custom elements, `<lo9i-card>` and `<lo9i-cards>`, in plain JavaScript (`src/lo9i/daemon/page_assets/card.js`): a
 page loads it from `/_lo9i/card.js`, and the web app builds the same file in (`clients/web/src/lib/card.ts`). What a card
@@ -29,9 +30,8 @@ Nothing has to be called, also when the page draws a card or the whole grid agai
 
 - `key`: the layout's name. A page that shows many things of one kind (a trip each) uses one key, so they all share the
   layout. Several grids on one page may share a key too (a month's cards each): a card with the same `name` in more than
-  one is placed, sized and collapsed alike, and the way back is under the last. Without a key nothing is kept.
-- `fixed`: the cards only collapse, each keeping its own `collapsed` as one outside a grid does, and the page has its own way
-  to order them. They're one column wide and read down one column, then the next, as the app's About you.
+  one is placed, sized and collapsed alike, and the way back is under the last. A grid without one, or without its
+  `layout` (below), is a mistake, said in the browser's console.
 - It's `waiting` (an attribute) until its layout has come, unseen; the page can watch for it to go before scrolling to a card.
 
 `<lo9i-card>`:
@@ -39,8 +39,9 @@ Nothing has to be called, also when the page draws a card or the whole grid agai
 - `name`: the card's id. Keep it: the layout is saved by it. Names and keys are up to 64 letters, digits, `-` and `_`.
 - `heading`: its title. For more than words (a tag, a count), put an element in `slot="title"` and keep `heading` for what
   its buttons are called by.
-- `columns`: the width it has until the user changes it: a number of columns, `full` for the whole width or `half` for
-  half the columns there are. Without it, one column.
+- `columns`: the width it has until the user changes it: a number of columns, `full` for the whole width, `half` for half
+  the columns there are, or `rest` for all but one, for a table beside its one-column details (the whole width where there
+  are only two). Without it, one column.
 - `flush`: its content goes from edge to edge, with no space around or between (a list of rows, a map).
 - `full-screen`: it has a button that shows it over the whole page, until pressed again or Esc. In a plugin's page that's the
   page's frame, and no element around the card may be a container (`container-type`) or have a filter, which would hold it.
@@ -59,10 +60,9 @@ margins to it.
 The order in the page is the layout it comes with. A card the user never placed goes after the one before it in the page,
 and one that isn't there now (an empty list) keeps its place for when it comes back.
 
-A `<lo9i-card>` outside a grid only collapses. With a `key` of its own that's kept as a layout; without one it lasts while the
-page is open, or is kept by whoever sets its `collapsed` attribute and hears its `collapsechange` event (`detail`: whether
-it's collapsed now), as the app does for Settings' cards (`clients/web/src/lib/ui/Card.svelte`). There, with `scrolls`, its
-content scrolls under the title bar when the page limits the card's height.
+A `<lo9i-card>` goes right in a `<lo9i-cards>`, with no element between them: anywhere else it can't be moved, resized or
+collapsed, and the browser's console says it's a mistake. One card alone in a page has a grid too. With `scrolls`, its content
+scrolls under the title bar when the page limits the card's height.
 
 ## What the user gets
 
@@ -75,8 +75,8 @@ content scrolls under the title bar when the page limits the card's height.
 - The chevron collapses the card down to its title bar, and expands it again. A collapsed one is still moved and resized. One
   that draws by its size (a chart, a map) draws again when it's shown, with a `ResizeObserver`.
 - Collapsing or expanding one leaves its title bar where it is on the screen, and every card in its column and order: only
-  what's under it moves. A card's column is picked by the heights the cards have expanded, and kept from the first one
-  collapsed until a card is moved, resized, added or gone, or the page's columns change.
+  what's under it moves. A card's column is picked by the heights the cards have expanded, and kept from the
+  first thing pressed in a card until a card is moved, resized, added or gone, or the page's columns change.
 - **Use the original layout**, under the cards once the user changed something, goes back to the page's own, every card
   expanded. The app asks first, in its own dialog.
 
@@ -95,9 +95,14 @@ A plugin's page can't call the daemon, so the grid asks the web app around it wi
 The app fills in the plugin, so a page reaches only its own layouts, and calls `GET`, `PUT` and `DELETE`
 `/pages/<plugin>/cards/<key>` (`daemon/page_cards.py`), a Store record per plugin and key (`core/mcp/page_cards.py`).
 
-Whoever keeps a layout itself gives it instead of a key: the grid's `layout` property takes the cards (the same list), and each
-change comes as a `layoutchange` event with all of them in its `detail`. Home does (`clients/web/src/routes/home/+page.svelte`),
-since its layout is its sections' own (`laidOut` and `layoutOf` in `lib/home.ts`), with its own way back.
+The app's own pages give the grid its layout instead of a key: its `layout` property takes the cards (the same list), null for
+the page's own, or undefined until it's known, while they wait unseen. Each change comes as a `layoutchange` event with all
+the cards in its `detail`, and **Use the original layout** as a `layoutreset` event, for the page to ask and give null.
+
+- Home (`clients/web/src/routes/home/+page.svelte`) keeps it in its sections (`laidOut` and `layoutOf` in `lib/home.ts`); going
+  back (`DELETE /home/layout`) keeps the sections, the built-in ones first.
+- Settings: each tab's cards (`Card.svelte`) are in a `CardGrid.svelte` with the tab's id, a Store record per tab
+  (`core/settings_cards.py`; `GET /settings/cards`, `PUT` and `DELETE /settings/cards/<tab>`).
 
 `clients/web/src/lib/card.test.ts` tests both elements. Installed pages use these attributes, slots and parts, so none is
 renamed or removed.

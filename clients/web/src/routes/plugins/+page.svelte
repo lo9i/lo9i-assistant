@@ -35,6 +35,7 @@
   import SearchField from "$lib/ui/SearchField.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
   import PluginUpdatesSwitch from "$lib/ui/settings/PluginUpdatesSwitch.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
   import InstallDialog from "$lib/ui/repositories/InstallDialog.svelte";
   import PluginSettingsDialog from "$lib/ui/plugins/PluginSettingsDialog.svelte";
@@ -197,9 +198,9 @@
 <div class="tabs-bar"><SettingsTabs active="plugins" /><PluginUpdatesSwitch /></div>
 
 <div class="screen">
-  <div class="main">
+  <CardGrid tab="plugins" label={t("settings.tabs.plugins")}>
     {#if newer.length}<PluginUpdates plugins={newer} {busy} {steps} onupdate={updateMany} />{/if}
-    <SettingsCard id="plugins" class="list" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
+    <SettingsCard id="plugins" columns="rest" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
       {#snippet status()}
         <SearchField bind:value={query} label={t("pluginsPage.search")} />
         {#if all}<span class="pill">{all.length}</span>{/if}
@@ -269,9 +270,6 @@
         {/if}
       {/if}
     </SettingsCard>
-  </div>
-
-  <div class="column">
     {#if plugin}
       {@const shownIcon = iconOf(plugin)}
       <SettingsCard id="plugin" title={plugin.name}>
@@ -326,7 +324,7 @@
         {#if plugin.installed && plugin.kind === "server"}<PluginSetup server={plugin.server} />{/if}
       </SettingsCard>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 {#if asking}
@@ -396,35 +394,9 @@
     padding: 0 16px;
   }
   .screen {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 16px;
-    height: calc(100dvh - var(--top-bar-height) - 34px);
     max-width: 1600px;
     margin: 0 auto;
-  }
-  .main {
-    flex: 3 1 0;
-    min-width: 0;
-    max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .main > :global(.list) {
-    min-height: 0;
-  }
-  /* The updates above it keep their height. */
-  .main > :global(:not(.list)) {
-    flex: none;
-  }
-  .column {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    padding: 16px 16px 40px;
   }
   .data-table thead th {
     position: sticky;
@@ -517,16 +489,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .main,
-    .column {
-      flex: none;
-    }
   }
 </style>

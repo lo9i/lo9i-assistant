@@ -20,7 +20,7 @@
   }
 </script>
 
-<SettingsCard id="folder-panel" title={t("folderPanelCard.title")} sub={t("folderPanelCard.sub")}>
+<SettingsCard id="folder-panel" columns="half" title={t("folderPanelCard.title")} sub={t("folderPanelCard.sub")}>
   {#if deleting.data !== undefined}
     <div class="switch">
       <span class="text-label">{t("folderPanelCard.delete")}</span>

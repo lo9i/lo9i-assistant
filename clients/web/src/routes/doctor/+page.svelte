@@ -18,6 +18,7 @@
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import { openConversation } from "$lib/ui/openConversation";
   import TopBar from "$lib/ui/TopBar.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
   import { goOnIn, startIn } from "$lib/workOn";
 
@@ -96,9 +97,10 @@
 
 <div class="shell">
   <SettingsTabs active="doctor" />
-  <div class="screen">
+  <CardGrid tab="doctor" label={t("settings.tabs.doctor")}>
     <SettingsCard
       id="health-check"
+      columns="rest"
       title={t("alerts.healthCheck")}
       sub="{report ? checked() : t('doctorPage.daily')} {t('doctorPage.clickCause')}"
       flush
@@ -167,125 +169,123 @@
       {/if}
     </SettingsCard>
 
-    <div class="column">
-      <SettingsCard id="setup-check" title={t("doctorPage.setup")}>
+    <SettingsCard id="setup-check" title={t("doctorPage.setup")}>
+      {#snippet status()}
+        {#if setupPill}<span class="pill pill--{setupPill.tone}">{setupPill.label}</span>{/if}
+      {/snippet}
+      <p class="text-meta">
+        {setup?.at ? t("doctorPage.setupChecked", { when: localTime(setup.at) }) : t("doctorPage.setupHint")}
+      </p>
+      {#if setup}
+        <ul class="setup">
+          {#each setup.checks as check (check.id)}
+            <li>
+              <div class="setup-line">
+                <span class="text-label">{check.title}</span>
+                <span class="pill" class:pill--danger={check.status === "fail"} class:pill--warn={check.status === "warn"}
+                  >{setupStatus(check)}</span
+                >
+              </div>
+              <span class="text-meta">{check.detail}</span>
+              {#if check.fix}<span class="fix">{t("doctorPage.fix", { fix: check.fix })}</span>{/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="actions">
+        <button class="btn btn--neutral btn--sm" disabled={checkingSetup} onclick={checkSetup}>
+          <RefreshCw size={16} />
+          {checkingSetup ? t("doctorPage.checkingSetup") : t("doctorPage.checkSetup")}
+        </button>
+      </div>
+    </SettingsCard>
+
+    {#if cause}
+      <SettingsCard id="health-cause" title={cause.title}>
         {#snippet status()}
-          {#if setupPill}<span class="pill pill--{setupPill.tone}">{setupPill.label}</span>{/if}
+          {#if cause.change}<span class="pill pill--danger">{changeLabel(cause)}</span>{/if}
         {/snippet}
-        <p class="text-meta">
-          {setup?.at ? t("doctorPage.setupChecked", { when: localTime(setup.at) }) : t("doctorPage.setupHint")}
-        </p>
-        {#if setup}
-          <ul class="setup">
-            {#each setup.checks as check (check.id)}
-              <li>
-                <div class="setup-line">
-                  <span class="text-label">{check.title}</span>
-                  <span class="pill" class:pill--danger={check.status === "fail"} class:pill--warn={check.status === "warn"}
-                    >{setupStatus(check)}</span
-                  >
-                </div>
-                <span class="text-meta">{check.detail}</span>
-                {#if check.fix}<span class="fix">{t("doctorPage.fix", { fix: check.fix })}</span>{/if}
-              </li>
+        <dl>
+          <dt class="micro-label">{t("alerts.kind")}</dt>
+          <dd>{kindLabel(cause)}</dd>
+          {#if cause.where}<dt class="micro-label">{t("doctorPage.where")}</dt>
+            <dd class="mono">{cause.where}</dd>{/if}
+          <dt class="micro-label">{t("doctorPage.howOften")}</dt>
+          <dd>{times(cause)}</dd>
+          <dt class="micro-label">{t("doctorPage.first")}</dt>
+          <dd>{localTime(cause.first)}</dd>
+          <dt class="micro-label">{t("doctorPage.last")}</dt>
+          <dd>{localTime(cause.last)}</dd>
+        </dl>
+        {#if cause.threads.length}
+          <div class="threads">
+            {#each cause.threads as thread (thread.thread_id)}
+              {#if thread.job}
+                <!-- A scheduled job's run: its conversation isn't listed, the Jobs page shows it. -->
+                <a class="btn btn--ghost btn--sm" title={thread.title} href={`${resolve("/jobs")}${runQuery(thread.job, thread.run_at)}`}
+                  >{thread.title}</a
+                >
+              {:else}
+                <button
+                  class="btn btn--ghost btn--sm"
+                  title={thread.title}
+                  onclick={() => openConversation(chats, notices, thread.thread_id)}>{thread.title || t("common.untitled")}</button
+                >
+              {/if}
             {/each}
-          </ul>
+          </div>
         {/if}
+        {#if cause.example}<pre class="example">{cause.example}</pre>{/if}
         <div class="actions">
-          <button class="btn btn--neutral btn--sm" disabled={checkingSetup} onclick={checkSetup}>
-            <RefreshCw size={16} />
-            {checkingSetup ? t("doctorPage.checkingSetup") : t("doctorPage.checkSetup")}
-          </button>
+          <button
+            class="btn btn--neutral btn--sm"
+            title={t("doctorPage.markKnownHint")}
+            onclick={() => act(() => client.doctor.markKnown(cause.id))}>{t("doctorPage.markKnown")}</button
+          >
         </div>
       </SettingsCard>
+    {/if}
 
-      {#if cause}
-        <SettingsCard id="health-cause" title={cause.title}>
-          {#snippet status()}
-            {#if cause.change}<span class="pill pill--danger">{changeLabel(cause)}</span>{/if}
-          {/snippet}
-          <dl>
-            <dt class="micro-label">{t("alerts.kind")}</dt>
-            <dd>{kindLabel(cause)}</dd>
-            {#if cause.where}<dt class="micro-label">{t("doctorPage.where")}</dt>
-              <dd class="mono">{cause.where}</dd>{/if}
-            <dt class="micro-label">{t("doctorPage.howOften")}</dt>
-            <dd>{times(cause)}</dd>
-            <dt class="micro-label">{t("doctorPage.first")}</dt>
-            <dd>{localTime(cause.first)}</dd>
-            <dt class="micro-label">{t("doctorPage.last")}</dt>
-            <dd>{localTime(cause.last)}</dd>
-          </dl>
-          {#if cause.threads.length}
-            <div class="threads">
-              {#each cause.threads as thread (thread.thread_id)}
-                {#if thread.job}
-                  <!-- A scheduled job's run: its conversation isn't listed, the Jobs page shows it. -->
-                  <a class="btn btn--ghost btn--sm" title={thread.title} href={`${resolve("/jobs")}${runQuery(thread.job, thread.run_at)}`}
-                    >{thread.title}</a
-                  >
-                {:else}
-                  <button
-                    class="btn btn--ghost btn--sm"
-                    title={thread.title}
-                    onclick={() => openConversation(chats, notices, thread.thread_id)}>{thread.title || t("common.untitled")}</button
-                  >
-                {/if}
-              {/each}
-            </div>
-          {/if}
-          {#if cause.example}<pre class="example">{cause.example}</pre>{/if}
-          <div class="actions">
-            <button
-              class="btn btn--neutral btn--sm"
-              title={t("doctorPage.markKnownHint")}
-              onclick={() => act(() => client.doctor.markKnown(cause.id))}>{t("doctorPage.markKnown")}</button
-            >
-          </div>
-        </SettingsCard>
-      {/if}
+    {#if report}
+      <SettingsCard id="starting-context" title={t("doctorPage.startingContext")}>
+        {#snippet status()}
+          <span class="pill" class:pill--danger={report.context.too_large}>{contextShare(report.context)}</span>
+        {/snippet}
+        <p class="text-meta">
+          {t("doctorPage.contextText", { tokens: compact(report.context.tokens), window: compact(report.context.window) })}
+        </p>
+        <dl>
+          {#each report.context.parts as part (part.name)}
+            <dt class="micro-label">{part.name}</dt>
+            <dd>{partSize(part)}</dd>
+          {/each}
+        </dl>
+      </SettingsCard>
+    {/if}
 
-      {#if report}
-        <SettingsCard id="starting-context" title={t("doctorPage.startingContext")}>
-          {#snippet status()}
-            <span class="pill" class:pill--danger={report.context.too_large}>{contextShare(report.context)}</span>
-          {/snippet}
-          <p class="text-meta">
-            {t("doctorPage.contextText", { tokens: compact(report.context.tokens), window: compact(report.context.window) })}
-          </p>
-          <dl>
-            {#each report.context.parts as part (part.name)}
-              <dt class="micro-label">{part.name}</dt>
-              <dd>{partSize(part)}</dd>
-            {/each}
-          </dl>
-        </SettingsCard>
-      {/if}
+    {#if report?.gone.length}
+      <SettingsCard id="health-gone" title={t("doctorPage.gone", { day: report.compared_with })}>
+        <ul>
+          {#each report.gone as g (g.id)}<li>{g.title}</li>{/each}
+        </ul>
+      </SettingsCard>
+    {/if}
 
-      {#if report?.gone.length}
-        <SettingsCard id="health-gone" title={t("doctorPage.gone", { day: report.compared_with })}>
-          <ul>
-            {#each report.gone as g (g.id)}<li>{g.title}</li>{/each}
-          </ul>
-        </SettingsCard>
-      {/if}
-
-      {#if doctor.data?.known.length}
-        <SettingsCard id="health-known" title={t("doctorPage.known")} sub={t("doctorPage.knownHint")}>
-          <ul class="known">
-            {#each doctor.data.known as k (k.id)}
-              <li>
-                <span>{k.title}</span>
-                <button class="btn btn--ghost btn--sm" onclick={() => act(() => client.doctor.forgetKnown(k.id))}
-                  >{t("doctorPage.notNoise")}</button
-                >
-              </li>
-            {/each}
-          </ul>
-        </SettingsCard>
-      {/if}
-    </div>
-  </div>
+    {#if doctor.data?.known.length}
+      <SettingsCard id="health-known" title={t("doctorPage.known")} sub={t("doctorPage.knownHint")}>
+        <ul class="known">
+          {#each doctor.data.known as k (k.id)}
+            <li>
+              <span>{k.title}</span>
+              <button class="btn btn--ghost btn--sm" onclick={() => act(() => client.doctor.forgetKnown(k.id))}
+                >{t("doctorPage.notNoise")}</button
+              >
+            </li>
+          {/each}
+        </ul>
+      </SettingsCard>
+    {/if}
+  </CardGrid>
 </div>
 
 <style>
@@ -296,33 +296,6 @@
     padding: 0 16px 16px;
     max-width: 1600px;
     margin: 0 auto;
-  }
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    /* Below the title bar, the settings tabs and the gaps around them. */
-    height: calc(100dvh - var(--top-bar-height) - 72px);
-  }
-  /* The table takes three quarters of the width, the details the rest. */
-  .screen > :global(lo9i-card) {
-    flex: 3 1 0;
-    max-height: 100%;
-  }
-  .column > :global(lo9i-card) {
-    flex: none;
-    overflow-wrap: break-word;
-  }
-  .column {
-    flex: 1 1 0;
-    min-width: 0;
-    max-height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
   }
   .actions {
     display: flex;
@@ -445,18 +418,5 @@
   .fix {
     font-size: var(--font-size-sm);
     color: var(--color-text-primary);
-  }
-  /* Stacked, the page scrolls: each part takes its own height instead of a share of the screen. */
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .table-card,
-    .column {
-      flex: none;
-      max-height: none;
-    }
   }
 </style>

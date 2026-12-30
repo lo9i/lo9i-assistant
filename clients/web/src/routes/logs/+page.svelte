@@ -13,6 +13,7 @@
   import Toggle from "$lib/ui/Toggle.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
   import LogLevelSelect from "$lib/ui/settings/LogLevelSelect.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
 
   const { client } = useDaemon();
@@ -115,64 +116,66 @@
 
 <div class="shell">
   <SettingsTabs active="logs" />
-  <SettingsCard id="log-filters" title={t("logsPage.filters")}>
-    {#if options.error}
-      <p class="error-text">{options.error}</p>
-    {:else if options.data}
-      {@const o = options.data}
-      {@render row(
-        t("logsPage.file"),
-        o.files.map((f) => ({ id: f.name, label: f.file_name })),
-        file,
-        (id) => (file = id),
-      )}
-      {@render row(
-        t("logsPage.level"),
-        [{ id: ALL, label: t("logsPage.all") }, ...o.levels.map((l) => ({ id: l, label: levelLabel(l) }))],
-        level,
-        (id) => (level = id),
-      )}
-      {@render row(
-        t("logsPage.component"),
-        [{ id: ALL, label: t("logsPage.all") }, ...o.components.map((c) => ({ id: c, label: c }))],
-        component,
-        (id) => (component = id),
-      )}
-      {@render row(
-        t("logsPage.lines"),
-        LINES.map((n) => ({ id: String(n), label: String(n) })),
-        String(lines),
-        (id) => (lines = Number(id)),
-      )}
-    {/if}
-  </SettingsCard>
+  <CardGrid tab="logs" label={t("settings.tabs.logs")}>
+    <SettingsCard id="log-filters" columns="full" title={t("logsPage.filters")}>
+      {#if options.error}
+        <p class="error-text">{options.error}</p>
+      {:else if options.data}
+        {@const o = options.data}
+        {@render row(
+          t("logsPage.file"),
+          o.files.map((f) => ({ id: f.name, label: f.file_name })),
+          file,
+          (id) => (file = id),
+        )}
+        {@render row(
+          t("logsPage.level"),
+          [{ id: ALL, label: t("logsPage.all") }, ...o.levels.map((l) => ({ id: l, label: levelLabel(l) }))],
+          level,
+          (id) => (level = id),
+        )}
+        {@render row(
+          t("logsPage.component"),
+          [{ id: ALL, label: t("logsPage.all") }, ...o.components.map((c) => ({ id: c, label: c }))],
+          component,
+          (id) => (component = id),
+        )}
+        {@render row(
+          t("logsPage.lines"),
+          LINES.map((n) => ({ id: String(n), label: String(n) })),
+          String(lines),
+          (id) => (lines = Number(id)),
+        )}
+      {/if}
+    </SettingsCard>
 
-  <SettingsCard id="log" title={fileName} sub={about} flush>
-    {#snippet heading()}<span class="file">{fileName}</span>{/snippet}
-    {#snippet status()}
-      {#if shown}<span class="pill" title={shown.path}>{shown.size === null ? t("logsPage.journal") : fileSize(shown.size)}</span>{/if}
-      {#if options.data}<LogLevelSelect levels={options.data.levels} />{/if}
-      <label class="follow">
-        <span class="micro-label">{t("logsPage.autoRefresh")}</span>
-        <Toggle checked={follow} label={t("logsPage.autoRefreshLabel")} onchange={(on) => (follow = on)} />
-      </label>
-      <button class="btn btn--outline btn--sm" onclick={() => refreshes++} disabled={loading} title={t("logsPage.reload")}>
-        <RefreshCw size={16} />
-        <span class="hide-narrow">{t("common.refresh")}</span>
-      </button>
-    {/snippet}
-    {#if error}
-      <p class="error-text pad">{error}</p>
-    {:else if entries.length === 0 && !loading}
-      <EmptyState icon={ScrollText} title={t("logsPage.nothing")} text={t("logsPage.nothingHint")} />
-    {:else}
-      <div class="lines" bind:this={body} onscroll={scrolled} role="log" aria-live={follow ? "polite" : "off"}>
-        {#each entries as entry, i (i)}
-          <div class="line {tone(entry.level)}">{logLine(entry)}</div>
-        {/each}
-      </div>
-    {/if}
-  </SettingsCard>
+    <SettingsCard id="log" columns="full" title={fileName} sub={about} flush>
+      {#snippet heading()}<span class="file">{fileName}</span>{/snippet}
+      {#snippet status()}
+        {#if shown}<span class="pill" title={shown.path}>{shown.size === null ? t("logsPage.journal") : fileSize(shown.size)}</span>{/if}
+        {#if options.data}<LogLevelSelect levels={options.data.levels} />{/if}
+        <label class="follow">
+          <span class="micro-label">{t("logsPage.autoRefresh")}</span>
+          <Toggle checked={follow} label={t("logsPage.autoRefreshLabel")} onchange={(on) => (follow = on)} />
+        </label>
+        <button class="btn btn--outline btn--sm" onclick={() => refreshes++} disabled={loading} title={t("logsPage.reload")}>
+          <RefreshCw size={16} />
+          <span class="hide-narrow">{t("common.refresh")}</span>
+        </button>
+      {/snippet}
+      {#if error}
+        <p class="error-text pad">{error}</p>
+      {:else if entries.length === 0 && !loading}
+        <EmptyState icon={ScrollText} title={t("logsPage.nothing")} text={t("logsPage.nothingHint")} />
+      {:else}
+        <div class="lines" bind:this={body} onscroll={scrolled} role="log" aria-live={follow ? "polite" : "off"}>
+          {#each entries as entry, i (i)}
+            <div class="line {tone(entry.level)}">{logLine(entry)}</div>
+          {/each}
+        </div>
+      {/if}
+    </SettingsCard>
+  </CardGrid>
 </div>
 
 <style>
@@ -232,7 +235,7 @@
     color: var(--color-danger);
     background: color-mix(in srgb, var(--color-danger) 9%, transparent);
   }
-  @media (max-width: 680px) {
+  @container card (max-width: 680px) {
     .filter {
       flex-direction: column;
       align-items: flex-start;

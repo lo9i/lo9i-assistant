@@ -65,7 +65,7 @@
   }
 </script>
 
-<SettingsCard id="move" title={t("move.title")} sub={t("move.sub")}>
+<SettingsCard id="move" columns="half" title={t("move.title")} sub={t("move.sub")}>
   <MoveOverSsh />
   <MovePart title={t("move.export")} caption={t("move.exportHint")} onsubmit={() => void exportData()}>
     <div class="fields inline">

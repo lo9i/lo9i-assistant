@@ -5,8 +5,8 @@ Conventions for the web UI (SvelteKit, `web/`).
 ## Default page layout: list and details
 
 A page that shows a collection (jobs, conversations, files) uses the list-and-details layout.
-References: `src/routes/jobs/+page.svelte`, `src/lib/ui/settings/DevicesTab.svelte` (a settings tab),
-`src/routes/conversations/+page.svelte`.
+References: `src/routes/jobs/+page.svelte`, `src/routes/conversations/+page.svelte`. Settings' tabs with a table and its
+details have them in a `CardGrid` instead of `.screen` (`src/lib/ui/settings/DevicesTab.svelte`; below).
 
 - `TopBar` with the page title. The page's main action (New conversation, Pair a browser) goes in
   its `actions` snippet as a `btn--primary` with an icon, its label wrapped in `hide-narrow`.
@@ -16,8 +16,7 @@ References: `src/routes/jobs/+page.svelte`, `src/lib/ui/settings/DevicesTab.svel
   it. A details column that needs room (messages, run history) gets `align-self: stretch`.
 - Left, three quarters of the width (`flex: 3 1 0`): a `table-card surface--glass` with a `toolbar`
   header (`text-heading` title, a `text-meta` line ending in "Click one to see it on the right.",
-  and a count `pill`), then a `scroll` area holding a `data-table` with a sticky header. In Settings' tabs this card and
-  those at the right are `Card.svelte` (below).
+  and a count `pill`), then a `scroll` area holding a `data-table` with a sticky header.
 - A list that grows without end (notifications, conversations) loads a page at a time as it's scrolled:
   `pagedResource` (`src/lib/daemon.svelte.ts`) with `ListEnd` after its items, its search done by the daemon, and the
   item picked read by its id when the list may not have loaded it.
@@ -63,13 +62,13 @@ drawn live instead of from its result (`src/lib/ui/home/HomeConversations.svelte
 (`src/lib/homeConversations.ts`); removed, the editor of a new section offers it back.
 
 Every card of Settings, its tabs with a page of their own included (About you, Plugins, MCP servers, Skills, Logs, Health),
-is `src/lib/ui/Card.svelte`: lo9i's card (`<lo9i-card>`) in a fixed place, which only collapses. It takes an `id` of its own,
-which never changes, since the daemon keeps by it whether it's collapsed (`src/lib/settingsCards.svelte.ts`); `title`, `sub`,
-an `icon`, and `status` for what goes at the right of the title bar; `flush` for a table, from edge to edge; and `scrolls`
-where the page limits its height and its list scrolls inside. A new one uses it, with no header, padding or surface of its
-own. Settings-style forms (connecting a service, preferences) are cards in the settings page grid. Cards sit in columns of
-their own (a `.stack` each, or `<lo9i-cards fixed>` as About you), never in CSS columns or a grid's rows, which move the
-others when one collapses.
+is `src/lib/ui/Card.svelte`: lo9i's card (`<lo9i-card>`), right in its tab's `CardGrid.svelte` (`<lo9i-cards>`), so the user
+moves, resizes and collapses it, and the daemon keeps each tab's layout (`src/lib/settingsCards.svelte.ts`). It takes an `id`
+of its own, which never changes, since the layout goes by it; `title`, `sub`, an `icon`, and `status` for what goes at the
+right of the title bar; `columns` for its width until the user changes it (`half`, `full`, `rest` for a table beside its
+details); `flush` for a table, from edge to edge; and `scrolls` for one never taller than the window. A new one uses it, with
+no header, padding or surface of its own, and nothing between it and the grid. The user sets its width, so what's in it is
+laid out by `@container card`, not the window's width (`hide-narrow` follows both).
 
 An icon button's tooltip is lo9i's own (`{@attach tooltip(...)}`, `src/lib/tooltip.ts`), never `title`, which shows late.
 The sidebar's say what each page is for (`nav.about` in the locales): a new page, or an app in the extras with a page

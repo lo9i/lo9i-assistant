@@ -97,133 +97,129 @@
   }
 </script>
 
-<div class="screen">
-  <SettingsCard id="devices" title={t("devices.title")} sub={t("devices.hint")} flush scrolls>
-    {#snippet status()}
-      {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
-      <button class="btn btn--primary btn--sm" aria-label={t("devices.pairBrowser")} onclick={pair}>
-        <Link size={16} /><span class="hide-narrow">{t("devices.pairBrowser")}</span>
-      </button>
-    {/snippet}
-    {#if devices.error}
-      <p class="error-text pad">{devices.error}</p>
-    {:else if devices.data?.length === 0}
-      <EmptyState icon={Laptop} title={t("devices.none")} text={t("devices.noneHint")} />
-    {:else if devices.data && device}
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>{t("devices.browserColumn")}</th>
-            <th>{t("devices.sessions")}</th>
-            <th>{t("devices.lastUsed")}</th>
-            <th class="hide-narrow">{t("devices.passkeys")}</th>
-            <th class="hide-narrow">{t("devices.from")}</th>
-            <th class="hide-narrow">{t("devices.paired")}</th>
+<SettingsCard id="devices" columns="rest" title={t("devices.title")} sub={t("devices.hint")} flush scrolls>
+  {#snippet status()}
+    {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
+    <button class="btn btn--primary btn--sm" aria-label={t("devices.pairBrowser")} onclick={pair}>
+      <Link size={16} /><span class="hide-narrow">{t("devices.pairBrowser")}</span>
+    </button>
+  {/snippet}
+  {#if devices.error}
+    <p class="error-text pad">{devices.error}</p>
+  {:else if devices.data?.length === 0}
+    <EmptyState icon={Laptop} title={t("devices.none")} text={t("devices.noneHint")} />
+  {:else if devices.data && device}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{t("devices.browserColumn")}</th>
+          <th>{t("devices.sessions")}</th>
+          <th>{t("devices.lastUsed")}</th>
+          <th class="hide-narrow">{t("devices.passkeys")}</th>
+          <th class="hide-narrow">{t("devices.from")}</th>
+          <th class="hide-narrow">{t("devices.paired")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each devices.data as d (d.id)}
+          <tr class:selected={d.id === device.id} onclick={() => (picked = d.id)}>
+            <td>
+              <button class="row-button" onclick={() => (picked = d.id)}>{d.name}</button>
+              {#if isMe(d)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
+            </td>
+            <td class="text-label">{sessionCount(d) || "—"}</td>
+            <td class="text-label">{when(d.last_used_at)}</td>
+            <td class="text-label hide-narrow">{passkeysOf(d).length || "—"}</td>
+            <td class="text-label hide-narrow">{d.last_ip || "—"}</td>
+            <td class="text-label hide-narrow">{when(d.created_at)}</td>
           </tr>
-        </thead>
-        <tbody>
-          {#each devices.data as d (d.id)}
-            <tr class:selected={d.id === device.id} onclick={() => (picked = d.id)}>
-              <td>
-                <button class="row-button" onclick={() => (picked = d.id)}>{d.name}</button>
-                {#if isMe(d)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
-              </td>
-              <td class="text-label">{sessionCount(d) || "—"}</td>
-              <td class="text-label">{when(d.last_used_at)}</td>
-              <td class="text-label hide-narrow">{passkeysOf(d).length || "—"}</td>
-              <td class="text-label hide-narrow">{d.last_ip || "—"}</td>
-              <td class="text-label hide-narrow">{when(d.created_at)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
-  </SettingsCard>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+</SettingsCard>
 
-  <div class="column">
-    {#if code}
-      <SettingsCard id="pairing-code" class="pairing" title={t("devices.code")}>
-        {#snippet status()}
-          <button class="btn btn--ghost btn--sm" onclick={() => (code = null)}>{t("secret.hide")}</button>
-        {/snippet}
-        <p>{t("devices.codeHint")}</p>
-        <code class="code">{code.code}</code>
-        <p class="text-caption">{t("devices.codeOnce", { until: when(code.expires_at) })}</p>
-      </SettingsCard>
-    {/if}
-    {#if device}
-      <SettingsCard id="device" title={device.name}>
-        {#snippet status()}
-          {#if isMe(device)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
-        {/snippet}
-        <dl>
-          <dt class="micro-label">{t("devices.lastUsed")}</dt>
-          <dd>{when(device.last_used_at)}</dd>
-          <dt class="micro-label">{t("devices.from")}</dt>
-          <dd>{device.last_ip || t("devices.unknownAddress")}</dd>
-          <dt class="micro-label">{t("devices.paired")}</dt>
-          <dd>{when(device.created_at)}</dd>
-          <dt class="micro-label">{t("devices.runningCode")}</dt>
-          <dd>{device.this_computer ? t("devices.withoutApproval") : t("devices.approvalOnChat")}</dd>
-          <dd class="note text-caption">
-            {device.this_computer ? t("devices.thisComputer") : t("devices.asksOnChat")}
-          </dd>
-        </dl>
-        <div class="sessions">
-          <h3 class="micro-label">{t("devices.openSessions")}</h3>
-          {#each sessions as c (`${c.id}-${c.connected_at}`)}
-            <p>
-              {clientLabel(c)} ·
-              {#if c.thread_id}
-                <a href="{resolve('/conversations')}?c={c.thread_id}">{conversationLabel(c, conversations.data)}</a>
-              {:else}
-                <span class="text-caption">{conversationLabel(c, conversations.data)}</span>
-              {/if}
-            </p>
+{#if code}
+  <SettingsCard id="pairing-code" class="pairing" title={t("devices.code")}>
+    {#snippet status()}
+      <button class="btn btn--ghost btn--sm" onclick={() => (code = null)}>{t("secret.hide")}</button>
+    {/snippet}
+    <p>{t("devices.codeHint")}</p>
+    <code class="code">{code.code}</code>
+    <p class="text-caption">{t("devices.codeOnce", { until: when(code.expires_at) })}</p>
+  </SettingsCard>
+{/if}
+{#if device}
+  <SettingsCard id="device" title={device.name}>
+    {#snippet status()}
+      {#if isMe(device)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
+    {/snippet}
+    <dl>
+      <dt class="micro-label">{t("devices.lastUsed")}</dt>
+      <dd>{when(device.last_used_at)}</dd>
+      <dt class="micro-label">{t("devices.from")}</dt>
+      <dd>{device.last_ip || t("devices.unknownAddress")}</dd>
+      <dt class="micro-label">{t("devices.paired")}</dt>
+      <dd>{when(device.created_at)}</dd>
+      <dt class="micro-label">{t("devices.runningCode")}</dt>
+      <dd>{device.this_computer ? t("devices.withoutApproval") : t("devices.approvalOnChat")}</dd>
+      <dd class="note text-caption">
+        {device.this_computer ? t("devices.thisComputer") : t("devices.asksOnChat")}
+      </dd>
+    </dl>
+    <div class="sessions">
+      <h3 class="micro-label">{t("devices.openSessions")}</h3>
+      {#each sessions as c (`${c.id}-${c.connected_at}`)}
+        <p>
+          {clientLabel(c)} ·
+          {#if c.thread_id}
+            <a href="{resolve('/conversations')}?c={c.thread_id}">{conversationLabel(c, conversations.data)}</a>
           {:else}
-            <p class="text-caption">{t("devices.noneNow")}</p>
-          {/each}
-        </div>
-        <div class="passkeys">
-          <h3 class="micro-label">{t("devices.passkeys")}</h3>
-          {#each devicePasskeys as p (p.id)}
-            <div class="passkey">
-              <p>
-                {t("devices.passkeyAddedOn", { when: when(p.created_at) })}
-                <span class="text-caption">· {t("devices.passkeyUsed", { when: when(p.last_used_at) })}</span>
-                {#if p.synced}<span class="pill" title={t("devices.syncedHint")}>{t("devices.synced")}</span>{/if}
-              </p>
-              <button
-                class="btn btn--ghost btn--sm"
-                aria-label={t("devices.removePasskey")}
-                title={t("devices.removePasskey")}
-                onclick={() => (removing = p)}><Trash2 size={14} /></button
-              >
-            </div>
-          {:else}
-            <p class="text-caption">{isMe(device) && canAdd ? t("devices.noPasskeysHere") : t("devices.noPasskeys")}</p>
-          {/each}
-          {#if isMe(device)}
-            {#if canAdd}
-              <button class="btn btn--outline btn--sm add-passkey" onclick={addHere} disabled={adding}>
-                <KeyRound size={14} />{t("devices.addPasskey")}
-              </button>
-            {:else}
-              <p class="text-caption">{t("devices.passkeysNeedHttps")}</p>
-            {/if}
+            <span class="text-caption">{conversationLabel(c, conversations.data)}</span>
           {/if}
+        </p>
+      {:else}
+        <p class="text-caption">{t("devices.noneNow")}</p>
+      {/each}
+    </div>
+    <div class="passkeys">
+      <h3 class="micro-label">{t("devices.passkeys")}</h3>
+      {#each devicePasskeys as p (p.id)}
+        <div class="passkey">
+          <p>
+            {t("devices.passkeyAddedOn", { when: when(p.created_at) })}
+            <span class="text-caption">· {t("devices.passkeyUsed", { when: when(p.last_used_at) })}</span>
+            {#if p.synced}<span class="pill" title={t("devices.syncedHint")}>{t("devices.synced")}</span>{/if}
+          </p>
+          <button
+            class="btn btn--ghost btn--sm"
+            aria-label={t("devices.removePasskey")}
+            title={t("devices.removePasskey")}
+            onclick={() => (removing = p)}><Trash2 size={14} /></button
+          >
         </div>
-        <button class="btn btn--danger btn--sm revoke" onclick={() => (revoking = device)}>
-          {isMe(device) ? t("devices.logOut") : t("devices.revoke")}
-        </button>
-      </SettingsCard>
-    {:else if !code}
-      <section class="surface--glass">
-        <EmptyState icon={KeyRound} title={t("devices.noneSelected")} text={t("devices.noneSelectedHint")} />
-      </section>
-    {/if}
-  </div>
-</div>
+      {:else}
+        <p class="text-caption">{isMe(device) && canAdd ? t("devices.noPasskeysHere") : t("devices.noPasskeys")}</p>
+      {/each}
+      {#if isMe(device)}
+        {#if canAdd}
+          <button class="btn btn--outline btn--sm add-passkey" onclick={addHere} disabled={adding}>
+            <KeyRound size={14} />{t("devices.addPasskey")}
+          </button>
+        {:else}
+          <p class="text-caption">{t("devices.passkeysNeedHttps")}</p>
+        {/if}
+      {/if}
+    </div>
+    <button class="btn btn--danger btn--sm revoke" onclick={() => (revoking = device)}>
+      {isMe(device) ? t("devices.logOut") : t("devices.revoke")}
+    </button>
+  </SettingsCard>
+{:else if !code}
+  <SettingsCard id="device" title={t("devices.noneSelected")}>
+    <p class="text-meta">{t("devices.noneSelectedHint")}</p>
+  </SettingsCard>
+{/if}
 
 {#if removing}
   {@const p = removing}
@@ -254,27 +250,6 @@
 {/if}
 
 <style>
-  .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    /* Below the title bar, the settings tabs and the gaps around them. */
-    height: calc(100dvh - var(--top-bar-height) - 96px);
-  }
-  /* The table takes three quarters of the width, the device the rest. */
-  .screen > :global(lo9i-card) {
-    flex: 3 1 0;
-    max-height: 100%;
-  }
-  .column {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
-  }
   .data-table thead th {
     position: sticky;
     top: 0;
@@ -355,7 +330,7 @@
     align-self: flex-start;
     margin-top: 4px;
   }
-  .column > :global(.pairing) {
+  :global(lo9i-card.pairing) {
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
     border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
@@ -363,17 +338,5 @@
     font-size: 22px;
     font-weight: 700;
     letter-spacing: 0.1em;
-  }
-  /* Stacked, the page scrolls: each part takes its own height instead of a share of the screen. */
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .screen > :global(lo9i-card),
-    .column {
-      flex: none;
-    }
   }
 </style>

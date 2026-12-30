@@ -57,7 +57,7 @@
   }
 </script>
 
-<SettingsCard id="spoken-replies" title={t("spoken.title")} sub={t("spoken.sub")}>
+<SettingsCard id="spoken-replies" columns="half" title={t("spoken.title")} sub={t("spoken.sub")}>
   {#if s === undefined}
     <p class="text-meta">{loaded.error ?? t("common.loading")}</p>
   {:else}

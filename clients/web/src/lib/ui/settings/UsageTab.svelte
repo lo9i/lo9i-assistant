@@ -10,7 +10,7 @@
   import Pager from "$lib/ui/Pager.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
   import TokenUsage from "$lib/ui/TokenUsage.svelte";
-  import { USAGE_PERIODS, usageRange, type UsagePeriod } from "$lib/usagePeriod";
+  import { usageRange, type UsagePeriod } from "$lib/usagePeriod";
 
   type Kind = "tool" | "skill";
   type Filter = "all" | Kind;
@@ -60,91 +60,82 @@
   }
 </script>
 
-<div class="stack">
-  <div class="tabs" role="radiogroup" aria-label={t("usagePage.period")}>
-    {#each USAGE_PERIODS as p (p)}
-      <button role="radio" aria-checked={p === period} class:active={p === period} onclick={() => (period = p)}
-        >{p === "today" ? t("usagePage.today") : t("usagePage.days", { days: p })}</button
-      >
-    {/each}
-  </div>
-  <TokenUsage {period} />
-  <SettingsCard id="usage" title={t("usagePage.title")} sub={today ? t("usagePage.hintToday") : t("usagePage.hint", { days })} flush>
-    {#snippet status()}
-      <SearchField bind:value={query} label={t("usagePage.search")} />
-      <div class="tabs" role="radiogroup" aria-label={t("usagePage.show")}>
-        {#each FILTERS as f (f.id)}
-          <button role="radio" aria-checked={f.id === filter} class:active={f.id === filter} onclick={() => (filter = f.id)}>
-            {t(f.label)}
-          </button>
-        {/each}
-      </div>
-      {#if rows}<span class="pill">{rows.length}</span>{/if}
-    {/snippet}
-    {#if report.error}
-      <p class="error-text pad">{report.error}</p>
-    {:else if rows?.length === 0 && query.trim()}
-      <EmptyState
-        icon={ChartColumn}
-        title={t("usagePage.noMatches")}
-        text={today
-          ? t("usagePage.noMatchesHintToday", { query: query.trim() })
-          : t("usagePage.noMatchesHint", { days, query: query.trim() })}
-      />
-    {:else if rows?.length === 0}
-      <EmptyState
-        icon={ChartColumn}
-        title={t("usagePage.notUsed")}
-        text={today ? t("usagePage.notUsedHintToday") : t("usagePage.notUsedHint", { days })}
-      />
-    {:else if rows && shown}
-      <table class="data-table">
-        <colgroup>
-          <col />
-          <col class="type" />
-          <col class="n" />
-          <col class="n" />
-          <col class="n" />
-          <col class="n" />
-          <col class="when hide-narrow" />
-        </colgroup>
-        <thead>
+<TokenUsage bind:period />
+<SettingsCard
+  id="usage"
+  columns="full"
+  title={t("usagePage.title")}
+  sub={today ? t("usagePage.hintToday") : t("usagePage.hint", { days })}
+  flush
+>
+  {#snippet status()}
+    <SearchField bind:value={query} label={t("usagePage.search")} />
+    <div class="tabs" role="radiogroup" aria-label={t("usagePage.show")}>
+      {#each FILTERS as f (f.id)}
+        <button role="radio" aria-checked={f.id === filter} class:active={f.id === filter} onclick={() => (filter = f.id)}>
+          {t(f.label)}
+        </button>
+      {/each}
+    </div>
+    {#if rows}<span class="pill">{rows.length}</span>{/if}
+  {/snippet}
+  {#if report.error}
+    <p class="error-text pad">{report.error}</p>
+  {:else if rows?.length === 0 && query.trim()}
+    <EmptyState
+      icon={ChartColumn}
+      title={t("usagePage.noMatches")}
+      text={today
+        ? t("usagePage.noMatchesHintToday", { query: query.trim() })
+        : t("usagePage.noMatchesHint", { days, query: query.trim() })}
+    />
+  {:else if rows?.length === 0}
+    <EmptyState
+      icon={ChartColumn}
+      title={t("usagePage.notUsed")}
+      text={today ? t("usagePage.notUsedHintToday") : t("usagePage.notUsedHint", { days })}
+    />
+  {:else if rows && shown}
+    <table class="data-table">
+      <colgroup>
+        <col />
+        <col class="type" />
+        <col class="n" />
+        <col class="n" />
+        <col class="n" />
+        <col class="n" />
+        <col class="when hide-narrow" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>{t("alerts.name")}</th>
+          <th>{t("files.type")}</th>
+          <th class="num">{t("tokens.calls")}</th>
+          <th class="num">{t("usagePage.errors")}</th>
+          <th class="num">{t("usagePage.denied")}</th>
+          <th class="num">{t("usagePage.avgTime")}</th>
+          <th class="when hide-narrow">{t("devices.lastUsed")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each shown as r (`${r.kind}-${r.name}`)}
           <tr>
-            <th>{t("alerts.name")}</th>
-            <th>{t("files.type")}</th>
-            <th class="num">{t("tokens.calls")}</th>
-            <th class="num">{t("usagePage.errors")}</th>
-            <th class="num">{t("usagePage.denied")}</th>
-            <th class="num">{t("usagePage.avgTime")}</th>
-            <th class="when hide-narrow">{t("devices.lastUsed")}</th>
+            <td class="name">{r.name}</td>
+            <td><span class="pill">{t(KINDS[r.kind])}</span></td>
+            <td class="num">{r.calls}</td>
+            <td class="num">{r.errors}</td>
+            <td class="num">{r.denied}</td>
+            <td class="num">{seconds(r.avg_ms)}</td>
+            <td class="when text-label hide-narrow">{formatDate(r.last_used, { dateStyle: "medium", timeStyle: "short" })}</td>
           </tr>
-        </thead>
-        <tbody>
-          {#each shown as r (`${r.kind}-${r.name}`)}
-            <tr>
-              <td class="name">{r.name}</td>
-              <td><span class="pill">{t(KINDS[r.kind])}</span></td>
-              <td class="num">{r.calls}</td>
-              <td class="num">{r.errors}</td>
-              <td class="num">{r.denied}</td>
-              <td class="num">{seconds(r.avg_ms)}</td>
-              <td class="when text-label hide-narrow">{formatDate(r.last_used, { dateStyle: "medium", timeStyle: "short" })}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-      {#if rows.length > PAGE_SIZE}<Pager bind:page total={rows.length} size={PAGE_SIZE} />{/if}
-    {/if}
-  </SettingsCard>
-</div>
+        {/each}
+      </tbody>
+    </table>
+    {#if rows.length > PAGE_SIZE}<Pager bind:page total={rows.length} size={PAGE_SIZE} />{/if}
+  {/if}
+</SettingsCard>
 
 <style>
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-  }
   .pad {
     padding: 24px;
   }

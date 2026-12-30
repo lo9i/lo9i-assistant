@@ -2426,6 +2426,11 @@ def _add_home_routes(app: FastAPI, service: AssistantService) -> None:
         """Back to the built-in sections."""
         return await service.reset_home_sections(settings.owner_id)
 
+    @app.delete("/home/layout")
+    async def reset_home_layout() -> HomePage:
+        """The same sections, their cards back in the order and widths they come with."""
+        return await service.reset_home_layout(settings.owner_id)
+
 
 def _add_proactive_routes(app: FastAPI, service: AssistantService) -> None:
     """The assistant's own initiative (core/proactive/): the morning briefing, the nightly and weekly reviews and their

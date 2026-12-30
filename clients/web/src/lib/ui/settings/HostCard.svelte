@@ -46,7 +46,7 @@
   }
 </script>
 
-<SettingsCard id="host" title={t("host.title")} sub={t("host.sub")}>
+<SettingsCard id="host" columns="half" title={t("host.title")} sub={t("host.sub")}>
   {#snippet status()}
     <button class="btn btn--sm" onclick={loaded.reload}><RefreshCw size={14} /> {t("common.refresh")}</button>
   {/snippet}

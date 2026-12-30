@@ -58,7 +58,7 @@
   }
 </script>
 
-<SettingsCard id="skills" title={t("skills.title")} sub={t("skills.sub")}>
+<SettingsCard id="skills" columns="full" title={t("skills.title")} sub={t("skills.sub")}>
   {#snippet status()}
     {#if skills.data}<span class="pill">{skills.data.length}</span>{/if}
   {/snippet}

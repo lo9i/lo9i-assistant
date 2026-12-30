@@ -106,15 +106,18 @@ describe("FoldersGroup", () => {
 });
 
 describe("SettingsCardsGroup", () => {
-  it("reads which cards are collapsed and changes one", async () => {
+  it("reads each tab's layout, saves one and goes back to its own", async () => {
     const { transport, request } = recording();
-    request.mockResolvedValue({ collapsed: ["model"] });
+    const layout = [{ id: "model", columns: 2, collapsed: true }];
+    request.mockResolvedValue({ tabs: { model: layout } });
     const cards = new SettingsCardsGroup(transport);
-    expect(await cards.collapsed()).toEqual(["model"]);
-    await cards.collapse("web-search", true);
+    expect(await cards.layouts()).toEqual({ model: layout });
+    await cards.save("model", layout);
+    await cards.reset("model");
     expect(request.mock.calls).toEqual([
       ["GET", "/settings/cards"],
-      ["PUT", "/settings/cards/web-search", { collapsed: true }],
+      ["PUT", "/settings/cards/model", { cards: layout }],
+      ["DELETE", "/settings/cards/model"],
     ]);
   });
 });

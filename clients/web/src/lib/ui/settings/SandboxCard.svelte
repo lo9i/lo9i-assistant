@@ -27,7 +27,7 @@
   }
 </script>
 
-<SettingsCard id="sandbox" title={t("sandboxCard.title")} sub={t("sandboxCard.sub")}>
+<SettingsCard id="sandbox" columns="half" title={t("sandboxCard.title")} sub={t("sandboxCard.sub")}>
   {#snippet status()}
     {#if s}
       <span class="pill" class:pill--accent={s.enabled} class:pill--danger={s.enabled && !s.available}>

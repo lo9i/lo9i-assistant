@@ -27,7 +27,7 @@
   }
 </script>
 
-<SettingsCard id="kept-keys" title={t("keptKeys.title")} sub={t("keptKeys.sub")}>
+<SettingsCard id="kept-keys" columns="half" title={t("keptKeys.title")} sub={t("keptKeys.sub")}>
   {#snippet status()}
     <span class="pill">{kept.data === undefined ? "…" : kept.data.length || t("keptKeys.none")}</span>
   {/snippet}

@@ -39,7 +39,7 @@
   }
 </script>
 
-<SettingsCard id="disk" title={t("disk.title")} sub={usage.data ? t("disk.sub", { home: usage.data.home }) : undefined}>
+<SettingsCard id="disk" columns="half" title={t("disk.title")} sub={usage.data ? t("disk.sub", { home: usage.data.home }) : undefined}>
   {#snippet status()}
     <span class="pill" title={usage.data ? formatNumber(usage.data.total) : undefined}>{usage.data ? diskSize(usage.data.total) : "…"}</span
     >
@@ -182,7 +182,7 @@
     display: flex;
     justify-content: flex-end;
   }
-  @media (max-width: 560px) {
+  @container card (max-width: 560px) {
     .rows li {
       grid-template-columns: 10px minmax(0, 1fr) auto auto;
     }

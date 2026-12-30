@@ -24,6 +24,7 @@
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import Toggle from "$lib/ui/Toggle.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
   import AddServerDialog from "$lib/ui/mcp/AddServerDialog.svelte";
   import SecretsDialog from "$lib/ui/mcp/SecretsDialog.svelte";
@@ -101,42 +102,42 @@
 <div class="tabs-bar"><SettingsTabs active="mcp" /></div>
 
 <div class="screen">
-  <SettingsCard id="mcp-servers" title={t("mcp.servers")} sub={t("mcp.hint")} flush scrolls>
-    {#snippet status()}
-      {#if servers.data}<span class="pill">{servers.data.length}</span>{/if}
-    {/snippet}
-    {#if servers.error}
-      <p class="error-text pad">{servers.error}</p>
-    {:else if servers.data?.length === 0}
-      <EmptyState icon={Blocks} title={t("mcp.none")} text={t("mcp.noneHint")} />
-    {:else if servers.data && server}
-      <table class="data-table">
-        <thead
-          ><tr
-            ><th>{t("mcp.server")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th class="hide-narrow">{t("mcp.addedBy")}</th><th
-              class="hide-narrow">{t("mcp.tools")}</th
-            ><th>{t("mcp.status")}</th></tr
-          ></thead
-        >
-        <tbody>
-          {#each servers.data as s (s.name)}
-            <tr class:selected={s.name === server.name} onclick={() => (picked = s.name)}>
-              <td><button class="row-button" onclick={() => (picked = s.name)}>{s.name}</button></td>
-              <td class="hide-narrow">{s.transport === "stdio" ? t("mcpAdd.local") : t("mcpAdd.remote")}</td>
-              <td class="hide-narrow">{s.plugin ? t("mcp.pluginName", { plugin: s.plugin }) : t("mcp.you")}</td>
-              <td class="hide-narrow">{selected(s)}</td>
-              <td>
-                <span class="state"><span class="status-dot" style:--tone={STATUS_TONES[s.status]}></span>{statusLabel(s.status)}</span>
-                {#if s.failing}<span class="pill pill--danger">{t("skills.failing")}</span>{/if}
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
-  </SettingsCard>
+  <CardGrid tab="mcp" label={t("settings.tabs.mcp")}>
+    <SettingsCard id="mcp-servers" columns="rest" title={t("mcp.servers")} sub={t("mcp.hint")} flush scrolls>
+      {#snippet status()}
+        {#if servers.data}<span class="pill">{servers.data.length}</span>{/if}
+      {/snippet}
+      {#if servers.error}
+        <p class="error-text pad">{servers.error}</p>
+      {:else if servers.data?.length === 0}
+        <EmptyState icon={Blocks} title={t("mcp.none")} text={t("mcp.noneHint")} />
+      {:else if servers.data && server}
+        <table class="data-table">
+          <thead
+            ><tr
+              ><th>{t("mcp.server")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th class="hide-narrow">{t("mcp.addedBy")}</th><th
+                class="hide-narrow">{t("mcp.tools")}</th
+              ><th>{t("mcp.status")}</th></tr
+            ></thead
+          >
+          <tbody>
+            {#each servers.data as s (s.name)}
+              <tr class:selected={s.name === server.name} onclick={() => (picked = s.name)}>
+                <td><button class="row-button" onclick={() => (picked = s.name)}>{s.name}</button></td>
+                <td class="hide-narrow">{s.transport === "stdio" ? t("mcpAdd.local") : t("mcpAdd.remote")}</td>
+                <td class="hide-narrow">{s.plugin ? t("mcp.pluginName", { plugin: s.plugin }) : t("mcp.you")}</td>
+                <td class="hide-narrow">{selected(s)}</td>
+                <td>
+                  <span class="state"><span class="status-dot" style:--tone={STATUS_TONES[s.status]}></span>{statusLabel(s.status)}</span>
+                  {#if s.failing}<span class="pill pill--danger">{t("skills.failing")}</span>{/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    </SettingsCard>
 
-  <div class="column">
     {#if server}
       <SettingsCard id="mcp-server" title={server.name}>
         {#snippet status()}
@@ -234,7 +235,7 @@
           {/if}
         </div>
       </SettingsCard>
-      <SettingsCard id="mcp-tools" class="tools" title={t("mcp.tools")} scrolls>
+      <SettingsCard id="mcp-tools" title={t("mcp.tools")} scrolls>
         {#snippet status()}
           {#if dirty}<button class="btn btn--primary btn--sm" onclick={() => saveTools(server)}>{t("common.save")}</button>{/if}
         {/snippet}
@@ -247,11 +248,11 @@
         {/if}
       </SettingsCard>
     {:else}
-      <section class="surface--glass">
-        <EmptyState icon={Blocks} title={t("mcp.noneSelected")} text={t("mcp.noneSelectedHint")} />
-      </section>
+      <SettingsCard id="mcp-server" title={t("mcp.noneSelected")}>
+        <p class="text-meta">{t("mcp.noneSelectedHint")}</p>
+      </SettingsCard>
     {/if}
-  </div>
+  </CardGrid>
 </div>
 
 {#if adding}
@@ -298,27 +299,9 @@
     padding: 0 16px;
   }
   .screen {
-    display: flex;
-    /* Cards take the height of their content, up to the screen below the tabs; long lists scroll inside. */
-    align-items: flex-start;
-    gap: 16px;
-    padding: 16px;
-    height: calc(100dvh - var(--top-bar-height) - 34px);
     max-width: 1600px;
     margin: 0 auto;
-  }
-  .screen > :global(lo9i-card) {
-    flex: 3 1 0;
-    max-height: 100%;
-  }
-  .column {
-    flex: 1 1 0;
-    align-self: stretch;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-height: 0;
+    padding: 16px 16px 40px;
   }
   .data-table thead th {
     position: sticky;
@@ -372,29 +355,7 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .column > :global(lo9i-card) {
-    flex: none;
-  }
-  /* The room the server's card leaves; its list scrolls inside. */
-  .column > :global(.tools:not([collapsed])) {
-    flex: 1 1 0;
-    min-height: 0;
-  }
   .trust p {
     margin: 0;
-  }
-  @media (max-width: 900px) {
-    .screen {
-      flex-direction: column;
-      align-items: stretch;
-      height: auto;
-    }
-    .screen > :global(lo9i-card),
-    .column {
-      flex: none;
-    }
-    .column > :global(.tools:not([collapsed])) {
-      min-height: 240px;
-    }
   }
 </style>

@@ -253,8 +253,8 @@
 
 {#if resetting}
   <Confirm
-    title={t("pagesPage.resetCardsTitle")}
-    text={t("pagesPage.resetCardsText", { page: pluginLabel(name) })}
+    title={t("cards.resetTitle")}
+    text={t("cards.resetText", { page: pluginLabel(name) })}
     action={t("prompt.resetAction")}
     onanswer={resetAnswered}
   />

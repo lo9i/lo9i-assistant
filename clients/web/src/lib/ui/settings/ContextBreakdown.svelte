@@ -16,31 +16,18 @@
   const rank = $derived(shown.findIndex((a) => a.name === selected));
 </script>
 
-<div class="breakdown">
-  <ContextPartsCard context={context.data} error={context.error ?? undefined} {selected} onselect={(name) => (picked = name)} />
-  <ContextItemsCard context={context.data} {selected} color={rank < 0 ? "var(--ring-strong)" : shade(rank, shown.length)} />
-</div>
+<ContextPartsCard context={context.data} error={context.error ?? undefined} {selected} onselect={(name) => (picked = name)} />
+<ContextItemsCard context={context.data} {selected} color={rank < 0 ? "var(--ring-strong)" : shade(rank, shown.length)} />
 
 <style>
-  .breakdown {
-    /* The brand's teal-gray, the largest part strongest, fading to the smallest. */
+  /* The brand's teal-gray, the largest part strongest, fading to the smallest: both cards', which are the grid's own
+     children. */
+  :global(#context-parts, #context-items) {
     --ring-strong: #9fd3d1;
     --ring-weak: #3f5859;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
   }
-  :global(:root[data-theme="light"]) .breakdown {
+  :global(:root[data-theme="light"] :is(#context-parts, #context-items)) {
     --ring-strong: #364445;
     --ring-weak: #c3dbd9;
-  }
-  @media (max-width: 1100px) {
-    .breakdown {
-      grid-template-columns: 1fr;
-    }
-  }
-  .breakdown > :global(*) {
-    min-width: 0;
   }
 </style>

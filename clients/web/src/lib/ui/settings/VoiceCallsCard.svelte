@@ -43,7 +43,7 @@
   }
 </script>
 
-<SettingsCard id="voice-calls" title={t("voiceCallsCard.title")} sub={t("voiceCallsCard.sub")}>
+<SettingsCard id="voice-calls" columns="half" title={t("voiceCallsCard.title")} sub={t("voiceCallsCard.sub")}>
   {#snippet status()}
     <span class="pill" class:pill--accent={!!s?.key_source} class:pill--warn={s !== undefined && !s.key_source}>
       {s?.key_source ? t("voiceCallsCard.ready") : t("voiceCallsCard.needsKey")}

@@ -37,7 +37,7 @@ _CHANGE_EVENTS = {
     "jobs": "jobs",
     "threads": "threads",
     "settings": "settings",
-    # Which of Settings' cards are collapsed (core/settings_cards.py): no setting, so nothing else reads again.
+    # How Settings' cards are laid out (core/settings_cards.py): no setting, so nothing else reads again.
     "settings_cards": "settings_cards",
     "conversations": "conversations",
     "anonymous_conversations": "conversations",

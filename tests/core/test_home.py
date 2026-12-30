@@ -297,6 +297,19 @@ async def test_a_cards_width_and_fold_are_saved_with_its_section_without_buildin
         HomeSection(title="A", prompt="x", columns=MAX_COLUMNS + 1)
 
 
+async def test_going_back_to_the_original_layout_keeps_the_sections(service):
+    page = await service.home("u")
+    assert not page.laid_out
+    own = HomeSection(title="News", prompt="The news.", columns=2)
+    built_in = [c.section for c in page.cards]
+    moved = [own, *reversed(built_in[1:]), built_in[0].model_copy(update={"collapsed": True, "title": "My days"})]
+    assert (await service.save_home_sections("u", moved)).laid_out
+    page = await service.reset_home_layout("u")
+    assert not page.laid_out
+    assert [c.section.title for c in page.cards] == ["My days", *(s.title for s in built_in[1:]), "News"]
+    assert {(c.section.columns, c.section.collapsed) for c in page.cards} == {(0, False)}
+
+
 @pytest.mark.parametrize(
     ("sections", "error"),
     [

@@ -50,6 +50,12 @@ class HomeMixin(ServiceBase):
         await self._sections_changed(user_id, before, await sections.reset(self._storage.store, user_id))
         return await self.home_refresh.page(user_id)
 
+    async def reset_home_layout(self, user_id: str) -> HomePage:
+        """The same sections, their cards back in the order and widths they come with, expanded."""
+        now = await sections.load(self._storage.store, user_id)
+        await sections.save(self._storage.store, user_id, sections.unlaid(now))
+        return await self.home_refresh.page(user_id)
+
     async def _sections_changed(self, user_id: str, before: dict[str, HomeSection], now: list[HomeSection]) -> None:
         for removed in before.keys() - {s.id for s in now}:
             await results.forget(self._storage.store, user_id, removed)

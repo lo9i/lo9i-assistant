@@ -65,7 +65,7 @@
   }
 </script>
 
-<SettingsCard id="prompt" title={t("prompt.title")} sub={t("prompt.sub")}>
+<SettingsCard id="prompt" columns="full" title={t("prompt.title")} sub={t("prompt.sub")}>
   {#snippet status()}
     {#if section}
       {#if textState === "unsaved"}<span class="pill pill--warn">{t("prompt.unsaved")}</span>

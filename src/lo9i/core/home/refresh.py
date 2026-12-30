@@ -64,10 +64,13 @@ class HomeRefresh:
 
     async def page(self, user_id: str) -> HomePage:
         found = await results.load(self._store, user_id)
-        cards = [HomeCard(section=s, result=found.get(s.id)) for s in await sections.load(self._store, user_id)]
+        shown = await sections.load(self._store, user_id)
         refreshed = await results.refreshed_at(self._store, user_id)
         return HomePage(
-            cards=cards, updated_at=refreshed.isoformat() if refreshed else "", refreshing=user_id in self._running
+            cards=[HomeCard(section=s, result=found.get(s.id)) for s in shown],
+            updated_at=refreshed.isoformat() if refreshed else "",
+            refreshing=user_id in self._running,
+            laid_out=shown != sections.unlaid(shown),
         )
 
     async def refresh(self, user_id: str, force: bool = False, only: Collection[str] | None = None) -> None:

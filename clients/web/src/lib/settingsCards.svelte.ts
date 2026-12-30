@@ -1,49 +1,65 @@
-// Which of Settings' cards are collapsed to their title bar: one list for the whole app, kept by the daemon, so a card
-// stays as it was left after a reload and in every browser. Read as the app opens, so Settings shows its cards as they are.
+// How the user laid out the cards of Settings' tabs: one list for the whole app, kept by the daemon, so a tab shows the
+// same after a reload and in every browser. Read as the app opens, so a tab shows its cards where they are at once.
 import { getContext, setContext } from "svelte";
 import type { SettingsCardsGroup } from "./api/client";
+import type { CardLayout } from "./card";
 import { resource, useDaemon, type Resource } from "./daemon.svelte";
 import type { NoticeBoard } from "./notices";
 
+type Layouts = Record<string, CardLayout[]>;
+
 export class SettingsCards {
-  // What the user just changed, shown until the daemon's list has it.
-  private changed = $state<Record<string, boolean>>({});
+  // What the user just changed in a tab, null for its own layout, shown until the daemon's list has it.
+  private changed = $state.raw<Record<string, CardLayout[] | null>>({});
+  // One at a time, in the order asked, so the last layout saved is the last one the user made.
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
-    private readonly client: Pick<SettingsCardsGroup, "collapse">,
-    private readonly list: Pick<Resource<string[]>, "data" | "error">,
+    private readonly client: Pick<SettingsCardsGroup, "save" | "reset">,
+    private readonly list: Pick<Resource<Layouts>, "data" | "error">,
     private readonly notices: Pick<NoticeBoard, "report">,
   ) {}
 
-  /** Not known yet: a card waits, unseen, instead of closing after it showed. */
-  get waiting(): boolean {
-    return this.list.data === undefined && this.list.error === null;
+  /** The tab's cards as the user laid them out, null for its own layout, undefined until that's known: they wait, unseen,
+   * instead of moving after they showed. */
+  layout(tab: string): CardLayout[] | null | undefined {
+    if (tab in this.changed) return this.changed[tab];
+    if (this.list.data === undefined && this.list.error === null) return undefined;
+    return this.list.data?.[tab] ?? null;
   }
 
-  collapsed(card: string): boolean {
-    return this.changed[card] ?? this.list.data?.includes(card) ?? false;
+  /** `cards` are all of the tab's, in order; null goes back to its own layout. Shown at once, and taken back if it can't
+   * be saved. */
+  keep(tab: string, cards: CardLayout[] | null): Promise<void> {
+    this.changed = { ...this.changed, [tab]: cards };
+    const kept = this.queue.then(() => this.save(tab, cards));
+    this.queue = kept;
+    return kept;
   }
 
-  /** Shown at once, and taken back if it can't be saved. */
-  async collapse(card: string, collapsed: boolean): Promise<void> {
-    this.changed[card] = collapsed;
+  private async save(tab: string, cards: CardLayout[] | null): Promise<void> {
+    // Changed again before its turn: only the last is saved, so it's kept at once.
+    if (this.changed[tab] !== cards) return;
     try {
-      await this.client.collapse(card, collapsed);
-      this.list.data = [...(this.list.data ?? []).filter((id) => id !== card), ...(collapsed ? [card] : [])];
+      await (cards ? this.client.save(tab, cards) : this.client.reset(tab));
+      const { [tab]: _, ...others } = this.list.data ?? {};
+      this.list.data = cards ? { ...others, [tab]: cards } : others;
     } catch (e) {
       this.notices.report(e);
     }
-    // A later change of the same card is still being saved: it stands.
-    if (this.changed[card] === collapsed) delete this.changed[card];
+    // A later change of the same tab is still to be saved: it stands.
+    if (this.changed[tab] !== cards) return;
+    const { [tab]: _, ...pending } = this.changed;
+    this.changed = pending;
   }
 }
 
 const KEY = Symbol("settingsCards");
 
-/** Call in the app shell's setup; Settings' cards take it with useSettingsCards. */
+/** Call in the app shell's setup; Settings' tabs take it with useSettingsCards. */
 export function provideSettingsCards(): void {
   const { client, notices } = useDaemon();
-  const list = resource((c) => c.settingsCards.collapsed(), ["settings_cards"]);
+  const list = resource((c) => c.settingsCards.layouts(), ["settings_cards"]);
   setContext(KEY, new SettingsCards(client.settingsCards, list, notices));
 }
 

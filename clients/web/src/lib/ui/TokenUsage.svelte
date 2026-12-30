@@ -11,9 +11,9 @@
   import ArrowDownToLine from "@lucide/svelte/icons/arrow-down-to-line";
   import ArrowUpFromLine from "@lucide/svelte/icons/arrow-up-from-line";
   import CircleDollarSign from "@lucide/svelte/icons/circle-dollar-sign";
-  import { usageRange, type UsagePeriod } from "$lib/usagePeriod";
+  import { USAGE_PERIODS, usageRange, type UsagePeriod } from "$lib/usagePeriod";
 
-  let { period }: { period: UsagePeriod } = $props();
+  let { period = $bindable() }: { period: UsagePeriod } = $props();
   const today = $derived(period === "today");
   const days = $derived(usageRange(period).days);
 
@@ -94,104 +94,116 @@
   }
 </script>
 
-{#if report.error}
-  <p class="error-text">{report.error}</p>
-{:else if total}
-  <div class="tiles">
-    <div class="tile surface--glass">
-      <span class="tile-head"><Activity size={15} class="tile-icon" aria-hidden="true" />{t("tokens.modelCalls")}</span>
-      <div class="tile-body">
-        <span class="big">{formatNumber(total.calls)}</span>
-        {#if !today}<div class="chart hide-narrow"><TokenBars points={callSeries} label={t("tokens.modelCallsPerDay")} /></div>{/if}
-      </div>
-      <span class="text-caption"
-        >{report.data?.estimated_calls
-          ? t("tokens.estimated", { count: report.data.estimated_calls })
-          : today
-            ? t("tokens.today")
-            : t("tokens.lastDays", { days })}</span
-      >
+<SettingsCard id="usage-totals" columns="full" title={t("tokens.totals")}>
+  {#snippet status()}
+    <div class="tabs" role="radiogroup" aria-label={t("usagePage.period")}>
+      {#each USAGE_PERIODS as p (p)}
+        <button role="radio" aria-checked={p === period} class:active={p === period} onclick={() => (period = p)}
+          >{p === "today" ? t("usagePage.today") : t("usagePage.days", { days: p })}</button
+        >
+      {/each}
     </div>
-    <div class="tile surface--glass">
-      <span class="tile-head"><ArrowDownToLine size={15} class="tile-icon" aria-hidden="true" />{t("tokens.inputTokens")}</span>
-      <div class="tile-body">
-        <span class="big">{count(total.input_tokens)}</span>
-        {#if !today}<div class="chart hide-narrow"><TokenLine points={inputSeries} label={t("tokens.inputPerDay")} /></div>{/if}
+  {/snippet}
+  {#if report.error}
+    <p class="error-text">{report.error}</p>
+  {:else if total}
+    <div class="tiles">
+      <div class="tile">
+        <span class="tile-head"><Activity size={15} class="tile-icon" aria-hidden="true" />{t("tokens.modelCalls")}</span>
+        <div class="tile-body">
+          <span class="big">{formatNumber(total.calls)}</span>
+          {#if !today}<div class="chart hide-narrow"><TokenBars points={callSeries} label={t("tokens.modelCallsPerDay")} /></div>{/if}
+        </div>
+        <span class="text-caption"
+          >{report.data?.estimated_calls
+            ? t("tokens.estimated", { count: report.data.estimated_calls })
+            : today
+              ? t("tokens.today")
+              : t("tokens.lastDays", { days })}</span
+        >
       </div>
-      <span class="text-caption">
-        {t("tokens.fromCachePercent", {
-          percent: total.input_tokens ? Math.round((100 * total.cache_read_tokens) / total.input_tokens) : 0,
-        })}
-      </span>
-    </div>
-    <div class="tile surface--glass" style:--tile-color={OUTPUT_COLOR}>
-      <span class="tile-head"><ArrowUpFromLine size={15} class="tile-icon" aria-hidden="true" />{t("tokens.outputTokens")}</span>
-      <div class="tile-body">
-        <span class="big">{count(total.output_tokens)}</span>
-        {#if !today}
-          <div class="chart hide-narrow"><TokenLine points={outputSeries} label={t("tokens.outputPerDay")} color={OUTPUT_COLOR} /></div>
-        {/if}
+      <div class="tile">
+        <span class="tile-head"><ArrowDownToLine size={15} class="tile-icon" aria-hidden="true" />{t("tokens.inputTokens")}</span>
+        <div class="tile-body">
+          <span class="big">{count(total.input_tokens)}</span>
+          {#if !today}<div class="chart hide-narrow"><TokenLine points={inputSeries} label={t("tokens.inputPerDay")} /></div>{/if}
+        </div>
+        <span class="text-caption">
+          {t("tokens.fromCachePercent", {
+            percent: total.input_tokens ? Math.round((100 * total.cache_read_tokens) / total.input_tokens) : 0,
+          })}
+        </span>
       </div>
-      <span class="text-caption">{t("tokens.outputHint")}</span>
-    </div>
-    <div class="tile surface--glass" style:--tile-color={COST_COLOR}>
-      <span class="tile-head"><CircleDollarSign size={15} class="tile-icon" aria-hidden="true" />{t("tokens.cost")}</span>
-      <div class="tile-body">
-        <span class="big">{money(total.cost)}</span>
-        {#if !today}<div class="chart hide-narrow">
-            <TokenLine points={costSeries} label={t("tokens.costPerDay")} color={COST_COLOR} />
-          </div>{/if}
+      <div class="tile" style:--tile-color={OUTPUT_COLOR}>
+        <span class="tile-head"><ArrowUpFromLine size={15} class="tile-icon" aria-hidden="true" />{t("tokens.outputTokens")}</span>
+        <div class="tile-body">
+          <span class="big">{count(total.output_tokens)}</span>
+          {#if !today}
+            <div class="chart hide-narrow"><TokenLine points={outputSeries} label={t("tokens.outputPerDay")} color={OUTPUT_COLOR} /></div>
+          {/if}
+        </div>
+        <span class="text-caption">{t("tokens.outputHint")}</span>
       </div>
-      <span class="text-caption">{t("tokens.costHint")}</span>
+      <div class="tile" style:--tile-color={COST_COLOR}>
+        <span class="tile-head"><CircleDollarSign size={15} class="tile-icon" aria-hidden="true" />{t("tokens.cost")}</span>
+        <div class="tile-body">
+          <span class="big">{money(total.cost)}</span>
+          {#if !today}<div class="chart hide-narrow">
+              <TokenLine points={costSeries} label={t("tokens.costPerDay")} color={COST_COLOR} />
+            </div>{/if}
+        </div>
+        <span class="text-caption">{t("tokens.costHint")}</span>
+      </div>
     </div>
-  </div>
+  {:else}
+    <p class="text-meta">{t("common.loading")}</p>
+  {/if}
+</SettingsCard>
 
-  <SettingsCard id="tokens" title={t("tokens.title")} sub={hint} flush>
-    {#snippet status()}
-      <div class="tabs" role="radiogroup" aria-label={t("tokens.groupBy")}>
-        {#each GROUPS as g (g.id)}
-          <button role="radio" aria-checked={g.id === group} class:active={g.id === group} onclick={() => (group = g.id)}
-            >{t(g.label)}</button
-          >
-        {/each}
-      </div>
-    {/snippet}
-    {#if rows.length === 0}
-      <EmptyState
-        icon={Coins}
-        title={t("tokens.nothingYet")}
-        text={today ? t("tokens.nothingYetHintToday") : t("tokens.nothingYetHint", { days })}
-      />
-    {:else}
-      <table class="data-table">
-        <thead>
+<SettingsCard id="tokens" columns="full" title={t("tokens.title")} sub={hint} flush>
+  {#snippet status()}
+    <div class="tabs" role="radiogroup" aria-label={t("tokens.groupBy")}>
+      {#each GROUPS as g (g.id)}
+        <button role="radio" aria-checked={g.id === group} class:active={g.id === group} onclick={() => (group = g.id)}>{t(g.label)}</button
+        >
+      {/each}
+    </div>
+  {/snippet}
+  {#if !total}
+    <p class="text-meta pad">{t("common.loading")}</p>
+  {:else if rows.length === 0}
+    <EmptyState
+      icon={Coins}
+      title={t("tokens.nothingYet")}
+      text={today ? t("tokens.nothingYetHintToday") : t("tokens.nothingYetHint", { days })}
+    />
+  {:else}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{column}</th>
+          <th class="num">{t("tokens.calls")}</th>
+          <th class="num">{t("tokens.input")}</th>
+          {#if priced}<th class="num">{t("tokens.fromCache")}</th>{/if}
+          <th class="num">{t("tokens.output")}</th>
+          {#if priced}<th class="num">{t("tokens.cost")}</th>{/if}
+        </tr>
+      </thead>
+      <tbody>
+        {#each rows as row (row.name)}
           <tr>
-            <th>{column}</th>
-            <th class="num">{t("tokens.calls")}</th>
-            <th class="num">{t("tokens.input")}</th>
-            {#if priced}<th class="num">{t("tokens.fromCache")}</th>{/if}
-            <th class="num">{t("tokens.output")}</th>
-            {#if priced}<th class="num">{t("tokens.cost")}</th>{/if}
+            <td class="name" title={row.name}>{name(row)}</td>
+            <td class="num">{row.calls}</td>
+            <td class="num">{count(row.input_tokens)}</td>
+            {#if priced}<td class="num">{count(row.cache_read_tokens)}</td>{/if}
+            <td class="num">{count(row.output_tokens)}</td>
+            {#if priced}<td class="num">{money(row.cost)}</td>{/if}
           </tr>
-        </thead>
-        <tbody>
-          {#each rows as row (row.name)}
-            <tr>
-              <td class="name" title={row.name}>{name(row)}</td>
-              <td class="num">{row.calls}</td>
-              <td class="num">{count(row.input_tokens)}</td>
-              {#if priced}<td class="num">{count(row.cache_read_tokens)}</td>{/if}
-              <td class="num">{count(row.output_tokens)}</td>
-              {#if priced}<td class="num">{money(row.cost)}</td>{/if}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/if}
-  </SettingsCard>
-{:else}
-  <p class="text-meta">{t("common.loading")}</p>
-{/if}
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+</SettingsCard>
 
 <style>
   /* More ways to group than a narrow card fits go on another row. */
@@ -207,8 +219,13 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+  }
+  .pad {
+    padding: 24px;
   }
   .tile-head {
     display: flex;
@@ -244,7 +261,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  @media (max-width: 900px) {
+  @container card (max-width: 820px) {
     .tiles {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

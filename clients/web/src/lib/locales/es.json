@@ -1250,14 +1250,11 @@
     "editItem": "Editar el elemento",
     "addTo": "Agregar a {section}",
     "add": "Agregar",
-    "full": "Lleno. Edita o quita un elemento para hacer lugar.",
-    "dragToMove": "Arrastra para reordenar, o usa las flechas",
-    "moveSection": "Mover {section}"
+    "full": "Lleno. Edita o quita un elemento para hacer lugar."
   },
   "memoryPage": {
     "aboutYou": "Nombre y preferencias",
     "getToKnowMe": "Conóceme",
-    "saved": "Guardado en el camino",
     "savedHint": "Lo que el asistente anotó en las conversaciones. Los datos más recientes los tiene presentes; el resto los busca.",
     "facts": "Datos",
     "fact": "dato"
@@ -1401,6 +1398,10 @@
     "previous": "Página anterior",
     "next": "Página siguiente"
   },
+  "cards": {
+    "resetTitle": "¿Volver a la disposición original?",
+    "resetText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron."
+  },
   "pagesPage": {
     "none": "No hay página",
     "noneHint": "No hay instalado ningún servidor MCP llamado {name} con una página.",
@@ -1419,9 +1420,7 @@
     "inNew": "Conversación nueva",
     "continue": "Continuar",
     "addressIt": "Resolverlos",
-    "noText": "Sin descripción.",
-    "resetCardsTitle": "¿Volver a la disposición original?",
-    "resetCardsText": "Las tarjetas de {page} vuelven al orden y los anchos con que vinieron."
+    "noText": "Sin descripción."
   },
   "pair": {
     "title": "Vincular este navegador",
@@ -1848,6 +1847,7 @@
     "denied": "denegado"
   },
   "tokens": {
+    "totals": "Totales",
     "model": "Modelo",
     "purpose": "Propósito",
     "conversation": "Conversación",

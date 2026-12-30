@@ -6,6 +6,6 @@
   // What every email account shares, whichever plugin it belongs to.
 </script>
 
-<SettingsCard id="email" title={t("emailCard.title")} sub={t("emailCard.sub")}>
+<SettingsCard id="email" columns="half" title={t("emailCard.title")} sub={t("emailCard.sub")}>
   <EmailRecipients />
 </SettingsCard>

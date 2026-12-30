@@ -35,7 +35,7 @@
   }
 </script>
 
-<SettingsCard id="briefing" title={t("proactiveCard.title")} sub={t("proactiveCard.sub")}>
+<SettingsCard id="briefing" columns="half" title={t("proactiveCard.title")} sub={t("proactiveCard.sub")}>
   {#if proactive.error}
     <p class="error-text">{proactive.error}</p>
   {:else if chosen}

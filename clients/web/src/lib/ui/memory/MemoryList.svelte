@@ -15,13 +15,14 @@
     /** What its card is kept by. */
     id: string;
     title: string;
+    sub?: string;
     noun: string;
     items: MemoryItem[];
     Icon: typeof UserRound;
     onedit: (id: string, text: string) => Promise<void>;
     ondelete: (id: string) => Promise<void>;
   };
-  let { id, title, noun, items, Icon, onedit, ondelete }: Props = $props();
+  let { id, title, sub, noun, items, Icon, onedit, ondelete }: Props = $props();
   const PAGE = 15;
   let query = $state("");
   let page = $state(0);
@@ -68,7 +69,7 @@
   }
 </script>
 
-<SettingsCard {id} {title}>
+<SettingsCard {id} {title} {sub} columns="half">
   {#snippet icon()}<span class="icon"><Icon size={14} /></span>{/snippet}
   {#snippet heading()}<span class="micro-label">{title}</span>{/snippet}
   {#snippet status()}

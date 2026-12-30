@@ -98,7 +98,7 @@
   {/if}
 {/snippet}
 
-<SettingsCard id="model" title={t("model.title")} sub={t("model.sub")}>
+<SettingsCard id="model" columns="half" title={t("model.title")} sub={t("model.sub")}>
   {#snippet status()}
     {#if s}
       <span class="pill" class:pill--accent={s.source === "app"}

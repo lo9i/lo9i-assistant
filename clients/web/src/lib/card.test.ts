@@ -16,7 +16,6 @@ type Sums = {
   columnsThatFit: (width: number, gap: number) => number;
   pulledColumns: (from: number, pulled: number, column: number, gap: number, available: number) => number;
   masonry: (spans: number[], wholes: number[], available: number, gap: number, heights?: number[]) => Placed[];
-  filled: (wholes: number[], available: number, gap: number) => number[];
   droppedAt: (
     ids: string[],
     spans: number[],
@@ -31,9 +30,9 @@ type Sums = {
   reordered: (order: string[], shown: string[]) => string[];
 };
 type Card = HTMLElement & { placed: Placed & { at: number; dragging: boolean } };
-type Grid = HTMLElement & { layout: CardLayout[] | null };
+type Grid = HTMLElement & { layout: CardLayout[] | null | undefined };
 
-const { columnsOf, columnsThatFit, droppedAt, filled, masonry, orderOf, pulledColumns, reordered } = (
+const { columnsOf, columnsThatFit, droppedAt, masonry, orderOf, pulledColumns, reordered } = (
   customElements.get("lo9i-cards") as unknown as { sums: Sums }
 ).sums;
 
@@ -94,14 +93,6 @@ describe("where a card goes", () => {
       [2, 163],
     ]);
   });
-
-  it("fills one column after another, as even as their order allows", () => {
-    expect(filled([100, 100, 100, 100], 2, 10)).toEqual([0, 0, 1, 1]);
-    expect(filled([300, 100, 100, 50], 3, 10)).toEqual([0, 1, 1, 1]);
-    expect(filled([300, 100, 100], 1, 10)).toEqual([0, 0, 0]);
-    expect(filled([10, 20], 4, 10)).toEqual([0, 1]);
-    expect(filled([], 3, 10)).toEqual([]);
-  });
 });
 
 describe("a card dropped on the masonry grid", () => {
@@ -127,6 +118,7 @@ describe("a card's width and place", () => {
     expect(columnsOf(3, "full", 4)).toBe(3);
     expect([1, 2, 3, 4].map((available) => columnsOf(0, "half", available))).toEqual([1, 1, 1, 2]);
     expect(columnsOf(0, "full", 3)).toBe(3);
+    expect([1, 2, 3, 4].map((available) => columnsOf(0, "rest", available))).toEqual([1, 2, 2, 3]);
     expect(columnsOf(undefined, "2", 4)).toBe(2);
     expect(columnsOf(undefined, undefined, 4)).toBe(1);
   });
@@ -248,8 +240,13 @@ describe("<lo9i-cards>", () => {
     expect(card("b").hasAttribute("collapsed")).toBe(true);
     part("a", ".up").click();
     expect(said).toEqual([[a, b]]);
-    // Its owner has its own way back.
-    expect(foot().hidden).toBe(true);
+    // Back to the page's own: whoever has it asks, and gives none.
+    const reset = vi.fn();
+    at().addEventListener("layoutreset", reset);
+    foot().querySelector("button")?.click();
+    expect([reset.mock.calls.length, drawn()]).toEqual([1, ["a", "b"]]);
+    at().layout = null;
+    expect([foot().hidden, card("b").hasAttribute("collapsed")]).toEqual([true, false]);
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -286,16 +283,6 @@ describe("<lo9i-cards>", () => {
     expect(places().map(([column]) => column)).toEqual([2, 1, 1]);
   });
 
-  it("only places its cards when it's fixed, each keeping whether it's collapsed", () => {
-    document.body.innerHTML = `<lo9i-cards id="parts" fixed>${["a", "b"].map(html).join("")}</lo9i-cards>`;
-    expect([".grip", ".move", ".resize"].map((selector) => part("a", selector).hidden)).toEqual([true, true, true]);
-    const told: boolean[] = [];
-    card("a").addEventListener("collapsechange", (e) => told.push((e as CustomEvent<boolean>).detail));
-    part("a", ".toggle").click();
-    expect([told, card("a").hasAttribute("collapsed"), card("b").hasAttribute("collapsed")]).toEqual([[true], true, false]);
-    expect(card("a").placed.at).toBe(0);
-  });
-
   it("lays out alike every grid with the same key, with one way back", () => {
     document.body.innerHTML = `<div>${grid(key)}</div><div>${grid(key, ["b", "c", "d"], "next")}</div>`;
     part("c", ".up", "#next").click();
@@ -309,6 +296,16 @@ describe("<lo9i-cards>", () => {
 });
 
 describe("<lo9i-card>", () => {
+  it("is said to be a mistake outside a grid, and so is a grid that keeps no layout", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    document.body.innerHTML = `<lo9i-card heading="Alone">Body</lo9i-card>`;
+    expect(error).toHaveBeenCalledOnce();
+    document.body.innerHTML = `<lo9i-cards>${html("a")}</lo9i-cards>`;
+    expect(error).toHaveBeenCalledTimes(2);
+    document.body.innerHTML = grid(key);
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
   it("is dragged by its title bar, but not by a button in it", () => {
     document.body.innerHTML = grid(key);
     card("a").insertAdjacentHTML("beforeend", `<button slot="actions"><i>Edit</i></button>`);
@@ -342,7 +339,7 @@ describe("<lo9i-card>", () => {
   });
 
   it("is called by its title, in the page's language, also once that changes", async () => {
-    document.body.innerHTML = `<lo9i-card><b slot="title">My  trip</b></lo9i-card>`;
+    document.body.innerHTML = `<lo9i-cards key="${key}"><lo9i-card name="a"><b slot="title">My  trip</b></lo9i-card></lo9i-cards>`;
     const toggle = () => document.querySelector("lo9i-card")?.shadowRoot?.querySelector(".toggle") as HTMLButtonElement;
     await Promise.resolve();
     expect(toggle().title).toBe("Collapse My trip");
@@ -351,24 +348,9 @@ describe("<lo9i-card>", () => {
     expect(toggle().title).toBe("Contraer My trip");
   });
 
-  it("only collapses on its own, kept with its key when it has one", () => {
-    const own = () => document.querySelector("lo9i-card") as HTMLElement;
-    const inside = (selector: string) => own().shadowRoot?.querySelector(selector) as HTMLButtonElement;
-    const drawIt = () => (document.body.innerHTML = `<lo9i-card key="${key}" heading="Alone">Body</lo9i-card>`);
-    drawIt();
-    expect([".grip", ".move", ".resize"].map((selector) => inside(selector).hidden)).toEqual([true, true, true]);
-    inside(".toggle").click();
-    expect(inside(".body").hidden).toBe(true);
-    drawIt();
-    expect(inside(".body").hidden).toBe(true);
-    document.body.innerHTML = `<lo9i-card heading="Alone">Body</lo9i-card>`;
-    inside(".toggle").click();
-    expect(own().hasAttribute("collapsed")).toBe(true);
-  });
-
   it("stays where it is on the screen when the page gets shorter than where it's scrolled to, until it's scrolled up", () => {
     const page = document.documentElement;
-    document.body.innerHTML = `<lo9i-card heading="Last">Body</lo9i-card>`;
+    document.body.innerHTML = grid(key, ["last"]);
     const last = document.querySelector("lo9i-card") as HTMLElement;
     // A window 600px tall over 1000px, 400 of them the card's body.
     let scrolled = 400;
@@ -386,18 +368,5 @@ describe("<lo9i-card>", () => {
     scrolled = 0;
     document.dispatchEvent(new Event("scroll"));
     expect(page.style.paddingBottom).toBe("");
-  });
-
-  it("tells whoever keeps it that it was collapsed, and follows the attribute they set", () => {
-    document.body.innerHTML = `<lo9i-card heading="Alone" collapsed>Body</lo9i-card>`;
-    const card = document.querySelector("lo9i-card") as HTMLElement;
-    const body = card.shadowRoot?.querySelector(".body") as HTMLElement;
-    const told: boolean[] = [];
-    card.addEventListener("collapsechange", (e) => told.push((e as CustomEvent<boolean>).detail));
-    expect(body.hidden).toBe(true);
-    card.removeAttribute("collapsed");
-    expect(body.hidden).toBe(false);
-    (card.shadowRoot?.querySelector(".toggle") as HTMLButtonElement).click();
-    expect(told).toEqual([true]);
   });
 });

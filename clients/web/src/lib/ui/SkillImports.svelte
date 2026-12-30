@@ -40,7 +40,7 @@
 </script>
 
 <!-- /import-skills opens this card (#import). Nothing is imported until the user picks it. -->
-<SettingsCard id="import" title={t("skillImports.title")} sub={t("skillImports.sub")}>
+<SettingsCard id="import" columns="full" title={t("skillImports.title")} sub={t("skillImports.sub")}>
   {#snippet status()}
     {#if toImport.length}<span class="pill">{toImport.length}</span>{/if}
   {/snippet}

@@ -17,7 +17,7 @@
   const ICONS = { web: Globe, cli: SquareTerminal };
 </script>
 
-<SettingsCard id="clients" title={t("sessionsPage.title")} sub={t("sessionsPage.hint")} flush>
+<SettingsCard id="clients" columns="full" title={t("sessionsPage.title")} sub={t("sessionsPage.hint")} flush>
   {#snippet status()}
     {#if clients.data}<span class="pill">{clients.data.length}</span>{/if}
   {/snippet}

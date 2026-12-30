@@ -127,3 +127,5 @@ class HomePage(BaseModel):
     updated_at: str = ""
     # A refresh is running; each section's result is saved as it's ready.
     refreshing: bool = False
+    # The user moved, resized or collapsed its cards, so there's an original layout to go back to.
+    laid_out: bool = False

@@ -48,7 +48,7 @@
   }
 </script>
 
-<SettingsCard id="spending" title={t("spending.title")} sub={t("spending.sub")}>
+<SettingsCard id="spending" columns="half" title={t("spending.title")} sub={t("spending.sub")}>
   {#if fields === null}
     <p class="text-meta">{loaded.error ?? t("common.loading")}</p>
   {:else}

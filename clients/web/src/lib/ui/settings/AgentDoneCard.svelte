@@ -34,7 +34,7 @@
   }
 </script>
 
-<SettingsCard id="agent-done" title={t("agentDoneCard.title")} sub={t("agentDoneCard.sub")}>
+<SettingsCard id="agent-done" columns="half" title={t("agentDoneCard.title")} sub={t("agentDoneCard.sub")}>
   <div class="switch">
     <span class="text-label">{t("agentDoneCard.replies")}</span>
     <Toggle checked={replyNotices.on} label={t("agentDoneCard.repliesLabel")} onchange={changeReplies} />

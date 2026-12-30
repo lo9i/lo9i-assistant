@@ -1083,6 +1083,11 @@ export class HomeGroup {
   resetSections(): Promise<HomePage> {
     return this.transport.request("DELETE", "/home/sections");
   }
+
+  /** The same sections, their cards back in the order and widths they come with. */
+  resetLayout(): Promise<HomePage> {
+    return this.transport.request("DELETE", "/home/layout");
+  }
 }
 
 /** Coding agents' tasks running in the background, with their latest steps; and those a conversation started, shown
@@ -1238,17 +1243,22 @@ function page(plugin: string): string {
   return `/pages/${encodeURIComponent(plugin)}`;
 }
 
-/** Which of Settings' cards are collapsed to their title bar. */
+/** How the user laid out the cards of Settings' tabs. */
 export class SettingsCardsGroup {
   constructor(private readonly transport: Transport) {}
 
-  /** Their ids. */
-  async collapsed(): Promise<string[]> {
-    return (await this.transport.request<Schemas["SettingsCards"]>("GET", "/settings/cards")).collapsed;
+  /** By tab, each with its cards in order; one that isn't there has its own layout. */
+  async layouts(): Promise<Record<string, Schemas["PageCard"][]>> {
+    return (await this.transport.request<Schemas["SettingsCards"]>("GET", "/settings/cards")).tabs;
   }
 
-  async collapse(card: string, collapsed: boolean): Promise<void> {
-    await this.transport.request("PUT", `/settings/cards/${encodeURIComponent(card)}`, { collapsed });
+  async save(tab: string, cards: Schemas["PageCard"][]): Promise<void> {
+    await this.transport.request("PUT", `/settings/cards/${encodeURIComponent(tab)}`, { cards });
+  }
+
+  /** Back to the tab's own. */
+  async reset(tab: string): Promise<void> {
+    await this.transport.request("DELETE", `/settings/cards/${encodeURIComponent(tab)}`);
   }
 }
 

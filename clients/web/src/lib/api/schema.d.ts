@@ -3032,6 +3032,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Reset Home Layout
+         * @description The same sections, their cards back in the order and widths they come with.
+         */
+        delete: operations["reset_home_layout_home_layout_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/proactive": {
         parameters: {
             query?: never;
@@ -3883,7 +3903,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings/cards/{card}": {
+    "/settings/cards/{tab}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3891,10 +3911,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Collapse Settings Card */
-        put: operations["collapse_settings_card_settings_cards__card__put"];
+        /** Save Settings Cards */
+        put: operations["save_settings_cards_settings_cards__tab__put"];
         post?: never;
-        delete?: never;
+        /**
+         * Reset Settings Cards
+         * @description Back to the tab's own layout.
+         */
+        delete: operations["reset_settings_cards_settings_cards__tab__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6377,6 +6401,11 @@ export interface components {
              * @default false
              */
             refreshing: boolean;
+            /**
+             * Laid Out
+             * @default false
+             */
+            laid_out: boolean;
         };
         /** HomeRefresh */
         HomeRefresh: {
@@ -8352,18 +8381,15 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** SettingsCardChange */
-        SettingsCardChange: {
-            /** Collapsed */
-            collapsed: boolean;
-        };
         /**
          * SettingsCards
-         * @description The collapsed cards' ids; every other card is expanded.
+         * @description The cards of each tab the user laid out, in order; any other tab has its own layout.
          */
         SettingsCards: {
-            /** Collapsed */
-            collapsed: string[];
+            /** Tabs */
+            tabs: {
+                [key: string]: components["schemas"]["PageCard"][];
+            };
         };
         /** SetupCheck */
         SetupCheck: {
@@ -14765,6 +14791,26 @@ export interface operations {
             };
         };
     };
+    reset_home_layout_home_layout_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomePage"];
+                };
+            };
+        };
+    };
     proactive_proactive_get: {
         parameters: {
             query?: never;
@@ -16317,20 +16363,51 @@ export interface operations {
             };
         };
     };
-    collapse_settings_card_settings_cards__card__put: {
+    save_settings_cards_settings_cards__tab__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                card: string;
+                tab: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsCardChange"];
+                "application/json": components["schemas"]["PageCardsChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsCards"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_settings_cards_settings_cards__tab__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tab: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

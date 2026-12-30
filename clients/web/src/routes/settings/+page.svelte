@@ -28,12 +28,13 @@
   import WebSearchCard from "$lib/ui/settings/WebSearchCard.svelte";
   import SandboxCard from "$lib/ui/settings/SandboxCard.svelte";
   import UsageTab from "$lib/ui/settings/UsageTab.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
   import { theme, type ThemePreference } from "$lib/theme.svelte";
 
-  const TABS = ["general", "model", "context", "audio", "system", "clients", "devices", "usage"];
+  const TABS = ["general", "model", "context", "audio", "system", "clients", "devices", "usage"] as const;
   const THEMES: Array<[ThemePreference, Key]> = [
     ["dark", "settings.dark"],
     ["light", "settings.light"],
@@ -61,76 +62,50 @@
       {/each}
     </div>
   </div>
-  {#if tab === "general"}
-    <!-- Two balanced columns: assistant, language, agent notices, the folder panel and the sandbox; briefing, startup, search, email. -->
-    <div class="grid">
-      <div class="stack">
+  {#key tab}
+    <CardGrid {tab} label={t(`settings.tabs.${tab}`)}>
+      {#if tab === "general"}
         <AssistantCard />
-        <LanguageCard />
-        <AgentDoneCard />
-        <FolderPanelCard />
-        <SandboxCard />
-      </div>
-      <div class="stack">
         <ProactiveCard />
+        <LanguageCard />
         <StartupCard />
+        <AgentDoneCard />
         <WebSearchCard />
+        <FolderPanelCard />
         <EmailCard />
-      </div>
-    </div>
-  {:else if tab === "model"}
-    <div class="grid">
-      <div class="stack">
+        <SandboxCard />
+      {:else if tab === "model"}
         <ModelCard />
-        <DispatchCard />
-      </div>
-      <div class="stack">
         <BackupModelsCard />
+        <DispatchCard />
         <SpendingLimitsCard />
-      </div>
-    </div>
-  {:else if tab === "context"}
-    <!-- What the context is made of, the ring and what the part picked lists side by side, then the texts it starts with
-         on the whole width, which the editor needs. -->
-    <div class="stack">
-      <ContextBreakdown />
-      <PromptCard />
-    </div>
-  {:else if tab === "system"}
-    <!-- The processes and the approvals asked on the whole width under the rest: their commands need room. -->
-    <div class="stack">
-      <div class="grid">
-        <div class="stack">
-          <MoveCard />
-          <KeptKeysCard />
-        </div>
-        <div class="stack">
-          <HostCard />
-          <DiskCard />
-        </div>
-      </div>
-      <ProcessesCard />
-      <ApprovalsCard />
-    </div>
-  {:else if tab === "clients"}
-    <!-- The whole width: the table needs room. -->
-    <SessionsCard />
-  {:else if tab === "devices"}
-    <DevicesTab />
-  {:else if tab === "usage"}
-    <UsageTab />
-  {:else}
-    <div class="grid">
-      <div class="stack">
+      {:else if tab === "context"}
+        <!-- What the context is made of, the ring and what the part picked lists, then the texts it starts with on the
+             whole width, which the editor needs. -->
+        <ContextBreakdown />
+        <PromptCard />
+      {:else if tab === "system"}
+        <!-- The processes and the approvals asked on the whole width: their commands need room. -->
+        <MoveCard />
+        <HostCard />
+        <KeptKeysCard />
+        <DiskCard />
+        <ProcessesCard />
+        <ApprovalsCard />
+      {:else if tab === "clients"}
+        <SessionsCard />
+      {:else if tab === "devices"}
+        <DevicesTab />
+      {:else if tab === "usage"}
+        <UsageTab />
+      {:else}
         <SpeechCard />
-        <VoiceCallsCard />
-      </div>
-      <div class="stack">
         <SpokenRepliesCard />
+        <VoiceCallsCard />
         <MicrophoneCard />
-      </div>
-    </div>
-  {/if}
+      {/if}
+    </CardGrid>
+  {/key}
 </div>
 
 <style>
@@ -148,22 +123,5 @@
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-  }
-  @media (max-width: 1100px) {
-    .grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

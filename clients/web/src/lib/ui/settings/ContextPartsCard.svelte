@@ -26,7 +26,7 @@
   }
 </script>
 
-<SettingsCard id="context-parts" title={t("contextParts.title")} sub={t("contextParts.sub")}>
+<SettingsCard id="context-parts" columns="rest" title={t("contextParts.title")} sub={t("contextParts.sub")}>
   {#snippet status()}
     {#if context?.too_large}
       <span class="pill pill--danger">{t("contextParts.ofWindow", { share: contextShare(context) })}</span>
@@ -223,7 +223,7 @@
   .share {
     color: var(--color-text-muted);
   }
-  @media (max-width: 520px) {
+  @container card (max-width: 520px) {
     .chart {
       grid-template-columns: 1fr;
       justify-items: center;

@@ -33,7 +33,7 @@
   }
 </script>
 
-<SettingsCard id="web-search" title={t("webSearch.title")} sub={t("webSearch.sub")}>
+<SettingsCard id="web-search" columns="half" title={t("webSearch.title")} sub={t("webSearch.sub")}>
   {#snippet status()}
     <span class="pill" class:pill--accent={s?.brave_key_set}>
       {s?.brave_key_set ? "Brave Search API" : t("webSearch.free")}

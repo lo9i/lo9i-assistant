@@ -66,7 +66,7 @@
   }
 </script>
 
-<SettingsCard id="startup" title={t("startup.title")} sub={t("startup.sub", { computer })}>
+<SettingsCard id="startup" columns="half" title={t("startup.title")} sub={t("startup.sub", { computer })}>
   {#snippet status()}
     {#if s}
       {#if s.platform !== "unsupported"}

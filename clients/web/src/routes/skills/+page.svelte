@@ -3,6 +3,7 @@
   import SkillImports from "$lib/ui/SkillImports.svelte";
   import SkillsList from "$lib/ui/SkillsList.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
+  import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
 </script>
 
@@ -11,8 +12,10 @@
 
 <div class="shell">
   <SettingsTabs active="skills" />
-  <SkillsList />
-  <SkillImports />
+  <CardGrid tab="skills" label={t("settings.tabs.skills")}>
+    <SkillsList />
+    <SkillImports />
+  </CardGrid>
 </div>
 
 <style>

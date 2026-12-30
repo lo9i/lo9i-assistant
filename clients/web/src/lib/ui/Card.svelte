@@ -2,14 +2,15 @@
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import "$lib/card";
-  import { useSettingsCards } from "$lib/settingsCards.svelte";
 
-  // A card of Settings: lo9i's card (<lo9i-card>, docs/page-cards.md) in a fixed place, which only collapses. The daemon
-  // keeps whether it is, by its `id` (lib/settingsCards.svelte.ts), so each card has one of its own that never changes.
+  // A card of Settings: lo9i's card (<lo9i-card>, docs/page-cards.md), right in its tab's CardGrid, which moves, resizes and
+  // collapses it. Its layout is kept by its `id`, so each card has one of its own that never changes.
   type Props = Omit<HTMLAttributes<HTMLElement>, "title"> & {
     id: string;
     title: string;
     sub?: string;
+    /** The width it has until the user changes it, as `columns` of <lo9i-card>; one column without it. */
+    columns?: "half" | "rest" | "full";
     /** Before the title. */
     icon?: Snippet;
     /** The title drawn some other way; `title` still names the card. */
@@ -18,34 +19,15 @@
     status?: Snippet;
     /** Its content goes from edge to edge (a table), under a line. */
     flush?: boolean;
-    /** Its content scrolls inside when the page limits the card's height. */
+    /** It's never taller than the window: its content scrolls inside. */
     scrolls?: boolean;
     children: Snippet;
   };
-  let { id, title, sub, icon, heading, status, flush, scrolls, children, ...rest }: Props = $props();
-  const cards = useSettingsCards();
-
-  // A link to it (Settings#voice-calls) shows what's in it, once it's known to be collapsed; the user may collapse it after.
-  let followed = false;
-  $effect(() => {
-    if (followed || cards.waiting) return;
-    followed = true;
-    if (location.hash === `#${id}` && cards.collapsed(id)) void cards.collapse(id, false);
-  });
+  let { id, title, sub, columns, icon, heading, status, flush, scrolls, children, ...rest }: Props = $props();
 </script>
 
 <!-- An attribute that's there is on, whatever it says: undefined leaves it out. -->
-<lo9i-card
-  {...rest}
-  {id}
-  name={id}
-  heading={title}
-  flush={flush || undefined}
-  scrolls={scrolls || undefined}
-  collapsed={cards.collapsed(id) || undefined}
-  waiting={cards.waiting || undefined}
-  oncollapsechange={(e: CustomEvent<boolean>) => void cards.collapse(id, e.detail)}
->
+<lo9i-card {...rest} {id} name={id} heading={title} {columns} flush={flush || undefined} scrolls={scrolls || undefined}>
   {#if icon}<span slot="icon" class="icon">{@render icon()}</span>{/if}
   {#if heading}<span slot="title">{@render heading()}</span>{/if}
   {#if sub}<p slot="sub" class="text-label">{sub}</p>{/if}
@@ -56,13 +38,22 @@
 <style>
   lo9i-card {
     scroll-margin-top: 92px;
+    /* What's in it is laid out by the card's width, which the user sets, not the window's (`@container card`). */
+    container: card / inline-size;
+    overflow-wrap: break-word;
+    /* What's at the right goes under the title before it squeezes it. */
+    --card-title-room: 240px;
+  }
+  /* Below the title bar and the settings tabs. */
+  lo9i-card[scrolls] {
+    max-height: calc(100dvh - var(--top-bar-height) - 72px);
   }
   lo9i-card:not([flush])::part(body) {
     gap: 16px;
   }
-  lo9i-card[flush] {
-    /* A toolbar goes under the title before it squeezes it. */
-    --card-title-room: 260px;
+  /* A table wider than the card scrolls sideways. */
+  lo9i-card[flush]::part(body) {
+    overflow-x: auto;
   }
   lo9i-card[flush]:not([collapsed])::part(header) {
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
@@ -78,5 +69,11 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
+  }
+  /* On a phone the page scrolls, not the card. */
+  @media (max-width: 900px) {
+    lo9i-card[scrolls] {
+      max-height: none;
+    }
   }
 </style>

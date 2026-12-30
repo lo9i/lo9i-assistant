@@ -19,7 +19,7 @@
   }
 </script>
 
-<SettingsCard id="language" title={t("language.title")} sub={t("language.sub")}>
+<SettingsCard id="language" columns="half" title={t("language.title")} sub={t("language.sub")}>
   {#if saved.data === undefined}
     <p class="text-meta">{saved.error ?? t("common.loading")}</p>
   {:else}

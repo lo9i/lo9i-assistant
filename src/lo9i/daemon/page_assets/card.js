@@ -1,8 +1,9 @@
 // @ts-nocheck: a plain script, served as it is to plugins' pages (/_lo9i/card.js) and bundled into the web app.
 //
-// lo9i's card, the same on Home and in plugins' pages (docs/page-cards.md). <lo9i-card> is a title bar over its content:
-// a chevron that collapses it, an icon, its title, and its actions at the right. <lo9i-cards> is the grid they're in, where the
-// user moves them by their title bar and sets their width by their right edge, which snaps to its columns:
+// lo9i's cards, the same on Home, in Settings and in plugins' pages (docs/page-cards.md): one feature in two elements,
+// always together. <lo9i-card> is a title bar over its content: a chevron that collapses it, an icon, its title, and its
+// actions at the right. <lo9i-cards> is the grid it has to be in, where the user moves the cards by their title bar and sets
+// their width by their right edge, which snaps to its columns, their layout kept, with a way back to the page's own:
 //
 //   <lo9i-cards key="trip">
 //     <lo9i-card name="map" columns="full" heading="Map"><button slot="actions">Edit</button> …its content… </lo9i-card>…
@@ -11,7 +12,7 @@
 //
 // What they draw is in their shadow roots, so a page's styles and what draws the page again (htmx) never touch it; the
 // content and the actions stay the page's. In a plugin's page the layout is loaded and saved by the web app around it,
-// asked with messages, as a page's scripts can't call the daemon (daemon/pages.py); Home gives it and saves it itself.
+// asked with messages, as a page's scripts can't call the daemon (daemon/pages.py); the app's own pages give it and save it.
 (() => {
   // Not in a browser (the web app's components rendered in a test), or defined already.
   if (!globalThis.customElements || customElements.get("lo9i-card")) return;
@@ -96,7 +97,6 @@ button:disabled { opacity: 0.5; cursor: default; }
 :host { position: relative; display: block; min-width: 0; background: var(--surface-glass-bg); border: 1px solid var(--surface-glass-border); border-radius: var(--radius-lg, 16px); backdrop-filter: var(--surface-glass-blur); -webkit-backdrop-filter: var(--surface-glass-blur); box-shadow: var(--surface-glass-shadow); }
 :host([flush]) { overflow: hidden; }
 :host([hidden]) { display: none !important; }
-:host([waiting]) { visibility: hidden; }
 /* Where the page limits its height, its content scrolls under its title bar. */
 :host([scrolls]) { display: flex; flex-direction: column; }
 :host([scrolls]) section { display: flex; flex-direction: column; min-height: 0; }
@@ -218,27 +218,6 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     });
   }
 
-  /** The column each card goes in when they're read down one column and then the next, as a text's: the columns as even
-   * as that order allows. */
-  function filled(wholes, available, gap) {
-    const within = (most) => {
-      let [column, end] = [0, 0];
-      return wholes.map((whole) => {
-        if (end > 0 && end + whole > most) [column, end] = [column + 1, 0];
-        end += whole + gap;
-        return column;
-      });
-    };
-    let least = Math.ceil(Math.max(0, ...wholes));
-    let most = Math.ceil(wholes.reduce((sum, whole) => sum + whole + gap, 0));
-    while (least < most) {
-      const middle = Math.floor((least + most) / 2);
-      if ((within(middle).at(-1) ?? 0) < Math.max(1, available)) most = middle;
-      else least = middle + 1;
-    }
-    return within(least);
-  }
-
   /** Each card's place, one under the other in the columns they go in. */
   function stacked(columns, spans, heights, available, gap) {
     const ends = Array(Math.max(1, available)).fill(0);
@@ -326,10 +305,12 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
   }
 
   /** The columns a card asks for: what the user gave it, else its `columns` attribute: a number, "full" for the whole
-   * width or "half" for half the columns there are; one without it. */
+   * width, "half" for half the columns there are or "rest" for all but one, which a card of one column beside it takes (the
+   * whole width where there are only two); one without it. */
   function columnsOf(columns, asked, available) {
     if (columns) return columns;
     if (asked === "full") return available;
+    if (asked === "rest") return available > 2 ? available - 1 : available;
     if (asked === "half") return Math.max(1, Math.floor(available / 2));
     return Math.max(1, Number.parseInt(asked, 10) || 1);
   }
@@ -414,7 +395,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
   // --- The layouts ---
 
   /** How the user laid out the cards of a `key`: every <lo9i-cards> with it on the page shares it, also one the page
-   * draws later. Without a key, one given by whoever has the cards (`layout`), or kept only while they show. */
+   * draws later. Without a key, the one given by whoever has the cards (`layout`). */
   class Layout {
     static byKey = new Map();
 
@@ -476,9 +457,11 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       this.tell({ type: SAVE, key: this.key, cards: this.saved });
     }
 
-    /** Back to the page's own: the app asks first, in its own dialog, and answers with the same once it's done. */
+    /** Back to the page's own. The app around it asks first, in its own dialog, and answers with the same once done. */
     reset() {
-      this.tell({ type: RESET, key: this.key });
+      if (window.parent !== window) return this.tell({ type: RESET, key: this.key });
+      this.saved = null;
+      this.changed();
     }
   }
 
@@ -490,8 +473,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
   // --- The card ---
 
-  /** A card. In a <lo9i-cards>, which places it, it's named by its `name`; anywhere else it only collapses, kept with
-   * the layout of its `key` when it has one, else by whoever sets its `collapsed` and hears `collapsechange`. */
+  /** A card, named by its `name` in the <lo9i-cards> that places it. It's one feature with its grid: anywhere else it's
+   * said to be a mistake. */
   class Card extends HTMLElement {
     static observedAttributes = ["name", "heading", "columns", "full-screen", "maximized", "collapsed"];
 
@@ -545,13 +528,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       return this.parentElement?.localName === "lo9i-cards" ? this.parentElement : null;
     }
 
-    /** In a grid whose cards the user lays out. */
-    get placeable() {
-      return this.grid !== null && !this.grid.hasAttribute("fixed");
-    }
-
     get movable() {
-      return this.placeable && !this.hasAttribute("maximized");
+      return this.grid !== null && !this.hasAttribute("maximized");
     }
 
     /** Measures cards as they are on the page and as they'd be expanded, all at once, so the page is laid out twice at
@@ -587,16 +565,14 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     connectedCallback() {
       addEventListener("keydown", this);
       shown.add(this);
-      const key = this.grid ? null : this.getAttribute("key");
-      this.layout = key ? Layout.of(key) : null;
-      this.layout?.users.add(this);
-      this.layOut();
+      if (!this.grid)
+        console.error("lo9i cards: a <lo9i-card> goes right in a <lo9i-cards> (docs/page-cards.md)", this);
+      this.draw();
     }
 
     disconnectedCallback() {
       removeEventListener("keydown", this);
       shown.delete(this);
-      this.layout?.users.delete(this);
     }
 
     attributeChangedCallback(name) {
@@ -614,23 +590,12 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     fold(collapsed) {
       inPlace(this, () => {
-        this.grid?.hold();
-        if (this.placeable) this.grid.keep(this.grid.order(), { [this.name]: { collapsed } });
-        else if (this.layout)
-          this.layout.keep([this.layout.key], {
-            [this.layout.key]: { collapsed },
-          });
-        else {
-          this.toggleAttribute("collapsed", collapsed);
-          this.grid?.layOut();
-          this.dispatchEvent(new CustomEvent("collapsechange", { detail: collapsed }));
-        }
+        this.grid.hold();
+        this.grid.keep(this.grid.order(), { [this.name]: { collapsed } });
       });
     }
 
-    /** One on its own, as its layout has it. */
     layOut() {
-      if (this.layout) this.toggleAttribute("collapsed", this.layout.given(this.layout.key)?.collapsed === true);
       this.draw();
     }
 
@@ -656,7 +621,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       body.hidden = collapsed && !maximized;
       grip.hidden = move.hidden = !this.movable;
       grip.title = says.drag;
-      toggle.hidden = maximized;
+      toggle.hidden = maximized || !this.grid;
       toggle.setAttribute("aria-expanded", String(!collapsed));
       named(toggle, says[collapsed ? "expand" : "collapse"](this.label));
       named(up, says.up);
@@ -695,8 +660,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
   // --- The grid ---
 
   /** The grid of cards: its children <lo9i-card name="…">. Its layout is its `key`'s, kept by the web app, or the one given
-   * as its `layout` property, whose owner saves what each `layoutchange` event carries (`detail`, every card in order).
-   * With `fixed` it only places them, down one column and then the next, and each card's `collapsed` is its own. */
+   * as its `layout` property (null for the page's own, undefined until it's known), whose owner saves what each
+   * `layoutchange` event carries (`detail`, every card in order) and goes back to the page's own on `layoutreset`. */
   class Cards extends HTMLElement {
     constructor() {
       super();
@@ -712,12 +677,14 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       this.arranged = null;
       this.resizing = null;
       this.dragged = null;
-      // The column each card was given, and for which cards, widths and columns; held once one was collapsed or expanded.
+      // The column each card was given, and for which cards, widths and columns; held once the user pressed something in one.
       this.picked = { to: "", columns: [] };
       this.held = false;
       this.sizes = new ResizeObserver(() => this.layOut());
       root.querySelector("slot").addEventListener("slotchange", () => this.find());
-      this.foot.querySelector("button").onclick = () => this.arranged?.reset();
+      this.foot.querySelector("button").onclick = () => this.reset();
+      // What the user presses in a card stays where it is, also when it changes how tall the card is.
+      for (const type of ["pointerdown", "keydown"]) this.addEventListener(type, () => this.hold(), { capture: true });
       this.box.addEventListener("dragover", (e) => this.dragOver(e));
       this.box.addEventListener("drop", (e) => this.drop(e));
     }
@@ -728,7 +695,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     set layout(cards) {
       this.owned ??= new Layout();
-      this.owned.saved = cards;
+      this.owned.saved = cards ?? null;
+      this.owned.waiting = cards === undefined;
       if (!this.isConnected) return;
       this.follow(this.owned);
       this.layOut();
@@ -736,6 +704,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     connectedCallback() {
       const key = this.getAttribute("key");
+      if (!key && !this.owned) console.error("lo9i cards: a <lo9i-cards> needs a key, or its layout", this);
       this.follow(this.owned ?? (key ? Layout.of(key) : (this.arranged ?? new Layout())));
       addEventListener("dragend", this);
       // The page may draw a card again while its edge is dragged, so the page follows the pointer, not the edge.
@@ -787,10 +756,10 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       return orderOf([...this.cards.keys()], this.arranged.saved);
     }
 
-    /** Keeps each card in its column from now on, also when what's in one is drawn again as it's expanded, until the cards,
-     * their order, their widths or the page's columns change. In every grid with its layout, whose cards fold with it. */
+    /** Keeps each card in its column from now on, also when what's in one is drawn again taller or shorter, until the
+     * cards, their order, their widths or the page's columns change. In every grid with its layout, whose cards fold with it. */
     hold() {
-      for (const user of this.arranged.users) if (user instanceof Cards) user.held = true;
+      for (const user of this.arranged?.users ?? []) user.held = true;
     }
 
     /** The column each card goes in. */
@@ -798,8 +767,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       const to = JSON.stringify([available, ids, spans]);
       if (this.held && this.picked.to === to) return this.picked.columns;
       this.held = false;
-      const fixed = this.hasAttribute("fixed");
-      const columns = fixed ? filled(wholes, available, GAP) : shortest(spans, wholes, available, GAP);
+      const columns = shortest(spans, wholes, available, GAP);
       this.picked = { to, columns };
       return columns;
     }
@@ -818,9 +786,8 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     layOut() {
       if (!this.isConnected) return;
-      if (!this.hasAttribute("fixed"))
-        for (const [id, card] of this.cards)
-          card.toggleAttribute("collapsed", this.arranged.given(id)?.collapsed === true);
+      for (const [id, card] of this.cards)
+        card.toggleAttribute("collapsed", this.arranged.given(id)?.collapsed === true);
       const { available, ids, spans, heights, wholes } = this.laid();
       const columns = this.columnsFor(ids, spans, wholes, available);
       stacked(columns, spans, heights, available, GAP).forEach((place, i) => {
@@ -845,14 +812,20 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
 
     /** Under the last grid with this layout, while the user has one of their own: the way back to the page's. */
     drawFoot() {
-      const { key, saved, users } = this.arranged;
+      const { saved, users } = this.arranged;
       const follows = (other) => this.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING;
-      const last = ![...users].some((other) => other !== this && other instanceof Cards && follows(other));
-      this.foot.hidden = key === null || !saved || !last;
+      const last = ![...users].some((other) => other !== this && follows(other));
+      this.foot.hidden = !saved || !last;
       this.foot.querySelector("span").textContent = text().reset;
     }
 
     // --- What the user changes ---
+
+    /** Whoever gave the layout asks the user and goes back to the page's own; else the layout does. */
+    reset() {
+      if (this.owned) this.dispatchEvent(new CustomEvent("layoutreset"));
+      else this.arranged.reset();
+    }
 
     keep(order, changes = {}) {
       this.arranged.keep(order, changes, this.cards);
@@ -975,7 +948,6 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
     columnsOf,
     columnsThatFit,
     droppedAt,
-    filled,
     masonry,
     orderOf,
     pulledColumns,

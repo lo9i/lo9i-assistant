@@ -39,7 +39,7 @@
   });
 </script>
 
-<SettingsCard id="microphone" title={t("microphone.title")} sub={t("microphone.sub")}>
+<SettingsCard id="microphone" columns="half" title={t("microphone.title")} sub={t("microphone.sub")}>
   {#if !supported}
     <p class="text-meta">{t("microphone.unsupported")}</p>
   {:else}

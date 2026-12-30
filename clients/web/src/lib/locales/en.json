@@ -1250,14 +1250,11 @@
     "editItem": "Edit item",
     "addTo": "Add to {section}",
     "add": "Add",
-    "full": "Full. Edit or remove an item to make room.",
-    "dragToMove": "Drag to reorder, or use the arrow keys",
-    "moveSection": "Move {section}"
+    "full": "Full. Edit or remove an item to make room."
   },
   "memoryPage": {
     "aboutYou": "Name and preferences",
     "getToKnowMe": "Get to know me",
-    "saved": "Saved along the way",
     "savedHint": "What the assistant noted in conversations. The newest facts are in its mind; it searches the rest.",
     "facts": "Facts",
     "fact": "fact"
@@ -1401,6 +1398,10 @@
     "previous": "Previous page",
     "next": "Next page"
   },
+  "cards": {
+    "resetTitle": "Go back to the original layout?",
+    "resetText": "The cards of {page} go back to the order and widths they came with."
+  },
   "pagesPage": {
     "none": "No page",
     "noneHint": "No MCP server called {name} with a page is installed.",
@@ -1419,9 +1420,7 @@
     "inNew": "New conversation",
     "continue": "Continue",
     "addressIt": "Address them",
-    "noText": "No description.",
-    "resetCardsTitle": "Go back to the original layout?",
-    "resetCardsText": "The cards of {page} go back to the order and widths they came with."
+    "noText": "No description."
   },
   "pair": {
     "title": "Pair this browser",
@@ -1848,6 +1847,7 @@
     "denied": "denied"
   },
   "tokens": {
+    "totals": "Totals",
     "model": "Model",
     "purpose": "Purpose",
     "conversation": "Conversation",

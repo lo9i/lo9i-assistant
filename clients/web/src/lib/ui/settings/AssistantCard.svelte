@@ -56,7 +56,7 @@
   }
 </script>
 
-<SettingsCard id="assistant" title={t("assistant.title")} sub={t("assistant.sub")}>
+<SettingsCard id="assistant" columns="half" title={t("assistant.title")} sub={t("assistant.sub")}>
   <form onsubmit={save}>
     <SettingRow label={t("assistant.name")}>
       {#snippet hint()}{t("assistant.nameHint")}{/snippet}

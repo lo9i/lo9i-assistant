@@ -58,7 +58,7 @@
   }
 </script>
 
-<SettingsCard id="processes" title={t("processes.title")} sub={t("processes.sub")}>
+<SettingsCard id="processes" columns="full" title={t("processes.title")} sub={t("processes.sub")}>
   {#snippet status()}
     {#if tree.data}
       <span class="pill"
@@ -261,12 +261,21 @@
   .ask {
     white-space: nowrap;
   }
-  @media (max-width: 760px) {
+  @container card (max-width: 760px) {
     .table {
       grid-template-columns: minmax(0, 1fr) auto auto auto;
     }
     .row > :nth-child(2),
     .row > :nth-child(5) {
+      display: none;
+    }
+  }
+  /* One column wide: the name takes the room of its kind. */
+  @container card (max-width: 440px) {
+    .table {
+      column-gap: 8px;
+    }
+    .kind {
       display: none;
     }
   }

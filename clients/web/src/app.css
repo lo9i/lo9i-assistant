@@ -576,3 +576,9 @@ kbd {
     display: none;
   }
 }
+/* And in a card the user made narrow, or one narrow from the start (lib/ui/Card.svelte). */
+@container card (max-width: 560px) {
+  .hide-narrow {
+    display: none;
+  }
+}

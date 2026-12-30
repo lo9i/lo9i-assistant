@@ -13,7 +13,7 @@
   const approvals = resource((c) => c.approvals.list(LIMIT), ["approvals"]);
 </script>
 
-<SettingsCard id="approvals" title={t("approvalsCard.title")} sub={t("approvalsCard.sub")}>
+<SettingsCard id="approvals" columns="full" title={t("approvalsCard.title")} sub={t("approvalsCard.sub")}>
   {#if approvals.data === undefined}
     <p class="text-meta">{approvals.error ?? t("common.loading")}</p>
   {:else if approvals.data.length === 0}
@@ -133,13 +133,41 @@
   .answer {
     white-space: nowrap;
   }
-  @media (max-width: 760px) {
+  @container card (max-width: 760px) {
     .table {
       grid-template-columns: auto minmax(0, 1fr) auto;
     }
     .row > :nth-child(2),
     .row > :nth-child(4) {
       display: none;
+    }
+  }
+  /* One column wide: what was asked goes under when and how it was answered, each row on its own, so a long answer
+     in one doesn't narrow the others. */
+  @container card (max-width: 560px) {
+    .table {
+      display: block;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 12px;
+    }
+    .head {
+      display: none;
+    }
+    .row > .answer {
+      margin-left: auto;
+    }
+    .row > .asked {
+      order: 1;
+      flex: 0 0 100%;
+      flex-wrap: wrap;
+    }
+    .asked strong {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
   }
 </style>

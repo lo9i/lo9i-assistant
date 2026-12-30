@@ -93,6 +93,14 @@ async def reset(store: BaseStore, user_id: str) -> list[HomeSection]:
     return built_in(await i18n.chosen(store))
 
 
+def unlaid(sections: list[HomeSection]) -> list[HomeSection]:
+    """The same sections as they come: the built-in ones first, in their order, then the user's in theirs, each with the
+    width the apps choose and expanded."""
+    places = {i: n for n, i in enumerate([i for i, _, _ in _BUILT_IN] + [i for i, _, _ in _CODED])}
+    ordered = sorted(sections, key=lambda s: places.get(s.id, len(places)))
+    return [s.model_copy(update={"columns": 0, "collapsed": False}) for s in ordered]
+
+
 def _coded(t: Texts) -> list[HomeSection]:
     return [HomeSection(id=i, title=t(title), prompt=t(shows), coded=True) for i, title, shows in _CODED]
 

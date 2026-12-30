@@ -30,7 +30,6 @@ const tree = {
   ],
 };
 
-vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", () => ({
   useDaemon: () => ({ client: {}, hub: { on: () => () => {} }, notices: {} }),
   resource: () => ({ data: tree }),
