@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { language } from "$lib/i18n.svelte";
 import LanguageCard from "./LanguageCard.svelte";
 
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", () => ({
   useDaemon: () => ({ client: {}, notices: {} }),
   resource: () => ({ data: { language: "es" } }),

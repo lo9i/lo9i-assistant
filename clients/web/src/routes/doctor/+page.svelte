@@ -14,6 +14,7 @@
   import { runQuery } from "$lib/jobs";
   import { localTime } from "$lib/health";
   import { formatDate, t } from "$lib/i18n.svelte";
+  import SettingsCard from "$lib/ui/Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import { openConversation } from "$lib/ui/openConversation";
   import TopBar from "$lib/ui/TopBar.svelte";
@@ -96,87 +97,81 @@
 <div class="shell">
   <SettingsTabs active="doctor" />
   <div class="screen">
-    <section class="table-card surface--glass">
-      <header class="toolbar">
-        <div>
-          <h2 class="text-heading">{t("alerts.healthCheck")}</h2>
-          <p class="text-meta">
-            {report ? checked() : t("doctorPage.daily")}
-            {t("doctorPage.clickCause")}
-          </p>
-        </div>
-        <div class="actions">
-          {#if report}<span class="pill">{report.causes.length}</span>{/if}
-          <button
-            class="btn btn--primary btn--sm"
-            disabled={doctor.data?.checking}
-            onclick={() => act(() => client.doctor.check())}
-            title={t("doctorPage.checkTodayHint")}
-          >
-            <RefreshCw size={16} />
-            <span class="hide-narrow">{doctor.data?.checking ? t("webSearch.checking") : t("doctorPage.checkNow")}</span>
-          </button>
-        </div>
-      </header>
-      <div class="scroll">
-        {#if doctor.error}
-          <p class="error-text pad">{doctor.error}</p>
-        {:else if doctor.data && !report}
-          <EmptyState icon={Stethoscope} title={t("doctorPage.notChecked")} text={t("doctorPage.notCheckedHint")} />
-        {:else if report && report.causes.length === 0}
-          <EmptyState icon={CircleCheck} title={t("doctorPage.nothingWrong")} text={t("doctorPage.nothingWrongHint")} />
-        {:else if report && cause}
-          <table class="data-table">
-            <thead>
-              <tr
-                ><th>{t("doctorPage.cause")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th>{t("doctorPage.howOften")}</th><th
-                  class="hide-narrow">{t("doctorPage.last")}</th
-                ><th class="quick" aria-label={t("doctorPage.actions")}></th></tr
-              >
-            </thead>
-            <tbody>
-              {#each report.causes as c (c.id)}
-                <tr class:selected={c.id === cause.id} onclick={() => (picked = c.id)}>
-                  <td>
-                    <button class="row-button" onclick={() => (picked = c.id)}>
-                      {#if c.change}<span class="pill pill--danger">{changeLabel(c)}</span>{/if}
-                      {c.title}
-                    </button>
-                  </td>
-                  <td class="text-label hide-narrow">{kindLabel(c)}</td>
-                  <td class="text-label">{times(c)}</td>
-                  <td class="text-label hide-narrow">{localTime(c.last)}</td>
-                  <td class="quick">
-                    {#if repository}
-                      <button
-                        class="btn btn--icon"
-                        aria-label={t("doctorPage.address")}
-                        title={t("doctorPage.address")}
-                        disabled={addressing !== null}
-                        onclick={(e) => (e.stopPropagation(), address(c, repository))}><Wrench size={16} /></button
-                      >
-                    {/if}
+    <SettingsCard
+      id="health-check"
+      title={t("alerts.healthCheck")}
+      sub="{report ? checked() : t('doctorPage.daily')} {t('doctorPage.clickCause')}"
+      flush
+      scrolls
+    >
+      {#snippet status()}
+        {#if report}<span class="pill">{report.causes.length}</span>{/if}
+        <button
+          class="btn btn--primary btn--sm"
+          disabled={doctor.data?.checking}
+          onclick={() => act(() => client.doctor.check())}
+          title={t("doctorPage.checkTodayHint")}
+        >
+          <RefreshCw size={16} />
+          <span class="hide-narrow">{doctor.data?.checking ? t("webSearch.checking") : t("doctorPage.checkNow")}</span>
+        </button>
+      {/snippet}
+      {#if doctor.error}
+        <p class="error-text pad">{doctor.error}</p>
+      {:else if doctor.data && !report}
+        <EmptyState icon={Stethoscope} title={t("doctorPage.notChecked")} text={t("doctorPage.notCheckedHint")} />
+      {:else if report && report.causes.length === 0}
+        <EmptyState icon={CircleCheck} title={t("doctorPage.nothingWrong")} text={t("doctorPage.nothingWrongHint")} />
+      {:else if report && cause}
+        <table class="data-table">
+          <thead>
+            <tr
+              ><th>{t("doctorPage.cause")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th>{t("doctorPage.howOften")}</th><th
+                class="hide-narrow">{t("doctorPage.last")}</th
+              ><th class="quick" aria-label={t("doctorPage.actions")}></th></tr
+            >
+          </thead>
+          <tbody>
+            {#each report.causes as c (c.id)}
+              <tr class:selected={c.id === cause.id} onclick={() => (picked = c.id)}>
+                <td>
+                  <button class="row-button" onclick={() => (picked = c.id)}>
+                    {#if c.change}<span class="pill pill--danger">{changeLabel(c)}</span>{/if}
+                    {c.title}
+                  </button>
+                </td>
+                <td class="text-label hide-narrow">{kindLabel(c)}</td>
+                <td class="text-label">{times(c)}</td>
+                <td class="text-label hide-narrow">{localTime(c.last)}</td>
+                <td class="quick">
+                  {#if repository}
                     <button
                       class="btn btn--icon"
-                      aria-label={t("doctorPage.ignore")}
-                      title={t("doctorPage.ignore")}
-                      onclick={(e) => (e.stopPropagation(), act(() => client.doctor.markKnown(c.id)))}><EyeOff size={16} /></button
+                      aria-label={t("doctorPage.address")}
+                      title={t("doctorPage.address")}
+                      disabled={addressing !== null}
+                      onclick={(e) => (e.stopPropagation(), address(c, repository))}><Wrench size={16} /></button
                     >
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/if}
-      </div>
-    </section>
+                  {/if}
+                  <button
+                    class="btn btn--icon"
+                    aria-label={t("doctorPage.ignore")}
+                    title={t("doctorPage.ignore")}
+                    onclick={(e) => (e.stopPropagation(), act(() => client.doctor.markKnown(c.id)))}><EyeOff size={16} /></button
+                  >
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    </SettingsCard>
 
     <div class="column">
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading">{t("doctorPage.setup")}</h2>
+      <SettingsCard id="setup-check" title={t("doctorPage.setup")}>
+        {#snippet status()}
           {#if setupPill}<span class="pill pill--{setupPill.tone}">{setupPill.label}</span>{/if}
-        </header>
+        {/snippet}
         <p class="text-meta">
           {setup?.at ? t("doctorPage.setupChecked", { when: localTime(setup.at) }) : t("doctorPage.setupHint")}
         </p>
@@ -202,14 +197,13 @@
             {checkingSetup ? t("doctorPage.checkingSetup") : t("doctorPage.checkSetup")}
           </button>
         </div>
-      </section>
+      </SettingsCard>
 
       {#if cause}
-        <section class="details surface--glass">
-          <header>
-            <h2 class="text-heading">{cause.title}</h2>
+        <SettingsCard id="health-cause" title={cause.title}>
+          {#snippet status()}
             {#if cause.change}<span class="pill pill--danger">{changeLabel(cause)}</span>{/if}
-          </header>
+          {/snippet}
           <dl>
             <dt class="micro-label">{t("alerts.kind")}</dt>
             <dd>{kindLabel(cause)}</dd>
@@ -248,15 +242,14 @@
               onclick={() => act(() => client.doctor.markKnown(cause.id))}>{t("doctorPage.markKnown")}</button
             >
           </div>
-        </section>
+        </SettingsCard>
       {/if}
 
       {#if report}
-        <section class="details surface--glass">
-          <header>
-            <h2 class="text-heading">{t("doctorPage.startingContext")}</h2>
+        <SettingsCard id="starting-context" title={t("doctorPage.startingContext")}>
+          {#snippet status()}
             <span class="pill" class:pill--danger={report.context.too_large}>{contextShare(report.context)}</span>
-          </header>
+          {/snippet}
           <p class="text-meta">
             {t("doctorPage.contextText", { tokens: compact(report.context.tokens), window: compact(report.context.window) })}
           </p>
@@ -266,22 +259,19 @@
               <dd>{partSize(part)}</dd>
             {/each}
           </dl>
-        </section>
+        </SettingsCard>
       {/if}
 
       {#if report?.gone.length}
-        <section class="details surface--glass">
-          <h2 class="text-heading">{t("doctorPage.gone", { day: report.compared_with })}</h2>
+        <SettingsCard id="health-gone" title={t("doctorPage.gone", { day: report.compared_with })}>
           <ul>
             {#each report.gone as g (g.id)}<li>{g.title}</li>{/each}
           </ul>
-        </section>
+        </SettingsCard>
       {/if}
 
       {#if doctor.data?.known.length}
-        <section class="details surface--glass">
-          <h2 class="text-heading">{t("doctorPage.known")}</h2>
-          <p class="text-meta">{t("doctorPage.knownHint")}</p>
+        <SettingsCard id="health-known" title={t("doctorPage.known")} sub={t("doctorPage.knownHint")}>
           <ul class="known">
             {#each doctor.data.known as k (k.id)}
               <li>
@@ -292,7 +282,7 @@
               </li>
             {/each}
           </ul>
-        </section>
+        </SettingsCard>
       {/if}
     </div>
   </div>
@@ -316,13 +306,13 @@
     height: calc(100dvh - var(--top-bar-height) - 72px);
   }
   /* The table takes three quarters of the width, the details the rest. */
-  .table-card {
+  .screen > :global(lo9i-card) {
     flex: 3 1 0;
-    min-width: 0;
     max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+  }
+  .column > :global(lo9i-card) {
+    flex: none;
+    overflow-wrap: break-word;
   }
   .column {
     flex: 1 1 0;
@@ -334,26 +324,10 @@
     flex-direction: column;
     gap: 16px;
   }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
   .actions {
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
   }
   .data-table thead th {
     position: sticky;
@@ -389,24 +363,6 @@
   .quick .btn {
     --btn-icon-size: 28px;
     margin: -6px 0;
-  }
-  .details {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .details h2,
-  .details p {
-    margin: 0;
-    overflow-wrap: anywhere;
   }
   dl {
     display: grid;

@@ -6,6 +6,7 @@
   import type UserRound from "@lucide/svelte/icons/user-round";
   import { t } from "$lib/i18n.svelte";
   import { sectionLabel } from "$lib/memory";
+  import SettingsCard from "../Card.svelte";
 
   // As in core/memory/profile.py: every item is in every system prompt, so a section stays short.
   const MAX_ITEMS = 8;
@@ -69,14 +70,13 @@
   }
 </script>
 
-<section
-  class="section surface--glass"
-  class:lifted
-  class:drop-before={drop === "before"}
-  class:drop-after={drop === "after"}
+<SettingsCard
+  id="profile-{name}"
+  title={sectionLabel(name)}
+  class={["section", { lifted, "drop-before": drop === "before", "drop-after": drop === "after" }]}
   data-section={name}
 >
-  <header>
+  {#snippet icon()}
     {#if ongrab}
       <button
         class="grip"
@@ -86,10 +86,10 @@
         onkeydown={onGripKey}><GripVertical size={14} /></button
       >
     {/if}
-    <span class="icon"><Icon size={16} /></span>
-    <h3 class="micro-label">{sectionLabel(name)}</h3>
-    <span class="pill">{items.length}/{MAX_ITEMS}</span>
-  </header>
+    <span class="icon"><Icon size={14} /></span>
+  {/snippet}
+  {#snippet heading()}<span class="micro-label">{sectionLabel(name)}</span>{/snippet}
+  {#snippet status()}<span class="pill">{items.length}/{MAX_ITEMS}</span>{/snippet}
   {#if items.length}
     <ul>
       {#each items as item, i (i)}
@@ -139,22 +139,15 @@
   {:else}
     <p class="text-caption">{t("memory.full")}</p>
   {/if}
-</section>
+</SettingsCard>
 
 <style>
-  .section {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 20px;
-  }
-  .section.lifted {
+  :global(.section.lifted) {
     opacity: 0.5;
   }
   /* Where a section dragged over it goes: a bar above or below it. */
-  .section.drop-before::before,
-  .section.drop-after::after {
+  :global(.section.drop-before)::before,
+  :global(.section.drop-after)::after {
     content: "";
     position: absolute;
     left: 0;
@@ -163,19 +156,18 @@
     border-radius: 2px;
     background: color-mix(in srgb, var(--glow) 90%, transparent);
   }
-  .section.drop-before::before {
+  :global(.section.drop-before)::before {
     top: -10px;
   }
-  .section.drop-after::after {
+  :global(.section.drop-after)::after {
     bottom: -10px;
   }
   .grip {
     display: grid;
     place-items: center;
     flex: none;
-    width: 20px;
-    height: 28px;
-    margin-left: -8px;
+    width: 16px;
+    height: 22px;
     padding: 0;
     border: 0;
     border-radius: var(--radius-sm);
@@ -192,24 +184,15 @@
   .grip:active {
     cursor: grabbing;
   }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
   .icon {
     display: grid;
     place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-brand) 18%, transparent);
     color: var(--color-brand);
-  }
-  h3 {
-    flex: 1;
-    margin: 0;
   }
   ul {
     display: flex;

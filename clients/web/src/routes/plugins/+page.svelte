@@ -29,6 +29,7 @@
     versionOf,
   } from "$lib/plugins";
   import Confirm from "$lib/ui/Confirm.svelte";
+  import SettingsCard from "$lib/ui/Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import PluginIcon from "$lib/ui/PluginIcon.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
@@ -198,92 +199,83 @@
 <div class="screen">
   <div class="main">
     {#if newer.length}<PluginUpdates plugins={newer} {busy} {steps} onupdate={updateMany} />{/if}
-    <section class="table-card surface--glass">
-      <header class="toolbar">
-        <div>
-          <h2 class="text-heading">{t("settings.tabs.plugins")}</h2>
-          <p class="text-meta">{t("pluginsPage.hint")}</p>
-        </div>
-        <div class="tools">
-          <SearchField bind:value={query} label={t("pluginsPage.search")} />
-          {#if all}<span class="pill">{all.length}</span>{/if}
-          <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
-          <button class="btn btn--ghost btn--sm" title={t("pluginsPage.repositoriesHint")} onclick={() => (managing = true)}
-            ><GitBranch size={14} />{t("repositories.title")}</button
-          >
-          <button
-            class="btn btn--ghost btn--sm"
-            title={t("pluginsPage.checkHint")}
-            disabled={check === "checking"}
-            onclick={() => void checkNow()}><RefreshCw size={14} /></button
-          >
-        </div>
-      </header>
-      <div class="scroll">
-        {#if listing.error}
-          <p class="error-text pad">{listing.error}</p>
-        {:else if all === undefined}
-          <p class="text-meta pad">{t("pluginsPage.looking")}</p>
+    <SettingsCard id="plugins" class="list" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
+      {#snippet status()}
+        <SearchField bind:value={query} label={t("pluginsPage.search")} />
+        {#if all}<span class="pill">{all.length}</span>{/if}
+        <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
+        <button class="btn btn--ghost btn--sm" title={t("pluginsPage.repositoriesHint")} onclick={() => (managing = true)}
+          ><GitBranch size={14} />{t("repositories.title")}</button
+        >
+        <button
+          class="btn btn--ghost btn--sm"
+          title={t("pluginsPage.checkHint")}
+          disabled={check === "checking"}
+          onclick={() => void checkNow()}><RefreshCw size={14} /></button
+        >
+      {/snippet}
+      {#if listing.error}
+        <p class="error-text pad">{listing.error}</p>
+      {:else if all === undefined}
+        <p class="text-meta pad">{t("pluginsPage.looking")}</p>
+      {:else}
+        {#each listing.data?.errors ?? [] as error (error)}<p class="error-text pad">{error}</p>{/each}
+        {#if all.length === 0}
+          <EmptyState icon={Puzzle} title={t("pluginsPage.none")} text={t("pluginsPage.noneHint")} />
         {:else}
-          {#each listing.data?.errors ?? [] as error (error)}<p class="error-text pad">{error}</p>{/each}
-          {#if all.length === 0}
-            <EmptyState icon={Puzzle} title={t("pluginsPage.none")} text={t("pluginsPage.noneHint")} />
-          {:else}
-            <table class="data-table">
-              <thead
-                ><tr
-                  ><th>{t("pluginUpdates.plugin")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th>{t("pluginsPage.version")}</th><th
-                    >{t("jobsPage.state")}</th
+          <table class="data-table">
+            <thead
+              ><tr
+                ><th>{t("pluginUpdates.plugin")}</th><th class="hide-narrow">{t("alerts.kind")}</th><th>{t("pluginsPage.version")}</th><th
+                  >{t("jobsPage.state")}</th
+                ></tr
+              ></thead
+            >
+            <tbody>
+              {#each shown as group (group.category)}
+                <tr class="category" onclick={() => toggleCategory(group.category)}
+                  ><th colspan="4" class="micro-label"
+                    ><button class="category-button" aria-expanded={!isFolded(group.category)}
+                      >{#if isFolded(group.category)}<ChevronRight size={14} />{:else}<ChevronDown size={14} />{/if}
+                      {categoryLabel(group.category)} <span class="category-count">{group.plugins.length}</span></button
+                    ></th
                   ></tr
-                ></thead
-              >
-              <tbody>
-                {#each shown as group (group.category)}
-                  <tr class="category" onclick={() => toggleCategory(group.category)}
-                    ><th colspan="4" class="micro-label"
-                      ><button class="category-button" aria-expanded={!isFolded(group.category)}
-                        >{#if isFolded(group.category)}<ChevronRight size={14} />{:else}<ChevronDown size={14} />{/if}
-                        {categoryLabel(group.category)} <span class="category-count">{group.plugins.length}</span></button
-                      ></th
-                    ></tr
-                  >
-                  {#each isFolded(group.category) ? [] : group.plugins as p (keyOf(p))}
-                    <tr class:selected={plugin && keyOf(p) === keyOf(plugin)} onclick={() => (picked = keyOf(p))}>
-                      <td>
-                        <button class="row-button" onclick={() => (picked = keyOf(p))}
-                          ><span class="plugin-icon"><PluginIcon icon={iconOf(p)} size={16} /></span>{p.name}</button
-                        >
-                        <span class="source" class:official={p.repository.official}>{sourceOf(p)}</span>
-                        {#if describe(p)}<p class="text-caption row-description">{describe(p)}</p>{/if}
-                      </td>
-                      <td class="hide-narrow">{kindOf(p)}</td>
-                      <td>{versionOf(p)}</td>
-                      <td>
-                        <span class="state"
-                          ><span class="status-dot" style:--tone={p.installed ? "var(--color-success)" : undefined}></span>{p.installed
-                            ? t("pluginsPage.isInstalled")
-                            : t("pluginsPage.notInstalled")}</span
-                        >
-                      </td>
-                    </tr>
-                  {/each}
-                {:else}
-                  <tr><td colspan="4" class="text-meta">{t("common.noMatches")}</td></tr>
+                >
+                {#each isFolded(group.category) ? [] : group.plugins as p (keyOf(p))}
+                  <tr class:selected={plugin && keyOf(p) === keyOf(plugin)} onclick={() => (picked = keyOf(p))}>
+                    <td>
+                      <button class="row-button" onclick={() => (picked = keyOf(p))}
+                        ><span class="plugin-icon"><PluginIcon icon={iconOf(p)} size={16} /></span>{p.name}</button
+                      >
+                      <span class="source" class:official={p.repository.official}>{sourceOf(p)}</span>
+                      {#if describe(p)}<p class="text-caption row-description">{describe(p)}</p>{/if}
+                    </td>
+                    <td class="hide-narrow">{kindOf(p)}</td>
+                    <td>{versionOf(p)}</td>
+                    <td>
+                      <span class="state"
+                        ><span class="status-dot" style:--tone={p.installed ? "var(--color-success)" : undefined}></span>{p.installed
+                          ? t("pluginsPage.isInstalled")
+                          : t("pluginsPage.notInstalled")}</span
+                      >
+                    </td>
+                  </tr>
                 {/each}
-              </tbody>
-            </table>
-          {/if}
+              {:else}
+                <tr><td colspan="4" class="text-meta">{t("common.noMatches")}</td></tr>
+              {/each}
+            </tbody>
+          </table>
         {/if}
-      </div>
-    </section>
+      {/if}
+    </SettingsCard>
   </div>
 
   <div class="column">
     {#if plugin}
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading title"><PluginIcon icon={iconOf(plugin)} size={22} />{plugin.name}</h2>
-        </header>
+      {@const shownIcon = iconOf(plugin)}
+      <SettingsCard id="plugin" title={plugin.name}>
+        {#snippet icon()}<PluginIcon icon={shownIcon} size={20} />{/snippet}
         {#if describe(plugin)}<p>{describe(plugin)}</p>{/if}
         <dl>
           <dt class="micro-label">{t("pluginsPage.source")}</dt>
@@ -332,7 +324,7 @@
           {/if}
         </div>
         {#if plugin.installed && plugin.kind === "server"}<PluginSetup server={plugin.server} />{/if}
-      </section>
+      </SettingsCard>
     {/if}
   </div>
 </div>
@@ -420,12 +412,12 @@
     flex-direction: column;
     gap: 16px;
   }
-  .table-card {
-    min-width: 0;
+  .main > :global(.list) {
     min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+  }
+  /* The updates above it keep their height. */
+  .main > :global(:not(.list)) {
+    flex: none;
   }
   .column {
     flex: 1 1 0;
@@ -433,32 +425,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    flex-shrink: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar > div:first-child {
-    min-width: 0;
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .tools {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .scroll {
-    overflow-y: auto;
-    min-height: 0;
   }
   .data-table thead th {
     position: sticky;
@@ -515,11 +481,6 @@
     display: inline-flex;
     color: var(--color-text-muted);
   }
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
   .source {
     margin-left: 8px;
     padding: 1px 6px;
@@ -537,23 +498,8 @@
     align-items: center;
     gap: 8px;
   }
-  .details {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details p {
-    margin: 0;
-  }
   .row-description {
     margin: 2px 0 0;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
   }
   dl {
     display: grid;
@@ -579,7 +525,6 @@
       height: auto;
     }
     .main,
-    .table-card,
     .column {
       flex: none;
     }

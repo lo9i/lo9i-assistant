@@ -140,7 +140,7 @@
   }
   .rows {
     list-style: none;
-    margin: -12px 0 0;
+    margin: -4px 0 0;
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -194,6 +194,6 @@
   .footer {
     display: flex;
     justify-content: flex-end;
-    margin-top: -12px;
+    margin-top: -4px;
   }
 </style>

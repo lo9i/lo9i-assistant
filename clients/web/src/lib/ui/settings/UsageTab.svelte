@@ -5,6 +5,7 @@
   import { resource } from "$lib/daemon.svelte";
   import { formatDate, formatNumber, t, type Key } from "$lib/i18n.svelte";
   import { pageOf } from "$lib/paging";
+  import SettingsCard from "../Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import Pager from "$lib/ui/Pager.svelte";
   import SearchField from "$lib/ui/SearchField.svelte";
@@ -68,24 +69,18 @@
     {/each}
   </div>
   <TokenUsage {period} />
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("usagePage.title")}</h2>
-        <p class="text-meta">{today ? t("usagePage.hintToday") : t("usagePage.hint", { days })}</p>
+  <SettingsCard id="usage" title={t("usagePage.title")} sub={today ? t("usagePage.hintToday") : t("usagePage.hint", { days })} flush>
+    {#snippet status()}
+      <SearchField bind:value={query} label={t("usagePage.search")} />
+      <div class="tabs" role="radiogroup" aria-label={t("usagePage.show")}>
+        {#each FILTERS as f (f.id)}
+          <button role="radio" aria-checked={f.id === filter} class:active={f.id === filter} onclick={() => (filter = f.id)}>
+            {t(f.label)}
+          </button>
+        {/each}
       </div>
-      <div class="controls">
-        <SearchField bind:value={query} label={t("usagePage.search")} />
-        <div class="tabs" role="radiogroup" aria-label={t("usagePage.show")}>
-          {#each FILTERS as f (f.id)}
-            <button role="radio" aria-checked={f.id === filter} class:active={f.id === filter} onclick={() => (filter = f.id)}>
-              {t(f.label)}
-            </button>
-          {/each}
-        </div>
-        {#if rows}<span class="pill">{rows.length}</span>{/if}
-      </div>
-    </header>
+      {#if rows}<span class="pill">{rows.length}</span>{/if}
+    {/snippet}
     {#if report.error}
       <p class="error-text pad">{report.error}</p>
     {:else if rows?.length === 0 && query.trim()}
@@ -140,7 +135,7 @@
       </table>
       {#if rows.length > PAGE_SIZE}<Pager bind:page total={rows.length} size={PAGE_SIZE} />{/if}
     {/if}
-  </section>
+  </SettingsCard>
 </div>
 
 <style>
@@ -149,26 +144,6 @@
     flex-direction: column;
     gap: 24px;
     min-width: 0;
-  }
-  .table-card {
-    overflow: hidden;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
   }
   .pad {
     padding: 24px;
@@ -192,12 +167,5 @@
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  @media (max-width: 680px) {
-    .toolbar,
-    .controls {
-      flex-direction: column;
-      align-items: flex-start;
-    }
   }
 </style>

@@ -5,12 +5,15 @@
   import { t } from "$lib/i18n.svelte";
   import { matching, type MemoryItem } from "$lib/memory";
   import { pageOf } from "$lib/paging";
+  import SettingsCard from "../Card.svelte";
   import Confirm from "../Confirm.svelte";
   import Pager from "../Pager.svelte";
   import SearchField from "../SearchField.svelte";
 
   // Saved facts or past conversations: searched, edited in place and deleted after confirming.
   type Props = {
+    /** What its card is kept by. */
+    id: string;
     title: string;
     noun: string;
     items: MemoryItem[];
@@ -18,7 +21,7 @@
     onedit: (id: string, text: string) => Promise<void>;
     ondelete: (id: string) => Promise<void>;
   };
-  let { title, noun, items, Icon, onedit, ondelete }: Props = $props();
+  let { id, title, noun, items, Icon, onedit, ondelete }: Props = $props();
   const PAGE = 15;
   let query = $state("");
   let page = $state(0);
@@ -65,13 +68,13 @@
   }
 </script>
 
-<section class="list surface--glass">
-  <header>
-    <span class="icon"><Icon size={16} /></span>
-    <h3 class="micro-label">{title}</h3>
-    <span class="pill">{items.length}</span>
+<SettingsCard {id} {title}>
+  {#snippet icon()}<span class="icon"><Icon size={14} /></span>{/snippet}
+  {#snippet heading()}<span class="micro-label">{title}</span>{/snippet}
+  {#snippet status()}
     {#if items.length > PAGE}<SearchField bind:value={query} label={t("memory.search", { title: title.toLowerCase() })} />{/if}
-  </header>
+    <span class="pill">{items.length}</span>
+  {/snippet}
   {#if !items.length}
     <p class="text-caption">{t("memory.noneYet")}</p>
   {:else if !found.length}
@@ -112,7 +115,7 @@
     </ul>
     {#if found.length > PAGE}<Pager bind:page total={found.length} size={PAGE} />{/if}
   {/if}
-</section>
+</SettingsCard>
 
 {#if deleting}
   <Confirm
@@ -124,31 +127,15 @@
 {/if}
 
 <style>
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 20px;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
   .icon {
     display: grid;
     place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--color-brand) 18%, transparent);
     color: var(--color-brand);
-  }
-  h3 {
-    flex: 1;
-    margin: 0;
   }
   ul {
     display: flex;

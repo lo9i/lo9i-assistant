@@ -8,6 +8,7 @@ const daemon = vi.hoisted(() => ({ listeners: [] as { kinds: string[]; heard: (d
 const pending = { ending: "restart", waiting_for_runs: 1, can_take_back: true };
 
 vi.mock("$app/state", () => ({ updated: { check: async () => false } }));
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", async () => {
   const { fakeSystem } = await import("./system.fixtures");
   const announced = async () => {

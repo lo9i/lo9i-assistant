@@ -291,4 +291,17 @@ describe("<lo9i-card>", () => {
     inside(".toggle").click();
     expect(own().hasAttribute("collapsed")).toBe(true);
   });
+
+  it("tells whoever keeps it that it was collapsed, and follows the attribute they set", () => {
+    document.body.innerHTML = `<lo9i-card heading="Alone" collapsed>Body</lo9i-card>`;
+    const card = document.querySelector("lo9i-card") as HTMLElement;
+    const body = card.shadowRoot?.querySelector(".body") as HTMLElement;
+    const told: boolean[] = [];
+    card.addEventListener("collapsechange", (e) => told.push((e as CustomEvent<boolean>).detail));
+    expect(body.hidden).toBe(true);
+    card.removeAttribute("collapsed");
+    expect(body.hidden).toBe(false);
+    (card.shadowRoot?.querySelector(".toggle") as HTMLButtonElement).click();
+    expect(told).toEqual([true]);
+  });
 });

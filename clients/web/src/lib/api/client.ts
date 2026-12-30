@@ -1238,6 +1238,20 @@ function page(plugin: string): string {
   return `/pages/${encodeURIComponent(plugin)}`;
 }
 
+/** Which of Settings' cards are collapsed to their title bar. */
+export class SettingsCardsGroup {
+  constructor(private readonly transport: Transport) {}
+
+  /** Their ids. */
+  async collapsed(): Promise<string[]> {
+    return (await this.transport.request<Schemas["SettingsCards"]>("GET", "/settings/cards")).collapsed;
+  }
+
+  async collapse(card: string, collapsed: boolean): Promise<void> {
+    await this.transport.request("PUT", `/settings/cards/${encodeURIComponent(card)}`, { collapsed });
+  }
+}
+
 export class RunsGroup {
   constructor(private readonly transport: Transport) {}
 
@@ -1721,6 +1735,7 @@ export class DaemonClient {
   readonly subagents: SubagentsGroup;
   readonly pageQuestions: PageQuestionsGroup;
   readonly pageCards: PageCardsGroup;
+  readonly settingsCards: SettingsCardsGroup;
   readonly runs: RunsGroup;
   readonly repositories: RepositoriesGroup;
   readonly skills: SkillsGroup;
@@ -1769,6 +1784,7 @@ export class DaemonClient {
     this.subagents = new SubagentsGroup(transport);
     this.pageQuestions = new PageQuestionsGroup(transport);
     this.pageCards = new PageCardsGroup(transport);
+    this.settingsCards = new SettingsCardsGroup(transport);
     this.runs = new RunsGroup(transport);
     this.repositories = new RepositoriesGroup(transport);
     this.skills = new SkillsGroup(transport);

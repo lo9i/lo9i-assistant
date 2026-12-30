@@ -12,6 +12,7 @@
   import { addPasskey, forgetPasskey, passkeysWork, Prepared } from "$lib/passkeys";
   import Confirm from "$lib/ui/Confirm.svelte";
   import { clientLabel, conversationLabel } from "$lib/sessions";
+  import SettingsCard from "../Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
 
   const { client, notices } = useDaemon();
@@ -97,74 +98,64 @@
 </script>
 
 <div class="screen">
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("devices.title")}</h2>
-        <p class="text-meta">{t("devices.hint")}</p>
-      </div>
-      <div class="actions">
-        {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
-        <button class="btn btn--primary btn--sm" aria-label={t("devices.pairBrowser")} onclick={pair}>
-          <Link size={16} /><span class="hide-narrow">{t("devices.pairBrowser")}</span>
-        </button>
-      </div>
-    </header>
-    <div class="scroll">
-      {#if devices.error}
-        <p class="error-text pad">{devices.error}</p>
-      {:else if devices.data?.length === 0}
-        <EmptyState icon={Laptop} title={t("devices.none")} text={t("devices.noneHint")} />
-      {:else if devices.data && device}
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{t("devices.browserColumn")}</th>
-              <th>{t("devices.sessions")}</th>
-              <th>{t("devices.lastUsed")}</th>
-              <th class="hide-narrow">{t("devices.passkeys")}</th>
-              <th class="hide-narrow">{t("devices.from")}</th>
-              <th class="hide-narrow">{t("devices.paired")}</th>
+  <SettingsCard id="devices" title={t("devices.title")} sub={t("devices.hint")} flush scrolls>
+    {#snippet status()}
+      {#if devices.data}<span class="pill">{devices.data.length}</span>{/if}
+      <button class="btn btn--primary btn--sm" aria-label={t("devices.pairBrowser")} onclick={pair}>
+        <Link size={16} /><span class="hide-narrow">{t("devices.pairBrowser")}</span>
+      </button>
+    {/snippet}
+    {#if devices.error}
+      <p class="error-text pad">{devices.error}</p>
+    {:else if devices.data?.length === 0}
+      <EmptyState icon={Laptop} title={t("devices.none")} text={t("devices.noneHint")} />
+    {:else if devices.data && device}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{t("devices.browserColumn")}</th>
+            <th>{t("devices.sessions")}</th>
+            <th>{t("devices.lastUsed")}</th>
+            <th class="hide-narrow">{t("devices.passkeys")}</th>
+            <th class="hide-narrow">{t("devices.from")}</th>
+            <th class="hide-narrow">{t("devices.paired")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each devices.data as d (d.id)}
+            <tr class:selected={d.id === device.id} onclick={() => (picked = d.id)}>
+              <td>
+                <button class="row-button" onclick={() => (picked = d.id)}>{d.name}</button>
+                {#if isMe(d)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
+              </td>
+              <td class="text-label">{sessionCount(d) || "—"}</td>
+              <td class="text-label">{when(d.last_used_at)}</td>
+              <td class="text-label hide-narrow">{passkeysOf(d).length || "—"}</td>
+              <td class="text-label hide-narrow">{d.last_ip || "—"}</td>
+              <td class="text-label hide-narrow">{when(d.created_at)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {#each devices.data as d (d.id)}
-              <tr class:selected={d.id === device.id} onclick={() => (picked = d.id)}>
-                <td>
-                  <button class="row-button" onclick={() => (picked = d.id)}>{d.name}</button>
-                  {#if isMe(d)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
-                </td>
-                <td class="text-label">{sessionCount(d) || "—"}</td>
-                <td class="text-label">{when(d.last_used_at)}</td>
-                <td class="text-label hide-narrow">{passkeysOf(d).length || "—"}</td>
-                <td class="text-label hide-narrow">{d.last_ip || "—"}</td>
-                <td class="text-label hide-narrow">{when(d.created_at)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      {/if}
-    </div>
-  </section>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+  </SettingsCard>
 
   <div class="column">
     {#if code}
-      <section class="details pairing surface--glass">
-        <header>
-          <h2 class="text-heading">{t("devices.code")}</h2>
+      <SettingsCard id="pairing-code" class="pairing" title={t("devices.code")}>
+        {#snippet status()}
           <button class="btn btn--ghost btn--sm" onclick={() => (code = null)}>{t("secret.hide")}</button>
-        </header>
+        {/snippet}
         <p>{t("devices.codeHint")}</p>
         <code class="code">{code.code}</code>
         <p class="text-caption">{t("devices.codeOnce", { until: when(code.expires_at) })}</p>
-      </section>
+      </SettingsCard>
     {/if}
     {#if device}
-      <section class="details surface--glass">
-        <header>
-          <h2 class="text-heading">{device.name}</h2>
+      <SettingsCard id="device" title={device.name}>
+        {#snippet status()}
           {#if isMe(device)}<span class="pill pill--accent">{t("devices.thisBrowser")}</span>{/if}
-        </header>
+        {/snippet}
         <dl>
           <dt class="micro-label">{t("devices.lastUsed")}</dt>
           <dd>{when(device.last_used_at)}</dd>
@@ -225,9 +216,9 @@
         <button class="btn btn--danger btn--sm revoke" onclick={() => (revoking = device)}>
           {isMe(device) ? t("devices.logOut") : t("devices.revoke")}
         </button>
-      </section>
+      </SettingsCard>
     {:else if !code}
-      <section class="details surface--glass">
+      <section class="surface--glass">
         <EmptyState icon={KeyRound} title={t("devices.noneSelected")} text={t("devices.noneSelectedHint")} />
       </section>
     {/if}
@@ -272,13 +263,9 @@
     height: calc(100dvh - var(--top-bar-height) - 96px);
   }
   /* The table takes three quarters of the width, the device the rest. */
-  .table-card {
+  .screen > :global(lo9i-card) {
     flex: 3 1 0;
-    min-width: 0;
     max-height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
   }
   .column {
     flex: 1 1 0;
@@ -286,27 +273,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    min-height: 0;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .scroll {
-    overflow-y: auto;
     min-height: 0;
   }
   .data-table thead th {
@@ -336,22 +302,6 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .details {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 20px;
-  }
-  .details header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .details p {
-    margin: 0;
-  }
   dl {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -377,6 +327,10 @@
   .sessions h3 {
     margin: 0 0 2px;
   }
+  .sessions p,
+  .passkeys p {
+    margin: 0;
+  }
   .revoke {
     align-self: flex-start;
   }
@@ -401,7 +355,7 @@
     align-self: flex-start;
     margin-top: 4px;
   }
-  .pairing {
+  .column > :global(.pairing) {
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
     border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
@@ -417,7 +371,7 @@
       align-items: stretch;
       height: auto;
     }
-    .table-card,
+    .screen > :global(lo9i-card),
     .column {
       flex: none;
     }

@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { ConversationsGroup, FilesGroup, FoldersGroup, JobsGroup, NotificationsGroup, SystemGroup, UsageGroup } from "./client";
+import {
+  ConversationsGroup,
+  FilesGroup,
+  FoldersGroup,
+  JobsGroup,
+  NotificationsGroup,
+  SettingsCardsGroup,
+  SystemGroup,
+  UsageGroup,
+} from "./client";
 import { ApiError } from "./errors";
 import type { Transport } from "./transport";
 
@@ -92,6 +101,20 @@ describe("FoldersGroup", () => {
     expect(request.mock.calls).toEqual([
       ["GET", "/settings/folder-deleting"],
       ["PUT", "/settings/folder-deleting", { enabled: true }],
+    ]);
+  });
+});
+
+describe("SettingsCardsGroup", () => {
+  it("reads which cards are collapsed and changes one", async () => {
+    const { transport, request } = recording();
+    request.mockResolvedValue({ collapsed: ["model"] });
+    const cards = new SettingsCardsGroup(transport);
+    expect(await cards.collapsed()).toEqual(["model"]);
+    await cards.collapse("web-search", true);
+    expect(request.mock.calls).toEqual([
+      ["GET", "/settings/cards"],
+      ["PUT", "/settings/cards/web-search", { collapsed: true }],
     ]);
   });
 });

@@ -163,6 +163,7 @@
   {:else}
     <div class="lists">
       <MemoryList
+        id="saved-facts"
         title={t("memoryPage.facts")}
         noun={t("memoryPage.fact")}
         items={factItems}

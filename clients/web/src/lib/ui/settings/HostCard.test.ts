@@ -4,6 +4,7 @@ import HostCard from "./HostCard.svelte";
 import { host, update } from "./system.fixtures";
 
 // Each resource is what its loader asks the client for.
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", async () => {
   const { fakeSystem } = await import("./system.fixtures");
   return {

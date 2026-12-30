@@ -37,6 +37,8 @@ _CHANGE_EVENTS = {
     "jobs": "jobs",
     "threads": "threads",
     "settings": "settings",
+    # Which of Settings' cards are collapsed (core/settings_cards.py): no setting, so nothing else reads again.
+    "settings_cards": "settings_cards",
     "conversations": "conversations",
     "anonymous_conversations": "conversations",
     # Each conversation's latest running summary (core/conversation/summaries.py), which routing embeds.

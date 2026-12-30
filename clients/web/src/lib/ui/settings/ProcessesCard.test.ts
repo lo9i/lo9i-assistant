@@ -30,15 +30,18 @@ const tree = {
   ],
 };
 
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", () => ({
   useDaemon: () => ({ client: {}, hub: { on: () => () => {} }, notices: {} }),
   resource: () => ({ data: tree }),
 }));
 
 describe("ProcessesCard", () => {
-  it("lists the daemon, what it started and the coding agents with what lo9i knows of each", () => {
+  it("lists the daemon and the coding agents with what lo9i knows of each, what they started folded", () => {
     const { body } = render(ProcessesCard);
-    for (const text of ["lo9i daemon", "weather", "plugin", "Claude Code", "t1 · Fix the tests", "1 h"]) {
+    expect(body).toContain('aria-label="Show what it started"');
+    expect(body).not.toContain("weather");
+    for (const text of ["lo9i daemon", "Claude Code", "coding agent", "t1 · Fix the tests", "1 h"]) {
       expect(body).toContain(text);
     }
     expect(body).toContain("3 processes");
@@ -50,9 +53,9 @@ describe("ProcessesCard", () => {
     expect(body).not.toContain(">Command<");
   });
 
-  it("offers Kill on every row but the daemon's, without asking yet", () => {
+  it("offers Kill on every row shown but the daemon's, without asking yet", () => {
     const { body } = render(ProcessesCard);
-    expect(body.match(/>Kill</g)?.length).toBe(2);
+    expect(body.match(/>Kill</g)?.length).toBe(1);
     expect(body).not.toContain("Kill it?");
     expect(body).not.toContain("btn--danger");
   });

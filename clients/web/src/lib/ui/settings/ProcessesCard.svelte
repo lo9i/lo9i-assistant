@@ -152,7 +152,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
     column-gap: 16px;
-    margin-top: -12px;
     font-size: var(--font-size-sm);
   }
   .row {

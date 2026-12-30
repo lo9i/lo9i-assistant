@@ -21,8 +21,23 @@ const tree = vi.hoisted(() => ({
       running_seconds: 10,
       killable: false,
     },
+    {
+      pid: 101,
+      parent: 100,
+      depth: 1,
+      kind: "plugin",
+      label: "weather",
+      detail: "",
+      command: "uv run server.py",
+      cpu_percent: 0,
+      rss: 1024,
+      started_at: 1,
+      running_seconds: 10,
+      killable: true,
+    },
   ],
 }));
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", () => ({
   useDaemon: () => ({ client: {}, hub: { on: () => () => {} }, notices: {} }),
   resource: () => ({ data: tree, refresh: () => {} }),
@@ -38,6 +53,17 @@ afterEach(() => {
 function tooltip(): HTMLElement | null {
   return document.querySelector<HTMLElement>("[role=tooltip]");
 }
+
+describe("ProcessesCard's rows", () => {
+  it("show what a process started once it's unfolded, with its Kill", () => {
+    card = mount(ProcessesCard, { target: document.body });
+    expect(document.body.textContent).not.toContain("weather");
+    document.querySelector<HTMLButtonElement>("button.fold")!.click();
+    flushSync();
+    expect(document.body.textContent).toContain("weather");
+    expect(document.body.textContent).toContain("Kill");
+  });
+});
 
 describe("ProcessesCard's command tooltip", () => {
   it("shows the whole command while the row is pointed at, anywhere on it, and goes away after", () => {

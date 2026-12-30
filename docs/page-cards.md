@@ -58,7 +58,9 @@ The order in the page is the layout it comes with. A card the user never placed 
 and one that isn't there now (an empty list) keeps its place for when it comes back.
 
 A `<lo9i-card>` outside a grid only collapses. With a `key` of its own that's kept as a layout; without one it lasts while the
-page is open.
+page is open, or is kept by whoever sets its `collapsed` attribute and hears its `collapsechange` event (`detail`: whether
+it's collapsed now), as the app does for Settings' cards (`clients/web/src/lib/ui/Card.svelte`). There, with `scrolls`, its
+content scrolls under the title bar when the page limits the card's height.
 
 ## What the user gets
 

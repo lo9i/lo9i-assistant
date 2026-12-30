@@ -5,6 +5,7 @@ import PromptCard from "./PromptCard.svelte";
 
 const loaded = vi.hoisted(() => ({ data: [] as PromptSection[] }));
 
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", () => ({
   useDaemon: () => ({ client: {}, notices: {} }),
   resource: () => loaded,

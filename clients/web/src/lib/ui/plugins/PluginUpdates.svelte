@@ -4,6 +4,7 @@
   import { type Plugin, keyOf, kindOf } from "$lib/plugins";
   import type { UpdateStep } from "$lib/pluginUpdates";
   import { t } from "$lib/i18n.svelte";
+  import SettingsCard from "../Card.svelte";
 
   // Installed plugins with a newer version in the extras: update the ones picked, or all of them. `steps` is
   // each row's progress while they update (updateEach), shown in a column of its own.
@@ -37,22 +38,16 @@
   }
 </script>
 
-<section class="table-card surface--glass updates">
-  <header class="toolbar">
-    <div>
-      <h2 class="text-heading">{t("host.updates")}</h2>
-      <p class="text-meta">{t("pluginUpdates.hint")}</p>
-    </div>
-    <div class="tools">
-      <span class="pill">{plugins.length}</span>
-      <button class="btn btn--neutral btn--sm" disabled={busy || !picked.length || all} onclick={() => onupdate(picked)}
-        >{t("pluginUpdates.selected", { count: picked.length })}</button
-      >
-      <button class="btn btn--primary btn--sm" disabled={busy} onclick={() => onupdate(plugins)}
-        ><RefreshCw size={14} />{t("pluginUpdates.all")}</button
-      >
-    </div>
-  </header>
+<SettingsCard id="plugin-updates" title={t("host.updates")} sub={t("pluginUpdates.hint")} flush>
+  {#snippet status()}
+    <span class="pill">{plugins.length}</span>
+    <button class="btn btn--neutral btn--sm" disabled={busy || !picked.length || all} onclick={() => onupdate(picked)}
+      >{t("pluginUpdates.selected", { count: picked.length })}</button
+    >
+    <button class="btn btn--primary btn--sm" disabled={busy} onclick={() => onupdate(plugins)}
+      ><RefreshCw size={14} />{t("pluginUpdates.all")}</button
+    >
+  {/snippet}
   <table class="data-table">
     <thead>
       <tr>
@@ -107,31 +102,9 @@
       {/each}
     </tbody>
   </table>
-</section>
+</SettingsCard>
 
 <style>
-  .updates {
-    flex: none;
-    overflow: hidden;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 16px 24px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
   .check {
     width: 36px;
   }

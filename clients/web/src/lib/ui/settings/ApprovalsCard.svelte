@@ -64,7 +64,6 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr) auto auto;
     column-gap: 16px;
-    margin-top: -12px;
     font-size: var(--font-size-sm);
   }
   .row {

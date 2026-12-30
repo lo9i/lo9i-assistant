@@ -8,6 +8,7 @@
   import { ALL, DEFAULT_LINES, LINES, applyLogEvent, fileSize, levelLabel, logLine, tone } from "$lib/logs";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
+  import SettingsCard from "$lib/ui/Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import Toggle from "$lib/ui/Toggle.svelte";
   import TopBar from "$lib/ui/TopBar.svelte";
@@ -85,6 +86,15 @@
   }
 
   const fileName = $derived(shown?.file_name ?? options.data?.files.find((f) => f.name === file)?.file_name ?? `${file}.log`);
+  const about = $derived(
+    [
+      options.data?.files.find((f) => f.name === file)?.description,
+      level !== ALL && t("logsPage.atLevel", { level: levelLabel(level).toLowerCase() }),
+      follow && t("logsPage.following"),
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
 </script>
 
 {#snippet row(label: string, values: { id: string; label: string }[], current: string, pick: (id: string) => void)}
@@ -105,7 +115,7 @@
 
 <div class="shell">
   <SettingsTabs active="logs" />
-  <section class="filters surface--glass" aria-label={t("logsPage.filters")}>
+  <SettingsCard id="log-filters" title={t("logsPage.filters")}>
     {#if options.error}
       <p class="error-text">{options.error}</p>
     {:else if options.data}
@@ -135,31 +145,22 @@
         (id) => (lines = Number(id)),
       )}
     {/if}
-  </section>
+  </SettingsCard>
 
-  <section class="log surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="file">{fileName}</h2>
-        <p class="text-meta">
-          {options.data?.files.find((f) => f.name === file)?.description ?? ""}
-          {#if level !== ALL}{t("logsPage.atLevel", { level: levelLabel(level).toLowerCase() })}{/if}
-          {#if follow}{t("logsPage.following")}{/if}
-        </p>
-      </div>
-      <div class="actions">
-        {#if shown}<span class="pill" title={shown.path}>{shown.size === null ? t("logsPage.journal") : fileSize(shown.size)}</span>{/if}
-        {#if options.data}<LogLevelSelect levels={options.data.levels} />{/if}
-        <label class="follow">
-          <span class="micro-label">{t("logsPage.autoRefresh")}</span>
-          <Toggle checked={follow} label={t("logsPage.autoRefreshLabel")} onchange={(on) => (follow = on)} />
-        </label>
-        <button class="btn btn--outline btn--sm" onclick={() => refreshes++} disabled={loading} title={t("logsPage.reload")}>
-          <RefreshCw size={16} />
-          <span class="hide-narrow">{t("common.refresh")}</span>
-        </button>
-      </div>
-    </header>
+  <SettingsCard id="log" title={fileName} sub={about} flush>
+    {#snippet heading()}<span class="file">{fileName}</span>{/snippet}
+    {#snippet status()}
+      {#if shown}<span class="pill" title={shown.path}>{shown.size === null ? t("logsPage.journal") : fileSize(shown.size)}</span>{/if}
+      {#if options.data}<LogLevelSelect levels={options.data.levels} />{/if}
+      <label class="follow">
+        <span class="micro-label">{t("logsPage.autoRefresh")}</span>
+        <Toggle checked={follow} label={t("logsPage.autoRefreshLabel")} onchange={(on) => (follow = on)} />
+      </label>
+      <button class="btn btn--outline btn--sm" onclick={() => refreshes++} disabled={loading} title={t("logsPage.reload")}>
+        <RefreshCw size={16} />
+        <span class="hide-narrow">{t("common.refresh")}</span>
+      </button>
+    {/snippet}
     {#if error}
       <p class="error-text pad">{error}</p>
     {:else if entries.length === 0 && !loading}
@@ -171,7 +172,7 @@
         {/each}
       </div>
     {/if}
-  </section>
+  </SettingsCard>
 </div>
 
 <style>
@@ -183,23 +184,11 @@
     max-width: 1600px;
     margin: 0 auto;
   }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
   .follow {
     display: flex;
     align-items: center;
     gap: 8px;
     cursor: pointer;
-  }
-  .filters {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 24px;
   }
   .filter {
     display: flex;
@@ -214,28 +203,8 @@
   .filter .tabs {
     flex-wrap: wrap;
   }
-  .log {
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
   .file {
-    margin: 0;
     font-family: var(--font-mono);
-    font-size: var(--font-size-md);
-    font-weight: 600;
   }
   .pad {
     padding: 24px;
@@ -268,12 +237,6 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 8px;
-    }
-    .toolbar {
-      padding: 12px 16px;
-    }
-    .filters {
-      padding: 12px 16px;
     }
     .line {
       padding: 1px 16px;

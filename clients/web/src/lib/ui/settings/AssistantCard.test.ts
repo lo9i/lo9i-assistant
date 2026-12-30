@@ -4,6 +4,7 @@ import AssistantCard from "./AssistantCard.svelte";
 
 const loaded = vi.hoisted(() => ({ host: {} as Record<string, string> }));
 // Each resource is what its loader asks the client for.
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", async () => {
   const { fakeSystem } = await import("./system.fixtures");
   return {

@@ -1,7 +1,9 @@
 import UserRound from "@lucide/svelte/icons/user-round";
 import { render } from "svelte/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ProfileSection from "./ProfileSection.svelte";
+
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 
 const section = { name: "goals", items: ["run a marathon"], Icon: UserRound, onsave: async () => {} };
 
@@ -16,7 +18,7 @@ describe("ProfileSection", () => {
 
   it("marks where a section dragged over it would go, and the one being dragged", () => {
     const { body } = render(ProfileSection, { props: { ...section, ongrab: () => {}, drop: "after", lifted: true } });
-    expect(body).toMatch(/class="section surface--glass[^"]*lifted/);
-    expect(body).toMatch(/class="section surface--glass[^"]*drop-after/);
+    expect(body).toMatch(/class="section[^"]*lifted/);
+    expect(body).toMatch(/class="section[^"]*drop-after/);
   });
 });

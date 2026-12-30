@@ -3866,6 +3866,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings Cards */
+        get: operations["settings_cards_settings_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/cards/{card}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Collapse Settings Card */
+        put: operations["collapse_settings_card_settings_cards__card__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/work-conversations": {
         parameters: {
             query?: never;
@@ -8317,6 +8351,19 @@ export interface components {
             values: {
                 [key: string]: string;
             };
+        };
+        /** SettingsCardChange */
+        SettingsCardChange: {
+            /** Collapsed */
+            collapsed: boolean;
+        };
+        /**
+         * SettingsCards
+         * @description The collapsed cards' ids; every other card is expanded.
+         */
+        SettingsCards: {
+            /** Collapsed */
+            collapsed: string[];
         };
         /** SetupCheck */
         SetupCheck: {
@@ -16237,6 +16284,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageCards"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_cards_settings_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsCards"];
+                };
+            };
+        };
+    };
+    collapse_settings_card_settings_cards__card__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsCardChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsCards"];
                 };
             };
             /** @description Validation Error */

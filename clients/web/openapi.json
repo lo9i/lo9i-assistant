@@ -9093,6 +9093,74 @@
         }
       }
     },
+    "/settings/cards": {
+      "get": {
+        "summary": "Settings Cards",
+        "operationId": "settings_cards_settings_cards_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsCards"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settings/cards/{card}": {
+      "put": {
+        "summary": "Collapse Settings Card",
+        "operationId": "collapse_settings_card_settings_cards__card__put",
+        "parameters": [
+          {
+            "name": "card",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+              "title": "Card"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsCardChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsCards"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/work-conversations": {
       "get": {
         "summary": "Work Conversation",
@@ -17863,6 +17931,36 @@
           "name"
         ],
         "title": "ServerValuesBody"
+      },
+      "SettingsCardChange": {
+        "properties": {
+          "collapsed": {
+            "type": "boolean",
+            "title": "Collapsed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collapsed"
+        ],
+        "title": "SettingsCardChange"
+      },
+      "SettingsCards": {
+        "properties": {
+          "collapsed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Collapsed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collapsed"
+        ],
+        "title": "SettingsCards",
+        "description": "The collapsed cards' ids; every other card is expanded."
       },
       "SetupCheck": {
         "properties": {

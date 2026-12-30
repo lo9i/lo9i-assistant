@@ -16,7 +16,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex: 0 1 280px;
+    /* A width rather than a flex basis, which a toolbar that wraps doesn't count. */
+    flex: 0 1 auto;
+    width: 280px;
+    min-width: 0;
     padding: 0 16px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);

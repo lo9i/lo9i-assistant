@@ -7,6 +7,7 @@
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { formatDate, t } from "$lib/i18n.svelte";
   import { clientLabel, conversationLabel, deviceLabel } from "$lib/sessions";
+  import SettingsCard from "../Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
 
   const { client } = useDaemon();
@@ -16,14 +17,10 @@
   const ICONS = { web: Globe, cli: SquareTerminal };
 </script>
 
-<section class="surface--glass card">
-  <header class="toolbar">
-    <div>
-      <h2 class="text-heading">{t("sessionsPage.title")}</h2>
-      <p class="text-meta">{t("sessionsPage.hint")}</p>
-    </div>
+<SettingsCard id="clients" title={t("sessionsPage.title")} sub={t("sessionsPage.hint")} flush>
+  {#snippet status()}
     {#if clients.data}<span class="pill">{clients.data.length}</span>{/if}
-  </header>
+  {/snippet}
   {#if clients.error}
     <p class="error-text pad">{clients.error}</p>
   {:else if clients.data?.length === 0}
@@ -68,24 +65,9 @@
       </tbody>
     </table>
   {/if}
-</section>
+</SettingsCard>
 
 <style>
-  .card {
-    overflow: hidden;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-  }
   .client {
     display: inline-flex;
     align-items: center;

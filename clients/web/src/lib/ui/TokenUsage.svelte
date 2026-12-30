@@ -3,6 +3,7 @@
   import type { TokenReport, TokenRow } from "$lib/api/types";
   import { resource } from "$lib/daemon.svelte";
   import { formatNumber, t, type Key } from "$lib/i18n.svelte";
+  import SettingsCard from "./Card.svelte";
   import EmptyState from "./EmptyState.svelte";
   import TokenLine from "./TokenLine.svelte";
   import TokenBars from "./TokenBars.svelte";
@@ -52,6 +53,11 @@
     const found = GROUPS.find((g) => g.id === group);
     return found ? t(found.column) : "";
   });
+  const hint = $derived.by(() => {
+    if (group === "by_tool") return t("tokens.byToolHint");
+    if (group === "by_skill") return t("tokens.bySkillHint");
+    return today ? t("tokens.hintToday") : t("tokens.hint", { days });
+  });
   // Tools' share of a call can't be priced: which cache price applied to it isn't known.
   const priced = $derived(group !== "by_tool");
 
@@ -96,7 +102,7 @@
       <span class="tile-head"><Activity size={15} class="tile-icon" aria-hidden="true" />{t("tokens.modelCalls")}</span>
       <div class="tile-body">
         <span class="big">{formatNumber(total.calls)}</span>
-        {#if !today}<div class="chart"><TokenBars points={callSeries} label={t("tokens.modelCallsPerDay")} /></div>{/if}
+        {#if !today}<div class="chart hide-narrow"><TokenBars points={callSeries} label={t("tokens.modelCallsPerDay")} /></div>{/if}
       </div>
       <span class="text-caption"
         >{report.data?.estimated_calls
@@ -110,7 +116,7 @@
       <span class="tile-head"><ArrowDownToLine size={15} class="tile-icon" aria-hidden="true" />{t("tokens.inputTokens")}</span>
       <div class="tile-body">
         <span class="big">{count(total.input_tokens)}</span>
-        {#if !today}<div class="chart"><TokenLine points={inputSeries} label={t("tokens.inputPerDay")} /></div>{/if}
+        {#if !today}<div class="chart hide-narrow"><TokenLine points={inputSeries} label={t("tokens.inputPerDay")} /></div>{/if}
       </div>
       <span class="text-caption">
         {t("tokens.fromCachePercent", {
@@ -123,7 +129,7 @@
       <div class="tile-body">
         <span class="big">{count(total.output_tokens)}</span>
         {#if !today}
-          <div class="chart"><TokenLine points={outputSeries} label={t("tokens.outputPerDay")} color={OUTPUT_COLOR} /></div>
+          <div class="chart hide-narrow"><TokenLine points={outputSeries} label={t("tokens.outputPerDay")} color={OUTPUT_COLOR} /></div>
         {/if}
       </div>
       <span class="text-caption">{t("tokens.outputHint")}</span>
@@ -132,26 +138,16 @@
       <span class="tile-head"><CircleDollarSign size={15} class="tile-icon" aria-hidden="true" />{t("tokens.cost")}</span>
       <div class="tile-body">
         <span class="big">{money(total.cost)}</span>
-        {#if !today}<div class="chart"><TokenLine points={costSeries} label={t("tokens.costPerDay")} color={COST_COLOR} /></div>{/if}
+        {#if !today}<div class="chart hide-narrow">
+            <TokenLine points={costSeries} label={t("tokens.costPerDay")} color={COST_COLOR} />
+          </div>{/if}
       </div>
       <span class="text-caption">{t("tokens.costHint")}</span>
     </div>
   </div>
 
-  <section class="table-card surface--glass">
-    <header class="toolbar">
-      <div>
-        <h2 class="text-heading">{t("tokens.title")}</h2>
-        <p class="text-meta">
-          {group === "by_tool"
-            ? t("tokens.byToolHint")
-            : group === "by_skill"
-              ? t("tokens.bySkillHint")
-              : today
-                ? t("tokens.hintToday")
-                : t("tokens.hint", { days })}
-        </p>
-      </div>
+  <SettingsCard id="tokens" title={t("tokens.title")} sub={hint} flush>
+    {#snippet status()}
       <div class="tabs" role="radiogroup" aria-label={t("tokens.groupBy")}>
         {#each GROUPS as g (g.id)}
           <button role="radio" aria-checked={g.id === group} class:active={g.id === group} onclick={() => (group = g.id)}
@@ -159,7 +155,7 @@
           >
         {/each}
       </div>
-    </header>
+    {/snippet}
     {#if rows.length === 0}
       <EmptyState
         icon={Coins}
@@ -192,12 +188,16 @@
         </tbody>
       </table>
     {/if}
-  </section>
+  </SettingsCard>
 {:else}
   <p class="text-meta">{t("common.loading")}</p>
 {/if}
 
 <style>
+  /* More ways to group than a narrow card fits go on another row. */
+  .tabs {
+    flex-wrap: wrap;
+  }
   .tiles {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -236,23 +236,6 @@
     flex: 0 1 45%;
     min-width: 60px;
     max-height: 40px;
-  }
-  .table-card {
-    overflow: hidden;
-  }
-  .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    padding: 16px 24px;
-    min-height: 66px;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-  }
-  .toolbar p {
-    margin: 4px 0 0;
-    max-width: 60ch;
   }
   .name {
     font-weight: 500;

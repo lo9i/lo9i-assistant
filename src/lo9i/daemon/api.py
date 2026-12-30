@@ -200,6 +200,7 @@ from lo9i.daemon.plugin_calls import add_plugin_call_routes
 from lo9i.daemon.plugin_notices import add_plugin_notice_routes
 from lo9i.daemon.processes import add_process_routes
 from lo9i.daemon.runs import Run, RunHub
+from lo9i.daemon.settings_cards import add_settings_card_routes
 from lo9i.daemon.shutdown import Ending
 from lo9i.daemon.sign_in import add_sign_in_routes
 from lo9i.daemon.voice_calls import VoiceCalls
@@ -870,6 +871,7 @@ def create_app(
     _add_voice_call_routes(app, service, voice_calls or VoiceCalls(service, hub))
     add_page_question_routes(app, service, hub, clients)
     add_page_card_routes(app, service)
+    add_settings_card_routes(app, service)
     add_work_conversation_routes(app, service, hub)
     add_plugin_notice_routes(app, service)
     add_plugin_call_routes(app, service)

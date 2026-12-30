@@ -50,6 +50,7 @@ from lo9i.core.agent.repositories import RepositoriesMixin
 from lo9i.core.agent.runs import RunsMixin
 from lo9i.core.agent.sandbox import SandboxMixin
 from lo9i.core.agent.security_audit import SecurityAuditMixin
+from lo9i.core.agent.settings_cards import SettingsCardsMixin
 from lo9i.core.agent.setup_check import SetupCheckMixin
 from lo9i.core.agent.sign_in_links import SignInLinksMixin
 from lo9i.core.agent.sign_ins import SignInsMixin
@@ -197,6 +198,7 @@ class AssistantService(
     VoiceCallsMixin,
     PageQuestionsMixin,
     PageCardsMixin,
+    SettingsCardsMixin,
     MessagingMixin,
     RunsMixin,
     LockingMixin,

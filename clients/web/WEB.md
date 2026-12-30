@@ -16,7 +16,8 @@ References: `src/routes/jobs/+page.svelte`, `src/lib/ui/settings/DevicesTab.svel
   it. A details column that needs room (messages, run history) gets `align-self: stretch`.
 - Left, three quarters of the width (`flex: 3 1 0`): a `table-card surface--glass` with a `toolbar`
   header (`text-heading` title, a `text-meta` line ending in "Click one to see it on the right.",
-  and a count `pill`), then a `scroll` area holding a `data-table` with a sticky header.
+  and a count `pill`), then a `scroll` area holding a `data-table` with a sticky header. In Settings' tabs this card and
+  those at the right are `Card.svelte` (below).
 - A list that grows without end (notifications, conversations) loads a page at a time as it's scrolled:
   `pagedResource` (`src/lib/daemon.svelte.ts`) with `ListEnd` after its items, its search done by the daemon, and the
   item picked read by its id when the list may not have loaded it.
@@ -61,7 +62,12 @@ new grid of cards uses them, and a new card feature goes in them, never in a pag
 drawn live instead of from its result (`src/lib/ui/home/HomeConversations.svelte`): the most recent conversations
 (`src/lib/homeConversations.ts`); removed, the editor of a new section offers it back.
 
-Settings-style forms (connecting a service, preferences) stay as cards in the settings page grid.
+Every card of Settings, its tabs with a page of their own included (About you, Plugins, MCP servers, Skills, Logs, Health),
+is `src/lib/ui/Card.svelte`: lo9i's card (`<lo9i-card>`) in a fixed place, which only collapses. It takes an `id` of its own,
+which never changes, since the daemon keeps by it whether it's collapsed (`src/lib/settingsCards.svelte.ts`); `title`, `sub`,
+an `icon`, and `status` for what goes at the right of the title bar; `flush` for a table, from edge to edge; and `scrolls`
+where the page limits its height and its list scrolls inside. A new one uses it, with no header, padding or surface of its
+own. Settings-style forms (connecting a service, preferences) are cards in the settings page grid.
 
 An icon button's tooltip is lo9i's own (`{@attach tooltip(...)}`, `src/lib/tooltip.ts`), never `title`, which shows late.
 The sidebar's say what each page is for (`nav.about` in the locales): a new page, or an app in the extras with a page

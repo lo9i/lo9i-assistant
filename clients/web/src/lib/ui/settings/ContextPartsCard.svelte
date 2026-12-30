@@ -109,9 +109,6 @@
 </SettingsCard>
 
 <style>
-  .reference {
-    margin: -8px 0 0;
-  }
   .reference.over {
     color: var(--color-danger);
   }

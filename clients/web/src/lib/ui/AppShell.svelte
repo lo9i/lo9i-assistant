@@ -28,6 +28,7 @@
   import { openConversation } from "$lib/ui/openConversation";
   import { OPEN_PAGE } from "$lib/ui/openNow.svelte";
   import { quickPanel } from "$lib/ui/quick/openPanel.svelte";
+  import { provideSettingsCards } from "$lib/settingsCards.svelte";
   import { sidebar } from "$lib/sidebar.svelte";
   import AboutYouDialog from "./aboutYou/AboutYouDialog.svelte";
   import ConnectionBanner from "./ConnectionBanner.svelte";
@@ -48,6 +49,7 @@
   const { chats, voice, text, hub, notices } = daemon;
   // svelte-ignore state_referenced_locally
   provideUpdates(daemon.client);
+  provideSettingsCards();
   const name = resource((client) => client.identity.name(), ["settings"]);
   // The language chosen in any app; until the daemon answers, the one this browser last had.
   const chosenLanguage = resource((client) => client.language.get(), ["settings"]);

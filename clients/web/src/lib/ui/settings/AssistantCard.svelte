@@ -95,6 +95,6 @@
     width: 200px;
   }
   .saved {
-    margin: -12px 0 0;
+    margin: -4px 0 0;
   }
 </style>

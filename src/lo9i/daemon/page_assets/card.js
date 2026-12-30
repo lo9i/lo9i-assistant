@@ -13,7 +13,8 @@
 // content and the actions stay the page's. In a plugin's page the layout is loaded and saved by the web app around it,
 // asked with messages, as a page's scripts can't call the daemon (daemon/pages.py); Home gives it and saves it itself.
 (() => {
-  if (customElements.get("lo9i-card")) return;
+  // Not in a browser (the web app's components rendered in a test), or defined already.
+  if (!globalThis.customElements || customElements.get("lo9i-card")) return;
   // The pages are served on the web app's port plus this (daemon/origins.py).
   const PAGES_PORT_OFFSET = 1;
   const LOAD = "lo9i:cards:load";
@@ -95,6 +96,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 :host { position: relative; display: block; min-width: 0; background: var(--surface-glass-bg); border: 1px solid var(--surface-glass-border); border-radius: var(--radius-lg, 16px); backdrop-filter: var(--surface-glass-blur); -webkit-backdrop-filter: var(--surface-glass-blur); box-shadow: var(--surface-glass-shadow); }
 :host([flush]) { overflow: hidden; }
 :host([hidden]) { display: none !important; }
+:host([waiting]) { visibility: hidden; }
+/* Where the page limits its height, its content scrolls under its title bar. */
+:host([scrolls]) { display: flex; flex-direction: column; }
+:host([scrolls]) section { display: flex; flex-direction: column; min-height: 0; }
+:host([scrolls]) header { flex: none; }
+:host([scrolls]) .body { min-height: 0; overflow-y: auto; }
+:host([scrolls]) .body ::slotted(*) { flex: none; }
 /* Over the whole page, the app's sidebar included; dialogs still open above it. */
 :host([maximized]) { position: fixed; inset: 12px; z-index: 60; overflow-y: auto; background: var(--surface-modal-bg); }
 /* The actions go under the title when they'd leave it less room than --card-title-room. */
@@ -363,9 +371,9 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
   // --- The card ---
 
   /** A card. In a <lo9i-cards>, which places it, it's named by its `name`; anywhere else it only collapses, kept with
-   * the layout of its `key` when it has one. */
+   * the layout of its `key` when it has one, else by whoever sets its `collapsed` and hears `collapsechange`. */
   class Card extends HTMLElement {
-    static observedAttributes = ["name", "heading", "columns", "full-screen", "maximized"];
+    static observedAttributes = ["name", "heading", "columns", "full-screen", "maximized", "collapsed"];
 
     constructor() {
       super();
@@ -454,7 +462,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       if (!this.isConnected) return;
       this.draw();
       // As the page's elements become cards, their grid isn't one yet: it finds them once it is.
-      if (name !== "heading") this.grid?.find?.();
+      if (name !== "heading" && name !== "collapsed") this.grid?.find?.();
     }
 
     /** Esc gives the page back, unless what has the focus took it or a dialog is open, which it closes. */
@@ -468,7 +476,7 @@ h2 { margin: 0; font-size: var(--font-size-md, 1rem); font-weight: 600; line-hei
       else if (this.layout) this.layout.keep([this.layout.key], { [this.layout.key]: { collapsed } });
       else {
         this.toggleAttribute("collapsed", collapsed);
-        this.draw();
+        this.dispatchEvent(new CustomEvent("collapsechange", { detail: collapsed }));
       }
     }
 

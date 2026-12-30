@@ -44,6 +44,7 @@ const approvals = [
   },
 ];
 
+vi.mock("$lib/settingsCards.svelte", () => ({ useSettingsCards: () => ({ collapsed: () => false, waiting: false }) }));
 vi.mock("$lib/daemon.svelte", () => ({
   useDaemon: () => ({ client: {}, chats: { inboxId: "u:inbox" }, notices: {} }),
   resource: () => ({ data: approvals }),
