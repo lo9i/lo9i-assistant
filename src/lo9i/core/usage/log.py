@@ -9,6 +9,7 @@ from typing import Protocol
 
 import aiosqlite
 
+from lo9i.core import reading
 from lo9i.core.usage import prices
 from lo9i.core.usage.tokens import Part
 
@@ -250,8 +251,7 @@ class UsageLog:
                    COALESCE(SUM(output_tokens), 0), (SELECT COUNT(*) FROM tool_calls WHERE thread_id = ?)
             FROM model_calls WHERE thread_id = ?
         """
-        async with self._conn.execute(query, (thread_id, thread_id)) as cursor:
-            row = await cursor.fetchone()
+        row = await reading.first_row(self._conn, query, (thread_id, thread_id))
         return ThreadUsage(*row) if row else ThreadUsage()
 
     async def spent(self, since: str = "", thread_id: str = "", job: str = "") -> float:
@@ -267,8 +267,7 @@ class UsageLog:
             SELECT model, SUM(input_tokens), SUM(cache_read_tokens), SUM(cache_write_tokens), SUM(output_tokens)
             FROM model_calls WHERE {" AND ".join(where)} GROUP BY model
         """
-        async with self._conn.execute(query, values) as cursor:
-            rows = await cursor.fetchall()
+        rows = await reading.rows(self._conn, query, values)
         return sum(prices.cost(model, *tokens) or 0.0 for model, *tokens in rows)
 
     async def _token_rows(self, column: str, since: str) -> list[TokenRow]:
@@ -278,8 +277,7 @@ class UsageLog:
                    SUM(cache_write_tokens), SUM(output_tokens)
             FROM model_calls WHERE at >= ? GROUP BY {column}, model
         """
-        async with self._conn.execute(query, (since,)) as cursor:
-            rows = await cursor.fetchall()
+        rows = await reading.rows(self._conn, query, (since,))
         merged: dict[str, TokenRow] = {}
         for name, model, calls, tokens_in, read, write, tokens_out in rows:
             row = merged.setdefault(name or "", TokenRow(name or ""))
@@ -300,8 +298,7 @@ class UsageLog:
             WHERE c.at >= ? AND p.kind = 'tool' GROUP BY p.name
             ORDER BY SUM(p.input_tokens) + SUM(p.output_tokens) DESC, p.name
         """
-        async with self._conn.execute(query, (since,)) as cursor:
-            rows = await cursor.fetchall()
+        rows = await reading.rows(self._conn, query, (since,))
         return [
             TokenRow(name, calls=calls, input_tokens=tokens_in, output_tokens=tokens_out)
             for name, calls, tokens_in, tokens_out in rows
@@ -309,8 +306,7 @@ class UsageLog:
 
     async def _estimated_calls(self, since: str) -> int:
         query = "SELECT COUNT(*) FROM model_calls WHERE at >= ? AND estimated = 1"
-        async with self._conn.execute(query, (since,)) as cursor:
-            row = await cursor.fetchone()
+        row = await reading.first_row(self._conn, query, (since,))
         return int(row[0]) if row else 0
 
     async def report(self, days: int, since: datetime | None = None) -> UsageReport:
@@ -325,8 +321,7 @@ class UsageLog:
             SELECT {column}, COUNT(*), SUM(status = 'error'), SUM(status = 'denied'), AVG(duration_ms), MAX(at)
             FROM tool_calls WHERE {where} GROUP BY {column} ORDER BY COUNT(*) DESC, {column}
         """
-        async with self._conn.execute(query, (since,)) as cursor:
-            rows = await cursor.fetchall()
+        rows = await reading.rows(self._conn, query, (since,))
         return [
             ToolUsage(name, calls, errors, denied, round(avg), last) for name, calls, errors, denied, avg, last in rows
         ]

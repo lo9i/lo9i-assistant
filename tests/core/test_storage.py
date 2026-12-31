@@ -1,14 +1,20 @@
 """The Store's batches read, then write, while other connections write to the same file: a batch takes the write
-lock before it reads, so a write committed in between can't fail it, and a batch that fails writes nothing."""
+lock before it reads, so a write committed in between can't fail it, and a batch that fails writes nothing.
+The other connections' reads end before another task's write on them, so they can't fail it either."""
 
 import asyncio
+import sqlite3
+from collections.abc import Awaitable
+from typing import Any
 
 import aiosqlite
 import pytest
+from langchain_core.messages import HumanMessage
 from langgraph.store.base import PutOp
 
 from lo9i.core.bus import EventBus
 from lo9i.core.storage import open_storage
+from lo9i.core.usage.log import ToolCall
 
 # Long enough for a write on another connection that isn't held back to commit.
 _COMMITS_WITHIN = 0.5
@@ -56,3 +62,34 @@ async def test_a_batch_that_fails_after_writing_keeps_nothing_of_it(tmp_path, mo
             await store.abatch([PutOp(("notes", "u"), "n", {"text": "half"})])
         monkeypatch.undo()
         assert await store.aget(("notes", "u"), "n") is None
+
+
+async def _while_reading(path: str, conn: aiosqlite.Connection, read: Awaitable[Any], write: Awaitable[Any]) -> None:
+    """`read` and `write` from two tasks sharing `conn`, another connection committing between them. All three are
+    queued on `conn`'s thread at once (aiosqlite's `_execute`), so they always run in this order."""
+
+    def _commit_elsewhere() -> None:
+        other = sqlite3.connect(path, isolation_level=None)
+        other.execute("INSERT INTO store (prefix, key, value) VALUES ('elsewhere', 'k', '{}')")
+        other.close()
+
+    await asyncio.gather(read, conn._execute(_commit_elsewhere), write)
+
+
+async def test_a_usage_read_doesnt_fail_a_call_recorded_meanwhile(tmp_path):
+    path = str(tmp_path / "lo9i.db")
+    call = ToolCall("bash", None, "owner:1", "web", 5, "ok")
+    async with open_storage(path, EventBus()) as storage:
+        usage = storage.usage
+        await usage.record(call)
+        await _while_reading(path, usage._conn, usage.thread_usage("owner:1"), usage.record(call))
+        assert (await usage.thread_usage("owner:1")).tool_calls == 2
+
+
+async def test_a_search_doesnt_fail_a_conversation_removed_meanwhile(tmp_path):
+    path = str(tmp_path / "lo9i.db")
+    async with open_storage(path, EventBus()) as storage:
+        search = storage.search
+        await search.add("owner", "owner:1", [HumanMessage("dentist on Friday")])
+        await _while_reading(path, search._conn, search.threads_with("owner", "dentist"), search.remove("owner:1"))
+        assert await search.threads_with("owner", "dentist") == []

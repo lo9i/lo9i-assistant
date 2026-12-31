@@ -12,6 +12,7 @@ from typing import Any
 import aiosqlite
 from langgraph.store.base import BaseStore
 
+from lo9i.core import reading
 from lo9i.core.anonymous import is_anonymous
 from lo9i.core.approval_log import sources
 from lo9i.core.approval_log.records import (
@@ -134,10 +135,8 @@ class ApprovalLog:
     async def listed(self, limit: int = 50, status: str = "") -> list[Approval]:
         """The newest first, with `status` only when given."""
         where, args = ("WHERE status = ?", (status, limit)) if status else ("", (limit,))
-        cursor = await self._conn.execute(
-            f"SELECT {_COLUMNS} FROM approvals {where} ORDER BY created_at DESC, rowid DESC LIMIT ?", args
-        )
-        return [_from_row(tuple(row)) for row in await cursor.fetchall()]
+        sql = f"SELECT {_COLUMNS} FROM approvals {where} ORDER BY created_at DESC, rowid DESC LIMIT ?"
+        return [_from_row(tuple(row)) for row in await reading.rows(self._conn, sql, args)]
 
     async def until_written(self) -> None:
         """Returns once the writes started with the `_soon` methods are done."""
@@ -170,8 +169,7 @@ class ApprovalLog:
         return True
 
     async def _fetch(self, sql: str, args: tuple[Any, ...]) -> Any:
-        cursor = await self._conn.execute(sql, args)
-        return await cursor.fetchone()
+        return await reading.first_row(self._conn, sql, args)
 
     async def _keep_latest(self) -> None:
         await self._conn.execute(

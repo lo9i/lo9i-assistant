@@ -2,7 +2,8 @@
 
 Only the daemon opens the database, so a single file is enough. WAL mode lets the checkpointer,
 the store, the usage log, the message search index, the memory vectors and the approvals' record each keep their own
-connection.
+connection. All but the checkpointer's and the store's are read without a lock while other tasks write on them, so
+always with core/reading.py, which leaves no read open between two steps.
 """
 
 from collections.abc import AsyncIterator

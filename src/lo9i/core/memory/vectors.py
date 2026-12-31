@@ -10,6 +10,8 @@ from collections.abc import Iterable
 import aiosqlite
 import numpy as np
 
+from lo9i.core import reading
+
 # A memory by its kind ("fact", "episode", or "conversation") and its key.
 MemoryKey = tuple[str, str]
 
@@ -35,8 +37,7 @@ class MemoryVectors:
     async def indexed(self, user_id: str) -> dict[MemoryKey, str]:
         """Every memory with a vector, and the model that made it."""
         sql = "SELECT kind, key, model FROM memory_vectors WHERE user_id = ?"
-        async with self._conn.execute(sql, (user_id,)) as cursor:
-            return {(kind, key): model for kind, key, model in await cursor.fetchall()}
+        return {(kind, key): model for kind, key, model in await reading.rows(self._conn, sql, (user_id,))}
 
     async def put(self, user_id: str, model: str, vectors: Iterable[tuple[MemoryKey, list[float]]]) -> None:
         await self._conn.executemany(
@@ -60,8 +61,7 @@ class MemoryVectors:
         Compared in numpy rather than with a SQLite vector extension: Python builds often can't load
         extensions, and a few thousand vectors take about a millisecond."""
         sql = "SELECT key, embedding FROM memory_vectors WHERE user_id = ? AND kind = ? AND model = ?"
-        async with self._conn.execute(sql, (user_id, kind, model)) as cursor:
-            rows = list(await cursor.fetchall())
+        rows = await reading.rows(self._conn, sql, (user_id, kind, model))
         if not rows:
             return []
         # The vectors are normalized, so the dot product is the cosine similarity.
@@ -73,8 +73,7 @@ class MemoryVectors:
     async def any(self, user_id: str, kind: str, model: str) -> bool:
         """Whether any vector of `kind` was made by `model`."""
         sql = "SELECT 1 FROM memory_vectors WHERE user_id = ? AND kind = ? AND model = ? LIMIT 1"
-        async with self._conn.execute(sql, (user_id, kind, model)) as cursor:
-            return await cursor.fetchone() is not None
+        return await reading.first_row(self._conn, sql, (user_id, kind, model)) is not None
 
 
 def _blob(vector: list[float]) -> bytes:

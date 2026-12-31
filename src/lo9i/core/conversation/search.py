@@ -20,7 +20,7 @@ from dataclasses import dataclass, replace
 import aiosqlite
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
-from lo9i.core import subagent_steps, untrusted
+from lo9i.core import reading, subagent_steps, untrusted
 from lo9i.core.anonymous import is_anonymous
 from lo9i.core.conversation.display import agent_tool_calls, shown
 from lo9i.core.conversation.turn_header import sent_at
@@ -130,8 +130,7 @@ class MessageIndex:
     async def _add_tools_progress(self) -> None:
         """To a progress table from before tool outputs were indexed: 0 for each conversation, so the catch-up at
         start indexes their tool outputs."""
-        async with self._conn.execute("PRAGMA table_info(message_search_progress)") as cursor:
-            columns = {row[1] for row in await cursor.fetchall()}
+        columns = {row[1] for row in await reading.rows(self._conn, "PRAGMA table_info(message_search_progress)")}
         if _TOOLS_PROGRESS not in columns:
             await self._conn.execute(
                 f"ALTER TABLE message_search_progress ADD COLUMN {_TOOLS_PROGRESS} INTEGER NOT NULL DEFAULT 0"
@@ -141,8 +140,7 @@ class MessageIndex:
         """A tool output table from before outputs kept their calls, or whether they were data from outside, is made
         again, empty, and every conversation's outputs are indexed again by the catch-up at start: FTS5 tables take
         no new columns."""
-        async with self._conn.execute("PRAGMA table_info(tool_output_search)") as cursor:
-            columns = {row[1] for row in await cursor.fetchall()}
+        columns = {row[1] for row in await reading.rows(self._conn, "PRAGMA table_info(tool_output_search)")}
         if columns >= _ADDED_COLUMNS:
             return
         await self._conn.execute("BEGIN")
@@ -158,8 +156,7 @@ class MessageIndex:
     async def _add_message_columns(self) -> None:
         """A message table from before messages kept their place is made again, empty, and every conversation's
         messages are indexed again by the catch-up at start."""
-        async with self._conn.execute("PRAGMA table_info(message_search)") as cursor:
-            columns = {row[1] for row in await cursor.fetchall()}
+        columns = {row[1] for row in await reading.rows(self._conn, "PRAGMA table_info(message_search)")}
         if columns >= _ADDED_MESSAGE_COLUMNS:
             return
         await self._conn.execute("BEGIN")
@@ -180,7 +177,8 @@ class MessageIndex:
         async with self._lock:
             progress = await self._indexed_upto(thread_id)
             said, outputs = _rows(messages, progress.said, _said), _rows(messages, progress.tools, _outputs)
-            await self._conn.execute("BEGIN")
+            # IMMEDIATE, since a search from another task may read between this and the first write (core/reading.py).
+            await self._conn.execute("BEGIN IMMEDIATE")
             try:
                 await self._write(user_id, thread_id, said, outputs, len(messages))
             except BaseException:
@@ -226,8 +224,7 @@ class MessageIndex:
             f"SELECT thread_id, {columns}, snippet({table}, 0, '', '', '…', {_SNIPPET_WORDS}) "
             f"FROM {table} WHERE {table} MATCH ? AND user_id = ? ORDER BY rank LIMIT ?"
         )
-        async with self._conn.execute(sql, (match, user_id, limit)) as cursor:
-            rows = await cursor.fetchall()
+        rows = await reading.rows(self._conn, sql, (match, user_id, limit))
         return [
             Found(thread_id, role, at, snippet, call_id, step, bool(outside), position)
             for thread_id, role, at, call_id, step, outside, position, snippet in rows
@@ -238,14 +235,12 @@ class MessageIndex:
         sql = (
             "SELECT 1 FROM tool_output_search WHERE user_id = ? AND thread_id = ? AND call_id = ? AND step IS ? LIMIT 1"
         )
-        async with self._conn.execute(sql, (user_id, thread_id, call_id, step)) as cursor:
-            return await cursor.fetchone() is not None
+        return await reading.first_row(self._conn, sql, (user_id, thread_id, call_id, step)) is not None
 
     async def has_conversation(self, user_id: str, thread_id: str) -> bool:
         """Whether the user's conversation has messages indexed, so its messages may be read whole."""
         sql = "SELECT 1 FROM message_search WHERE user_id = ? AND thread_id = ? LIMIT 1"
-        async with self._conn.execute(sql, (user_id, thread_id)) as cursor:
-            return await cursor.fetchone() is not None
+        return await reading.first_row(self._conn, sql, (user_id, thread_id)) is not None
 
     async def threads_with(self, user_id: str, text: str) -> list[str]:
         """The conversations with a message holding every word of `text`, each as the start of a word, so a
@@ -254,8 +249,7 @@ class MessageIndex:
         if not match:
             return []
         sql = "SELECT DISTINCT thread_id FROM message_search WHERE message_search MATCH ? AND user_id = ?"
-        async with self._conn.execute(sql, (match, user_id)) as cursor:
-            return [thread_id for (thread_id,) in await cursor.fetchall()]
+        return [thread_id for (thread_id,) in await reading.rows(self._conn, sql, (match, user_id))]
 
     async def first_user_messages(self, user_id: str, thread_ids: Sequence[str]) -> dict[str, str]:
         """Each conversation's first user message, as indexed; one not indexed yet is left out."""
@@ -266,8 +260,7 @@ class MessageIndex:
             "SELECT thread_id, text FROM message_search WHERE rowid IN (SELECT min(rowid) FROM message_search "
             f"WHERE user_id = ? AND role = 'user' AND thread_id IN ({marks}) GROUP BY thread_id)"
         )
-        async with self._conn.execute(sql, (user_id, *thread_ids)) as cursor:
-            return {thread_id: text for thread_id, text in await cursor.fetchall()}
+        return {thread_id: text for thread_id, text in await reading.rows(self._conn, sql, (user_id, *thread_ids))}
 
     async def remove(self, thread_id: str) -> None:
         async with self._lock:
@@ -279,8 +272,7 @@ class MessageIndex:
         """Bytes of text of the tool outputs indexed from turns before `before` (a local day, "2026-08-18"). Those
         without a time are kept, as their age is unknown."""
         sql = "SELECT COALESCE(SUM(LENGTH(text)), 0) FROM tool_output_search WHERE at != '' AND at < ?"
-        async with self._conn.execute(sql, (before,)) as cursor:
-            row = await cursor.fetchone()
+        row = await reading.first_row(self._conn, sql, (before,))
         return int(row[0]) if row else 0
 
     async def forget_tool_outputs(self, before: str) -> int:
@@ -292,8 +284,7 @@ class MessageIndex:
 
     async def _indexed_upto(self, thread_id: str) -> _Progress:
         sql = f"SELECT indexed_upto, {_TOOLS_PROGRESS} FROM message_search_progress WHERE thread_id = ?"
-        async with self._conn.execute(sql, (thread_id,)) as cursor:
-            row = await cursor.fetchone()
+        row = await reading.first_row(self._conn, sql, (thread_id,))
         return _Progress(int(row[0]), int(row[1])) if row else _Progress(0, 0)
 
 
