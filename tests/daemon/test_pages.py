@@ -124,6 +124,18 @@ async def test_a_change_made_on_the_page_of_a_plugin_that_counts_has_the_apps_co
     assert heard.count("badges") == 1
 
 
+async def test_a_change_made_on_the_page_of_a_plugin_with_items_has_the_apps_list_them_again(pages, monkeypatch):
+    heard: list[tuple[str, dict]] = []
+    monkeypatch.setattr(pages.bus, "publish", lambda kind, **data: heard.append((kind, data)))
+    await servers.save(pages.store, replace(await servers.load(pages.store, "notes"), page_items_tool="page_items"))
+    await pages.pages.reload()
+    async with _http(pages, await _paired(pages)) as http:
+        await http.get("/notes/bills")
+        assert "page_items" not in [kind for kind, _ in heard]
+        await http.post("/notes/bills/2/used")
+    assert heard.count(("page_items", {"plugin": "notes"})) == 1
+
+
 async def test_a_browser_that_leaves_before_sending_its_request_is_let_go_quietly(pages, caplog):
     token = await _paired(pages)
     sent: list[Message] = []

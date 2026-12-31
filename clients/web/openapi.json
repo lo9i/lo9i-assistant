@@ -5962,6 +5962,50 @@
         }
       }
     },
+    "/mcp/servers/{name}/page-items": {
+      "get": {
+        "summary": "Plugin Page Items",
+        "description": "What a plugin's page holds (core/mcp/page_items.py), the last used first, for the sidebar; a `page_items`\nevent says when it may have changed. 404: no such server. 502: the plugin couldn't say.",
+        "operationId": "plugin_page_items_mcp_servers__name__page_items_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PageItem"
+                  },
+                  "title": "Response Plugin Page Items Mcp Servers  Name  Page Items Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/mcp/probe": {
       "post": {
         "summary": "Probe Mcp Server",
@@ -15635,6 +15679,11 @@
             "title": "Badge",
             "default": false
           },
+          "page_items": {
+            "type": "boolean",
+            "title": "Page Items",
+            "default": false
+          },
           "offers": {
             "items": {
               "type": "string"
@@ -16549,6 +16598,34 @@
         ],
         "title": "PageConversation",
         "description": "None until the page's first question, and after a new conversation was asked for."
+      },
+      "PageItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "about": {
+            "type": "string",
+            "title": "About",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "path"
+        ],
+        "title": "PageItem"
       },
       "PageQuestionStarted": {
         "properties": {

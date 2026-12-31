@@ -29,12 +29,16 @@ vi.mock("$app/navigation", () => ({ goto: vi.fn() }));
 vi.mock("$app/paths", () => ({ resolve: (path: string) => `/app${path}` }));
 vi.mock("$app/state", () => ({ page: { url: new URL("http://localhost/app/conversations") } }));
 vi.mock("$lib/daemon.svelte", () => ({
-  resource: (load: (c: unknown) => unknown) => ({ data: load(client) }),
+  resource: (load: (c: unknown) => unknown) => {
+    const data = load(client);
+    return { data: data instanceof Promise ? undefined : data };
+  },
   external: (_subscribe: unknown, get: () => unknown) => ({ current: get() }),
   useDaemon: () => ({
     chats: { subscribe: () => () => {}, getSnapshot: () => daemon.open },
     voice: quick,
     text: quick,
+    hub: { on: () => () => {} },
   }),
 }));
 // The app shell's shared list of plugin updates, from the same client.
@@ -47,6 +51,8 @@ vi.mock("$lib/availableUpdates.svelte", () => ({
 }));
 
 const { default: Sidebar } = await import("./Sidebar.svelte");
+
+const { itemsList } = await import("$lib/sidebar.svelte");
 
 const closeButtons = (body: string) => body.match(/aria-label="Close [^"]*"/g) ?? [];
 
@@ -116,6 +122,26 @@ describe("Sidebar", () => {
     };
     const { body } = render(Sidebar, { props: { name: "lo9i" } });
     expect(body).not.toContain('class="badge');
+  });
+
+  it("lists what an app's page holds under it, a few and how many more", () => {
+    const items = Array.from({ length: 10 }, (_, i) => ({ id: `h${i}`, name: `host-${i}`, path: `open/h${i}`, about: "" }));
+    daemon.open = { chats: [], activeKey: null, moving: null };
+    daemon.loaded = {
+      "mcp.servers": [
+        { name: "hosts", page: true, enabled: true, icon: null, page_items: true },
+        { name: "watchlist", page: true, enabled: true, icon: null, page_items: false },
+      ],
+      "mcp.pageItems": items,
+    };
+    const listed = () => render(Sidebar, { props: { name: "lo9i" } }).body;
+    expect(listed().match(/host-\d/g)).toEqual(items.slice(0, 8).map((i) => i.name));
+    expect(listed()).toContain("2 more…");
+    expect(listed().match(/aria-expanded="true"[^>]*aria-label="Hide Hosts's list"|aria-label="Hide Hosts's list"/g)).toHaveLength(1);
+    itemsList("hosts").toggle();
+    expect(listed()).not.toContain("host-0");
+    expect(listed()).toContain("Show Hosts's list");
+    itemsList("hosts").toggle();
   });
 
   it("shows no update on an app that has none", () => {

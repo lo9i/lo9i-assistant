@@ -36,6 +36,7 @@ from lo9i.core.mcp.calls import PluginCalls
 from lo9i.core.mcp.checks import PluginChecks
 from lo9i.core.mcp.environment import Environments
 from lo9i.core.mcp.hub import McpHub
+from lo9i.core.mcp.page_items import PageItems
 from lo9i.core.mcp.pages import McpPages
 from lo9i.core.mcp.ssh_hosts import SshHosts
 from lo9i.core.mcp.today import TodayLists
@@ -136,6 +137,8 @@ class ServiceBase:
     ssh_hosts: SshHosts
     # The plugins' counts beside their pages in the web app's sidebar (core/mcp/badges.py).
     badges: Badges
+    # What the plugins' pages hold, listed under them there (core/mcp/page_items.py).
+    page_items: PageItems
     # Plugins calling other plugins' read-only tools through lo9i (core/mcp/calls.py).
     plugin_calls: PluginCalls
     # Builds Home's sections in the background (core/home/), with the builder of the model in use. Requests start

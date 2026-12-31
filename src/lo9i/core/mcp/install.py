@@ -54,6 +54,9 @@ code from it. In its commands, arguments and env values:
       own_data: true               # optional: what the page gives with a question from its Ask card is only the
                                    # user's own data, nothing others can write, so the question runs as one in
                                    # Chat; else it's data from outside (page_data.py, docs/ask-card.md)
+      items: page_items            # optional: what it holds (hosts, projects), listed under it in the web app's
+                                   # sidebar, the last used first: a read-only tool lo9i calls itself
+                                   # (page_items.py, docs/page-items.md)
     channel:                       # optional: a chat channel (core/channels/), with or without `command`
       command: "{bin}/my-channel"
       style: A phone chat. Short messages.   # how to write there, for the system prompt
@@ -145,6 +148,7 @@ from lo9i.core.mcp import (
     logins,
     notices,
     page_data,
+    page_items,
     page_shown,
     plugin_oauth,
     servers,
@@ -580,6 +584,8 @@ def _parse(data: dict[str, Any], name: str, root: Path, folder: Path) -> Candida
         raise ValueError(said("its today list is a tool, which needs an MCP server (command or url)"))
     if template.badge_tool and not template.is_mcp:
         raise ValueError(said("its badge is a tool, which needs an MCP server (command or url)"))
+    if template.page_items_tool and not template.is_mcp:
+        raise ValueError(said("its page's items are a tool, which needs an MCP server (command or url)"))
     if version < 8 and template.ssh_hosts_tool:
         raise ValueError(said("it gives SSH hosts (ssh_hosts:), which needs format: 8"))
     if template.ssh_hosts_tool and not template.is_mcp:
@@ -612,6 +618,7 @@ def _template(data: dict[str, Any], name: str) -> McpServer:
         outside=_tool_patterns(data.get("outside", []), "outside"),
         page_command=str(data.get("page", {}).get("command", "")),
         page_args=[str(a) for a in data.get("page", {}).get("args", [])],
+        page_items_tool=page_items.parse(data.get("page", {}).get("items")),
         page_shown=page_shown.parse(data.get("page", {}).get("shown")),
         channel_command=str(data.get("channel", {}).get("command", "")),
         channel_args=[str(a) for a in data.get("channel", {}).get("args", [])],

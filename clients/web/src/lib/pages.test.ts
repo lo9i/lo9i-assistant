@@ -9,6 +9,8 @@ import {
   Press,
   PRESSED,
   handToAgentAsked,
+  ITEM,
+  itemSaid,
   pageHref,
   OPEN_FOLDER,
   openFolderAsked,
@@ -237,6 +239,22 @@ describe("unsavedSaid", () => {
     expect(said({ type: PICK_FOLDER, unsaved: true })).toBeNull();
     expect(said({ type: UNSAVED, unsaved: true }, { origin: "http://evil.example", source: frame })).toBeNull();
     expect(said({ type: UNSAVED, unsaved: true }, { origin, source: {} as MessageEventSource })).toBeNull();
+  });
+});
+
+describe("itemSaid", () => {
+  const frame = {} as MessageEventSource;
+  const origin = "http://127.0.0.1:8766";
+  const said = (data: unknown, from = { origin, source: frame }) => itemSaid({ ...from, data }, frame, origin);
+
+  it("takes the item the page's own frame shows, or none", () => {
+    expect(said({ type: ITEM, id: "pi" })).toBe("pi");
+    expect(said({ type: ITEM, id: null })).toBeNull();
+    expect(said({ type: ITEM, id: 3 })).toBeUndefined();
+    expect(said({ type: ITEM, id: "x".repeat(201) })).toBeUndefined();
+    expect(said({ type: UNSAVED, id: "pi" })).toBeUndefined();
+    expect(said({ type: ITEM, id: "pi" }, { origin: "http://evil.example", source: frame })).toBeUndefined();
+    expect(said({ type: ITEM, id: "pi" }, { origin, source: {} as MessageEventSource })).toBeUndefined();
   });
 });
 

@@ -23,4 +23,13 @@ describe("what collapses at each side", () => {
     second.sidePanel.toggle();
     expect((await loaded(stored)).sidePanel.collapsed).toBe(false);
   });
+
+  it("keeps each plugin's list folded or not on its own", async () => {
+    const stored = new Map<string, string>();
+    const first = await loaded(stored);
+    first.itemsList("hosts").toggle();
+    expect(first.itemsList("hosts").collapsed).toBe(true);
+    const second = await loaded(stored);
+    expect([second.itemsList("hosts").collapsed, second.itemsList("projects").collapsed]).toEqual([true, false]);
+  });
 });

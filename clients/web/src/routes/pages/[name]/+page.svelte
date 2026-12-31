@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import FileX from "@lucide/svelte/icons/file-x";
@@ -12,6 +12,7 @@
     folderPickAsked,
     folderPicked,
     handToAgentAsked,
+    itemSaid,
     openFolderAsked,
     pagesOrigin,
     pageUrl,
@@ -28,6 +29,7 @@
     type Ticket,
   } from "$lib/pages";
   import { startIn } from "$lib/workOn";
+  import { itemShown } from "$lib/pageItems.svelte";
   import type { WorkingOn } from "$lib/api/client";
   import { pluginLabel } from "$lib/plugins";
   import { theme } from "$lib/theme.svelte";
@@ -57,6 +59,13 @@
     ),
   );
   let frame = $state<HTMLIFrameElement | null>(null);
+  // Going to the place the address names already (its row in the sidebar again) opens it again: the page may show
+  // something else since.
+  let navigated = "";
+  afterNavigate(() => {
+    if (path && src === navigated && frame) frame.src = src;
+    navigated = src;
+  });
 
   $effect(() => {
     frame?.contentWindow?.postMessage(themeMessage(theme.resolved), pagesOrigin(window.location));
@@ -70,6 +79,8 @@
     if (press.heard(event, frame?.contentWindow, pagesOrigin(window.location), active)) return;
     const said = unsavedSaid(event, frame?.contentWindow, pagesOrigin(window.location));
     if (said !== null) return void (unsaved = said);
+    const item = itemSaid(event, frame?.contentWindow, pagesOrigin(window.location));
+    if (item !== undefined) return itemShown.set(name, item);
     const asked = handToAgentAsked(event, frame?.contentWindow, pagesOrigin(window.location));
     if (asked) return void (asked.ticket ? askTicket(asked, asked.ticket) : handToAgent(asked.command, asked.folder));
     const pick = folderPickAsked(event, frame?.contentWindow, pagesOrigin(window.location));

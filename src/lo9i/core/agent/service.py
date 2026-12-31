@@ -108,6 +108,7 @@ from lo9i.core.mcp.environment import Environments
 from lo9i.core.mcp.hub import McpHub
 from lo9i.core.mcp.media import ToolMedia
 from lo9i.core.mcp.oauth import McpAuth
+from lo9i.core.mcp.page_items import PageItems
 from lo9i.core.mcp.pages import McpPages
 from lo9i.core.mcp.sampling import Sampler
 from lo9i.core.mcp.ssh_hosts import SshHosts
@@ -260,6 +261,7 @@ class AssistantService(
         self.today_lists = TodayLists(storage.store, self.mcp)
         self.ssh_hosts = SshHosts(storage.store, self.mcp)
         self.badges = Badges(storage.store, self.mcp)
+        self.page_items = PageItems(storage.store, self.mcp)
         self.plugin_calls = PluginCalls(storage.store, self.mcp, secrets)
         self.home_refresh = HomeRefresh(
             storage.store, bus, lambda: self._home_builder, self._plugin_tools, coded, self.today_lists

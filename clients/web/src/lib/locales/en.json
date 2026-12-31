@@ -1335,6 +1335,12 @@
     "collapse": "Collapse sidebar",
     "toggle": "Toggle sidebar (⌘B)",
     "pages": "Pages",
+    "showItems": "Show {name}'s list",
+    "hideItems": "Hide {name}'s list",
+    "moreItems": {
+      "one": "{count} more…",
+      "other": "{count} more…"
+    },
     "openConversations": "Open conversations",
     "waiting": "Waiting for your answer",
     "working": "Working…",

@@ -167,6 +167,7 @@ from lo9i.core.logs import (
 from lo9i.core.mcp import install as server_install
 from lo9i.core.mcp.badges import PluginBadges
 from lo9i.core.mcp.owner_approval import NotApprovedError
+from lo9i.core.mcp.page_items import PageItem, PageItemsError
 from lo9i.core.memory.about_you import HelpTopic, ReplyLength
 from lo9i.core.memory.profile import MAX_ITEMS, Section
 from lo9i.core.plugin_router.setting import PluginRouterSetting, PluginRouterSettingError
@@ -2174,6 +2175,17 @@ def _add_mcp_routes(app: FastAPI, service: AssistantService) -> None:
         """The plugins' counts beside their pages in the sidebar (core/mcp/badges.py), each labeled in the language of
         the app that asked; a `badges` event says when one may have changed."""
         return await service.plugin_badges(texts.language)
+
+    @app.get("/mcp/servers/{name}/page-items")
+    async def plugin_page_items(name: str) -> list[PageItem]:
+        """What a plugin's page holds (core/mcp/page_items.py), the last used first, for the sidebar; a `page_items`
+        event says when it may have changed. 404: no such server. 502: the plugin couldn't say."""
+        try:
+            return await service.plugin_page_items(name)
+        except PageItemsError as e:
+            raise HTTPException(502, message(e)) from e
+        except McpServerError as e:
+            raise HTTPException(404, message(e)) from e
 
     @app.post("/mcp/probe")
     async def probe_mcp_server(body: McpServerSettings, request: Request) -> McpProbe:

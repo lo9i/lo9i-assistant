@@ -113,6 +113,9 @@ class McpServer:
     # Its count beside its page in the web app's sidebar, a tool of its MCP server lo9i calls itself
     # (core/mcp/badges.py), which the agent never gets; "" for none.
     badge_tool: str = ""
+    # What its page holds, listed under it in the web app's sidebar: a tool of its MCP server lo9i calls itself
+    # (core/mcp/page_items.py), which the agent never gets; "" for none.
+    page_items_tool: str = ""
     # The SSH hosts it keeps, a tool of its MCP server lo9i calls itself to move to one (core/mcp/ssh_hosts.py), which
     # the agent never gets: it gives their passwords. "" for none.
     ssh_hosts_tool: str = ""
@@ -140,8 +143,8 @@ class McpServer:
         return bool(self.command or self.url)
 
     def selects(self, tool: str) -> bool:
-        """Whether the agent gets this tool of the server. Never its check, its list for the day or its badge, which
-        only lo9i calls."""
+        """Whether the agent gets this tool of the server. Never its check, its list for the day, its badge or its
+        page's items, which only lo9i calls."""
         if self.only_lo9i_calls(tool):
             return False
         if self.include:
@@ -149,10 +152,16 @@ class McpServer:
         return not _matches(tool, self.exclude)
 
     def only_lo9i_calls(self, tool: str) -> bool:
-        """Its check, its list for the day (core/mcp/today.py), its badge (core/mcp/badges.py), its SSH hosts
-        (core/mcp/ssh_hosts.py) and its tasks' variables (core/mcp/task_environment.py): lo9i calls them itself; the
-        apps don't list them."""
-        only_lo9i = (self.today_tool, self.badge_tool, self.ssh_hosts_tool, self.task_environment_tool)
+        """Its check, its list for the day (core/mcp/today.py), its badge (core/mcp/badges.py), its page's items
+        (core/mcp/page_items.py), its SSH hosts (core/mcp/ssh_hosts.py) and its tasks' variables
+        (core/mcp/task_environment.py): lo9i calls them itself; the apps don't list them."""
+        only_lo9i = (
+            self.today_tool,
+            self.badge_tool,
+            self.page_items_tool,
+            self.ssh_hosts_tool,
+            self.task_environment_tool,
+        )
         return self.checks_with(tool) or (bool(tool) and tool in only_lo9i)
 
     def checks_with(self, tool: str) -> bool:

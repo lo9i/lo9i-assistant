@@ -649,6 +649,16 @@ async def test_a_call_that_may_change_what_a_plugin_counts_has_the_apps_count_it
     assert ("badges", {"plugin": "notes"}) in heard
 
 
+async def test_a_call_of_a_plugin_with_items_has_the_apps_list_them_again_but_listing_them_doesnt(service, monkeypatch):
+    await _add(service, page_items_tool="chart")
+    heard: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(service.bus, "publish", lambda kind, **data: heard.append((kind, data)))
+    await service.mcp.call("notes", "chart", {})
+    assert [kind for kind, _ in heard if kind == "page_items"] == []
+    await service.mcp.call("notes", "read_notes", {})
+    assert ("page_items", {"plugin": "notes"}) in heard
+
+
 async def test_tools_learned_by_the_hub_are_offered_after_a_restart_without_starting_the_server(service):
     await _add(service)
     stop = asyncio.Event()

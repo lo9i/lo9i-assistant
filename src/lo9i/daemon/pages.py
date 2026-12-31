@@ -46,7 +46,7 @@ from starlette.websockets import WebSocket
 
 from lo9i.core.agent import AssistantService, Device
 from lo9i.core.config import settings
-from lo9i.core.mcp import badges
+from lo9i.core.mcp import badges, page_items
 from lo9i.daemon import https, origins, page_sockets
 from lo9i.daemon.auth import DeviceCookie, DeviceStreams, token_of
 from lo9i.daemon.http_server import Listener
@@ -60,7 +60,8 @@ FIRST_BYTE_SECONDS = 30
 _REQUEST_DROPPED = {"host", "cookie", "authorization", "x-forwarded-prefix", "content-length", "connection"}
 _RESPONSE_DROPPED = {"set-cookie", "content-length", "transfer-encoding", "connection", "content-encoding"}
 _METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
-# What only reads: any other request may change what the page's plugin counts beside it (core/mcp/badges.py).
+# What only reads: any other request may change what the page's plugin counts beside it (core/mcp/badges.py)
+# or lists under it (core/mcp/page_items.py).
 _READING = {"GET", "HEAD"}
 # lo9i's own files for every page, at /_lo9i/<file>: no server's name starts with "_" (core/mcp/servers.py).
 SHARED_PREFIX = "/_lo9i"
@@ -89,7 +90,7 @@ def create_pages_app(
         if socket is None:
             why = "Its page isn't running: it may be starting."
             return _framed(_unavailable(request, 404, f"{name} has no page running.", why))
-        changed = None if request.method in _READING else lambda: _maybe_recount(service, name)
+        changed = None if request.method in _READING else lambda: _changed(service, name)
         return _framed(await _forward(request, socket, name, path, lambda body: streams.guard(body, device), changed))
 
     async def shared(request: Request) -> Response:
@@ -251,10 +252,13 @@ async def _close(answer: httpx.Response, http: httpx.AsyncClient, answered: Call
         answered()
 
 
-def _maybe_recount(service: AssistantService, name: str) -> None:
-    """A change made on a page may change what its plugin counts beside it in the sidebar (core/mcp/badges.py)."""
+def _changed(service: AssistantService, name: str) -> None:
+    """A change made on a page may change what its plugin counts beside it in the sidebar (core/mcp/badges.py), or
+    lists under it (core/mcp/page_items.py)."""
     if service.pages.counts(name):
         service.bus.publish(badges.EVENT, plugin=name)
+    if service.pages.lists(name):
+        service.bus.publish(page_items.EVENT, plugin=name)
 
 
 def _framed(response: Response) -> Response:

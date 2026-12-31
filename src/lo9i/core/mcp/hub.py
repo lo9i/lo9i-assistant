@@ -28,7 +28,19 @@ from lo9i.core.context import McpStarts
 from lo9i.core.health import Health, HealthLog
 from lo9i.core.hidden_text import strip_hidden
 from lo9i.core.i18n import said
-from lo9i.core.mcp import background, badges, data_key, keys, listings, logins, servers, sign_in, tool_cache, user
+from lo9i.core.mcp import (
+    background,
+    badges,
+    data_key,
+    keys,
+    listings,
+    logins,
+    page_items,
+    servers,
+    sign_in,
+    tool_cache,
+    user,
+)
 from lo9i.core.mcp.background import WorkFinished, WorkStarted
 from lo9i.core.mcp.connection import (
     ClientFactory,
@@ -204,7 +216,7 @@ class McpHub(McpStarts):
     def reads_only(self, server: str, tool: str, arguments: dict[str, Any]) -> bool:
         """Whether a call of a server's tool with `arguments` only reads, as of its last connection: the tool says it
         does (or does with those arguments, `read_only_with`) and doesn't ask first. False for a tool it doesn't have
-        and for one only lo9i calls (its check, list for the day, badge, SSH hosts)."""
+        and for one only lo9i calls (its check, list for the day, badge, page's items, SSH hosts)."""
         running = self._running.get(server)
         if running is None or running.connection.server.only_lo9i_calls(tool):
             return False
@@ -360,7 +372,10 @@ class McpHub(McpStarts):
             await self._background.deliver(finished.origin, background.ended(server.name, finished, server.trusted))
 
     def _called(self, server: McpServer, tool: str) -> None:
-        """A call that may have changed what the server's badge counts has the apps count it again (badges.py)."""
+        """A call that may have changed what the server's badge counts has the apps count it again (badges.py), and one
+        that may have used one of its page's items, list them again (page_items.py)."""
+        if page_items.relists_after(server, tool):
+            self._bus.publish(page_items.EVENT, plugin=server.name)
         running = self._running.get(server.name)
         found = next((t for t in running.connection.state.tools if t.name == tool), None) if running else None
         if badges.recounts_after(server, tool, found is not None and _read_only(server, found)):

@@ -1335,6 +1335,12 @@
     "collapse": "Contraer la barra lateral",
     "toggle": "Mostrar u ocultar la barra lateral (⌘B)",
     "pages": "Páginas",
+    "showItems": "Mostrar la lista de {name}",
+    "hideItems": "Ocultar la lista de {name}",
+    "moreItems": {
+      "one": "{count} más…",
+      "other": "{count} más…"
+    },
     "openConversations": "Conversaciones abiertas",
     "waiting": "Esperando tu respuesta",
     "working": "Trabajando…",

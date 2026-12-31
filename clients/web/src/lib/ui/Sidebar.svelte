@@ -15,6 +15,7 @@
   import TextButton from "./quick/TextButton.svelte";
   import VoiceButton from "./quick/VoiceButton.svelte";
   import CalendarClock from "@lucide/svelte/icons/calendar-clock";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Columns2 from "@lucide/svelte/icons/columns-2";
   import Files from "@lucide/svelte/icons/files";
   import HatGlasses from "@lucide/svelte/icons/hat-glasses";
@@ -36,6 +37,7 @@
   import { t, type Key } from "$lib/i18n.svelte";
   import { pluginLabel } from "$lib/plugins";
   import CollapseButton from "./CollapseButton.svelte";
+  import PageItems from "./PageItems.svelte";
   import PluginIcon from "./PluginIcon.svelte";
   import AppUpdate from "./plugins/AppUpdate.svelte";
   import { isAnonymous } from "$lib/chat/anonymous";
@@ -46,7 +48,10 @@
   import type { OpenItem } from "$lib/chat/openList";
   import { CONVERSATION_DRAG, openBeside, startNewHere } from "./openConversation";
   import { OPEN_PAGE, openNow } from "./openNow.svelte";
-  import { sidebar } from "$lib/sidebar.svelte";
+  import { itemTints } from "$lib/chat/tints";
+  import { itemShown, shownItems } from "$lib/pageItems.svelte";
+  import { pageHref } from "$lib/pages";
+  import { itemsList, sidebar } from "$lib/sidebar.svelte";
   import { tooltip } from "$lib/tooltip";
   import { appAbout } from "./navAbout";
   import { appOrder } from "$lib/appOrder.svelte";
@@ -339,53 +344,103 @@
     {/each}
     {#if pages.length}<hr class="divider" />{/if}
     {#each pages as p (p.name)}
-      {@const href = resolve("/pages/[name]", { name: p.name })}
-      {@const update = appUpdates.get(p.name)}
-      {@const badge = badgeOf.get(p.name)}
-      {@const counted = badge ? badge.label || t("nav.pluginCount", { count: badge.count }) : ""}
-      {@const about = appAbout(p.name)}
-      <div
-        class="nav-row app-row"
-        class:drop-target={overApp === p.name && draggingApp !== p.name}
-        role="listitem"
-        draggable="true"
-        ondragstart={(e) => {
-          draggingApp = p.name;
-          if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-        }}
-        ondragover={(e) => {
-          if (!draggingApp) return;
-          e.preventDefault();
-          overApp = p.name;
-        }}
-        ondragleave={() => overApp === p.name && (overApp = null)}
-        ondrop={(e) => {
-          e.preventDefault();
-          dropApp(p.name);
-        }}
-        ondragend={() => (draggingApp = overApp = null)}
-      >
-        <a
-          {href}
-          class="nav-item"
-          draggable="false"
-          aria-current={page.url.pathname === href ? "page" : undefined}
-          aria-label={iconsOnly ? [pluginLabel(p.name), counted].filter(Boolean).join(", ") : undefined}
-          {@attach tooltip(
-            {
-              name: iconsOnly ? pluginLabel(p.name) : undefined,
-              about: about && t(about),
-              note: [badge?.label, t("nav.dragToReorder")].filter(Boolean).join(" · "),
-            },
-            "right",
-          )}
-        >
-          <PluginIcon icon={p.icon} size={20} />
-          <span class="label">{pluginLabel(p.name)}</span>
-          {#if badge}<span class="badge" aria-label={counted}>{badge.count}</span>{/if}
-        </a>
-        {#if update}<AppUpdate {update} />{/if}
-      </div>
+      <PageItems plugin={p}>
+        {#snippet children(items)}
+          {@const href = resolve("/pages/[name]", { name: p.name })}
+          {@const update = appUpdates.get(p.name)}
+          {@const badge = badgeOf.get(p.name)}
+          {@const counted = badge ? badge.label || t("nav.pluginCount", { count: badge.count }) : ""}
+          {@const about = appAbout(p.name)}
+          {@const list = itemsList(p.name)}
+          {@const listed = shownItems(items)}
+          {@const colors = itemTints.for(listed.shown.map((item) => `${p.name}/${item.id}`))}
+          <div
+            class="nav-row app-row"
+            class:drop-target={overApp === p.name && draggingApp !== p.name}
+            role="listitem"
+            draggable="true"
+            ondragstart={(e) => {
+              draggingApp = p.name;
+              if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+            }}
+            ondragover={(e) => {
+              if (!draggingApp) return;
+              e.preventDefault();
+              overApp = p.name;
+            }}
+            ondragleave={() => overApp === p.name && (overApp = null)}
+            ondrop={(e) => {
+              e.preventDefault();
+              dropApp(p.name);
+            }}
+            ondragend={() => (draggingApp = overApp = null)}
+          >
+            <a
+              {href}
+              class="nav-item"
+              draggable="false"
+              aria-current={page.url.pathname === href ? "page" : undefined}
+              aria-label={iconsOnly ? [pluginLabel(p.name), counted].filter(Boolean).join(", ") : undefined}
+              {@attach tooltip(
+                {
+                  name: iconsOnly ? pluginLabel(p.name) : undefined,
+                  about: about && t(about),
+                  note: [badge?.label, t("nav.dragToReorder")].filter(Boolean).join(" · "),
+                },
+                "right",
+              )}
+            >
+              <PluginIcon icon={p.icon} size={20} />
+              <span class="label">{pluginLabel(p.name)}</span>
+              {#if badge}<span class="badge" aria-label={counted}>{badge.count}</span>{/if}
+            </a>
+            {#if update}<AppUpdate {update} />{/if}
+            {#if items.length && !iconsOnly}
+              {@const said = t(list.collapsed ? "nav.showItems" : "nav.hideItems", { name: pluginLabel(p.name) })}
+              <div class="adds">
+                <button
+                  class="add fold"
+                  class:folded={list.collapsed}
+                  aria-label={said}
+                  aria-expanded={!list.collapsed}
+                  onclick={() => list.toggle()}
+                  {@attach tooltip(said, "right")}
+                >
+                  <ChevronDown size={16} />
+                </button>
+              </div>
+            {/if}
+          </div>
+          <!-- What the page holds, the last used first, as the conversations under Chat. -->
+          {#if items.length && !list.collapsed}
+            <ul class="open" aria-label={pluginLabel(p.name)}>
+              {#each listed.shown as item (item.id)}
+                {@const tint = colors[`${p.name}/${item.id}`]}
+                {@const current = page.url.pathname === href && itemShown.is(p.name, item.id)}
+                <li class="branch">
+                  <button
+                    class="branch-item"
+                    class:current
+                    style:--tint={tint}
+                    aria-current={current ? "true" : undefined}
+                    onmouseenter={(e) => showTip(e, item.name, item.about, tint)}
+                    onmouseleave={() => (tip = null)}
+                    onfocus={(e) => showTip(e, item.name, item.about, tint)}
+                    onblur={() => (tip = null)}
+                    onclick={() => goto(pageHref(href, item.path))}
+                  >
+                    <PluginIcon icon={p.icon} size={14} />
+                    <span>{item.name}</span>
+                  </button>
+                </li>
+              {/each}
+              {#if listed.more}
+                <li class="branch"><a class="branch-item more" {href}><span>{t("nav.moreItems", { count: listed.more })}</span></a></li>
+              {/if}
+            </ul>
+          {/if}
+        {/snippet}
+      </PageItems>
     {/each}
   </nav>
   <!-- At the bottom, on its own: what needs attention. -->
@@ -651,6 +706,22 @@
   .app-row {
     cursor: grab;
   }
+  /* What folds the list of what the page holds: at the row's right end, the update button before it. */
+  .fold :global(svg) {
+    transition: transform 0.18s ease;
+  }
+  .fold.folded :global(svg) {
+    transform: rotate(-90deg);
+  }
+  .app-row:has(.fold) .nav-item {
+    padding-right: 38px;
+  }
+  .app-row:has(.fold) :global(.app-update) {
+    right: 36px;
+  }
+  .app-row:has(.fold):has(:global(.app-update)) .nav-item {
+    padding-right: 68px;
+  }
   /* Room for the update button at the row's right end. */
   .app-row:has(:global(.app-update)) .nav-item {
     padding-right: 40px;
@@ -710,6 +781,12 @@
     font-size: var(--font-size-xs);
     text-align: left;
     cursor: pointer;
+  }
+  /* As far in as the titles above it, past their icons. */
+  .branch-item.more {
+    --tint: transparent;
+    padding-left: 28px;
+    text-decoration: none;
   }
   .branch-item span {
     overflow: hidden;

@@ -3,7 +3,6 @@
 // it's listed again if no other listed one took it. Kept per browser; storage can be unavailable.
 export const TINTS = ["var(--color-accent)", "#e5b931", "#3f9fe0", "#e0603f", "#a56ee0", "#2fc4b2", "#e08a2f", "#e05f9e"];
 
-const KEY = "lo9i.conversation-tints";
 // Conversations remembered, the most recently listed last; older ones are forgotten.
 const REMEMBERED = 100;
 
@@ -32,7 +31,12 @@ export function assignTints(ids: string[], kept: Record<string, number>, count =
 }
 
 class Tints {
-  private kept: Record<string, number> = read();
+  private kept: Record<string, number>;
+
+  /** `key`: where they're kept. */
+  constructor(private readonly key: string) {
+    this.kept = read(key);
+  }
 
   /** The colour of each listed conversation, by thread id. */
   for(ids: string[]): Record<string, string> {
@@ -45,20 +49,22 @@ class Tints {
     const kept = Object.entries(this.kept).filter(([id]) => !(id in picked));
     this.kept = Object.fromEntries([...kept, ...ids.map((id) => [id, picked[id]] as const)].slice(-REMEMBERED));
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.kept));
+      localStorage.setItem(this.key, JSON.stringify(this.kept));
     } catch {
       // Kept for this page only.
     }
   }
 }
 
-function read(): Record<string, number> {
+function read(key: string): Record<string, number> {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
     return saved && typeof saved === "object" ? (saved as Record<string, number>) : {};
   } catch {
     return {};
   }
 }
 
-export const tints = new Tints();
+export const tints = new Tints("lo9i.conversation-tints");
+/** The same for what plugins' pages list under them there (ui/PageItems.svelte). */
+export const itemTints = new Tints("lo9i.page-item-tints");

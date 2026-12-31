@@ -304,6 +304,23 @@ export function unsavedSaid(
   return typeof data.unsaved === "boolean" ? data.unsaved : null;
 }
 
+/** Page → the web app around it: which of the items it lists in the sidebar it shows (docs/page-items.md), by the `id`
+ * its plugin gave it; null for none. */
+export const ITEM = "lo9i:item";
+
+/** What a message from the page's frame (`frame`, its window, at `origin`) says with ITEM; undefined for anything else or
+ * from anywhere else. */
+export function itemSaid(
+  event: Pick<MessageEvent, "origin" | "source" | "data">,
+  frame: MessageEventSource | null | undefined,
+  origin: string,
+): string | null | undefined {
+  const data = event.data as { type?: string; id?: unknown } | null;
+  if (!frame || event.source !== frame || event.origin !== origin || data?.type !== ITEM) return undefined;
+  if (data.id === null) return null;
+  return typeof data.id === "string" && data.id.length <= 200 ? data.id : undefined;
+}
+
 /** Page → the web app around it: its cards as the user laid them out (docs/page-cards.md; the page's side is
  * src/lo9i/daemon/page_assets/card.js). The app answers the frame alone with the same type, the same `key` and `cards`,
  * null while the page has its own layout. */

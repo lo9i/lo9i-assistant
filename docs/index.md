@@ -24,6 +24,7 @@ A page is framed in the web app from its own origin, so it can't call lo9i's API
 - **Open at a place**: `/pages/<name>?path=titles/12`; a tool that gives `page_path` gets Home's items linked there (`core/home/model.py`).
 - **Streams and WebSockets** pass through with no time limit (`daemon/pages.py`, `daemon/page_sockets.py`).
 - **Count in the sidebar**: `badge:` ([plugin-badges.md](plugin-badges.md)).
+- **What it holds, listed under it in the sidebar**: `items:` under `page:`, as Chat lists the open conversations, the last used first; the page says which one it shows with `lo9i:item` `{id}` ([page-items.md](page-items.md)).
 
 ## A plugin's server.yaml
 
@@ -34,7 +35,7 @@ The format, with an example of every section, is at the top of `core/mcp/install
 - **Its MCP server**: `command`, `args`, `env`, or `url` and `headers`; `keep_alive` to stay running while idle.
 - **Its tools**: `include`, `exclude`, `trusted`; `approve` asks before each call; `outside` marks results as text from others.
 - **Its settings**: `fields` (secret, optional), encrypted and edited in the apps; `check` tries them before saving ([plugin-checks.md](plugin-checks.md)); `oauth` signs in with Google (`core/mcp/plugin_oauth.py`).
-- **Its page**: `page`, `badge` (above); `own_data: true` in `page` when what its Ask card gives is only the user's own data, so its questions run as in Chat ([ask-card.md](ask-card.md)).
+- **Its page**: `page`, `badge`, and `items` in `page` (above); `own_data: true` in `page` when what its Ask card gives is only the user's own data, so its questions run as in Chat ([ask-card.md](ask-card.md)).
 - **The user's day**: `today` feeds the briefing, the nightly review and Home without a model ([today-lists.md](today-lists.md)).
 - **Telling the user something on its own**: `notify`, by chat or email ([plugin-notices.md](plugin-notices.md)).
 - **Work that goes on after a tool answers**: `work_started` and `work_finished` notifications ([background-work.md](background-work.md)).

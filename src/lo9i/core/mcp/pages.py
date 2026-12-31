@@ -62,7 +62,7 @@ class McpPages:
             if name not in wanted or not _same_page(running.server, wanted[name]):
                 await self._stop(name)
             else:
-                # What isn't its page may have changed (its badge).
+                # What isn't its page may have changed (its badge, its items).
                 running.server = wanted[name]
         for name, server in wanted.items():
             if name not in self._running:
@@ -83,6 +83,12 @@ class McpPages:
         change."""
         running = self._running.get(name)
         return running is not None and bool(running.server.badge_tool)
+
+    def lists(self, name: str) -> bool:
+        """Whether the server of a running page has items in the sidebar (core/mcp/page_items.py), which a change made
+        on it may change."""
+        running = self._running.get(name)
+        return running is not None and bool(running.server.page_items_tool)
 
     def _start(self, server: McpServer) -> None:
         stop = asyncio.Event()

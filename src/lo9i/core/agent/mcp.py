@@ -23,6 +23,7 @@ from lo9i.core.mcp.badges import PluginBadges
 from lo9i.core.mcp.checks import CheckFailedError
 from lo9i.core.mcp.hub import McpHub, McpProbe, McpToolInfo
 from lo9i.core.mcp.install import UpdateNeedsValuesError
+from lo9i.core.mcp.page_items import PageItem
 from lo9i.core.mcp.plugin_oauth import PluginSignIn
 from lo9i.core.mcp.servers import McpServer, McpServerError
 from lo9i.core.mcp.sign_in import McpSignIn
@@ -91,6 +92,8 @@ class McpServerStatus:
     lists_today: bool = False
     # It counts something beside its page in the web app's sidebar (core/mcp/badges.py).
     badge: bool = False
+    # What its page holds is listed under it there (core/mcp/page_items.py).
+    page_items: bool = False
     # What the server has besides tools (resources, prompts), as of its last connection; and whether the agent
     # gets tools for them (core/mcp/listings.py), which the user turns on.
     offers: list[str] = field(default_factory=list)
@@ -123,6 +126,11 @@ class McpMixin(ServiceBase):
         """The plugins' counts beside their pages in the web app's sidebar (core/mcp/badges.py), labeled in
         `language`."""
         return await self.badges.every(language)
+
+    async def plugin_page_items(self, name: str) -> list[PageItem]:
+        """What a plugin's page holds, the last used first, for the web app's sidebar (core/mcp/page_items.py). Raises
+        PageItemsError when the plugin can't say, McpServerError for an unknown one."""
+        return await self.page_items.of(name)
 
     async def probe_mcp_server(self, server: McpServer, asked_by: str | None = None) -> McpProbe:
         """The server's tools, to choose from before adding it, or that it asks to sign in. `asked_by` names the
@@ -323,6 +331,7 @@ async def mcp_status(hub: McpHub, server: McpServer, signed_in_as: str = "") -> 
         settings=plugin_settings.has_settings(server),
         lists_today=bool(server.today_tool),
         badge=bool(server.badge_tool),
+        page_items=bool(server.page_items_tool),
         offers=hub.offers(server.name),
         resources=server.resources,
         prompts=server.prompts,

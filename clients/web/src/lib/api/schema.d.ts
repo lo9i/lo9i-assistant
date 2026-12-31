@@ -2478,6 +2478,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mcp/servers/{name}/page-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plugin Page Items
+         * @description What a plugin's page holds (core/mcp/page_items.py), the last used first, for the sidebar; a `page_items`
+         *     event says when it may have changed. 404: no such server. 502: the plugin couldn't say.
+         */
+        get: operations["plugin_page_items_mcp_servers__name__page_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcp/probe": {
         parameters: {
             query?: never;
@@ -7105,6 +7126,11 @@ export interface components {
              * @default false
              */
             badge: boolean;
+            /**
+             * Page Items
+             * @default false
+             */
+            page_items: boolean;
             /** Offers */
             offers?: string[];
             /**
@@ -7611,6 +7637,20 @@ export interface components {
         PageConversation: {
             /** Thread Id */
             thread_id: string | null;
+        };
+        /** PageItem */
+        PageItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
         };
         /** PageQuestionStarted */
         PageQuestionStarted: {
@@ -13949,6 +13989,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginBadges"];
+                };
+            };
+        };
+    };
+    plugin_page_items_mcp_servers__name__page_items_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

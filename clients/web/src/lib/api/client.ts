@@ -87,6 +87,7 @@ import type {
   Passkey,
   PasskeyCeremony,
   PendingEnding,
+  PageItem,
   PluginBadges,
   PluginSettings,
   PluginSettingsChange,
@@ -903,6 +904,12 @@ export class McpGroup {
    * changed, and `next_day_in` when the day's counts start over. */
   badges(): Promise<PluginBadges> {
     return this.transport.request("GET", "/mcp/badges");
+  }
+
+  /** What a plugin's page holds, the last used first, for the sidebar; a `page_items` event (`plugin`) says when it may have
+   * changed. Throws ApiError (502) when the plugin can't say. */
+  pageItems(name: string): Promise<PageItem[]> {
+    return this.transport.request("GET", `/mcp/servers/${encodeURIComponent(name)}/page-items`);
   }
 
   /** Connects once and lists the server's tools, or says it asks to sign in, without saving it.

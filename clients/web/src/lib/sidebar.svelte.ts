@@ -33,6 +33,15 @@ function read(key: string): boolean | null {
   }
 }
 
+const itemsLists = new Map<string, Collapsible>();
+
+/** The list of what a plugin's page holds, under it in the sidebar (ui/PageItems.svelte): folded or not. */
+export function itemsList(plugin: string): Collapsible {
+  let list = itemsLists.get(plugin);
+  if (!list) itemsLists.set(plugin, (list = new Collapsible(`lo9i.sidebar.items.${plugin}`)));
+  return list;
+}
+
 export const sidebar = new Collapsible("lo9i.sidebar");
 export const sidePanel = new Collapsible("lo9i.sidePanel");
 export const askPanel = new Collapsible("lo9i.askPanel", true);
