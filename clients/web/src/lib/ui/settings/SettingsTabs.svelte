@@ -2,8 +2,10 @@
   import { resolve } from "$app/paths";
   import { useUpdates } from "$lib/availableUpdates.svelte";
   import { t, type Key } from "$lib/i18n.svelte";
+  import SettingsAsk from "./SettingsAsk.svelte";
 
-  // The settings tabs. About you, Plugins, MCP servers, Skills, Logs and Health are pages of their own shown as tabs.
+  // The settings tabs. About you, Plugins, MCP servers, Skills, Logs and Health are pages of their own shown as tabs. Each
+  // has the Ask card, which comes with the tabs so none is without it; core/settings_pages.py lists them too.
   let { active }: { active: string } = $props();
   // Installed plugins with a newer version in the extras, as on the sidebar.
   const updates = useUpdates();
@@ -23,6 +25,7 @@
     { id: "logs", label: "settings.tabs.logs", href: resolve("/logs") },
     { id: "doctor", label: "settings.tabs.doctor", href: resolve("/doctor") },
   ];
+  const shown = $derived(TABS.find((tab) => tab.id === active));
 </script>
 
 <nav class="tabs" aria-label={t("nav.settings")}>
@@ -36,6 +39,7 @@
     </a>
   {/each}
 </nav>
+{#key active}{#if shown}<SettingsAsk tab={active} name={t(shown.label)} />{/if}{/key}
 
 <style>
   /* More tabs than a narrow screen fits go on another row. */

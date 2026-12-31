@@ -3852,7 +3852,7 @@ export interface paths {
          * Ask From Page
          * @description Sends the question, and the files sent with it, to the page's conversation, a new one the first time.
          *     `context`: what the page says it shows (its network, its last scan), a summary, cut to MAX_CONTEXT. 400:
-         *     neither text nor files. 404: the plugin has no page.
+         *     neither text nor files. 404: there's no such page.
          */
         post: operations["ask_from_page_pages__name__questions_post"];
         delete?: never;

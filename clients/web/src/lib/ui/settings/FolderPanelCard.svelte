@@ -3,6 +3,7 @@
   import { t } from "$lib/i18n.svelte";
   import SettingsCard from "../Card.svelte";
   import Toggle from "../Toggle.svelte";
+  import { onOff, showsOnAsk } from "$lib/settingsShown";
 
   // The folder panel beside a conversation (the agent's folder, or the home folder) shows files read only until this
   // is on; on, a file shown there can be deleted, after a confirmation. Kept by the daemon, so it holds for every
@@ -18,6 +19,8 @@
     }
     deleting.reload();
   }
+
+  showsOnAsk(() => deleting.data !== undefined && `Deleting files from the folder panel: ${onOff(deleting.data)}`);
 </script>
 
 <SettingsCard id="folder-panel" columns="half" title={t("folderPanelCard.title")} sub={t("folderPanelCard.sub")}>

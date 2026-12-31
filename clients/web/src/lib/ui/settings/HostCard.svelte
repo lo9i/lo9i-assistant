@@ -5,6 +5,8 @@
   import { formatNumber, t } from "$lib/i18n.svelte";
   import { versionText } from "$lib/updates";
   import SettingsCard from "../Card.svelte";
+  import { diskSize } from "$lib/disk";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   // Read when the page opens and when the user refreshes: use changes all the time, so no event announces it.
   const loaded = resource((c) => c.system.host(), []);
@@ -44,6 +46,12 @@
     if (h.load_average.length) rows.push([t("host.load"), load.join(" / ")]);
     return rows;
   }
+
+  showsOnAsk(() => {
+    if (!loaded.data) return "";
+    const h = loaded.data;
+    return `Computer: ${h.hostname}, ${h.os} ${h.arch}, lo9i ${h.version}, Python ${h.python}, CPU ${h.cpu_percent}% of ${h.cpu_cores} cores, memory ${diskSize(h.memory_used)} of ${diskSize(h.memory_total)}, disk ${diskSize(h.disk_used)} of ${diskSize(h.disk_total)}, up ${Math.round(h.uptime_seconds / 3600)} h`;
+  });
 </script>
 
 <SettingsCard id="host" columns="half" title={t("host.title")} sub={t("host.sub")}>

@@ -4,6 +4,7 @@
   import { describe } from "$lib/notices";
   import { LIMITS, fieldsOf, limitsOf, type Limit, type LimitFields } from "$lib/spending";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   // What model calls may spend (core/usage/limits.py): per run of a scheduled job, per job a day, per conversation and
   // overall a day, in US dollars as the usage report prices them; each off while empty. A run that reaches one stops
@@ -46,6 +47,13 @@
     saving = false;
     loaded.reload();
   }
+
+  showsOnAsk(() => {
+    if (!loaded.data) return "";
+    const { limits, spent_today } = loaded.data;
+    const usd = (limit?: number | null) => (limit == null ? "off" : `$${limit}`);
+    return `Spending limits: a job's run ${usd(limits.job_run)}, a job a day ${usd(limits.job_day)}, a conversation ${usd(limits.conversation)}, a day ${usd(limits.day)}; spent today $${spent_today.toFixed(2)}`;
+  });
 </script>
 
 <SettingsCard id="spending" columns="half" title={t("spending.title")} sub={t("spending.sub")}>

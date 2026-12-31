@@ -64,3 +64,11 @@ async def test_a_question_carries_its_files_as_a_message_does(http, script):
 
 async def test_neither_text_nor_files_isnt_a_question(http):
     assert (await http.post("/pages/radar/questions", data={"text": " "})).status_code == 400
+
+
+async def test_a_settings_page_is_asked_from_by_its_name(http, script):
+    script.reply("Opus.")
+    started = (await http.post("/pages/settings%3Amodel/questions", data={"text": "Which model?"})).json()
+    await _ended(http, started["run_id"])
+    assert (await http.get("/pages/settings%3Amodel/conversation")).json() == {"thread_id": started["thread_id"]}
+    assert (await http.post("/pages/settings%3Anothing/questions", data={"text": "Hi"})).status_code == 404

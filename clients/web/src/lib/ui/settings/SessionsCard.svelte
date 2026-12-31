@@ -9,12 +9,15 @@
   import { clientLabel, conversationLabel, deviceLabel } from "$lib/sessions";
   import SettingsCard from "../Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   const { client } = useDaemon();
   const clients = resource((c) => c.clients.list(), ["clients"]);
   const devices = resource((c) => c.devices.list(), ["devices"]);
   const conversations = resource((c) => c.conversations.list(), ["conversations"]);
   const ICONS = { web: Globe, cli: SquareTerminal };
+
+  showsOnAsk(() => clients.data && `Connected now: ${some(clients.data.map((c) => `${c.kind} since ${c.connected_at}`))}`);
 </script>
 
 <SettingsCard id="clients" columns="full" title={t("sessionsPage.title")} sub={t("sessionsPage.hint")} flush>

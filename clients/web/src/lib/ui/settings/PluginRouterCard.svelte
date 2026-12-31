@@ -8,6 +8,7 @@
   import Toggle from "../Toggle.svelte";
   import ModelSelect from "./ModelSelect.svelte";
   import ProviderSelect from "./ProviderSelect.svelte";
+  import { onOff, showsOnAsk } from "$lib/settingsShown";
 
   // The third model beside the main and worker ones: a decision model that says which plugins a message probably needs,
   // whose tools load before the assistant answers (core/plugin_router/). Off until the user turns it on; when it can't
@@ -72,6 +73,12 @@
     }
     loaded.reload();
   }
+
+  showsOnAsk(
+    () =>
+      loaded.data &&
+      `Loading plugins ahead: ${onOff(loaded.data.enabled)}, model ${loaded.data.model || "none"}, threshold ${loaded.data.threshold}`,
+  );
 </script>
 
 <SettingsCard id="plugin-router" columns="half" title={t("pluginRouter.title")} sub={t("pluginRouter.sub")}>

@@ -34,7 +34,7 @@
   import Confirm from "$lib/ui/Confirm.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
   import FolderPicker from "$lib/ui/chat/folder/FolderPicker.svelte";
-  import AskPanel from "$lib/ui/pages/AskPanel.svelte";
+  import PageAsk from "$lib/ui/pages/PageAsk.svelte";
   import FolderPanel from "$lib/ui/pages/FolderPanel.svelte";
   import WorkOnTicket, { type Answer } from "$lib/ui/pages/WorkOnTicket.svelte";
   import { openConversation } from "$lib/ui/openConversation";
@@ -62,7 +62,7 @@
     frame?.contentWindow?.postMessage(themeMessage(theme.resolved), pagesOrigin(window.location));
   });
 
-  // What the page asks of the app around it; its Ask card is AskPanel's.
+  // What the page asks of the app around it; its Ask card is PageAsk's.
   const { chats, client, notices } = useDaemon();
   const press = new Press();
   function heard(event: MessageEvent): void {
@@ -235,7 +235,7 @@
   {:else}
     <!-- The page's own origin (daemon/pages.py): it can't reach the web app or its API. -->
     <iframe bind:this={frame} title={pluginLabel(name)} {src} allow="clipboard-write" onload={() => (unsaved = false)}></iframe>
-    {#key name}<AskPanel plugin={name} {frame} />{/key}
+    {#key name}<PageAsk plugin={name} {frame} />{/key}
     {#key opened}{#if opened}<FolderPanel bind:this={folderPanel} asked={opened} onclose={() => (opened = null)} />{/if}{/key}
   {/if}
 </div>

@@ -20,6 +20,7 @@
   import ProfileSection from "$lib/ui/memory/ProfileSection.svelte";
   import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // The profile sections (core/memory/profile.py); one the app doesn't know gets the person icon.
   const ICONS: Record<string, typeof UserRound> = {
@@ -67,6 +68,20 @@
       notices.report(e);
     }
   }
+
+  showsOnAsk(() => {
+    if (!memory.data) return "";
+    const { profile, profile_sections } = memory.data;
+    const sections = (profile_sections ?? []).map((name) => `${name}: ${(profile?.[name] ?? []).join("; ") || "empty"}`);
+    return [
+      "Profile:",
+      ...sections,
+      `Saved facts: ${factItems.length}. The first: ${some(
+        factItems.map((f) => f.text),
+        10,
+      )}`,
+    ].join("\n");
+  });
 </script>
 
 <!-- A settings tab of its own page. -->

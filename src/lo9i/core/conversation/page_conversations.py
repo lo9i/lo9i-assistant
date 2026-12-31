@@ -1,7 +1,8 @@
-"""The conversation each plugin's web page asks the assistant in, from its Ask card (docs/ask-card.md): a Store record
-per user and plugin, so the card's follow-up questions go on there until the user starts a new one. What the page
-shows comes with each question as a turn header note, as data from outside, since it may hold what others can name (a
-Wi-Fi network), unless its plugin says it's the user's own (core/mcp/page_data.py)."""
+"""The conversation each plugin's web page, and each of Settings' (core/settings_pages.py), asks the assistant in, from
+its Ask card (docs/ask-card.md): a Store record per user and page, named by its plugin or `settings:<tab>`, so the
+card's follow-up questions go on there until the user starts a new one. What the page shows comes with each question as
+a turn header note, as data from outside, since it may hold what others can name (a Wi-Fi network), unless its plugin
+says it's the user's own (core/mcp/page_data.py), as what Settings shows is."""
 
 from collections.abc import Sequence
 
@@ -25,19 +26,19 @@ def _namespace(user_id: str) -> tuple[str, ...]:
     return ("page_conversations", user_id)
 
 
-async def current(store: BaseStore, user_id: str, plugin: str) -> str | None:
+async def current(store: BaseStore, user_id: str, page: str) -> str | None:
     """The page's conversation, None before its first question or after a new one was asked for."""
-    item = await store.aget(_namespace(user_id), plugin)
+    item = await store.aget(_namespace(user_id), page)
     return item.value["thread_id"] if item else None
 
 
-async def keep(store: BaseStore, user_id: str, plugin: str, thread_id: str) -> None:
-    await store.aput(_namespace(user_id), plugin, {"thread_id": thread_id})
+async def keep(store: BaseStore, user_id: str, page: str, thread_id: str) -> None:
+    await store.aput(_namespace(user_id), page, {"thread_id": thread_id})
 
 
-async def forget(store: BaseStore, user_id: str, plugin: str) -> None:
+async def forget(store: BaseStore, user_id: str, page: str) -> None:
     """The next question starts a new conversation; the one before stays, unlisted as it was."""
-    await store.adelete(_namespace(user_id), plugin)
+    await store.adelete(_namespace(user_id), page)
 
 
 async def all_marked(store: BaseStore) -> bool:
@@ -68,6 +69,13 @@ def note(plugin: str, context: str, own_data: bool = False) -> Block:
     if shown:
         parts.append(_own(shown) if own_data else untrusted.wrap(shown, f"{plugin} page"))
     return note_block("\n\n".join(parts))
+
+
+def settings_note(name: str, context: str) -> Block:
+    """The same for a question from the Settings page of that name: what it shows is lo9i's own and the user's data."""
+    asked = prompts.load("settings_question").format(page=name)
+    shown = context.strip()[:MAX_CONTEXT]
+    return note_block(f"{asked}\n\n{_own(shown)}" if shown else asked)
 
 
 def _own(shown: str) -> str:

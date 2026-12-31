@@ -29,6 +29,7 @@
   import AddServerDialog from "$lib/ui/mcp/AddServerDialog.svelte";
   import SecretsDialog from "$lib/ui/mcp/SecretsDialog.svelte";
   import ToolChecklist from "$lib/ui/mcp/ToolChecklist.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   const { client, notices } = useDaemon();
   const updates = useUpdates();
@@ -88,6 +89,12 @@
       notices.notify(t("mcp.toolsSaved"));
     });
   }
+
+  showsOnAsk(
+    () =>
+      servers.data &&
+      `MCP servers: ${some(servers.data.map((s) => `${s.name} (${s.status}${s.enabled ? "" : ", off"}${s.failing ? ", failing" : ""}, tools ${selected(s)})`))}. Picked: ${server?.name ?? "none"}`,
+  );
 </script>
 
 <!-- A settings tab of its own page: the list and details need the full height. -->

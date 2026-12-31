@@ -5,12 +5,22 @@
   import { openable, sourceKey, statusKey, statusTone } from "$lib/approvals";
   import { openConversation } from "$lib/ui/openConversation";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // Every approval lo9i asked for, newest first, with where it came from and how it was answered, so a request that
   // reached a chat channel can be traced back. Read again on each `approvals` event, never polled.
   const LIMIT = 50;
   const { chats, notices } = useDaemon();
   const approvals = resource((c) => c.approvals.list(LIMIT), ["approvals"]);
+
+  showsOnAsk(
+    () =>
+      approvals.data &&
+      `Latest approvals: ${some(
+        approvals.data.map((a) => `${a.tool} ${a.status} ${a.created_at}`),
+        10,
+      )}`,
+  );
 </script>
 
 <SettingsCard id="approvals" columns="full" title={t("approvalsCard.title")} sub={t("approvalsCard.sub")}>

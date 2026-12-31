@@ -9,6 +9,7 @@
   import SettingsCard from "../Card.svelte";
   import AssistantUpdates from "./AssistantUpdates.svelte";
   import SettingRow from "./SettingRow.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   const { client, notices } = useDaemon();
   const current = resource((c) => c.identity.name(), ["settings"]);
@@ -54,6 +55,8 @@
     confirming = null;
     if (yes) void end(kind);
   }
+
+  showsOnAsk(() => current.data && `Assistant's name: ${current.data}`);
 </script>
 
 <SettingsCard id="assistant" columns="half" title={t("assistant.title")} sub={t("assistant.sub")}>

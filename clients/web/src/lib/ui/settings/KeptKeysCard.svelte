@@ -5,6 +5,7 @@
   import type { KeptKeys } from "$lib/api/types";
   import Confirm from "../Confirm.svelte";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // What removed plugins left kept, encrypted on the assistant's computer: their keys, used again when one is
   // installed again, and private repositories' tokens nothing needs any more. Deleting is for good.
@@ -25,6 +26,10 @@
     }
     kept.reload();
   }
+
+  showsOnAsk(
+    () => kept.data && `Kept keys of removed plugins and repositories: ${some(kept.data.map((k) => k.plugin || k.repository_name))}`,
+  );
 </script>
 
 <SettingsCard id="kept-keys" columns="half" title={t("keptKeys.title")} sub={t("keptKeys.sub")}>

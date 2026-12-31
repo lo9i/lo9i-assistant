@@ -6,6 +6,7 @@
   import { cpu, kindName, parents, runningFor, visible } from "$lib/processes";
   import type { ProcessRow } from "$lib/api/types";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // lo9i's processes as a tree: the daemon and what it started, and the coding agents' workers, which lo9i starts
   // detached, as roots of their own. CPU use is only measured between two readings, so the tree is read again every
@@ -56,6 +57,15 @@
       tree.refresh();
     }
   }
+
+  showsOnAsk(
+    () =>
+      tree.data &&
+      `lo9i's processes: ${tree.data.processes.length}, CPU ${tree.data.cpu_percent}%, memory ${diskSize(tree.data.rss)}. In the list: ${some(
+        rows.map((p) => `${p.label} (pid ${p.pid}, ${diskSize(p.rss)})`),
+        15,
+      )}`,
+  );
 </script>
 
 <SettingsCard id="processes" columns="full" title={t("processes.title")} sub={t("processes.sub")}>

@@ -1,5 +1,6 @@
-// What the Ask card of a plugin's page shows (ui/pages/AskPanel.svelte): the page's conversation, its replies as
-// they're written, and what it waits for, answered there. Questions go through /pages/<plugin>/questions, never the inbox.
+// What a page's Ask card shows (ui/pages/AskPanel.svelte): the page's conversation, its replies as
+// they're written, and what it waits for, answered there. `page` is a plugin's name or `settings:<tab>`.
+// Questions go through /pages/<page>/questions, never the inbox.
 import type { DaemonClient } from "./api/client";
 import { isAbort } from "./api/errors";
 import type { ApprovalRequired, Decision, RunAnnounced } from "./api/types";
@@ -29,13 +30,13 @@ export class AskExchange {
 
   constructor(
     private readonly client: Client,
-    private readonly plugin: string,
+    private readonly page: string,
   ) {}
 
   /** Shows the page's conversation as it is: its messages, a reply still running there, or what it waits for. */
   async load(): Promise<void> {
     await this.show(async (signal) => {
-      const threadId = await this.client.pageQuestions.conversation(this.plugin);
+      const threadId = await this.client.pageQuestions.conversation(this.page);
       if (signal.aborted) return;
       this.threadId = threadId;
       if (!threadId) return this.clear();
@@ -70,7 +71,7 @@ export class AskExchange {
         text,
         files.map((f) => f.name),
       );
-      const { thread_id, run_id } = await this.client.pageQuestions.ask(this.plugin, text, files, await context());
+      const { thread_id, run_id } = await this.client.pageQuestions.ask(this.page, text, files, await context());
       sent = true;
       this.threadId = thread_id;
       await this.follow(run_id, signal);
@@ -108,7 +109,7 @@ export class AskExchange {
   /** The next question starts a new conversation; this one stays, off the lists as it was. */
   async startNew(): Promise<void> {
     await this.show(async () => {
-      await this.client.pageQuestions.startNew(this.plugin);
+      await this.client.pageQuestions.startNew(this.page);
       this.threadId = null;
       this.clear();
     });

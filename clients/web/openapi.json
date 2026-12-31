@@ -8911,7 +8911,7 @@
     "/pages/{name}/questions": {
       "post": {
         "summary": "Ask From Page",
-        "description": "Sends the question, and the files sent with it, to the page's conversation, a new one the first time.\n`context`: what the page says it shows (its network, its last scan), a summary, cut to MAX_CONTEXT. 400:\nneither text nor files. 404: the plugin has no page.",
+        "description": "Sends the question, and the files sent with it, to the page's conversation, a new one the first time.\n`context`: what the page says it shows (its network, its last scan), a summary, cut to MAX_CONTEXT. 400:\nneither text nor files. 404: there's no such page.",
         "operationId": "ask_from_page_pages__name__questions_post",
         "parameters": [
           {

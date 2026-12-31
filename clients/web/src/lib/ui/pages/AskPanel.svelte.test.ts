@@ -7,7 +7,7 @@ import { GONE, OFFER } from "$lib/askCard";
 import { askCardShown } from "$lib/askCardShown.svelte";
 import { pagesOrigin } from "$lib/pages";
 import { askPanel } from "$lib/sidebar.svelte";
-import AskPanel from "./AskPanel.svelte";
+import PageAsk from "./PageAsk.svelte";
 
 const fakes = vi.hoisted(() => ({
   pageQuestions: { conversation: vi.fn(), ask: vi.fn(), answer: vi.fn(), startNew: vi.fn() },
@@ -53,7 +53,7 @@ async function fromPage(data: unknown): Promise<void> {
 }
 async function show({ open = true } = {}): Promise<void> {
   if (askPanel.collapsed === open) askPanel.toggle();
-  panel = mount(AskPanel, { target: document.body, props: { plugin: "trips", frame: { contentWindow: page } as HTMLIFrameElement } });
+  panel = mount(PageAsk, { target: document.body, props: { plugin: "trips", frame: { contentWindow: page } as HTMLIFrameElement } });
   await settle();
   await fromPage({ type: OFFER, about: "Lisbon" });
 }

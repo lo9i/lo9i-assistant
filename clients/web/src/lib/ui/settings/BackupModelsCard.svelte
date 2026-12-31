@@ -9,6 +9,7 @@
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
   import SecretInput from "../SecretInput.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // The backup models (core/llm/backups.py), tried in order when the main model fails on the provider's side. One on
   // the main model's provider takes its values (its key) where it has none of its own.
@@ -84,6 +85,8 @@
     [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
     return client.model.orderBackups(ids);
   }
+
+  showsOnAsk(() => loaded.data && `Backup models, in order: ${some(loaded.data.map((b) => `${b.model} (${b.provider})`))}`);
 </script>
 
 <SettingsCard id="backup-models" columns="half" title={t("backupModels.title")} sub={t("backupModels.sub")}>

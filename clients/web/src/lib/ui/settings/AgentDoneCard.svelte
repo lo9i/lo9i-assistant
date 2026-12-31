@@ -6,6 +6,7 @@
   import { replyNotices } from "$lib/replyNotices.svelte";
   import SettingsCard from "../Card.svelte";
   import Toggle from "../Toggle.svelte";
+  import { onOff, showsOnAsk } from "$lib/settingsShown";
 
   // Being told of replies while the page is behind (replyNotices.ts), and when the agent a conversation is handed to
   // (/claude) is done with the job: once, when it waits for the user, not at each step. Kept per browser.
@@ -32,6 +33,8 @@
     const title = t("agentDone.finished", { agent: "Claude Code" });
     if (!systemNotice(title, t("agentDoneCard.sample"), () => {})) notices.notify(`${title}: ${t("agentDoneCard.sample")}`, "info");
   }
+
+  showsOnAsk(() => `When a coding agent finishes: sound ${onOff(agentDone.preference.sound)}, pop-up ${onOff(agentDone.preference.popup)}`);
 </script>
 
 <SettingsCard id="agent-done" columns="half" title={t("agentDoneCard.title")} sub={t("agentDoneCard.sub")}>

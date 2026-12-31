@@ -6,6 +6,7 @@
   import { describe } from "$lib/notices";
   import { Player } from "$lib/speech";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   type Mode = SpeechStatus["spoken_replies"];
   const MODES: { id: Mode; label: Key }[] = [
@@ -55,6 +56,8 @@
       trying = false;
     }
   }
+
+  showsOnAsk(() => loaded.data && `Spoken replies: ${loaded.data.spoken_replies}, voice ${loaded.data.voice}`);
 </script>
 
 <SettingsCard id="spoken-replies" columns="half" title={t("spoken.title")} sub={t("spoken.sub")}>

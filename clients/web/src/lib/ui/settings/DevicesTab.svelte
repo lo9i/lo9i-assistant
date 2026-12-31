@@ -14,6 +14,7 @@
   import { clientLabel, conversationLabel } from "$lib/sessions";
   import SettingsCard from "../Card.svelte";
   import EmptyState from "$lib/ui/EmptyState.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   const { client, notices } = useDaemon();
   const devices = resource((c) => c.devices.list(), ["devices"]);
@@ -95,6 +96,12 @@
     // Revoking this browser logs it out; the layout shows the pairing page.
     if (isMe(d)) location.reload();
   }
+
+  showsOnAsk(
+    () =>
+      devices.data &&
+      `Paired devices: ${some(devices.data.map((d) => `${d.name} (last used ${d.last_used_at}, ${passkeysOf(d).length} passkeys)`))}. Picked: ${device?.name ?? "none"}`,
+  );
 </script>
 
 <SettingsCard id="devices" columns="rest" title={t("devices.title")} sub={t("devices.hint")} flush scrolls>

@@ -3,6 +3,7 @@
   import { resource } from "$lib/daemon.svelte";
   import ContextItemsCard from "./ContextItemsCard.svelte";
   import ContextPartsCard from "./ContextPartsCard.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // What a new conversation's context is made of, measured as the health check measures it, so the user sees what
   // takes the room and can trim it: the ring of its parts, and beside it what the part picked lists, the largest
@@ -14,6 +15,12 @@
   // A part picked that's gone after a change gives way to the largest again.
   const selected = $derived(shown.find((a) => a.name === picked)?.name ?? shown[0]?.name ?? "");
   const rank = $derived(shown.findIndex((a) => a.name === selected));
+
+  showsOnAsk(
+    () =>
+      context.data &&
+      `A new conversation starts with ${context.data.tokens} of ${context.data.window} tokens: ${some(context.data.parts.map((p) => `${p.name} ${p.tokens}`))}. Part picked: ${selected}`,
+  );
 </script>
 
 <ContextPartsCard context={context.data} error={context.error ?? undefined} {selected} onselect={(name) => (picked = name)} />

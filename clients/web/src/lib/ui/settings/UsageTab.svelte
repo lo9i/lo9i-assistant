@@ -11,6 +11,7 @@
   import SearchField from "$lib/ui/SearchField.svelte";
   import TokenUsage from "$lib/ui/TokenUsage.svelte";
   import { usageRange, type UsagePeriod } from "$lib/usagePeriod";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   type Kind = "tool" | "skill";
   type Filter = "all" | Kind;
@@ -58,6 +59,15 @@
   function seconds(ms: number): string {
     return ms < 1000 ? `${ms} ms` : `${formatNumber(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
   }
+
+  showsOnAsk(
+    () =>
+      rows &&
+      `Tools and skills used, ${today ? "today" : `last ${days} days`}: ${some(
+        rows.map((r) => `${r.name} ${r.calls} calls, ${r.errors} errors`),
+        15,
+      )}`,
+  );
 </script>
 
 <TokenUsage bind:period />

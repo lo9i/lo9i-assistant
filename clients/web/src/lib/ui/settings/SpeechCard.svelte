@@ -3,6 +3,7 @@
   import { languageName, t, type Key } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   const MODEL_NOTES: Record<string, Key> = {
     tiny: "speech.tiny",
@@ -45,6 +46,12 @@
     }
     loaded.reload();
   }
+
+  showsOnAsk(
+    () =>
+      loaded.data &&
+      `Speech to text: model ${loaded.data.model}, languages ${some(loaded.data.languages)}, decoding ${loaded.data.decoding}`,
+  );
 </script>
 
 <SettingsCard id="speech" columns="half" title={t("speech.title")} sub={t("speech.sub")}>

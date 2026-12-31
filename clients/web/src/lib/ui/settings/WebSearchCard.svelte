@@ -4,6 +4,7 @@
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   const { client } = useDaemon();
   const loaded = resource((c) => c.webSearch.status(), ["integrations"]);
@@ -31,6 +32,8 @@
     });
     saving = false;
   }
+
+  showsOnAsk(() => s && `Web search: ${s.brave_key_set ? "Brave, its key set" : "public engines, no Brave key"}`);
 </script>
 
 <SettingsCard id="web-search" columns="half" title={t("webSearch.title")} sub={t("webSearch.sub")}>

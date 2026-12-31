@@ -1209,24 +1209,24 @@ export class SubagentsGroup {
 export class PageQuestionsGroup {
   constructor(private readonly transport: Transport) {}
 
-  /** The conversation the Ask card of `plugin`'s page asks in, null before its first question. */
-  async conversation(plugin: string): Promise<string | null> {
-    return (await this.transport.request<Schemas["PageConversation"]>("GET", `${page(plugin)}/conversation`)).thread_id;
+  /** The conversation the Ask card of `name`'s page (a plugin's name, or `settings:<tab>`) asks in, null before its first question. */
+  async conversation(name: string): Promise<string | null> {
+    return (await this.transport.request<Schemas["PageConversation"]>("GET", `${page(name)}/conversation`)).thread_id;
   }
 
   /** The page's next question starts a new conversation; the one before stays in the list. */
-  async startNew(plugin: string): Promise<void> {
-    await this.transport.request("DELETE", `${page(plugin)}/conversation`);
+  async startNew(name: string): Promise<void> {
+    await this.transport.request("DELETE", `${page(name)}/conversation`);
   }
 
   /** Sends the question and its files, with what the page says it shows, to the page's conversation (a new one the
    * first time). */
-  ask(plugin: string, text: string, files: File[], context: string): Promise<Schemas["PageQuestionStarted"]> {
+  ask(name: string, text: string, files: File[], context: string): Promise<Schemas["PageQuestionStarted"]> {
     const form = new FormData();
     form.append("text", text);
     form.append("context", context);
     files.forEach((file) => form.append("files", file, file.name));
-    return this.transport.request("POST", `${page(plugin)}/questions`, form);
+    return this.transport.request("POST", `${page(name)}/questions`, form);
   }
 
   /** Answers what the run in the page's conversation waits for, by interrupt id; the run goes on as a new one. */
@@ -1258,8 +1258,8 @@ function cardsOf(plugin: string, key: string): string {
   return `${page(plugin)}/cards/${encodeURIComponent(key)}`;
 }
 
-function page(plugin: string): string {
-  return `/pages/${encodeURIComponent(plugin)}`;
+function page(name: string): string {
+  return `/pages/${encodeURIComponent(name)}`;
 }
 
 /** How the user laid out the cards of Settings' tabs. */

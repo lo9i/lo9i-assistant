@@ -1,6 +1,6 @@
-"""Questions asked from a plugin's web page, in its Ask card (docs/ask-card.md): the web app draws the card over the
-page, so only it, not the plugin page's scripts, calls these. Each plugin page has its conversation
-(core/agent/page_questions.py); a question runs there as any message, followed as any run."""
+"""Questions asked from a plugin's web page or one of Settings' (`settings:<tab>`), in its Ask card (docs/ask-card.md):
+the web app draws the card over the page, so only it, not the plugin page's scripts, calls these. Each page has its
+conversation (core/agent/page_questions.py); a question runs there as any message, followed as any run."""
 
 from typing import Annotated
 
@@ -54,7 +54,7 @@ def add_page_question_routes(app: FastAPI, service: AssistantService, hub: RunHu
     ) -> PageQuestionStarted:
         """Sends the question, and the files sent with it, to the page's conversation, a new one the first time.
         `context`: what the page says it shows (its network, its last scan), a summary, cut to MAX_CONTEXT. 400:
-        neither text nor files. 404: the plugin has no page."""
+        neither text nor files. 404: there's no such page."""
         if not text.strip() and not files:
             raise HTTPException(400, said("Write a message or attach a file."))
         attachments = await attachments_of(files)

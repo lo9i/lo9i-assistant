@@ -12,6 +12,7 @@
   import ArrowUpFromLine from "@lucide/svelte/icons/arrow-up-from-line";
   import CircleDollarSign from "@lucide/svelte/icons/circle-dollar-sign";
   import { USAGE_PERIODS, usageRange, type UsagePeriod } from "$lib/usagePeriod";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   let { period = $bindable() }: { period: UsagePeriod } = $props();
   const today = $derived(period === "today");
@@ -92,6 +93,15 @@
     if (group === "by_purpose") return row.name in PURPOSES ? t(PURPOSES[row.name]) : row.name;
     return row.label || row.name;
   }
+
+  showsOnAsk(
+    () =>
+      total &&
+      `Tokens, ${today ? "today" : `last ${days} days`}: ${total.calls} calls, ${total.input_tokens} in, ${total.output_tokens} out, cost ${total.cost == null ? "unknown" : `$${total.cost.toFixed(2)}`}. By model: ${some(
+        (report.data?.by_model ?? []).map((r) => `${r.label || r.name} ${r.cost == null ? "" : `$${r.cost.toFixed(2)}`}`),
+        10,
+      )}`,
+  );
 </script>
 
 <SettingsCard id="usage-totals" columns="full" title={t("tokens.totals")}>

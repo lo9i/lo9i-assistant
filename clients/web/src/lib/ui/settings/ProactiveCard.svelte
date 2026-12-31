@@ -6,6 +6,7 @@
   import SettingsCard from "../Card.svelte";
   import Toggle from "../Toggle.svelte";
   import SettingRow from "./SettingRow.svelte";
+  import { onOff, showsOnAsk, some } from "$lib/settingsShown";
 
   // What the assistant does on its own (core/proactive/): the morning briefing, the nightly and weekly reviews, urgent
   // reminders, and the kinds of suggestion muted. On by default; kept by the daemon, so it holds for every device. In
@@ -33,6 +34,12 @@
       notices.report(e);
     }
   }
+
+  showsOnAsk(
+    () =>
+      chosen &&
+      `Briefing and reviews: morning briefing ${onOff(chosen.briefing)} at ${chosen.briefing_time}, nightly review ${onOff(chosen.nightly)} at ${chosen.nightly_time}, weekly review ${onOff(chosen.weekly)}, reminders ${onOff(chosen.reminders)}, muted: ${some(chosen.muted)}`,
+  );
 </script>
 
 <SettingsCard id="briefing" columns="half" title={t("proactiveCard.title")} sub={t("proactiveCard.sub")}>

@@ -138,7 +138,7 @@
     notices.notify(t("app.conversationWaiting", { title, asks: askTitle(asked.request) }), "warning", open);
   }
 
-  /** The conversations on screen: those Chat shows (the one shown and any beside it), the Ask card's of the plugin page
+  /** The conversations on screen: those Chat shows (the one shown and any beside it), the Ask card's of the page
    * shown, and a quick panel's while open. */
   function inView(): string[] {
     const current = chats.current?.getSnapshot().threadId;

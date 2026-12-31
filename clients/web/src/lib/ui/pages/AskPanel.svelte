@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The Ask card of a plugin's page (docs/ask-card.md), in the same place on all of them: a tab at the page's right edge,
-  // which opens a narrow panel over it with the page's own conversation, never the inbox. The page only says it can be
-  // asked about and what it shows (lib/askCard.ts). What the assistant needs from the user (an approval, a question) is
-  // asked and answered in the panel, with Chat's own dialogs drawn in place. Questions are written in Chat's own message
-  // box (Composer), files pasted, dropped on the panel or attached included.
+  // The Ask card of a page (docs/ask-card.md), a plugin's (PageAsk) or one of Settings' (settings/SettingsAsk), in the
+  // same place on all of them: a tab at the page's right edge, which opens a narrow panel over it with the page's own
+  // conversation, never the inbox. What the assistant needs from the user (an approval, a question) is asked and answered
+  // in the panel, with Chat's own dialogs drawn in place. Questions are written in Chat's own message box (Composer),
+  // files pasted, dropped on the panel or attached included.
   import { onMount, tick } from "svelte";
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import MessageCircleQuestion from "@lucide/svelte/icons/message-circle-question";
@@ -13,7 +13,7 @@
   import { DaemonClient } from "$lib/api/client";
   import { HttpTransport, partClientId } from "$lib/api/transport";
   import type { RunAnnounced } from "$lib/api/types";
-  import { askPage, asksHere, offered } from "$lib/askCard";
+  import { asksHere } from "$lib/askCard";
   import { askCardShown } from "$lib/askCardShown.svelte";
   import { AskExchange } from "$lib/askExchange.svelte";
   import { answerable } from "$lib/chat/choices";
@@ -21,8 +21,6 @@
   import type { ChatItem } from "$lib/chat/transcript";
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
-  import { pagesOrigin } from "$lib/pages";
-  import { pluginLabel } from "$lib/plugins";
   import { askPanel } from "$lib/sidebar.svelte";
   import ApprovalModal from "$lib/ui/chat/ApprovalModal.svelte";
   import Composer from "$lib/ui/chat/Composer.svelte";
@@ -30,8 +28,17 @@
   import Markdown from "$lib/ui/Markdown.svelte";
   import { openConversation } from "$lib/ui/openConversation";
 
-  /** `frame` is the page's, `plugin` whose it is. */
-  let { plugin, frame }: { plugin: string; frame: HTMLIFrameElement | null } = $props();
+  interface Props {
+    /** Whose conversation it is: the plugin's name, or `settings:<tab>`. */
+    page: string;
+    /** What the page shows, for the header; null while the page can't be asked about, which shows no card. */
+    about: string | null;
+    /** What the page shows now, asked for with each question. */
+    getContext: () => Promise<string>;
+    /** Over a page that scrolls with the window, instead of one as tall as it. */
+    fixed?: boolean;
+  }
+  let { page, about, getContext, fixed = false }: Props = $props();
 
   // The panel shows the end of a long conversation; all of it is in Chat.
   const SHOWN = 40;
@@ -40,12 +47,11 @@
   const { client, hub, chats, notices } = useDaemon();
   // Asks under an id of its own, so the conversation open in Chat shows its runs as any other client's.
   const own = new DaemonClient(new HttpTransport(partClientId(client.clientId, "ask")), client.following, client.followingLogs);
-  // The page's plugin is this component's for good: another page gets another (routes/pages/[name]).
+  // The page is this component's for good: another page gets another.
   // svelte-ignore state_referenced_locally
-  const exchange = new AskExchange(own, plugin);
+  const exchange = new AskExchange(own, page);
   const conversations = resource((c) => c.conversations.list(), ["conversations"]);
 
-  let offer = $state<{ about: string } | null>(null);
   let question = $state("");
   let files = $state<File[]>([]);
   let input = $state<Composer | null>(null);
@@ -53,8 +59,7 @@
   let panel = $state<HTMLElement | null>(null);
   let body = $state<HTMLElement | null>(null);
 
-  const open = $derived(offer !== null && !askPanel.collapsed);
-  const about = $derived(offer?.about || pluginLabel(plugin));
+  const open = $derived(about !== null && !askPanel.collapsed);
   const waiting = $derived(conversations.data?.find((c) => c.thread_id === exchange.threadId)?.waiting ?? false);
   const SHOWN_KINDS = ["user", "assistant", "error", "notice", "held", "stopped"];
   const items = $derived(exchange.transcript.items.filter((i) => SHOWN_KINDS.includes(i.kind)).slice(-SHOWN));
@@ -90,11 +95,6 @@
     void tick().then(() => body?.scrollTo({ top: body.scrollHeight }));
   });
 
-  function onmessage(event: MessageEvent): void {
-    const heard = offered(event, frame?.contentWindow, pagesOrigin(window.location));
-    if (heard) offer = heard === "gone" ? null : heard;
-  }
-
   async function show(shown: boolean): Promise<void> {
     if (askPanel.collapsed === shown) askPanel.toggle();
     await tick();
@@ -108,9 +108,7 @@
   }
 
   async function send(text: string, attached: File[] = []): Promise<boolean> {
-    const page = frame?.contentWindow;
-    const context = () => (page && offer ? askPage(page, pagesOrigin(window.location), window) : Promise.resolve(""));
-    return await exchange.send(text, attached, context);
+    return await exchange.send(text, attached, getContext);
   }
 
   /** The box was emptied as it was sent: it gets back what didn't go, unless something was written meanwhile. */
@@ -132,10 +130,10 @@
   }
 </script>
 
-<svelte:window {onmessage} {onkeydown} />
+<svelte:window {onkeydown} />
 
-{#if offer}
-  <div class="layer">
+{#if about !== null}
+  <div class="layer" class:fixed>
     <button class="tab" class:away={open} bind:this={tab} aria-expanded={open} tabindex={open ? -1 : 0} onclick={() => show(true)}>
       <MessageCircleQuestion size={14} aria-hidden="true" />
       <span>{t("askCard.tab")}</span>
@@ -255,6 +253,12 @@
     inset: 0;
     overflow: hidden;
     pointer-events: none;
+  }
+  /* Beside the sidebar (AppShell) and over the page's top bar, under the app's menus and dialogs. */
+  .layer.fixed {
+    position: fixed;
+    left: calc(var(--sidebar-rail, 0px) + 8px);
+    z-index: 30;
   }
   .tab,
   .panel {

@@ -15,6 +15,7 @@
   import Confirm from "./Confirm.svelte";
   import EmptyState from "./EmptyState.svelte";
   import SettingsCard from "./Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   const { client, notices } = useDaemon();
   const updates = useUpdates();
@@ -56,6 +57,15 @@
       error = describe(e);
     }
   }
+
+  showsOnAsk(
+    () =>
+      skills.data &&
+      `Skills: ${some(
+        skills.data.map((s) => `${s.name}${s.failing ? " (failing)" : ""}`),
+        80,
+      )}. Open: ${open ?? "none"}`,
+  );
 </script>
 
 <SettingsCard id="skills" columns="full" title={t("skills.title")} sub={t("skills.sub")}>

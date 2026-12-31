@@ -47,6 +47,7 @@
   import { type AskingValues, type CheckState, type UpdateStep, checkRepositories, needsValues, updateEach } from "$lib/pluginUpdates";
   import UpdateValuesDialog from "$lib/ui/plugins/UpdateValuesDialog.svelte";
   import RepositoriesDialog from "$lib/ui/repositories/RepositoriesDialog.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   const { client, hub, notices } = useDaemon();
   // Shown at once as the repositories offered it when last checked; installed or not is read fresh. Each visit
@@ -190,6 +191,12 @@
       async () => keptKeys.ask(await (p.kind === "server" ? client.mcp.remove(p.name, deleteData) : client.skills.delete(p.name))),
       t("pluginsPage.removed", { name: p.name }),
     );
+
+  showsOnAsk(
+    () =>
+      all &&
+      `Plugins installed: ${some(all.filter((p) => p.installed).map((p) => `${p.name} ${versionOf(p)}`))}. With a newer version: ${some(newer.map((p) => p.name))}. Not installed: ${some(all.filter((p) => !p.installed).map((p) => p.name))}. Picked: ${plugin?.name ?? "none"}`,
+  );
 </script>
 
 <!-- A settings tab of its own page: the list and details need the full height. -->

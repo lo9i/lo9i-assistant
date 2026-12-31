@@ -5,6 +5,7 @@
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
   import Toggle from "../Toggle.svelte";
+  import { onOff, showsOnAsk } from "$lib/settingsShown";
 
   const { client } = useDaemon();
   const loaded = resource((c) => c.system.startup(), []);
@@ -64,6 +65,8 @@
     const system = s.platform === "macos" ? "macOS" : "systemd";
     return s.managed ? t("startup.turnedOn") : t("startup.turnedOnRestarts", { system });
   }
+
+  showsOnAsk(() => loaded.data && `Start at boot: ${onOff(loaded.data.enabled)}`);
 </script>
 
 <SettingsCard id="startup" columns="half" title={t("startup.title")} sub={t("startup.sub", { computer })}>

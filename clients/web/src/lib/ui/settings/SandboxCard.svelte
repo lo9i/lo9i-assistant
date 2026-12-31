@@ -4,6 +4,7 @@
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
   import Toggle from "../Toggle.svelte";
+  import { onOff, showsOnAsk } from "$lib/settingsShown";
 
   // The assistant's bash commands in a container that sees only the workspace (core/sandbox/). Kept by the daemon, so
   // it holds for every device; off until the user turns it on, and it can't be without Docker or Podman running.
@@ -25,6 +26,8 @@
     turning = false;
     loaded.reload();
   }
+
+  showsOnAsk(() => loaded.data && `Command sandbox: ${onOff(loaded.data.enabled)}, runtime ${loaded.data.runtime || "none found"}`);
 </script>
 
 <SettingsCard id="sandbox" columns="half" title={t("sandboxCard.title")} sub={t("sandboxCard.sub")}>

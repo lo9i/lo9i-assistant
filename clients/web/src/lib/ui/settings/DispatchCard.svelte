@@ -4,6 +4,7 @@
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   // A message written in the inbox goes on in the conversation it's about, or a new one; the worker model
   // picks (core/conversation/dispatch.py). Below the confidence it starts a new conversation, without asking.
@@ -21,6 +22,8 @@
     }
     loaded.reload();
   }
+
+  showsOnAsk(() => s && `Confidence to send a message on to an existing conversation: ${s.confidence}`);
 </script>
 
 <SettingsCard id="dispatch" columns="half" title={t("dispatch.title")} sub={t("dispatch.sub")}>

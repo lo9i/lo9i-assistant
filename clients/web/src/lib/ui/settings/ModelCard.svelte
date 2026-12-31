@@ -8,6 +8,7 @@
   import SecretInput from "../SecretInput.svelte";
   import ModelSelect from "./ModelSelect.svelte";
   import ProviderSelect from "./ProviderSelect.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   const { client } = useDaemon();
   const loaded = resource((c) => c.model.status(), ["settings"]);
@@ -81,6 +82,11 @@
   function providerName(id: string): string {
     return providers.data?.find((p) => p.id === id)?.name ?? id;
   }
+
+  showsOnAsk(
+    () =>
+      loaded.data && `Model: provider ${loaded.data.provider}, main model ${loaded.data.model}, worker model ${loaded.data.worker_model}`,
+  );
 </script>
 
 <SettingsCard id="model" columns="half" title={t("model.title")} sub={t("model.sub")}>

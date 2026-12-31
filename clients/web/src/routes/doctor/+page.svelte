@@ -21,6 +21,7 @@
   import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
   import { goOnIn, startIn } from "$lib/workOn";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // The daemon's health check (core/doctor/): the day's problems in its log and its conversations, grouped by cause,
   // and the context a new conversation starts with, each against the day before. The daemon checks each day once it
@@ -90,6 +91,19 @@
     const compared = report.compared_with ? t("doctorPage.comparedWith", { day: report.compared_with }) : t("doctorPage.nothingToCompare");
     return t("doctorPage.checked", { span, when: localTime(report.at), compared });
   }
+
+  showsOnAsk(() => {
+    if (!report) return doctor.data && "Health check: not run yet";
+    const causes = report.causes.map((c) => `${c.level || c.kind} at ${c.where} ×${c.count}${c.change ? ` (${c.change})` : ""}`);
+    const failing = setup?.checks.filter((c) => c.status !== "ok").map((c) => `${c.title} ${c.status}`);
+    return [
+      `Health check of ${report.day}: ${report.causes.length} causes: ${some(causes, 20)}. Picked: ${cause ? `${cause.where} ×${cause.count}, last ${cause.last}` : "none"}`,
+      `Starting context: ${report.context.tokens} of ${report.context.window} tokens`,
+      failing && `Setup check: not ok: ${some(failing)}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
 </script>
 
 <!-- A settings tab of its own page. -->

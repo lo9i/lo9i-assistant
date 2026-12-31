@@ -4,6 +4,7 @@
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   let devices = $state<MediaDeviceInfo[]>([]);
   let chosen = $state(preferredMicrophone());
@@ -37,6 +38,8 @@
     navigator.mediaDevices.addEventListener("devicechange", load);
     return () => navigator.mediaDevices.removeEventListener("devicechange", load);
   });
+
+  showsOnAsk(() => `Microphone: ${chosen ? "one picked" : "the browser's default"}, ${devices.length} found`);
 </script>
 
 <SettingsCard id="microphone" columns="half" title={t("microphone.title")} sub={t("microphone.sub")}>

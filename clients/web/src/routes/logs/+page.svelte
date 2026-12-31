@@ -15,6 +15,7 @@
   import LogLevelSelect from "$lib/ui/settings/LogLevelSelect.svelte";
   import CardGrid from "$lib/ui/CardGrid.svelte";
   import SettingsTabs from "$lib/ui/settings/SettingsTabs.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   const { client } = useDaemon();
   // The files, levels and components to pick from don't change while the daemon runs.
@@ -95,6 +96,11 @@
     ]
       .filter(Boolean)
       .join(" "),
+  );
+
+  showsOnAsk(
+    () =>
+      `Log: ${fileName}, level ${level}, component ${component}, last ${lines} lines, ${follow ? "followed live" : "not followed"}; ${entries.length} entries shown, ${entries.filter((e) => e.level === "ERROR").length} of them errors`,
   );
 </script>
 

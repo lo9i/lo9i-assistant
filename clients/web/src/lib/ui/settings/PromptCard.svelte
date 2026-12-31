@@ -7,6 +7,7 @@
   import { canSave, draftOf, promptState } from "$lib/prompts";
   import Confirm from "../Confirm.svelte";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // The texts the assistant's system prompt starts with (core/conversation/prompt_edits.py). An edit is used
   // from the next message in each conversation, which starts a new epoch for it with nothing summarized.
@@ -63,6 +64,12 @@
       error = describe(e);
     }
   }
+
+  showsOnAsk(
+    () =>
+      loaded.data &&
+      `System prompt's texts: ${some(loaded.data.map((p) => `${p.title}${p.edited ? " (edited)" : ""}`))}. Open: ${section?.title}`,
+  );
 </script>
 
 <SettingsCard id="prompt" columns="full" title={t("prompt.title")} sub={t("prompt.sub")}>

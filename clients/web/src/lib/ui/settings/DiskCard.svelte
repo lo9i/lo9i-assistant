@@ -6,6 +6,7 @@
   import type { CleanReport, DiskCategory } from "$lib/api/types";
   import CleanDialog from "./CleanDialog.svelte";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // How much disk lo9i takes, as one bar of its categories, largest first, each listed below with its size and what
   // cleaning it frees. The button below them cleans every category but the plugins' downloads, which are the user's files and go
@@ -37,6 +38,12 @@
     const [first] = done.failed;
     if (first) notices.notify(t("disk.failed", { count: done.failed.length, reason: `${first.path}: ${first.reason}` }), "error");
   }
+
+  showsOnAsk(
+    () =>
+      usage.data &&
+      `lo9i's disk use: ${diskSize(usage.data.total)}, ${diskSize(usage.data.freeable)} can be freed: ${some(usage.data.categories.map((c) => `${c.name} ${diskSize(c.bytes)}`))}`,
+  );
 </script>
 
 <SettingsCard id="disk" columns="half" title={t("disk.title")} sub={usage.data ? t("disk.sub", { home: usage.data.home }) : undefined}>

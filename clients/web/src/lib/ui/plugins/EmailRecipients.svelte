@@ -2,6 +2,7 @@
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { t } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
+  import { showsOnAsk, some } from "$lib/settingsShown";
 
   // Who the assistant emails without asking, from any account (Settings → General → Email).
   const { client } = useDaemon();
@@ -21,6 +22,8 @@
       saved = describe(e);
     }
   }
+
+  showsOnAsk(() => allowed.data && `Emailed without asking: ${some(allowed.data)}`);
 </script>
 
 <section class="recipients" aria-label={t("email.allowed")}>

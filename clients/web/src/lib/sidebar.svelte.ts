@@ -1,6 +1,6 @@
 // Whether what sits at each side of the app shows whole or as a thin strip: the sidebar at the left (labels or only
 // icons), the side panel at the right of a conversation (ui/chat/RightPanel.svelte), and the Ask card at the right of a
-// plugin's page (ui/pages/AskPanel.svelte), closed until opened. Each is kept per browser; storage can be unavailable.
+// plugin's page or a Settings one (ui/pages/AskPanel.svelte), closed until opened. Each is kept per browser; storage can be unavailable.
 class Collapsible {
   #key: string;
   collapsed = $state(false);

@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => ({
     include: ["src/**/*.test.ts"],
     environment: "node",
     // Text in English, whatever the computer's language, as the tests expect it.
-    setupFiles: ["src/lib/locales/english.ts"],
+    // And the cards' script (src/lib/card.ts) needs what jsdom lacks to load.
+    setupFiles: ["src/lib/locales/english.ts", "src/lib/ui/resizeObserver.fixture.ts"],
   },
 }));

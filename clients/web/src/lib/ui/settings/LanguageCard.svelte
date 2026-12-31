@@ -2,6 +2,7 @@
   import { resource, useDaemon } from "$lib/daemon.svelte";
   import { language, t, type LanguageChoice } from "$lib/i18n.svelte";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   // The language of the apps' own text, kept by the daemon for every app; auto follows this browser's. The
   // assistant's replies follow the language written to it, whatever this says.
@@ -17,6 +18,8 @@
     }
     saved.reload();
   }
+
+  showsOnAsk(() => saved.data && `Apps' language: ${saved.data.language}`);
 </script>
 
 <SettingsCard id="language" columns="half" title={t("language.title")} sub={t("language.sub")}>

@@ -38,7 +38,8 @@ class Conversation:
     unread: bool = False
     # Its run stopped for the user's answer (an approval, a question): set as the run ends, cleared as the next starts.
     waiting: bool = False
-    # The plugin whose page's Ask card it was asked from (docs/ask-card.md), "" for any other. It's that card's: the
+    # The page whose Ask card it was asked from (docs/ask-card.md): a plugin's, by its name, or one of Settings'
+    # (`settings:<tab>`, core/settings_pages.py); "" for any other. It's that card's: the
     # apps leave it out of their lists of conversations, and no message is routed to it.
     page: str = ""
     # Whether it's the inbox (core/inbox.py). Set when listed, not stored.
@@ -97,9 +98,10 @@ async def _listed(store: BaseStore, kept_in: tuple[str, ...]) -> list[Conversati
     return sorted((Conversation(**i.value) for i in items), key=lambda c: c.updated_at, reverse=True)
 
 
-async def start_on_page(store: BaseStore, user_id: str, plugin: str, now: str) -> str:
-    """A new conversation of the plugin's page, titled after its first message once it has one. Returns its id."""
-    made = Conversation(new_id(user_id), "", now, now, page=plugin)
+async def start_on_page(store: BaseStore, user_id: str, page: str, now: str) -> str:
+    """A new conversation of the page (a plugin's, by its name, or `settings:<tab>`), titled after its first message
+    once it has one. Returns its id."""
+    made = Conversation(new_id(user_id), "", now, now, page=page)
     await save(store, user_id, made)
     return made.thread_id
 

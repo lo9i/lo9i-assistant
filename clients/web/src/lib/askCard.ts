@@ -1,5 +1,5 @@
 // What a plugin's page and the web app around it say to each other for the Ask card (docs/ask-card.md): the page's side is
-// src/lo9i/daemon/page_assets/ask-card.js, the app's ui/pages/AskPanel.svelte. The card is the web app's own, so the
+// src/lo9i/daemon/page_assets/ask-card.js, the app's ui/pages/PageAsk.svelte. The card is the web app's own, so the
 // page's scripts can't type or send for the user; they only say what the page shows.
 import type { ApprovalRequest } from "./api/types";
 

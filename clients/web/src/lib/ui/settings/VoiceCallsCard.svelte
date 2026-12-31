@@ -4,6 +4,7 @@
   import { t, type Key } from "$lib/i18n.svelte";
   import { describe } from "$lib/notices";
   import SettingsCard from "../Card.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   // Where the key calls use comes from (core/voice/key.py).
   const SOURCES: Record<string, Key> = {
@@ -41,6 +42,12 @@
     });
     saving = false;
   }
+
+  showsOnAsk(
+    () =>
+      loaded.data &&
+      `Live voice calls: model ${loaded.data.model}, voice ${loaded.data.voice}, OpenAI key ${loaded.data.key_source ? `set (${loaded.data.key_source})` : "not set"}`,
+  );
 </script>
 
 <SettingsCard id="voice-calls" columns="half" title={t("voiceCallsCard.title")} sub={t("voiceCallsCard.sub")}>

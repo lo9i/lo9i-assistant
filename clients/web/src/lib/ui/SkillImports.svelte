@@ -8,6 +8,7 @@
   import EmptyState from "./EmptyState.svelte";
   import SettingsCard from "./Card.svelte";
   import Toggle from "./Toggle.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   const { client, notices } = useDaemon();
   const found = resource((c) => c.skills.importable(), ["skills"]);
@@ -37,6 +38,8 @@
       importing = false;
     }
   }
+
+  showsOnAsk(() => found.data && `Skills of other agents found to import: ${toImport.length} of ${items.length}`);
 </script>
 
 <!-- /import-skills opens this card (#import). Nothing is imported until the user picks it. -->

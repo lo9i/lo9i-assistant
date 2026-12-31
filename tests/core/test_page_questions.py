@@ -1,11 +1,14 @@
 """Questions from a plugin page's Ask card (core/agent/page_questions.py): each page's own conversation, never the
 inbox, with what the page shows given to the model as data, or as the user's own when its plugin says so."""
 
+import re
+
 import pytest
 from langchain_core.messages import HumanMessage
 
-from lo9i.core import conversations, untrusted
+from lo9i.core import conversations, settings_pages, untrusted
 from lo9i.core.agent import McpServer, PageQuestionError, Session
+from lo9i.core.config import CHECKOUT
 from lo9i.core.events import ApprovalRequired
 from lo9i.core.mcp import folders, servers
 from tests.conftest import collect
@@ -114,3 +117,33 @@ async def test_a_change_asks_only_when_the_page_shows_others_data(service, scrip
     session = Session("owner", "web", thread_id)
     events = await collect(service.ask_from_page(session, "radar", "Remember this trip", "Rome, in May."))
     assert any(isinstance(e, ApprovalRequired) for e in events) is asks
+
+
+async def test_a_settings_page_has_its_own_conversation_and_shows_the_users_own_data(service, script, radar):
+    await _ask_settings(service, script, "settings:usage", "")
+    thread_id = await _ask_settings(service, script, "settings:model", "Main model: opus")
+    asked = script.requests[-1][-1]
+    assert "Ask card on the Model page of lo9i's own Settings" in asked.text and "Main model: opus" in asked.text
+    assert untrusted.source_in([asked]) == ""
+    assert await service.page_conversation("owner", "settings:model") == thread_id
+    assert await service.page_conversation("owner", "settings:usage") not in (None, thread_id)
+    kept = await conversations.load(service.store, "owner", thread_id)
+    assert kept is not None and kept.page == "settings:model"
+
+
+async def _ask_settings(service, script, page: str, context: str) -> str:
+    script.reply("Opus.")
+    thread_id = await service.page_question_thread("owner", page)
+    await collect(service.ask_from_page(Session("owner", "web", thread_id), page, "Which model?", context))
+    return thread_id
+
+
+@pytest.mark.parametrize("page", ["settings:nothing", "settings:", "model"])
+async def test_a_page_settings_doesnt_have_isnt_asked_from(service, page):
+    with pytest.raises(PageQuestionError):
+        await service.page_question_thread("owner", page)
+
+
+def test_every_settings_tab_of_the_web_app_can_be_asked_from():
+    tabs = (CHECKOUT / "clients/web/src/lib/ui/settings/SettingsTabs.svelte").read_text(encoding="utf-8")
+    assert re.findall(r'\{ id: "(\w+)"', tabs) == list(settings_pages.TABS)

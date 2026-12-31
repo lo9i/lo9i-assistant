@@ -8,6 +8,7 @@
   import { canInstall, updateLine } from "$lib/updates";
   import Confirm from "../Confirm.svelte";
   import SettingRow from "./SettingRow.svelte";
+  import { showsOnAsk } from "$lib/settingsShown";
 
   const { client, notices } = useDaemon();
   // Each change of an update's state comes as an `update` event.
@@ -38,6 +39,8 @@
   function busy(status: UpdateStatus): boolean {
     return checking || ["checking", "updating", "restarting"].includes(status.state);
   }
+
+  showsOnAsk(() => update.data && `lo9i's updates: ${update.data.behind} new commits, state ${update.data.state || "idle"}`);
 </script>
 
 {#if update.data}

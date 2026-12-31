@@ -1,13 +1,14 @@
 # The Ask card
 
-A plugin's web page can offer lo9i's Ask card: questions about what the page shows, asked without leaving it. The web
+The Ask card takes questions about what a page shows, asked without leaving it. Every page of the web app's Settings has
+it ([below](#on-the-settings-pages)), and a plugin's web page can offer it. The web
 app draws it, in the same place on every page: a small tab at the page's right edge, which opens a narrow panel over the
-page without moving it. Its questions go to the assistant as a normal conversation, one per plugin page, with a short
+page without moving it. Its questions go to the assistant as a normal conversation, one per page, with a short
 text of what the page shows now. The panel shows that conversation, with links to open it whole in Chat and to start a
 new one. The inbox never sees it, and it's the panel's: the apps leave it out of their lists of conversations (the
 sidebar, Conversations, Home, Open beside, the terminal app's), even while it's open in Chat, no message is routed to
 it, and the nightly review never merges it into a skill's home. Its record says whose page it is (`Conversation.page` in
-`core/conversations.py`), given when the first question starts it.
+`core/conversations.py`: the plugin's name, or `settings:<tab>`), given when the first question starts it.
 
 ## Using it
 
@@ -39,18 +40,19 @@ every page.
 
 ## How it works
 
-The panel is the web app's own (`clients/web/src/lib/ui/pages/AskPanel.svelte`), around the page's frame, on another
-origin. So what the user types and the buttons they press are the web app's, and the page's scripts, like anything
-injected through data shown on the page, can't read them, send a question as the user, or cover the panel. The script
+The panel is the web app's own (`clients/web/src/lib/ui/pages/AskPanel.svelte`), around the page's frame
+(`PageAsk.svelte`), on another origin. So what the user types and the buttons they press are the web app's, and the
+page's scripts, like anything injected through data shown on the page, can't read them, send a question as the user, or cover the panel. The script
 only tells the app that the page offers the card and what it's about (`lo9i:ask-card:offer`), that the page is going away
 (`lo9i:ask-card:gone`), and what it shows when the app asks (`lo9i:ask-card:context`) (`clients/web/src/lib/askCard.ts`).
 
 The panel asks the daemon (`clients/web/src/lib/askExchange.svelte.ts`, `daemon/page_questions.py`):
 
-- `GET /pages/<plugin>/conversation`: the page's conversation, or null.
-- `POST /pages/<plugin>/questions` with a form of `text`, `context` and `files`: sends the question, and the files sent
-  with it, to the page's conversation, a new one the first time, and answers `{thread_id, run_id}`. The panel follows the run as Chat does. 404 when the plugin has no page.
-- `DELETE /pages/<plugin>/conversation`: the next question starts a new conversation. The old one stays, off the
+- `GET /pages/<page>/conversation`: the page's conversation, or null.
+- `POST /pages/<page>/questions` with a form of `text`, `context` and `files`: sends the question, and the files sent
+  with it, to the page's conversation, a new one the first time, and answers `{thread_id, run_id}`. The panel follows the run as Chat does. 404 when
+  there's no such page. `<page>` is the plugin's name, or `settings:<tab>`.
+- `DELETE /pages/<page>/conversation`: the next question starts a new conversation. The old one stays, off the
   lists as it was.
 
 The question runs as a message of that conversation, on channel `web` (`core/agent/page_questions.py`). Its turn header
@@ -83,6 +85,22 @@ panel and files attached show and go with the question as in Chat. They can be s
 
 The panel stays open or closed across pages and reloads, kept per browser. × closes it, and so does Esc, unless the page
 has the focus: then Esc is the page's.
+
+## On the Settings pages
+
+Every tab of Settings has the card, in the same place: General, About you, Model, Context, Audio, Plugins, MCP servers,
+Skills, System, Clients, Devices, Usage, Logs and Health, those with an address of their own (`/memory`, `/plugins`...)
+included. It comes with the tabs (`lib/ui/settings/SettingsTabs.svelte` draws `SettingsAsk.svelte`, the same panel), so a new
+tab has it once it's also in `core/settings_pages.py`. Each has a conversation of its own, `settings:<tab>`, which no plugin
+can be named.
+
+What a page shows is what its cards say of themselves (`lib/settingsShown.ts`): each calls `showsOnAsk(() => "...")` with its
+own values, read as the question is asked, so the pick and the filters on screen are in it and nothing is loaded again. A new
+card adds its line.
+
+It's lo9i's own page and the user's data, so it's given as the user's own and the question runs as in Chat. So a card tells
+only settings, names and counts: never a key, a token, a pairing code, or a command or address that may hold one, nor text
+others can write (a log's lines, an error, an approval's text, a description). The assistant reads those with its tools.
 
 ## When the assistant needs an answer
 
