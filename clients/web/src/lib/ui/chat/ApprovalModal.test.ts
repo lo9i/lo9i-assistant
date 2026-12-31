@@ -183,6 +183,21 @@ describe("ApprovalModal for a flagged command", () => {
     expect(why).toBeGreaterThan(purpose);
     expect(body.indexOf("sudo systemctl restart nginx")).toBeGreaterThan(why);
   });
+
+  it("shows the part that made it ask, marked in the command too", () => {
+    const command = "cd app && rm -rf build";
+    const summary = {
+      action: "bash",
+      subject: "",
+      flagged: "recursive delete",
+      matched: { text: "rm -rf build", start: 10, end: 22 },
+      lines: [{ label: "command", value: command }],
+    };
+    const approval = { type: "ApprovalRequired" as const, interrupt_id: "i1", request: { tool: "bash", command, summary } };
+    const { body } = render(ApprovalModal, { props: { approval, onanswer: () => {}, onhide: () => {} } });
+    expect(body).toMatch(/recursive delete: <code[^>]*>rm -rf build<\/code>/);
+    expect(body).toMatch(/cd app &amp;&amp; <mark[^>]*>rm -rf build<\/mark>/);
+  });
 });
 
 describe("ApprovalModal hidden without an answer", () => {

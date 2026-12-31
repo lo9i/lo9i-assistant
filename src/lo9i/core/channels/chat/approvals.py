@@ -36,7 +36,14 @@ def _summary_text(t: Texts, summary: dict[str, Any]) -> str:
 def _why(t: Texts, summary: dict[str, Any]) -> list[str]:
     """What the call is for, in the model's words, and why lo9i asks, each when the summary says."""
     purpose = [t(_PURPOSE, purpose=summary[PURPOSE])] if summary.get(PURPOSE) else []
-    return purpose + ([t(_FLAGGED, reason=summary["flagged"])] if summary.get("flagged") else [])
+    return purpose + ([_flagged(t, summary)] if summary.get("flagged") else [])
+
+
+def _flagged(t: Texts, summary: dict[str, Any]) -> str:
+    """Why lo9i asks, with the part of the command it's for when the summary says."""
+    if matched := summary.get("matched"):
+        return t(_FLAGGED_PART, reason=summary["flagged"], part=matched["text"])
+    return t(_FLAGGED, reason=summary["flagged"])
 
 
 def _line(t: Texts, line: dict[str, str]) -> str:
@@ -84,6 +91,7 @@ _LABELS = {
 }
 _PURPOSE = translatable("What for: {purpose}")
 _FLAGGED = translatable("Why it asks: {reason}")
+_FLAGGED_PART = translatable("Why it asks: {reason}: `{part}`")
 
 
 def _call_text(t: Texts, call: dict[str, Any]) -> str:

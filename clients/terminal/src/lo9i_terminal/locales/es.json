@@ -1212,6 +1212,7 @@
   "Installing plugins that run code from it asks you on a chat channel first.": "Instalar desde él plugins que ejecutan código te pide aprobación primero en un canal de chat.",
   "What for: {purpose}": "Para qué: {purpose}",
   "Why it asks: {reason}": "Por qué pregunta: {reason}",
+  "Why it asks: {reason}: `{part}`": "Por qué pregunta: {reason}: `{part}`",
   "Start an anonymous conversation: nothing in it is remembered, and closing it deletes it": "Empezar una conversación anónima: nada de ella se recuerda, y cerrarla la elimina",
   "anonymous": "anónima",
   "Anonymous": "Anónima",

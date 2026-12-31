@@ -276,3 +276,5 @@ def test_a_flagged_command_says_what_its_for_and_why_it_asks_in_the_language_cho
         "Por qué pregunta: borrado recursivo\n"
         "• Comando: rm -r build"
     )
+    summary["matched"] = {"text": "rm -r build", "start": 0, "end": 11}
+    assert "Por qué pregunta: borrado recursivo: `rm -r build`\n" in approval_text(texts("es"), request)

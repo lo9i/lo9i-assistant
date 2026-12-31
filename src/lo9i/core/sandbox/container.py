@@ -63,6 +63,8 @@ def argv(found: Runtime, workspace: Path, container: str, command: str) -> list[
         "--env",
         "HOME=/tmp",
         "--env",
+        "TMPDIR=/tmp",
+        "--env",
         "LANG=C.UTF-8",
         settings.bash_sandbox_image,
         "bash",

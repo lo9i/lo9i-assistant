@@ -5,6 +5,7 @@ import pwd
 import shlex
 import shutil
 import signal
+import tempfile
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
@@ -19,10 +20,10 @@ from lo9i.core.sandbox import container
 from lo9i.core.sandbox import runtime as runtimes
 from lo9i.core.sandbox import setting as sandbox_setting
 from lo9i.core.tools.approval import ask
-from lo9i.core.tools.bash_guard import find_danger
+from lo9i.core.tools.bash_guard import Danger, find_danger
 from lo9i.core.tools.read_only_commands import only_reads
 from lo9i.core.tools.registry import register
-from lo9i.core.tools.summary import SUMMARY, Summary, line, summarized, summary
+from lo9i.core.tools.summary import SUMMARY, Summary, line, matched_part, summarized, summary
 
 # Commands run with a minimal environment so they can't read the app's secrets
 # (Anthropic key, database URL, Langfuse keys) from env vars.
@@ -59,13 +60,21 @@ async def bash(command: str, purpose: str, runtime: ToolRuntime[Context]) -> tup
     return await _run(command)
 
 
-def _summary(command: str | None, purpose: str | None, flagged: str = "") -> Summary:
-    return summary("bash", [line("command", command, whole=True)], purpose=purpose, flagged=flagged)
+def _summary(command: str | None, purpose: str | None) -> Summary:
+    return summary("bash", [line("command", command, whole=True)], purpose=purpose)
 
 
-def _approval_reason(command: str) -> str | None:
+def _flagged_summary(command: str, purpose: str, flagged: str, danger: Danger) -> Summary:
+    """With why it asks (`flagged`, in the user's language) and the part of the command it's for."""
+    matched = matched_part(command, danger.start, danger.end)
+    lines = [line("command", command, whole=True)]
+    return summary("bash", lines, purpose=purpose, flagged=flagged, matched=matched)
+
+
+def _approval_reason(command: str) -> Danger | None:
     if settings.bash_approval == "always":
-        return translatable("all commands require approval")
+        # The whole command, so no part of it to show.
+        return Danger(translatable("all commands require approval"), 0, 0)
     if settings.bash_approval == "dangerous":
         return find_danger(command)
     return None
@@ -74,12 +83,12 @@ def _approval_reason(command: str) -> str | None:
 async def _request_approval(command: str, purpose: str, runtime: ToolRuntime[Context]) -> str | None:
     """Pause for approval when needed, saying what the command is for and why it asks (in the user's language).
     Returns a message for the model if rejected."""
-    reason = _approval_reason(command)
-    if reason is None:
+    danger = _approval_reason(command)
+    if danger is None:
         return None
     t = await i18n.chosen(require_store(runtime.store))
-    shown = _summary(command, purpose, flagged=t(reason))
-    return ask({"tool": "bash", "command": command, "reason": reason, SUMMARY: shown}, runtime.context)
+    shown = _flagged_summary(command, purpose, t(danger.reason), danger)
+    return ask({"tool": "bash", "command": command, "reason": danger.reason, SUMMARY: shown}, runtime.context)
 
 
 async def _run(command: str) -> tuple[str, Artifact]:
@@ -141,7 +150,9 @@ def _shown(output: str, exit_code: int | None) -> str:
 
 
 def _environment() -> dict[str, str]:
-    return {"PATH": _SAFE_PATH, "HOME": _home(), "LANG": "C.UTF-8", **_github_credentials()}
+    # TMPDIR always set: without it `rm -rf $TMPDIR/x`, which rm_guard.py lets run, would delete /x.
+    folders = {"HOME": _home(), "TMPDIR": tempfile.gettempdir()}
+    return {"PATH": _SAFE_PATH, **folders, "LANG": "C.UTF-8", **_github_credentials()}
 
 
 def _home() -> str:

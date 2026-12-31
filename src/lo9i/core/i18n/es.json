@@ -840,6 +840,7 @@
   "Only the app on this computer can mark a device as this computer's.": "Solo la app en esta computadora puede marcar un dispositivo como el de esta computadora.",
   "What for: {purpose}": "Para qué: {purpose}",
   "Why it asks: {reason}": "Por qué pregunta: {reason}",
+  "Why it asks: {reason}: `{part}`": "Por qué pregunta: {reason}: `{part}`",
   "all commands require approval": "todos los comandos piden aprobación",
   "delete in root path": "borra en una ruta de la raíz",
   "recursive delete": "borrado recursivo",

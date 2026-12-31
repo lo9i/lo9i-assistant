@@ -5,17 +5,23 @@ Patterns are a Linux subset adapted from Hermes Agent `tools/approval_detection.
 """
 
 import re
+from collections.abc import Callable
+from typing import NamedTuple
 
 from lo9i.core.i18n import translatable
+from lo9i.core.tools import rm_guard
 
 _SHELLS = r"(?:ba|z|k|da)?sh"
 # Where a command starts: the line's start, or after a separator, a pipe or a parenthesis.
 _COMMAND_START = r"(?:^|[;&|(\n])\s*"
 
+# What an rm deletes decides, which a pattern can't tell.
+_DELETIONS: list[tuple[Callable[[str], tuple[int, int] | None], str]] = [
+    (rm_guard.system_deletion, translatable("delete in root path")),
+    (rm_guard.recursive_deletion, translatable("recursive delete")),
+]
+
 _DANGEROUS_PATTERNS = [
-    (r"\brm\s+(-[^\s]*\s+)*/", translatable("delete in root path")),
-    (r"\brm\s+-[^\s]*r", translatable("recursive delete")),
-    (r"\brm\s+--recursive\b", translatable("recursive delete")),
     (r"\bxargs\s+.*\brm\b", translatable("xargs with rm")),
     (r"\bfind\b.*(-exec(dir)?\s+(/\S*/)?rm\b|-delete\b)", translatable("find with delete")),
     (r"\bchmod\s+(-[^\s]*\s+)*(777|666|o\+[rwx]*w|a\+[rwx]*w)\b", translatable("world-writable permissions")),
@@ -46,10 +52,26 @@ _DANGEROUS_PATTERNS = [
 _COMPILED = [(re.compile(p, re.IGNORECASE), reason) for p, reason in _DANGEROUS_PATTERNS]
 
 
-def find_danger(command: str) -> str | None:
-    """Reason the command is dangerous, or None if no pattern matches. In English, marked `translatable`, so
-    `t(reason)` shows it in the user's language."""
+# What a pattern takes before the command itself, to know where it starts.
+_BEFORE = " \t\n;&|("
+
+
+class Danger(NamedTuple):
+    """Why a command asks, in English, marked `translatable` so `t(reason)` shows it in the user's language, and the
+    part of the command it's for, `command[start:end]`."""
+
+    reason: str
+    start: int
+    end: int
+
+
+def find_danger(command: str) -> Danger | None:
+    """Why the command is dangerous and which part of it is, or None if no rule matches."""
+    for find, reason in _DELETIONS:
+        if part := find(command):
+            return Danger(reason, *part)
     for pattern, reason in _COMPILED:
-        if pattern.search(command):
-            return reason
+        if found := pattern.search(command):
+            text = found.group()
+            return Danger(reason, found.end() - len(text.lstrip(_BEFORE)), found.end())
     return None

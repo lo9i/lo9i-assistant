@@ -11,6 +11,7 @@ _UNTRUSTED = translatable("{server} isn't trusted, and this tool can change thin
 _ASKS_FIRST = translatable("{server} asks before each use of this tool.")
 _PURPOSE = translatable("What for: {purpose}")
 _FLAGGED = translatable("Why it asks: {reason}")
+_FLAGGED_PART = translatable("Why it asks: {reason}: `{part}`")
 
 _TOOL = "tool"
 _ACTIONS = {
@@ -92,7 +93,14 @@ def summary_lines(request: dict[str, Any]) -> list[str]:
 def _why(summary: dict[str, Any]) -> list[str]:
     """What the call is for, in the model's words, and why lo9i asks, each when the summary says."""
     purpose = [t(_PURPOSE, purpose=summary["purpose"])] if summary.get("purpose") else []
-    return purpose + ([t(_FLAGGED, reason=summary["flagged"])] if summary.get("flagged") else [])
+    return purpose + ([_flagged(summary)] if summary.get("flagged") else [])
+
+
+def _flagged(summary: dict[str, Any]) -> str:
+    """Why lo9i asks, with the part of the command it's for when the summary says."""
+    if matched := summary.get("matched"):
+        return t(_FLAGGED_PART, reason=summary["flagged"], part=matched["text"])
+    return t(_FLAGGED, reason=summary["flagged"])
 
 
 def call_lines(call: dict[str, Any]) -> list[str]:

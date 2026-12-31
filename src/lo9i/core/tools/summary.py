@@ -1,9 +1,10 @@
-"""An approval in plain words, for every app (the web app's dialog, the terminal app, the chat channels): what the
-call will do, as an action the apps title in their language (`action`, with `subject` filled into its title), and a
-few labeled lines, each with a label the apps translate (`label`) or, for a tool without a summary of its own, the
+"""An approval in plain words, for every app (the web app's dialog, the terminal app, the chat channels): what the call
+will do, as an action the apps title in their language (`action`, with `subject` filled into its title), and a few
+labeled lines, each with a label the apps translate (`label`) or, for a tool without a summary of its own, the
 argument's name (`name`). Before the lines the apps show what the call is for (`purpose`, the model's own sentence in
 the user's language, from a tool's `purpose` argument) and why lo9i asks about it (`flagged`, already in the user's
-language), each when there is one. The call's whole arguments stay in the request's `command`, behind the summary.
+language) with the part of the command it's for (`matched`), each when there is one. The call's whole arguments stay in
+the request's `command`, behind the summary.
 
 A tool says how its calls read with `summarized` (kept in its metadata, as `free` keeps whether a tainted run asks
 it), so the approval a tainted run asks (core/tainted.py) and the tool's own (bash, email, skills, coding tasks)
@@ -22,6 +23,8 @@ SUMMARY = "summary"
 PURPOSE = "purpose"
 # In a summary: why lo9i asks about the call (bash's guard), in the user's language.
 FLAGGED = "flagged"
+# In a summary with `flagged`: the part of the command it's for, as `matched_part` gives it.
+MATCHED = "matched"
 # The action the apps title a tool without a summary of its own with ("Use {subject}").
 TOOL = "tool"
 
@@ -48,6 +51,7 @@ LABELS = frozenset(
 )
 
 _VALUE_MAX = 200
+_MATCHED_MAX = 80
 _GENERIC_LINES = 6
 _SUMMARIZER = "lo9i_summary"
 
@@ -56,15 +60,28 @@ Summarizer = Callable[[dict[str, Any]], Summary]
 
 
 def summary(
-    action: str, lines: list[dict[str, str]], subject: str = "", *, purpose: Any = None, flagged: str = ""
+    action: str,
+    lines: list[dict[str, str]],
+    subject: str = "",
+    *,
+    purpose: Any = None,
+    flagged: str = "",
+    matched: dict[str, Any] | None = None,
 ) -> Summary:
-    """`lines` from `line`, an empty value left out; `purpose` what the call is for, `flagged` why lo9i asks, each
-    left out when empty."""
-    why = {PURPOSE: shown(purpose), FLAGGED: flagged}
+    """`lines` from `line`, an empty value left out; `purpose` what the call is for, `flagged` why lo9i asks,
+    `matched` the part of the command that made it ask, each left out when empty."""
+    why = {PURPOSE: shown(purpose), FLAGGED: flagged, MATCHED: matched}
     return {"action": action, "subject": subject, **_given(why), "lines": [one for one in lines if one["value"]]}
 
 
-def _given(values: dict[str, str]) -> dict[str, str]:
+def matched_part(command: str, start: int, end: int) -> dict[str, Any] | None:
+    """`command[start:end]` for `summary`: its text on one line and cut short, and where it is in the command, in
+    characters (code points), for the apps to mark it there. None when it's empty."""
+    text = shown(command[start:end], _MATCHED_MAX)
+    return {"text": text, "start": start, "end": end} if text else None
+
+
+def _given(values: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in values.items() if value}
 
 

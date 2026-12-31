@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askTitle, summaryLabel } from "./asked";
+import { aroundMatched, askTitle, summaryLabel } from "./asked";
 
 describe("askTitle", () => {
   it("names each kind of ask as its dialog is titled", () => {
@@ -30,5 +30,11 @@ describe("a call in plain words", () => {
   it("labels its lines in words, an argument by its name", () => {
     expect(summaryLabel({ label: "where" })).toBe("Where");
     expect(summaryLabel({ name: "follow_up_of" })).toBe("Follow up of");
+  });
+});
+
+describe("aroundMatched", () => {
+  it("splits a command at places counted in code points", () => {
+    expect(aroundMatched("echo 🙂; sudo ls", { start: 8, end: 12 })).toEqual(["echo 🙂; ", "sudo", " ls"]);
   });
 });

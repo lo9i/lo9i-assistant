@@ -34,6 +34,7 @@ async def test_dangerous_bash_waits_for_approval_and_rejection_reaches_the_model
             "subject": "",
             "purpose": "For the test.",
             "flagged": "recursive delete",
+            "matched": {"text": "rm -rf build", "start": 0, "end": 12},
             "lines": [{"label": "command", "value": "rm -rf build"}],
         },
     }

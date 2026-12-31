@@ -50,6 +50,8 @@ def test_a_flagged_command_says_what_its_for_and_why_it_asks_first() -> None:
         "Why it asks: recursive delete",
         "• Command: rm -r build",
     ]
+    summary["matched"] = {"text": "rm -r build", "start": 0, "end": 11}
+    assert summary_lines({"summary": summary})[1] == "Why it asks: recursive delete: `rm -r build`"
 
 
 def test_a_restart_says_what_it_does_and_what_its_for() -> None:

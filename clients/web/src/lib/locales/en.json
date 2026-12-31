@@ -39,6 +39,7 @@
     },
     "purpose": "What for",
     "flagged": "Why it asks",
+    "flaggedPart": "{reason}:",
     "details": "View full details"
   },
   "aboutYou": {

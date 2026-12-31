@@ -207,13 +207,15 @@ export type ApprovalRequest = {
   call_id?: string;
 } & Record<string, unknown>;
 /** A call in plain words: an action the app titles (`subject` filled into its title), what it's for in the model's
- *  words (`purpose`) and why lo9i asks, in the user's language (`flagged`), then lines, each with a label the app
+ *  words (`purpose`) and why lo9i asks, in the user's language (`flagged`), with the part of the command
+ *  it's for (`matched`: its text cut short, and where it is in the command in code points), then lines, each with a label the app
  *  translates or, for a tool with no summary of its own, the argument's name. */
 export type ApprovalSummary = {
   action: string;
   subject: string;
   purpose?: string;
   flagged?: string;
+  matched?: { text: string; start: number; end: number };
   lines: { label?: string; name?: string; value: string }[];
 };
 /** What an MCP tool's call does: its server and tool, the tool's description, each argument it's given (null ones

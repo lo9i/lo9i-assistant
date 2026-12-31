@@ -84,3 +84,11 @@ export function summaryLabel(line: { label?: string; name?: string }): string {
   const name = (line.name ?? line.label ?? "").replaceAll("_", " ");
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
+
+/** A command in three: the part that made lo9i ask, and what's before and after it. Python counts its places in code
+ *  points, a string here in UTF-16 units. */
+export function aroundMatched(command: string, matched: { start: number; end: number }): [string, string, string] {
+  const characters = Array.from(command);
+  const between = (from: number, to?: number) => characters.slice(from, to).join("");
+  return [between(0, matched.start), between(matched.start, matched.end), between(matched.end)];
+}

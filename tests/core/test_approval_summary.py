@@ -12,6 +12,7 @@ from lo9i.core.tools.summary import (
     first_sentence,
     generic,
     line,
+    matched_part,
     readable_tool,
     summarized,
     summary,
@@ -65,6 +66,14 @@ def test_a_command_says_what_its_for_and_why_it_asks():
     assert shown["lines"] == [{"label": "command", "value": "sudo ls"}]
     flagged = summary("bash", [line("command", "reboot", whole=True)], purpose="Applies the update.", flagged="sudo")
     assert flagged["flagged"] == "sudo" and flagged["purpose"] == "Applies the update."
+    assert "matched" not in flagged
+
+
+def test_the_part_that_made_it_ask_is_cut_to_a_line_and_keeps_its_place():
+    assert matched_part("ls; sudo\n ls", 4, 12) == {"text": "sudo ls", "start": 4, "end": 12}
+    long = matched_part("x" * 500, 0, 500)
+    assert long is not None and len(long["text"]) == 80 and long["end"] == 500
+    assert matched_part("ls", 0, 0) is None
 
 
 def test_long_values_are_cut_to_a_line_but_a_command_shows_whole():

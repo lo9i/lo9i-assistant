@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ApprovalRequired, Decision } from "$lib/api/types";
-  import { approvalAbout, approvalTitle, summaryLabel } from "$lib/chat/asked";
+  import { approvalAbout, approvalTitle, aroundMatched, summaryLabel } from "$lib/chat/asked";
   import { t } from "$lib/i18n.svelte";
   import { inlineDialogs } from "../inlineDialogs";
   import Modal from "../Modal.svelte";
@@ -70,11 +70,22 @@
         {/if}
         {#if summary.flagged}
           <dt class="text-caption">{t("approval.flagged")}</dt>
-          <dd class="flagged">{summary.flagged}</dd>
+          <dd class="flagged">
+            {#if summary.matched}
+              {t("approval.flaggedPart", { reason: summary.flagged })} <code>{summary.matched.text}</code>
+            {:else}
+              {summary.flagged}
+            {/if}
+          </dd>
         {/if}
         {#each summary.lines as line, i (i)}
           <dt class="text-caption">{summaryLabel(line)}</dt>
-          <dd class:command={line.label === "command"}>{line.value}</dd>
+          {#if line.label === "command" && summary.matched}
+            {@const [before, part, after] = aroundMatched(line.value, summary.matched)}
+            <dd class="command">{before}<mark>{part}</mark>{after}</dd>
+          {:else}
+            <dd class:command={line.label === "command"}>{line.value}</dd>
+          {/if}
         {/each}
       </dl>
     {/if}
@@ -134,6 +145,14 @@
   }
   .summary dd.flagged {
     color: var(--color-warn);
+  }
+  .summary dd code {
+    font-size: var(--font-size-sm);
+  }
+  mark {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-warn) 28%, transparent);
+    color: inherit;
   }
   .summary dd.command {
     font-family: var(--font-mono);

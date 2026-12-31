@@ -35,3 +35,8 @@ async def test_git_signs_in_to_github_through_gh_when_its_installed(monkeypatch,
 def test_no_github_helper_without_gh(monkeypatch, tmp_path):
     monkeypatch.setattr(bash_module, "_SAFE_PATH", str(tmp_path))
     assert not any(key.startswith("GIT_CONFIG") for key in bash_module._environment())
+
+
+async def test_tmpdir_is_always_set():
+    output, _ = await bash_module._run('test -d "$TMPDIR" && echo there')
+    assert "there" in output

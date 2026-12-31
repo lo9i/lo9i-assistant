@@ -39,6 +39,7 @@
     },
     "purpose": "Para qué",
     "flagged": "Por qué pregunta",
+    "flaggedPart": "{reason}:",
     "details": "Ver todos los detalles"
   },
   "aboutYou": {
