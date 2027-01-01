@@ -209,9 +209,6 @@
     {#if newer.length}<PluginUpdates plugins={newer} {busy} {steps} onupdate={updateMany} />{/if}
     <SettingsCard id="plugins" columns="rest" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
       {#snippet search()}<SearchField bind:value={query} label={t("pluginsPage.search")} />{/snippet}
-      {#snippet status()}
-        {#if all}<span class="pill">{all.length}</span>{/if}
-      {/snippet}
       {#snippet actions()}
         <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
         <button
@@ -226,6 +223,7 @@
           aria-label={t("repositories.title")}
           onclick={() => (managing = true)}><GitBranch size={14} /></button
         >
+        {#if all}<span class="pill">{all.length}</span>{/if}
       {/snippet}
       {#if listing.error}
         <p class="error-text pad">{listing.error}</p>
