@@ -352,7 +352,7 @@
           {@const counted = badge ? badge.label || t("nav.pluginCount", { count: badge.count }) : ""}
           {@const about = appAbout(p.name)}
           {@const list = itemsList(p.name)}
-          {@const listed = shownItems(items)}
+          {@const listed = shownItems(items, p.name)}
           {@const colors = itemTints.for(listed.shown.map((item) => `${p.name}/${item.id}`))}
           <div
             class="nav-row app-row"

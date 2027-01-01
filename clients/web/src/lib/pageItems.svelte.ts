@@ -4,9 +4,13 @@ import type { PageItem } from "./api/types";
 /** Shown at most in the sidebar: the last used. The page has the rest. */
 export const SHOWN_ITEMS = 8;
 
+/** Plugins that list fewer in the sidebar. */
+const SHOWN_FOR: Record<string, number> = { hosts: 3 };
+
 /** The items the sidebar shows, and how many more there are. */
-export function shownItems(items: PageItem[]): { shown: PageItem[]; more: number } {
-  return { shown: items.slice(0, SHOWN_ITEMS), more: Math.max(0, items.length - SHOWN_ITEMS) };
+export function shownItems(items: PageItem[], plugin = ""): { shown: PageItem[]; more: number } {
+  const cap = SHOWN_FOR[plugin] ?? SHOWN_ITEMS;
+  return { shown: items.slice(0, cap), more: Math.max(0, items.length - cap) };
 }
 
 /** Which item the plugin's page open here shows, as the page says (`lo9i:item`), for the sidebar to mark it. */
