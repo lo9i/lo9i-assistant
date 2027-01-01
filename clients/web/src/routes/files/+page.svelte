@@ -215,6 +215,11 @@
     </Card>
     {#if file}
       <Card id="file" title={file.name}>
+        {#snippet actions()}
+          <button class="btn btn--ghost btn--sm" disabled={deleting} onclick={() => (confirming = [file.path])}
+            ><Trash2 size={14} /> {t("common.delete")}</button
+          >
+        {/snippet}
         <dl class="facts">
           <dt class="micro-label">{t("files.type")}</dt>
           <dd>{file.media_type}</dd>
