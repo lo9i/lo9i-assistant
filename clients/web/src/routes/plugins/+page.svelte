@@ -209,8 +209,10 @@
     {#if newer.length}<PluginUpdates plugins={newer} {busy} {steps} onupdate={updateMany} />{/if}
     <SettingsCard id="plugins" columns="rest" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
       {#snippet search()}<SearchField bind:value={query} label={t("pluginsPage.search")} />{/snippet}
-      {#snippet actions()}
+      {#snippet status()}
         <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
+      {/snippet}
+      {#snippet actions()}
         <button
           class="btn btn--ghost btn--sm"
           title={t("pluginsPage.checkHint")}
