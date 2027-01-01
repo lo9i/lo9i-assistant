@@ -4,7 +4,8 @@ Stored form: files are saved under the uploads dir and the message keeps a refer
 (a LangChain `non_standard` block), so checkpoints never hold file contents.
 Request form: `hydrate` replaces each reference with the file's content before the model call.
 A file the model can't read (a video, an archive, a PDF where the provider takes none) is sent as a
-note with where it was saved, to open with bash; an agent a conversation is handed to gets every file's path.
+note with where it was saved, to open with bash, or a video to look at with view_image
+(core/tools/view_image.py); an agent a conversation is handed to gets every file's path.
 Hydration is deterministic, so every turn renders earlier messages identically and the prompt
 cache and thinking blocks stay valid. Images go scaled down (core/images.py); the file keeps its size.
 
@@ -218,8 +219,9 @@ def _hydrate_block(block: Any, pdfs: bool) -> list[Any]:
 
 
 def _unread_note(reference: dict[str, str], where: Path) -> Block:
-    """For a file the model can't take (a video, a spreadsheet): it can open it with bash."""
-    return _text(f"[File {reference['name']} ({reference['media_type']}) saved at {where}; open it with bash]")
+    """For a file the model can't take: it can look at a video's frames, and open any other with bash."""
+    how = "look at it with view_image" if reference["media_type"].startswith("video/") else "open it with bash"
+    return _text(f"[File {reference['name']} ({reference['media_type']}) saved at {where}; {how}]")
 
 
 def _loaded(reference: dict[str, str], where: Path) -> Attachment:

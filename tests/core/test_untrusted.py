@@ -119,7 +119,7 @@ async def test_approved_it_runs_and_its_own_approval_isnt_asked_again(service, s
 
 
 async def test_a_tainted_run_asks_whatever_was_approved_for_the_session(service, script):
-    script.call("bash", purpose="For the test.", command="rm -rf /tmp/a").reply("ok")
+    script.call("bash", purpose="For the test.", command="rm -rf a").reply("ok")
     script.call("web_extract", url="https://example.com").call(
         "bash", purpose="For the test.", command="rm -rf /tmp/b"
     ).reply("ok")
@@ -325,6 +325,13 @@ async def test_what_a_subagent_read_counts_for_the_run_that_sent_it(service, scr
     script.call("delegate", task="look").call("bash", **_LOOK).reply("secret")
     script.call("web_extract", url=page).call("web_extract", url=page).reply("ok")
     assert _asked(await collect(service.send(await service.session("u", "cli"), "look and read"))) == ["web_extract"]
+
+
+def test_an_image_looked_at_counts_as_a_file_read():
+    look = AIMessage("", tool_calls=[{"name": "view_image", "args": {"path": "id.jpg"}, "id": "1"}])
+    page = ToolMessage(untrusted.wrap(_PAGE, "web_extract"), tool_call_id="2")
+    seen = ToolMessage("id.jpg: image", tool_call_id="1", name="view_image")
+    assert untrusted.read_files(untrusted.taint_source({"messages": [HumanMessage("go"), page, look, seen]}))
 
 
 def test_files_read_go_along_with_what_a_tainted_run_wrote():

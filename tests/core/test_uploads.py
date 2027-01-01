@@ -52,7 +52,9 @@ async def test_a_file_the_model_cant_read_is_saved_and_named_with_where_it_is(se
     path = next(b for b in blocks if b.get("type") == "non_standard")["value"]["upload"]["path"]
     assert uploads.load(path) == b"fake movie"
     sent = json.dumps(script.requests[0][1].content)
-    assert "clip.mov (video/quicktime) saved at" in sent and "open it with bash" in sent and "base64" not in sent
+    assert (
+        "clip.mov (video/quicktime) saved at" in sent and "look at it with view_image" in sent and "base64" not in sent
+    )
 
 
 def _after_a_tool_image() -> list[BaseMessage]:

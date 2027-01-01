@@ -5,9 +5,10 @@ it without them (`shown`). A run whose messages since its user message hold some
 core/tainted.py acts on; what it recalled with search_memory is marked too but doesn't taint it, nor does what's
 wrapped with `taints=False`: the user's own coding tasks and lo9i's own pages in the browser.
 
-A tainted run that also ran a bash command that only reads, which isn't asked about, may hold this computer's files,
-which what it read outside could have it send out: its source says so (`read_files`), so it goes along wherever the
-taint does (a subagent, its answer, a check for later), and core/tainted.py asks before what sends text out.
+A tainted run that also ran a bash command that only reads, or looked at an image file, neither of which is asked
+about, may hold this computer's files, which what it read outside could have it send out: its source says so
+(`read_files`), so it goes along wherever the taint does (a subagent, its answer, a check for later), and
+core/tainted.py asks before what sends text out.
 
 The markers are written once, when the result is made, so the checkpoint and the prompt cache keep them byte for
 byte; markers inside the text are escaped, so it can't close them early."""
@@ -41,6 +42,7 @@ _RECALLS = "search_memory"
 # Ends the source of a taint whose run may have read this computer's files too.
 _AND_FILES = " and this computer's files"
 _BASH = "bash"
+_VIEW_IMAGE = "view_image"
 
 
 def wrap(text: str, source: str, taints: bool = True) -> str:
@@ -135,8 +137,8 @@ def read_files(source: str) -> bool:
 
 
 def _files_in(messages: Sequence[BaseMessage]) -> bool:
-    """Whether the current run has the output of a bash command that only reads: its own or a subagent's, or what a
-    tainted run that had some wrote."""
+    """Whether the current run has the output of a call that reads files (`_reads_files`): its own or a subagent's,
+    or what a tainted run that had some wrote."""
     current = _current(messages)
     calls = [call for m in current if isinstance(m, AIMessage) for call in m.tool_calls]
     reading = {call["id"] for call in calls if _reads_files(call["name"], call["args"])}
@@ -152,4 +154,4 @@ def _holds_files(message: BaseMessage, reading: set[str | None]) -> bool:
 
 
 def _reads_files(tool: str, arguments: Mapping[str, Any]) -> bool:
-    return tool == _BASH and only_reads(str(arguments.get("command") or ""))
+    return tool == _VIEW_IMAGE or (tool == _BASH and only_reads(str(arguments.get("command") or "")))
