@@ -214,14 +214,17 @@
       {/snippet}
       {#snippet actions()}
         <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
-        <button class="btn btn--ghost btn--sm" title={t("pluginsPage.repositoriesHint")} onclick={() => (managing = true)}
-          ><GitBranch size={14} />{t("repositories.title")}</button
-        >
         <button
           class="btn btn--ghost btn--sm"
           title={t("pluginsPage.checkHint")}
           disabled={check === "checking"}
           onclick={() => void checkNow()}><RefreshCw size={14} /></button
+        >
+        <button
+          class="btn btn--ghost btn--sm"
+          title={t("pluginsPage.repositoriesHint")}
+          aria-label={t("repositories.title")}
+          onclick={() => (managing = true)}><GitBranch size={14} /></button
         >
       {/snippet}
       {#if listing.error}
