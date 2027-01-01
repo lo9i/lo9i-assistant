@@ -401,8 +401,9 @@
     gap: 10px;
   }
   .titled > :global(*) {
-    font-size: var(--text-sm, 13px);
+    font-size: 11px;
     font-weight: 400;
+    color: var(--color-text-faint);
   }
   .tabs-bar {
     display: flex;
