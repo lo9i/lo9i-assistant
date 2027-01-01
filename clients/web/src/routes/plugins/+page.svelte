@@ -209,9 +209,9 @@
     {#if newer.length}<PluginUpdates plugins={newer} {busy} {steps} onupdate={updateMany} />{/if}
     <SettingsCard id="plugins" columns="rest" title={t("settings.tabs.plugins")} sub={t("pluginsPage.hint")} flush scrolls>
       {#snippet search()}<SearchField bind:value={query} label={t("pluginsPage.search")} />{/snippet}
-      {#snippet status()}
-        <RepositoryCheck {check} checked={listing.data?.checked ?? ""} />
-      {/snippet}
+      {#snippet heading()}<span class="titled"
+          >{t("settings.tabs.plugins")} <RepositoryCheck {check} checked={listing.data?.checked ?? ""} /></span
+        >{/snippet}
       {#snippet actions()}
         <button
           class="btn btn--ghost btn--sm"
@@ -395,6 +395,15 @@
 {/if}
 
 <style>
+  .titled {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .titled > :global(*) {
+    font-size: var(--text-sm, 13px);
+    font-weight: 400;
+  }
   .tabs-bar {
     display: flex;
     align-items: center;
